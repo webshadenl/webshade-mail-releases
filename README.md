@@ -4,23 +4,25 @@ Een Nederlandstalige mailapp voor afzonderlijke Gmail- en IMAP-accounts. De loka
 
 Deze openbare repository bevat installatiebestanden, versie-informatie en handleidingen. Je hebt geen GitHub-account nodig om te downloaden of updates te controleren.
 
-## Download versie 0.5.1
+## Download versie 0.5.2
 
 Open de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest) en kies bij **Assets** het juiste bestand:
 
 | Je apparaat | Bestand |
 | --- | --- |
-| Windows 10/11 met 64-bits Intel/AMD-processor | **Webshade-Mail-Setup-0.5.1-x64.exe** |
-| Android of geschikte Chromebook met Android-ondersteuning | **Webshade-Mail-0.5.1-Android.apk** |
-| Chromebook met Linux-ontwikkelomgeving | **Webshade-Mail-ChromeOS-0.5.1.zip** |
+| Windows 10/11 met 64-bits Intel/AMD-processor | **Webshade-Mail-Setup-0.5.2-x64.exe** |
+| Android of geschikte Chromebook met Android-ondersteuning | **Webshade-Mail-0.5.2-Android.apk** |
+| Chromebook met Linux-ontwikkelomgeving | **Webshade-Mail-ChromeOS-0.5.2.zip** |
 
 De Windows-installer en Android-APK leveren het lokale mailprogramma mee. De Linux-route vraagt eenmalig een eigen Node.js-installatie. De automatisch door GitHub getoonde **Source code**-archieven van deze release-repository zijn geen vervanging voor de installatiebestanden.
 
 ### Android op een Chromebook
 
-**Android 0.5.1 is de eerste bèta-uitgave van de zelfstandige Android-app.** De geïnstalleerde app heeft tijdens gebruik geen aparte Linux-omgeving of Node-installatie nodig. **Installeren van een losse APK blijft afhankelijk van ChromeOS.** Play Store-/Android-ondersteuning betekent niet dat iedere gedownloade APK direct geopend kan worden. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan extra toestemming, ADB of ontwikkelaarsmodus vereisen; de officiële ADB-route gebruikt Linuxinstellingen. Lees daarom eerst [Android en Chromebook installeren](ANDROID-APK.md). De [Linux-installatie](CHROMEBOOK-INSTALLATIE.md) blijft als alternatief beschikbaar.
+**Android 0.5.2 blijft een bèta-uitgave van de zelfstandige Android-app.** De geïnstalleerde app heeft tijdens gebruik geen aparte Linux-omgeving of Node-installatie nodig. **Installeren van een losse APK blijft afhankelijk van ChromeOS.** Play Store-/Android-ondersteuning betekent niet dat iedere gedownloade APK direct geopend kan worden. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan extra toestemming, ADB of ontwikkelaarsmodus vereisen; de officiële ADB-route gebruikt Linuxinstellingen. Lees daarom eerst [Android en Chromebook installeren](ANDROID-APK.md). De [Linux-installatie](CHROMEBOOK-INSTALLATIE.md) blijft als alternatief beschikbaar.
 
 ## Wat is nieuw?
+
+**Patch 0.5.2** verlengt de maximale Android-opstartwachttijd van 45 naar 180 seconden. In een trage software-emulator bereikten de geïnstalleerde runtime en productieafhankelijkheden onder de identiteit van de app na ongeveer 73 seconden de gereedstatus. De eerdere grens onderbrak die start. De app gaat verder zodra het lokale programma gereed is. Alle onderstaande functies van 0.5.1 blijven beschikbaar.
 
 - Alle Gmail- en IMAP-accounts worden op de achtergrond gesynchroniseerd, met alle beschikbare selecteerbare mappen, berichtinhoud en bijlagen. Na een geslaagde ronde volgt normaal ongeveer iedere vijf minuten een controle terwijl de app draait. Al bewaarde inhoud wordt hergebruikt.
 - Eerder geladen inboxen en mappen verschijnen meteen bij terugschakelen en verversen daarna op de achtergrond.
@@ -29,7 +31,7 @@ De Windows-installer en Android-APK leveren het lokale mailprogramma mee. De Lin
 - Voorlezen gebruikt een kleine luidsprekerknop. Nederlandse lokale stemmen en een geïnstalleerd Nederlands stempakket zijn nodig; Android gebruikt zijn native spraakmotor.
 - Profielen blijven verplaatsbaar via één beveiligd **.wmprofile**-bestand. Android schrijft exports rechtstreeks via de bestandskiezer, zonder de 256 MiB-grens van de gewone browserdownloadfallback.
 
-Bekijk de [volledige wijzigingen](RELEASE-NOTES-0.5.1.md).
+Bekijk de [volledige wijzigingen in 0.5.2](RELEASE-NOTES-0.5.2.md).
 
 ## Offline gebruiken en bijwerken
 
@@ -54,7 +56,7 @@ De Windows-app heeft sinds 0.5.0 een updater; Android ondersteunt die vanaf 0.5.
 
 ## Teststatus en grenzen
 
-**Android-teststatus voor 0.5.1:** de TLS-tests van de Android-runtime zijn in de emulator geslaagd voor TLS 1.2 en 1.3, inclusief controle van vertrouwde certificaatautoriteiten (CA) en hostnamen. Een volledige test van de APK-interface en een test op een echte Chromebook zijn nog niet bevestigd. De eerste bèta-aanduiding geldt voor het Android-pakket.
+**Android-teststatus voor 0.5.2:** naast de hierboven beschreven runtime-start zijn TLS 1.2/1.3, vertrouwde certificaatautoriteiten (CA) en hostnaamcontrole in de emulator gecontroleerd. Een volledige test van de APK-interface en een test op een echte Chromebook zijn nog niet bevestigd. De Android-APK blijft daarom een bèta-uitgave.
 
 Broncontroles en geautomatiseerde tests controleren de programmatuur. Een volledige native installatie- en updateronde, echte mailaccounts, lokale stemmen en bestandskeuze moeten afzonderlijk op het doelapparaat worden bevestigd. De Windows-installer heeft momenteel geen uitgeverscertificaat; Android/ChromeOS kan installatie door apparaatbeleid beperken.
 

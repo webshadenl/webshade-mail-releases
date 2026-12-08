@@ -6,9 +6,9 @@ De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](h
 
 ## Eenmalig overstappen vanaf Windows 0.4.0
 
-De Windows-installer van 0.4.0 bevat nog geen updater. Download bij [release 0.5.1](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.1) **Webshade-Mail-Setup-0.5.1-x64.exe** onder **Assets**. Bewaar je concepten, rond verzendingen en synchronisaties af en sluit het lokale programma volledig af. Voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt.
+De Windows-installer van 0.4.0 bevat nog geen updater. Download bij [release 0.5.2](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.2) **Webshade-Mail-Setup-0.5.2-x64.exe** onder **Assets**. Bewaar je concepten, rond verzendingen en synchronisaties af en sluit het lokale programma volledig af. Voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt.
 
-Open de app daarna via de meegeleverde snelkoppeling. Je hoeft je accounts niet opnieuw toe te voegen. Gebruik je al de Windows-installer van 0.5.0, dan kun je via de bestaande Updates-tab naar 0.5.1 bijwerken.
+Open de app daarna via de meegeleverde snelkoppeling. Je hoeft je accounts niet opnieuw toe te voegen. Gebruik je al de Windows-installer van 0.5.0 of 0.5.1, dan kun je via de bestaande Updates-tab naar 0.5.2 bijwerken.
 
 Heb je de app handmatig uit het bron-ZIP-pakket gestart? Volg de [overstap met profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie); die route kan een andere profielmap gebruiken.
 
@@ -28,7 +28,7 @@ De lokale app sluit kort af; de installer vervangt de programmabestanden en star
 
 ### Android en Chromebook met de Android-app
 
-Android 0.5.1 is de eerste bèta-uitgave van het Android-pakket. De volledige APK-interface en werking op een echte Chromebook zijn nog niet bevestigd; zie de [teststatus van 0.5.1](RELEASE-NOTES-0.5.1.md#teststatus-en-gebruiksgrenzen).
+Android 0.5.2 blijft een bèta-uitgave. Deze patch verlengt de maximale opstartwachttijd van 45 naar 180 seconden. De volledige APK-interface en werking op een echte Chromebook zijn nog niet bevestigd; zie de [teststatus van 0.5.2](RELEASE-NOTES-0.5.2.md#teststatus-en-gebruiksgrenzen).
 
 Android opent zijn eigen installatievenster. Bevestig de update daar. Het apparaat kan toestemming vragen voor het installeren van apps uit deze bron; organisatiebeleid of ChromeOS kan dit beperken. Open Webshade Mail na de installatie als dit niet vanzelf gebeurt. Het pakket moet dezelfde appidentiteit en ondertekeningssleutel gebruiken als je bestaande installatie.
 
@@ -64,7 +64,7 @@ De geautomatiseerde tests controleren versiecontrole, downloadvalidatie, opslag 
 
 | Melding of situatie | Wat je kunt doen |
 | --- | --- |
-| De Updates-tab ontbreekt op Windows 0.4.0 | Installeer eenmalig de 0.5.1-installer zoals hierboven beschreven. |
+| De Updates-tab ontbreekt op Windows 0.4.0 | Installeer eenmalig de 0.5.2-installer zoals hierboven beschreven. |
 | Installeren is niet beschikbaar | Open de geïnstalleerde Windows- of Android-app. Volg voor een handmatige installatie [Lokaal installeren](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie). |
 | Internet nodig of lokale mailmodus actief | Maak verbinding en zet **Alleen lokale mail gebruiken** uit voor controleren/downloaden. |
 | De release is niet beschikbaar of GitHub beperkt verzoeken | Wacht en probeer later opnieuw, of bekijk de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest). |

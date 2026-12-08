@@ -2,9 +2,9 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Het installatiebestand heet **Webshade-Mail-0.5.1-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
+Het installatiebestand heet **Webshade-Mail-0.5.2-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
 
-**Android 0.5.1 is de eerste bèta-uitgave van het Android-pakket.** De TLS-tests van de Android-runtime zijn in de emulator geslaagd voor TLS 1.2 en 1.3, inclusief controle van vertrouwde certificaatautoriteiten (CA) en hostnamen. Een volledige test van de APK-interface en een test op een echte Chromebook zijn nog niet bevestigd.
+**Android 0.5.2 blijft een bèta-uitgave; de eerste Android-uitgave was 0.5.1.** De geïnstalleerde runtime en productieafhankelijkheden bereikten onder de identiteit van de app in een software-emulator na ongeveer 73 seconden de gereedstatus. De eerdere grens van 45 seconden brak dit af. Versie 0.5.2 verlengt de maximale opstartwachttijd naar 180 seconden en gaat verder zodra het lokale programma gereed is. Ook de TLS-tests voor TLS 1.2 en 1.3, vertrouwde certificaatautoriteiten (CA) en hostnamen zijn in de emulator geslaagd. Een volledige test van de APK-interface en een test op een echte Chromebook zijn nog niet bevestigd.
 
 ## Eerst het onderscheid: draaien en installeren
 
@@ -24,7 +24,7 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.5.1-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.5.2-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.

@@ -1,6 +1,6 @@
 # Nederlandse typehulp en beter leesbare bediening
 
-Webshade Mail 0.5.1 bevat Nederlandse spellinghulp in het schrijfvenster en een compacte voorleesknop. De hulp is bedoeld om fouten gemakkelijker op te merken en te verbeteren, ook wanneer kleine tekst of subtiele foutmarkeringen lastig te zien zijn. De app begint met grote tekst, meer contrast en automatische verbetering van duidelijke typefouten. Je kunt deze instellingen zelf aanpassen.
+Webshade Mail 0.5.2 bevat Nederlandse spellinghulp in het schrijfvenster en een compacte voorleesknop. De hulp is bedoeld om fouten gemakkelijker op te merken en te verbeteren, ook wanneer kleine tekst of subtiele foutmarkeringen lastig te zien zijn. De app begint met grote tekst, meer contrast en automatische verbetering van duidelijke typefouten. Je kunt deze instellingen zelf aanpassen.
 
 ## Tijdens het schrijven
 
