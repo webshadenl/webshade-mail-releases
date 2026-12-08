@@ -1,0 +1,155 @@
+# Webshade Mail lokaal installeren
+
+Deze handleiding hoort bij **versie 0.5.1**. Kies de Windows-installer, de zelfstandige Android-app of de Linux-route voor Chromebook. Het mailprogramma en het profiel staan op het eigen apparaat. Windows/Linux gebruiken je browser; Android heeft een eigen appvenster. De terminalstappen hieronder horen uitsluitend bij de handmatige Node/Linux-installatie.
+
+[Download het volledige installatiepakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.1/webshade-mail-0.5.1.zip). Je hebt geen eigen domeinnaam of hostingpakket nodig voor lokaal gebruik. De online demo is een aparte voorbeeldomgeving.
+
+Gebruik één draaiende appinstantie per profiel. Start geen twee processen die dezelfde profielmap beschrijven.
+
+## 1. Kies je apparaat
+
+### Windows
+
+Voor Windows 10/11 op een 64-bits Intel- of AMD-pc is er vanaf versie 0.4.0 een installatiebestand met alle benodigde programmaonderdelen. Volg [Windows installeren met de installer](WINDOWS-INSTALLER.md); daarbij hoef je zelf geen Node.js te installeren of de terminalstappen hieronder uit te voeren.
+
+Wil je het ZIP-pakket handmatig installeren, volg dan [Windows installeren en gebruiken](WINDOWS-TESTEN.md). Daar staan Node.js, PowerShell en **Start-Webshade.cmd** stap voor stap uitgelegd.
+
+### Android-app op Android of Chromebook (eerste bèta-uitgave)
+
+De APK **Webshade-Mail-0.5.1-Android.apk** bevat de lokale runtime, de interface en de woordenlijst. De geïnstalleerde app gebruikt private appopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node-installatie nodig. Voorlezen vereist een lokaal geïnstalleerde Nederlandse Android-stem. Android 0.5.1 is een eerste bèta-uitgave; de volledige APK-interface en werking op een echte Chromebook zijn nog niet bevestigd. De [release-informatie](RELEASE-NOTES-0.5.1.md#teststatus-en-gebruiksgrenzen) vermeldt de uitgevoerde controles. Volg [Android en Chromebook installeren](ANDROID-APK.md); de Node-opdrachten in de rest van deze handleiding zijn niet voor de APK bedoeld.
+
+Op een Chromebook moet Android-ondersteuning beschikbaar zijn. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan voor het plaatsen van een losse APK extra toestemming, ADB of ontwikkelaarsmodus vereisen; de [officiële ADB-route](https://developer.android.com/develop/devices/chromeos/learn/development-environment) gebruikt Linuxinstellingen. Daarom is een APK-download geen garantie op installatie met één klik op iedere Chromebook. De app omzeilt apparaat- of beheerdersbeleid niet.
+
+### Chromebook met Linux-ondersteuning
+
+Voor deze route is ook **Webshade-Mail-ChromeOS-0.5.1.zip** beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest), met een [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md). Node.js en npm installeer je daarbij eenmalig zelf.
+
+Controleer eerst of **Linux-ontwikkelomgeving** beschikbaar is. Volgens de [officiële Chromebook-hulp](https://support.google.com/chromebook/answer/9145439?hl=nl) kun je deze instellen via **Instellingen → Over ChromeOS → Ontwikkelaars**. Volg de installatie op het scherm; daarna kun je **Terminal** gebruiken. Op een beheerd werk- of schoolapparaat kan deze functie beperkt zijn.
+
+De beschikbaarheid is nog niet op jouw specifieke Chromebook vastgesteld. Ontbreekt Linux-ondersteuning, dan kun je deze lokale installatie niet via deze stappen uitvoeren. Alleen het installeren van de website in Chrome voegt het benodigde lokale mailprogramma niet toe.
+
+Plaats de uitgepakte programmamap bij **Linux-bestanden**, bijvoorbeeld met de naam `webshade-mail`. Bewaar ook je actieve profiel bij voorkeur in die Linux-omgeving. De map moet `package.json`, `server/`, `dist/`, `scripts/` en `docs/` bevatten. Werk vanuit de volledig uitgepakte map.
+
+Installeer een ondersteunde **Node.js LTS-versie vanaf 24**, inclusief npm, in Linux. Gebruik de [officiële Node.js-downloadpagina](https://nodejs.org/en/download) en kies Linux met de juiste processorarchitectuur. `uname -m` in Terminal laat zien of je apparaat bijvoorbeeld `x86_64` of `aarch64` gebruikt. Volg de Linux-installatieaanwijzingen op de Node-pagina; daar kun je ook kiezen voor een versiebeheerder. Een oudere Node-versie uit een Linux-pakketbron is onvoldoende voor deze app.
+
+Open vervolgens Terminal en ga naar de uitgepakte map. Bij de hierboven gekozen mapnaam:
+
+```bash
+cd ~/webshade-mail
+node --version
+npm --version
+```
+
+De Node-versie moet minimaal `v24` zijn.
+
+## 2. Installeer de onderdelen
+
+Voer de opdrachten één voor één uit:
+
+```bash
+npm ci --omit=dev
+npm run setup
+```
+
+Voor de eerste installatie is internet nodig om de serveronderdelen te downloaden. De spellingworker en Nederlandse woordenlijst zijn meegeleverd. Laat de volledige map `dist/` staan; een bouwstap is niet nodig.
+
+`setup` maakt `.env` met willekeurige geheimen en toont een installatiecode. Bewaar die code tijdelijk voor de eerste opening. Een bestaand `.env` wordt niet overschreven.
+
+De standaardwaarden zijn geschikt voor lokaal gebruik:
+
+```dotenv
+NODE_ENV=production
+HOST=127.0.0.1
+PORT=3000
+PUBLIC_ORIGIN=http://localhost:3000
+```
+
+Laat de automatisch gemaakte `ENCRYPTION_KEY` en `SETUP_TOKEN` staan. Na het starten worden de overdraagbare profielinstellingen ook in de profielmap bewaard. Maak geen nieuwe sleutel om een leesfout bij een bestaand profiel op te lossen.
+
+## 3. Starten en je appgebruiker instellen
+
+```bash
+npm start
+```
+
+Open op hetzelfde apparaat **http://localhost:3000** in Chrome. Op een Chromebook kan de hoofdversie van Chrome de lokale server in de Linux-omgeving bereiken. Dit gebruik van `localhost` staat in de [ChromeOS-documentatie over lokale webservers](https://developers.google.com/chromeos/app-development/develop/web-environment).
+
+Laat Terminal open zolang je het programma op deze manier gebruikt. Bij de eerste opening vul je de installatiecode en je naam in en kies je een apart appwachtwoord van minimaal 12 tekens. Mailboxgegevens voeg je daarna per account toe.
+
+`localhost` verwijst naar het apparaat waarop je werkt. Het adres op een Chromebook opent dus niet automatisch de installatie op een andere Windows-pc.
+
+### Een startsnelkoppeling op Chromebook/Linux
+
+Voer na de eerste installatie uit:
+
+```bash
+npm run desktop
+```
+
+Hiermee wordt het launcheritem **Webshade Mail** aangemaakt. Het start de lokale app en opent het adres in je browser. Laat de uitgepakte programmamap op dezelfde plek staan; maak na verplaatsen van die map de snelkoppeling opnieuw.
+
+Een gewone Chrome-webappsnelkoppeling start op zichzelf geen Node-proces. Gebruik de meegeleverde launcher om ook het lokale mailprogramma te starten.
+
+## 4. Echte accounts verbinden
+
+### Gmail
+
+Voor **Aanmelden met Google** is een eigen OAuth-configuratie nodig. Volg [Google OAuth instellen](GOOGLE-OAUTH.md). De lokale redirect-URI is:
+
+```text
+http://localhost:3000/api/oauth/gmail/callback
+```
+
+Google beschrijft localhost-redirects voor een lokale proef in de [OAuth-documentatie voor webapps](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred). Als het profiel al bestaat, sluit je de app, zet je de nieuwe Google-clientgegevens in `.env` en voer je de expliciete configuratieactie uit:
+
+```bash
+npm run configure-google
+```
+
+Start daarna opnieuw. De clientgegevens horen bij het geselecteerde profiel en gaan mee bij export. Google kan toestemming intrekken of opnieuw aanmelden vereisen.
+
+Een Google-appwachtwoord is een alternatief wanneer jouw account dit toestaat. Hiervoor is tweestapsverificatie nodig; de optie kan ontbreken bij bepaalde organisatie- of beveiligingsinstellingen. Gebruik geen gewoon Google-wachtwoord in het appwachtwoordveld. Zie [Google: appwachtwoorden](https://support.google.com/accounts/answer/185833?hl=nl).
+
+De app gebruikt voor Gmail `imap.gmail.com:993` met TLS en `smtp.gmail.com:465` met TLS. Poort 587 met STARTTLS is eveneens een door Gmail ondersteunde SMTP-instelling. Bron: [Gmail IMAP/SMTP](https://developers.google.com/workspace/gmail/imap/imap-smtp).
+
+### Andere IMAP-accounts
+
+Kies **IMAP-account** en neem servernamen, poorten, TLS-keuze en aanmeldgegevens over van je provider. Vaak gebruikt inkomende IMAP poort 993 met TLS en uitgaande SMTP poort 465 met TLS of 587 met STARTTLS. Afwijkende SMTP-aanmeldgegevens kunnen apart worden ingevuld.
+
+Bij toevoegen controleert de app de verbindingen. Deze controle verzendt geen testmail. Stuur daarna zelf een herkenbare testmail naar een adres dat je beheert en beantwoord die om beide richtingen te controleren.
+
+Een intern mailserveradres kan zo nodig expliciet worden toegestaan met `MAIL_ALLOWED_PRIVATE_HOSTS` in `.env`. Extra toegestane poorten stel je in met `MAIL_ALLOWED_PORTS`. De TLS-certificaatcontrole blijft gelden. Deze uitzonderingen zijn alleen nodig voor een eigen afwijkende serverconfiguratie.
+
+## 5. Dagelijks werken en offline voorbereiden
+
+Open links het gewenste account. Mappen, berichten, filters en concepten horen bij dat account. Stel per account je handtekeningen en standaarden voor nieuwe berichten en antwoorden in.
+
+Vanaf 0.5.1 worden alle toegevoegde Gmail- en IMAP-accounts automatisch op de achtergrond gesynchroniseerd, inclusief alle beschikbare selecteerbare mappen, berichtinhoud en bijlagen. Na een geslaagde ronde volgt normaal ongeveer iedere vijf minuten een controle zolang de app draait. Al bewaarde inhoud en bijlagen worden hergebruikt.
+
+Open **Instellingen → Offline & verhuizen** om de status per account te bekijken. **Nu synchroniseren** start een extra ronde. Wacht vóór offline gebruik op **Volledige lokale kopie bewaard**. Bij een gedeeltelijke kopie ontbreken nog onderdelen; bekijk de fouten. De eerste synchronisatie van een grote mailbox kan tijd en opslagruimte vragen.
+
+Daarna kun je zonder internet opgeslagen mail en bijlagen lezen en concepten schrijven, zolang de lokale app draait. Nieuwe mail en veranderingen sinds de laatste synchronisatie verschijnen pas wanneer je verbinding maakt. Verzenden wordt niet in een wachtrij uitgesteld: verstuur een bewaard concept zelf zodra je online bent. Zie [offline gebruik en profielverhuizing](PROFIEL-EN-OFFLINE.md).
+
+Nederlandse spellinghulp, eigen woorden, tekstgrootte, contrast en voorlezen staan beschreven in [Typehulp](TYPHULP.md) en [Voorlezen](VOORLEZEN.md). Start voorlezen met de luidsprekerknop bij een bericht of concept. Windows/Linux gebruiken uitsluitend stemmen die de browser als lokaal en Nederlands aanbiedt; Android gebruikt lokale Nederlandse stemmen van de native spraakmotor. Stem en snelheid kies je in Instellingen.
+
+## 6. Stoppen, bijwerken en een reservekopie
+
+Gebruik in **Offline & verhuizen** de knop **Lokale app afsluiten** en wacht op de bevestiging dat het programma is gestopt. Kies eerst **Alle accounts pauzeren** en wacht op de bevestiging; een lopende netwerkstap moet nog kunnen afronden. Startte je vanuit Terminal, dan kun je ook **Ctrl+C** gebruiken. Alleen de browsertab sluiten stopt het lokale programma niet.
+
+Maak voor een reservekopie bij voorkeur een `.wmprofile`-export. Een handmatige kopie moet de hele actieve profielmap bevatten, inclusief `profile-settings.json`. De precieze locatie staat bij **Offline & verhuizen**.
+
+**Met de Windows-installer sinds 0.5.0 of de Android-app vanaf 0.5.1:** open **Instellingen → Updates**. Nieuwe stabiele versies komen uit de openbare repository [webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases), zonder GitHub-account. De app controleert met de standaardvoorkeur bij het openen en ongeveer iedere zes uur. Je kiest zelf **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Er wordt nooit automatisch gedownload of geïnstalleerd. Je profiel blijft staan. Pauzeer vóór installatie alle accounts en wacht op de bevestiging. Android vraagt daarnaast zelf bevestiging voor de installatie; apparaatbeleid blijft gelden. Wie de Windows-installer van 0.4.0 gebruikt, installeert eerst eenmalig de nieuwe 0.5.1-installer. Zie [Updates](UPDATES.md).
+
+**Bij een handmatige installatie, ook op een Chromebook:** maak eerst een reservekopie, sluit de app, bewaar je profiel en `.env`, vervang de programmabestanden en voer `npm ci --omit=dev` opnieuw uit. Start daarna met `npm start`. Als je een andere programmamap gebruikt, selecteer je het bestaande profiel met `npm start -- --profile "/pad/naar/profiel"` en maak je de startsnelkoppeling opnieuw. De native updater installeert geen updates voor deze handmatige route.
+
+## Aanvullende route: een externe HTTPS-server
+
+Deze route is voor wie de app bewust vanaf meerdere apparaten via een eigen server wil benaderen. De profielmap staat dan op die server. De offline mogelijkheden op een losse Chromebook zijn daarmee niet dezelfde als bij een Node-installatie op die Chromebook.
+
+De server heeft Node.js 24+, een blijvend proces, blijvende opslag en uitgaande IMAP/SMTP-verbindingen nodig. Stel `PUBLIC_ORIGIN=https://mail.jouwdomein.nl` in en plaats een HTTPS-reverse proxy voor de lokaal luisterende app. Houd `HOST=127.0.0.1` wanneer de proxy op dezelfde server draait. Het meegeleverde `nginx.conf.example` en `docs/webshade-mail.service` zijn uitgangspunten; pas domein, certificaten, gebruikersnaam en Node-pad aan. Alleen een standaard PHP-hostingupload start deze Node-app niet.
+
+Stel `TRUST_PROXY` alleen in voor je daadwerkelijke reverse proxy. De app is bedoeld voor één eigenaar per instantie. Laat meerdere processen niet dezelfde profielmap gebruiken. Een container- of VPS-installatie moet het profiel blijvend opslaan; verwijderen van het gegevensvolume verwijdert ook de lokale mailkopie.
+
+### Verschil met Roundcube
+
+[Roundcube](https://roundcube.net/about/) is webmail voor een webserver met PHP en een database. Webshade Mail gebruikt in de hier beschreven lokale opzet Node.js en een eigen profielmap op je computer. Beide kunnen IMAP-mail tonen, maar het downloaden van Roundcube of het installeren van een webadres levert niet dit lokale Webshade-profiel met de beschreven offline kopie op.
