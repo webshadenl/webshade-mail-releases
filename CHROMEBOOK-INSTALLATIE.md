@@ -1,14 +1,14 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.5.6**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.0**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Dit pakket is beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.5.6.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Dit pakket is beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.0.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.5.6-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.0-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
 
-## Nieuw in de gezamenlijke versie 0.5.6
+## Nieuw in de gezamenlijke versie 0.6.0
 
-Dit pakket bevat dezelfde bediening als Windows en Android: het sluitbare mobiele menu, **Serverinstellingen zoeken**, de lijst met 100 berichten en telkens 100 extra, behoud van het geladen bereik na verversen, verbeterde nieuwsbrieven met twee opmaakstanden en optioneel aangemeld blijven. Maximaal 500 berichtregels staan tegelijk in beeld; daarna kun je naar oudere berichten doorschuiven. Die grens beperkt de volledige synchronisatie niet. De nieuwe rustige startweergave toont het blauwe logo en **Je mail wordt geopend…** en verdwijnt zodra de lokale bediening klaar is. Het vernieuwen van de mailbox kan daarna nog doorgaan. Het startscherm volgt de beschikbare tekstgrootte-/contrastvoorkeur en de voorkeur voor minder beweging. Bij een fout verschijnt **Opnieuw proberen**. Zie [de wijzigingsnotities](RELEASE-NOTES-0.5.6.md).
+Dit pakket deelt de agenda, ICS-import vanuit bestanden en mail, controle op overlappende afspraken en instelbare accountvolgorde met Windows en Android. De lokale agenda blijft offline beschikbaar. Google Agenda vereist eenmalige OAuth-inrichting en internet voor synchroniseren of wijzigen; opgehaalde perioden blijven lokaal leesbaar. Lees [Agenda en ICS](CALENDAR.md), [Google Agenda instellen](GOOGLE-AGENDA.md) en [de wijzigingsnotities](RELEASE-NOTES-0.6.0.md). Het sluitbare menu, accountdetectie, de grotere blijvende berichtenlijst, nieuwsbriefopmaak, optioneel aangemeld blijven en het rustige opstartscherm blijven aanwezig.
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -20,7 +20,7 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.5.6.zip** van de releasepagina.
+1. Download **Webshade-Mail-ChromeOS-0.6.0.zip** van de releasepagina.
 2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.

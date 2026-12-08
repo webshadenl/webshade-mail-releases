@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.5.6 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.0 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -15,7 +15,7 @@ Bij de handmatige Node-installatie staat het profiel standaard in `data/` binnen
 | Onderdeel | Inhoud |
 | --- | --- |
 | `profile-settings.json` | De versleutelingssleutel, installatiecode en eventuele Google OAuth-clientinstellingen. |
-| `mail-store.json` | Versleutelde appgegevens: gebruiker en appwachtwoordcontrole, accounts en aanmeldgegevens, handtekeningen, concepten, bewaarde voorkeuren en persoonlijke woorden. |
+| `mail-store.json` | Versleutelde appgegevens: gebruiker en appwachtwoordcontrole, accounts en aanmeldgegevens, accountvolgorde, handtekeningen, concepten, lokale agenda’s, Google-agendaconfiguratie en opgehaalde afspraken, bewaarde voorkeuren en persoonlijke woorden. |
 | `offline/` | Versleutelde mappen, berichtregels, berichtinhoud, bijlagen en synchronisatiegegevens. |
 | `.webshade-profile.json` in de programmamap | Een verwijzing naar het geselecteerde profiel. Dit is een keuze voor die installatie, buiten de profielmap. |
 
@@ -60,6 +60,9 @@ Met **Alleen lokale mail gebruiken** kiest de app bewust de lokale kopie. Ook bi
 | Een concept schrijven, bewerken en bewaren | Ja, in het lokale profiel. |
 | Nederlandse typehulp gebruiken | Ja, met de meegeleverde woordenlijst. |
 | Voorlezen | Met een geïnstalleerde lokale Nederlandse stem; op Windows/Linux via de browser, op Android via de native spraakmotor. |
+| Lokale agenda bekijken, afspraken maken en een opgeslagen ICS-bestand importeren | Ja, in de lokale agenda van het gekozen account. |
+| Google-agenda bekijken | Alleen de perioden die eerder zijn opgehaald; verouderde of ontbrekende gegevens worden gemeld. |
+| Google-agenda koppelen, synchroniseren of wijzigen | Hiervoor is verbinding nodig; er is geen offline wijzigingswachtrij. |
 | Nieuwe mail ophalen of verzenden | Hiervoor is verbinding met de mailprovider nodig. |
 | Archiveren, verwijderen of andere acties op de mailserver | Hiervoor is verbinding nodig; er is geen offline actiewachtrij. |
 
@@ -72,15 +75,17 @@ Externe afbeeldingen van internet blijven in de offline stand geblokkeerd, ook a
 ## 4. Een beveiligd profielbestand exporteren
 
 1. Rond je werk af en bewaar open concepten.
-2. Kies **Alle accounts pauzeren**, wacht op de bevestiging en controleer wat al bewaard is. Laat verzendingen, meervoudige berichtacties en andere profieloverdrachten afronden.
+2. Kies **Alle accounts pauzeren**, wacht op de bevestiging en controleer wat al bewaard is. Bewaar open afspraken en laat verzendingen, meervoudige berichtacties, Google-agendasynchronisatie en andere profieloverdrachten afronden.
 3. Open **Offline & verhuizen → Profiel exporteren**.
 4. Kies een wachtzin van minimaal **12 tekens** en vul hem opnieuw in.
 5. Kies waar je het **.wmprofile**-bestand bewaart en wacht op de bevestiging.
 6. Bewaar de wachtzin apart en controleer het bestand op de gekozen locatie.
 
-De export bevat profielinstellingen en sleutel, accounts, handtekeningen, concepten, opgeslagen mail en bijlagen, en de in het profiel bewaarde lees- en typevoorkeuren met persoonlijke woorden en de keuze voor externe afbeeldingen. Voor het exporteren bewaart de app de huidige voorkeuren in het profiel. Actieve aanmeldsessies gaan niet mee.
+De export bevat profielinstellingen en sleutel, accounts en hun volgorde, handtekeningen, concepten, opgeslagen mail en bijlagen, lokale agenda’s, Google-agendaconfiguratie en opgehaalde Google-afspraken, en de in het profiel bewaarde lees- en typevoorkeuren met persoonlijke woorden en de keuze voor externe afbeeldingen. Voor het exporteren bewaart de app de huidige voorkeuren in het profiel. Actieve aanmeldsessies gaan niet mee.
 
 Dat geldt ook voor **Aangemeld blijven op dit apparaat**: deze optionele aanmelding voor maximaal 30 dagen zonder gebruik hoort bij het eigen apparaat en wordt niet naar een ander profiel of apparaat meegenomen. Na import log je zelf in met het appwachtwoord uit het geïmporteerde profiel en kies je opnieuw of je daar aangemeld wilt blijven.
+
+Een losse **Lokale agenda exporteren**-actie maakt een niet-versleuteld ICS-bestand van lokale afspraken. Daarin staan geen Google-agenda’s of toegangstokens; het is geen volledige profielbackup. Zie [Agenda en ICS](CALENDAR.md).
 
 De export bevat de lokale stand van dat moment. Een gedeeltelijk gesynchroniseerde mailbox wordt door exporteren niet alsnog volledig opgehaald. Als profielbestanden tijdens de export veranderen, kan de export stoppen; probeer opnieuw wanneer de app klaar is met schrijven.
 
@@ -98,7 +103,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.5.6 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.0 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Open **Instellingen → Offline & verhuizen**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
@@ -110,7 +115,7 @@ Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste 
 
 Alleen de browserpagina vernieuwen is niet voldoende. Bij herstart worden sleutel, accounts en cache van de nieuwe map samen geopend. Een verkeerde wachtzin of een beschadigd bestand wordt afgewezen voordat een nieuw profiel wordt geactiveerd.
 
-Controleer daarna een account, een handtekening, een concept, enkele offline berichten en een bijlage. Een opgeslagen stemkeuze maakt een ontbrekende systeemstem op het nieuwe apparaat niet beschikbaar. Een provider of Google kan opnieuw verbinden vereisen.
+Controleer daarna je accountvolgorde, een handtekening, een concept, enkele offline berichten, een bijlage en je lokale afspraken. Controleer bij Google Agenda of de koppeling opnieuw moet worden bevestigd en de gewenste perioden zijn gesynchroniseerd. Een opgeslagen stemkeuze maakt een ontbrekende systeemstem op het nieuwe apparaat niet beschikbaar. Een provider of Google kan opnieuw verbinden vereisen.
 
 De profielkeuze wordt buiten het profiel onthouden: bij de handmatige installatie in `.webshade-profile.json`, bij de native installaties in hun lokale configuratie. De oude map blijft een herstelpunt. Er wordt geen inhoud tussen twee profielen samengevoegd.
 

@@ -1,0 +1,64 @@
+# Agenda en ICS — Webshade Mail 0.6.0
+
+## De agenda openen
+
+Kies eerst je mailaccount en open **Agenda** in het zijmenu. Iedere mailaccount heeft een eigen lokale agenda. Je kunt daarnaast Google-agenda’s koppelen aan dat account. Agenda’s van verschillende mailaccounts worden niet samengevoegd.
+
+Kies **Dag**, **Week** of **Maand** om het overzicht te veranderen. Met **Vandaag** ga je terug naar de huidige datum. Op een smal scherm wordt de periode als een leesbare afsprakenlijst getoond. Grotere letters, hoog contrast en toetsenbordbediening blijven beschikbaar.
+
+## Zelf een afspraak maken
+
+1. Kies **Nieuwe afspraak**.
+2. Kies de lokale agenda of een gekoppelde en geselecteerde Google-agenda waarvoor je schrijfrechten hebt.
+3. Vul titel, begin en einde in. Locatie en notities zijn optioneel.
+4. Zet **Hele dag** aan voor een afspraak zonder tijd. Bij een afspraak van meerdere dagen kies je de laatste dag waarop deze geldt.
+5. Kies **Afspraak opslaan**.
+
+Open een afspraak om de details te bekijken, te bewerken of te verwijderen. De lokale agenda werkt zonder internet. Voor opslaan of wijzigen in Google Agenda is verbinding nodig. De tijden worden weergegeven in de tijdzone van het apparaat.
+
+## Een ICS-bestand importeren
+
+1. Open de agenda van het gewenste mailaccount.
+2. Kies **ICS importeren** en selecteer het `.ics`-bestand.
+3. Kies **Bestand controleren**. De app toont nieuwe, gewijzigde en al aanwezige afspraken.
+4. Selecteer de afspraken die je wilt overnemen.
+5. Wil je bestaande afspraken bijwerken of annuleren, zet dan eerst **Bestaande afspraken mogen worden bijgewerkt of geannuleerd** aan en selecteer de betreffende wijzigingen.
+6. Bevestig de import.
+
+De bestemming is de **Lokale agenda van het gekozen account**. De import uploadt geen afspraken naar Google en verstuurt geen uitnodigingen of antwoord aan de organisator.
+
+Herkenning van bestaande afspraken gebruikt de identificatie uit het ICS-bestand. Hetzelfde bestand opnieuw importeren levert daardoor geen dubbele afspraken op. Een export met nieuwe identificaties kan wel als nieuwe afspraken worden gezien, ook als titel en tijd op elkaar lijken.
+
+## Een afspraak rechtstreeks vanuit mail toevoegen
+
+Bij een ondersteunde ICS-bijlage kun je de afspraak in de mail bekijken en **Toevoegen aan agenda** kiezen. Je krijgt hetzelfde controleoverzicht als bij een bestandimport en bevestigt zelf welke afspraken moeten worden toegevoegd. Het actieve mailaccount bepaalt de lokale agenda waarin de afspraak terechtkomt.
+
+De afspraakkaart kan laten zien of het tijdstip overlapt met bekende afspraken. Deze controle gebruikt de lokale agenda en de opgeslagen kopie van de geselecteerde Google-agenda’s. Je ziet een melding als de Google-kopie ontbreekt, onvolledig is of niet actueel is. Alleen een controle tegen de beschikbare lokale gegevens is mogelijk als er geen verbinding is. Afspraken die als vrij zijn gemarkeerd tellen niet als bezette tijd.
+
+Het toevoegen uit een uitnodiging verstuurt in deze versie geen RSVP zoals accepteren, voorlopig accepteren of afwijzen aan de organisator. Beantwoord de uitnodiging zo nodig apart.
+
+## Herhalende afspraken en tijdzones
+
+De ICS-import ondersteunt afspraken met tijden, afspraken van een hele dag, tijdzones en herhalingen met uitzonderingen. Een geïmporteerde herhalende reeks blijft als reeks bewaard. Je kunt de reeks bekijken en als geheel uit de lokale agenda verwijderen. Het aanpassen van de herhalingsregel gebeurt in de oorspronkelijke agenda; importeer daarna de bijgewerkte export.
+
+Bij een Google-reeks geldt een bewerking of verwijdering voor de afzonderlijke geopende afspraak. Verander de volledige reeks in Google Agenda.
+
+Niet ieder speciaal ICS-onderdeel wordt gebruikt. Taken en contactpersonen zijn geen afspraken. Alarmen uit ICS starten hier geen automatische meldingen en een import verstuurt geen e-mail. Onbekende of ongeldige onderdelen worden gemeld of overgeslagen; controleer de waarschuwingen voor je importeert.
+
+## Exporteren en verhuizen
+
+**Lokale agenda exporteren** maakt een ICS-bestand van de lokale agenda. Zo kun je afspraken ook in andere agenda-apps gebruiken. Deze export bevat geen Google-agenda’s, toegangstokens of accountwachtwoorden.
+
+Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
+
+## Grenzen in 0.6.0
+
+- Een ICS-bestand is maximaal **2 MB** en bevat maximaal **2.000 afspraken en uitzonderingen**.
+- Een lokale agenda bewaart maximaal **5.000 afspraken of reeksen**, met een opslaggrens van **32 MB** voor die agenda.
+- Een opgevraagde lokale agendaperiode is maximaal **370 dagen**. Zeer omvangrijke of complexe herhalingen kunnen een waarschuwing geven; kies dan een kortere periode.
+- Er kunnen maximaal **20 Google-agenda’s** per gekoppelde Google-account worden geselecteerd. De lokale Google-kopie is begrensd op **25.000 afspraken** en **32 MB** per mailaccount, en **64 MB** voor alle Google-koppelingen samen.
+- Google wordt gesynchroniseerd voor de opgevraagde perioden. Een nog nooit opgehaalde periode is niet vanzelf offline beschikbaar.
+- Google-wijzigingen worden online uitgevoerd; er is geen wachtrij voor offline Google-bewerkingen.
+- ICS-import gaat naar de lokale agenda. Rechtstreekse ICS-import naar Google en automatische RSVP-antwoorden horen nog niet bij deze versie.
+
+Google instellen: [Google Agenda koppelen](GOOGLE-AGENDA.md).
