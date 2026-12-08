@@ -1,4 +1,4 @@
-# Agenda en ICS — Webshade Mail 0.6.1
+# Agenda en ICS — Webshade Mail 0.6.2
 
 ## De agenda openen
 
@@ -13,11 +13,13 @@ Kies de gewenste weergave bovenaan de agenda:
 | **Werkweek** | Maandag tot en met vrijdag, met een tijdkolom per dag. |
 | **Maand** | Een kalenderrooster met zeven weekdagen en vakken per datum. |
 
-In Dag, Week en Werkweek staan afspraken op hun begintijd. De hoogte van een afspraakblok volgt de duur; heel korte afspraken houden voldoende ruimte om ze te openen. Overlappende afspraken staan naast elkaar. Afspraken voor een hele dag staan in een aparte strook boven de tijdschaal. Een afspraak die over middernacht loopt is op de betreffende dagen zichtbaar.
+In Dag, Week en Werkweek staan afspraken op hun begintijd. De hoogte van een afspraakblok volgt de duur; heel korte afspraken houden voldoende ruimte om ze te openen. Overlappende afspraken staan naast elkaar. Afspraken voor een hele dag staan in een aparte strook boven de tijdschaal. Die strook neemt geen ruimte in wanneer de getoonde periode geen afspraken voor een hele dag bevat. Een afspraak die over middernacht loopt is op de betreffende dagen zichtbaar.
 
 Met de pijlen ga je naar de vorige of volgende periode. **Vandaag** brengt je terug naar de huidige datum. De gekozen weergave wordt per mailaccount in je lokale profiel bewaard, ook na opnieuw openen en bij een profielexport. Je kunt dus voor het ene account Week en voor het andere Maand gebruiken.
 
-Ook op een telefoon blijft de gekozen kalenderindeling behouden. Scroll binnen de agenda naar andere uren en, in een brede week- of werkweekweergave, naar de overige dagen. De maand blijft een rooster. Grotere letters, hoog contrast en toetsenbordbediening blijven beschikbaar.
+Op een telefoon heeft de agenda een compactere kop en periodebediening. De lagere uurvakken laten meer uren tegelijk zien. Dagkolommen zijn smaller; een dag met afspraken die naast elkaar moeten staan kan extra breedte krijgen. Scroll binnen de agenda naar andere uren of dagen.
+
+Maand blijft een rooster met zeven weekdagen. Op een smal scherm heeft ieder datumvak één datumknop met, waar van toepassing, een badge met het aantal afspraken. Open de datum om de afspraken in de dagweergave te bekijken. Grotere letters, hoog contrast en toetsenbordbediening blijven beschikbaar; de compacte indeling zet je leesvoorkeuren niet terug.
 
 De belangrijkste bediening blijft bovenaan: de weergavekeuze, de periodeknoppen en **Nieuwe afspraak**. Open **⋯ Meer opties** voor **ICS importeren**, **Google Agenda**, **Vernieuwen**, **Lokale agenda exporteren** en **Terug naar mail**. De knop heeft voor schermlezers de naam **Meer agenda-opties**. Druk op Escape om het menu te sluiten. Deze indeling geldt voor alle installatievormen.
 
@@ -66,7 +68,7 @@ Niet ieder speciaal ICS-onderdeel wordt gebruikt. Taken en contactpersonen zijn 
 
 Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, de gekozen agendaweergave per mailaccount, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
 
-## Grenzen in 0.6.1
+## Grenzen in 0.6.2
 
 - Een ICS-bestand is maximaal **2 MB** en bevat maximaal **2.000 afspraken en uitzonderingen**.
 - Een lokale agenda bewaart maximaal **5.000 afspraken of reeksen**, met een opslaggrens van **32 MB** voor die agenda.
