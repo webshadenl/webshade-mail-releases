@@ -1,14 +1,29 @@
-# Agenda en ICS — Webshade Mail 0.6.0
+# Agenda en ICS — Webshade Mail 0.6.1
 
 ## De agenda openen
 
 Kies eerst je mailaccount en open **Agenda** in het zijmenu. Iedere mailaccount heeft een eigen lokale agenda. Je kunt daarnaast Google-agenda’s koppelen aan dat account. Agenda’s van verschillende mailaccounts worden niet samengevoegd.
 
-Kies **Dag**, **Week** of **Maand** om het overzicht te veranderen. Met **Vandaag** ga je terug naar de huidige datum. Op een smal scherm wordt de periode als een leesbare afsprakenlijst getoond. Grotere letters, hoog contrast en toetsenbordbediening blijven beschikbaar.
+Kies de gewenste weergave bovenaan de agenda:
+
+| Weergave | Indeling |
+| --- | --- |
+| **Dag** | Eén dag met een verticale tijdschaal. |
+| **Week** | Maandag tot en met zondag, met een tijdkolom per dag. |
+| **Werkweek** | Maandag tot en met vrijdag, met een tijdkolom per dag. |
+| **Maand** | Een kalenderrooster met zeven weekdagen en vakken per datum. |
+
+In Dag, Week en Werkweek staan afspraken op hun begintijd. De hoogte van een afspraakblok volgt de duur; heel korte afspraken houden voldoende ruimte om ze te openen. Overlappende afspraken staan naast elkaar. Afspraken voor een hele dag staan in een aparte strook boven de tijdschaal. Een afspraak die over middernacht loopt is op de betreffende dagen zichtbaar.
+
+Met de pijlen ga je naar de vorige of volgende periode. **Vandaag** brengt je terug naar de huidige datum. De gekozen weergave wordt per mailaccount in je lokale profiel bewaard, ook na opnieuw openen en bij een profielexport. Je kunt dus voor het ene account Week en voor het andere Maand gebruiken.
+
+Ook op een telefoon blijft de gekozen kalenderindeling behouden. Scroll binnen de agenda naar andere uren en, in een brede week- of werkweekweergave, naar de overige dagen. De maand blijft een rooster. Grotere letters, hoog contrast en toetsenbordbediening blijven beschikbaar.
+
+De belangrijkste bediening blijft bovenaan: de weergavekeuze, de periodeknoppen en **Nieuwe afspraak**. Open **⋯ Meer opties** voor **ICS importeren**, **Google Agenda**, **Vernieuwen**, **Lokale agenda exporteren** en **Terug naar mail**. De knop heeft voor schermlezers de naam **Meer agenda-opties**. Druk op Escape om het menu te sluiten. Deze indeling geldt voor alle installatievormen.
 
 ## Zelf een afspraak maken
 
-1. Kies **Nieuwe afspraak**.
+1. Kies **Nieuwe afspraak**, of klik op een tijdvak in Dag, Week of Werkweek om datum en begintijd alvast in te vullen. Klik in Maand op een datum om de dagweergave te openen.
 2. Kies de lokale agenda of een gekoppelde en geselecteerde Google-agenda waarvoor je schrijfrechten hebt.
 3. Vul titel, begin en einde in. Locatie en notities zijn optioneel.
 4. Zet **Hele dag** aan voor een afspraak zonder tijd. Bij een afspraak van meerdere dagen kies je de laatste dag waarop deze geldt.
@@ -19,7 +34,7 @@ Open een afspraak om de details te bekijken, te bewerken of te verwijderen. De l
 ## Een ICS-bestand importeren
 
 1. Open de agenda van het gewenste mailaccount.
-2. Kies **ICS importeren** en selecteer het `.ics`-bestand.
+2. Open **⋯ Meer opties**, kies **ICS importeren** en selecteer het `.ics`-bestand.
 3. Kies **Bestand controleren**. De app toont nieuwe, gewijzigde en al aanwezige afspraken.
 4. Selecteer de afspraken die je wilt overnemen.
 5. Wil je bestaande afspraken bijwerken of annuleren, zet dan eerst **Bestaande afspraken mogen worden bijgewerkt of geannuleerd** aan en selecteer de betreffende wijzigingen.
@@ -47,11 +62,11 @@ Niet ieder speciaal ICS-onderdeel wordt gebruikt. Taken en contactpersonen zijn 
 
 ## Exporteren en verhuizen
 
-**Lokale agenda exporteren** maakt een ICS-bestand van de lokale agenda. Zo kun je afspraken ook in andere agenda-apps gebruiken. Deze export bevat geen Google-agenda’s, toegangstokens of accountwachtwoorden.
+**⋯ Meer opties → Lokale agenda exporteren** maakt een ICS-bestand van de lokale agenda. Zo kun je afspraken ook in andere agenda-apps gebruiken. Deze export bevat geen Google-agenda’s, toegangstokens of accountwachtwoorden.
 
-Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
+Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, de gekozen agendaweergave per mailaccount, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
 
-## Grenzen in 0.6.0
+## Grenzen in 0.6.1
 
 - Een ICS-bestand is maximaal **2 MB** en bevat maximaal **2.000 afspraken en uitzonderingen**.
 - Een lokale agenda bewaart maximaal **5.000 afspraken of reeksen**, met een opslaggrens van **32 MB** voor die agenda.

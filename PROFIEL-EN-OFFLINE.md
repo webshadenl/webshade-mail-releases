@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.0 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.1 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -15,7 +15,7 @@ Bij de handmatige Node-installatie staat het profiel standaard in `data/` binnen
 | Onderdeel | Inhoud |
 | --- | --- |
 | `profile-settings.json` | De versleutelingssleutel, installatiecode en eventuele Google OAuth-clientinstellingen. |
-| `mail-store.json` | Versleutelde appgegevens: gebruiker en appwachtwoordcontrole, accounts en aanmeldgegevens, accountvolgorde, handtekeningen, concepten, lokale agenda’s, Google-agendaconfiguratie en opgehaalde afspraken, bewaarde voorkeuren en persoonlijke woorden. |
+| `mail-store.json` | Versleutelde appgegevens: gebruiker en appwachtwoordcontrole, accounts en aanmeldgegevens, accountvolgorde, handtekeningen, concepten, lokale agenda’s, agendaweergave per account, Google-agendaconfiguratie en opgehaalde afspraken, bewaarde voorkeuren en persoonlijke woorden. |
 | `offline/` | Versleutelde mappen, berichtregels, berichtinhoud, bijlagen en synchronisatiegegevens. |
 | `.webshade-profile.json` in de programmamap | Een verwijzing naar het geselecteerde profiel. Dit is een keuze voor die installatie, buiten de profielmap. |
 
@@ -81,7 +81,7 @@ Externe afbeeldingen van internet blijven in de offline stand geblokkeerd, ook a
 5. Kies waar je het **.wmprofile**-bestand bewaart en wacht op de bevestiging.
 6. Bewaar de wachtzin apart en controleer het bestand op de gekozen locatie.
 
-De export bevat profielinstellingen en sleutel, accounts en hun volgorde, handtekeningen, concepten, opgeslagen mail en bijlagen, lokale agenda’s, Google-agendaconfiguratie en opgehaalde Google-afspraken, en de in het profiel bewaarde lees- en typevoorkeuren met persoonlijke woorden en de keuze voor externe afbeeldingen. Voor het exporteren bewaart de app de huidige voorkeuren in het profiel. Actieve aanmeldsessies gaan niet mee.
+De export bevat profielinstellingen en sleutel, accounts en hun volgorde, handtekeningen, concepten, opgeslagen mail en bijlagen, lokale agenda’s, de agendaweergave per account, Google-agendaconfiguratie en opgehaalde Google-afspraken, en de in het profiel bewaarde lees- en typevoorkeuren met persoonlijke woorden en de keuze voor externe afbeeldingen. Voor het exporteren bewaart de app de huidige voorkeuren in het profiel. Actieve aanmeldsessies gaan niet mee.
 
 Dat geldt ook voor **Aangemeld blijven op dit apparaat**: deze optionele aanmelding voor maximaal 30 dagen zonder gebruik hoort bij het eigen apparaat en wordt niet naar een ander profiel of apparaat meegenomen. Na import log je zelf in met het appwachtwoord uit het geïmporteerde profiel en kies je opnieuw of je daar aangemeld wilt blijven.
 
@@ -103,7 +103,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.0 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.1 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Open **Instellingen → Offline & verhuizen**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
