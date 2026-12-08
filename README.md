@@ -20,6 +20,12 @@ De Windows-installer en Android-APK leveren het lokale mailprogramma mee. De Lin
 
 **Android 0.5.2 blijft een bèta-uitgave van de zelfstandige Android-app.** De geïnstalleerde app heeft tijdens gebruik geen aparte Linux-omgeving of Node-installatie nodig. **Installeren van een losse APK blijft afhankelijk van ChromeOS.** Play Store-/Android-ondersteuning betekent niet dat iedere gedownloade APK direct geopend kan worden. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan extra toestemming, ADB of ontwikkelaarsmodus vereisen; de officiële ADB-route gebruikt Linuxinstellingen. Lees daarom eerst [Android en Chromebook installeren](ANDROID-APK.md). De [Linux-installatie](CHROMEBOOK-INSTALLATIE.md) blijft als alternatief beschikbaar.
 
+## Afzonderlijke Android-diagnosetest 0.5.3
+
+Voor de melding dat het Android-startscherm op de **ASUS C433T** verschijnt en daarna verdwijnt, wordt een afzonderlijke **0.5.3-prerelease** voorbereid. Deze testuitgave voegt opstartfasen, versie-informatie, een Node-runtimecontrole en een kopieerbaar/opslaanbaar diagnoseverslag toe. De exacte oorzaak en een oplossing voor het verdwijnen van het venster zijn nog niet bevestigd; een crash is daarmee niet vastgesteld.
+
+De reguliere downloads hierboven blijven **0.5.2**; Windows, Chromebook/Linux en de website krijgen hiermee geen algemene 0.5.3-uitrol. Gebruik de Android-test alleen met de specifiek gepubliceerde, ondertekende APK. Werk over de bestaande installatie bij met behoud van profiel; verwijder de app niet en wis de appopslag niet. Zie de [testinstructies](ANDROID-TEST-0.5.3.md) en [release notes van de Android-diagnosetest](RELEASE-NOTES-0.5.3.md).
+
 ## Wat is nieuw?
 
 **Patch 0.5.2** verlengt de maximale Android-opstartwachttijd van 45 naar 180 seconden. In een trage software-emulator bereikten de geïnstalleerde runtime en productieafhankelijkheden onder de identiteit van de app na ongeveer 73 seconden de gereedstatus. De eerdere grens onderbrak die start. De app gaat verder zodra het lokale programma gereed is. Alle onderstaande functies van 0.5.1 blijven beschikbaar.
