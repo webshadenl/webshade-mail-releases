@@ -1,60 +1,71 @@
 # Webshade Mail
 
-Een Nederlandstalige mailapp met afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, handtekeningen, Nederlandse typehulp en voorlezen. De online demo bevat fictieve berichten. Deze openbare repository biedt installatiebestanden en handleidingen; downloaden vereist geen GitHub-account.
+Een Nederlandstalige mailapp met afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. Downloaden vereist geen GitHub-account. De online demo bevat fictieve berichten; je echte mail staat in de lokale installatie op je eigen apparaat.
 
-## Reguliere downloads en testuitgave 0.5.5
+## Alle installatieversies bijgewerkt naar 0.5.6
 
-De gewone Windows-installer en het afzonderlijke Chromebook/Linux-installatiepakket blijven **0.5.2**. Versie **0.5.5** is een Android-prerelease met een volledig bronpakket voor handmatige installaties. De gedeelde demo bevat dezelfde bediening, zonder echte mailboxverbinding.
+Windows, de zelfstandige Android-app, Chromebook/Linux en het handmatige bronpakket hebben nu **dezelfde vijf verbeteringen en een nieuw rustig opstartscherm**. De eerdere Windows- en Linux-pakketten van 0.5.2 zijn daarmee bijgewerkt. Android en het bronpakket bevatten deze bediening al in de 0.5.5-prerelease; versie 0.5.6 brengt die functies naar alle pakketten en vernieuwt ook het opstarten. De eerdere prerelease blijft als historische uitgave staan.
 
-| Installatie | Bestand en vindplaats |
-| --- | --- |
-| Windows 10/11, 64-bits Intel/AMD | **Webshade-Mail-Setup-0.5.2-x64.exe**, bij de [reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) |
-| Chromebook met Linux | **Webshade-Mail-ChromeOS-0.5.2.zip**, bij de reguliere release |
-| Android-prerelease, ook voor geschikte Chromebooks met Android | **Webshade-Mail-0.5.5-Android.apk**, bij [v0.5.5](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.5) |
-| Handmatige Node-installatie op Windows/Linux | [**webshade-mail-0.5.5.zip**](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.5/webshade-mail-0.5.5.zip), bij v0.5.5 |
+Download bij [release v0.5.6](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.6):
 
-De stabiele updater biedt de prerelease niet automatisch aan. GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de installatiebestanden of het volledige bronpakket.
+| Installatie | Download | Handleiding |
+| --- | --- | --- |
+| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.5.6-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.6/Webshade-Mail-Setup-0.5.6-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of geschikte Chromebook met Android | [Webshade-Mail-0.5.6-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.6/Webshade-Mail-0.5.6-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.5.6.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.6/Webshade-Mail-ChromeOS-0.5.6.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
+| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.5.6.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.6/webshade-mail-0.5.6.zip) | [Lokale installatie](INSTALLATIE.md) |
 
-## Wat verandert in 0.5.5?
+GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor deze installatiebestanden of het volledige bronpakket.
 
-Het mobiele menu heeft een zichtbare **Sluiten**-knop boven het scrollende deel. Het sluit ook via het donkere vlak ernaast, met Escape en na het kiezen van een account, map, nieuw bericht of instellingenactie. De toetsenbordfocus en de open/dicht-melding van de menuknop worden bijgewerkt.
+## Nieuw opstartscherm en minder opeenvolgend startwerk
 
-De berichtenlijst begint met maximaal **100 berichten**. **Meer laden (+100)** voegt telkens maximaal 100 oudere regels toe. Verversen behoudt het eerder geladen aantal en bereik; terugschakelen naar een account, map of filter herstelt het tijdens gebruik bewaarde bereik. Bij **500 zichtbare regels** schuift **Verder naar oudere berichten** het bereik op. **Nieuwste berichten** keert terug naar de nieuwste 100. Dit is geen opslaglimiet: de volledige synchronisatie loopt door alle beschikbare pagina's. **Alle geladen berichten** selecteert alleen het huidige lijstbereik.
+Bij openen zie je het blauwe logo, **Webshade Mail**, **Je mail wordt geopend…** en een kleine laadring. De lokale bediening verschijnt zodra die klaar is; het vernieuwen van een mailbox kan daarna nog doorgaan. De browserweergave neemt beschikbare tekstgrootte- en contrastvoorkeuren vroeg over en respecteert minder beweging.
 
-HTML-nieuwsbrieven behouden meer van hun opmaak: tabellen, breedtes, tussenruimte, kleuren en ondersteunde aanpassingen voor smalle schermen. Onder de afzender staat een compacte knop **Originele opmaak** / **Leesbare opmaak**. Standaard gebruikt de app je bestaande tekstgrootte en contrastinstellingen. De keuze geldt voor het geopende bericht en blijft behouden als je daarna **Afbeeldingen tonen** kiest.
+Android toont dit scherm direct en bereidt de ingebouwde webweergave tegelijk met het lokale mailprogramma voor. Voorleesonderdelen worden pas op aanvraag voorbereid. De diagnoseknoppen, technische faseteksten en versieregels zijn uit het startscherm verwijderd. Bij een fout krijg je een korte uitleg met **Opnieuw proberen** en **App sluiten**; de browserweergave biedt **Opnieuw proberen**. Android volgt de systeemtekstgrootte en laat de bewegende ring weg als systeemanimaties uitstaan.
 
-Toestemming voor externe afbeeldingen blijft apart geregeld; offline blijven die geblokkeerd. CSS-achtergrondafbeeldingen, externe lettertypen en scripts worden niet ondersteund. Opmaak die een eerdere versie al uit een lokale kopie heeft verwijderd, kan offline niet worden hersteld. Open zo'n bericht eenmaal online om de inhoud opnieuw op te halen; alleen een volledige synchronisatie kan bestaande berichtinhoud blijven hergebruiken.
+Android hergebruikt bij een volgende start een geslaagde controle van het meegeleverde programma zolang de installatie en runtime ongewijzigd zijn. Na een update wordt opnieuw gecontroleerd. De app bewaart ook alvast voorbereide programmacode in een tijdelijke privécache. Deze caches staan los van je mailprofiel; ontbreken ze of kunnen ze niet worden gebruikt, dan blijft starten mogelijk.
 
-Bij inloggen of de eerste inrichting kun je **Aangemeld blijven op dit apparaat** aanvinken. De keuze staat standaard uit. Als je haar inschakelt, blijft je appaanmelding bij sluiten en opnieuw openen behouden. De termijn wordt tijdens gebruik verlengd en vervalt na **30 dagen zonder gebruik**. **Uitloggen** trekt de aanmelding meteen in.
+Er is geen vaste minimumduur voor het laadscherm en er is geen opstarttijd op een fysiek apparaat gemeten. De eerste start, apparaatprestaties en de grootte van je lokale profiel blijven invloed hebben.
 
-Dit is bedoeld voor je eigen apparaat. De app bewaart geen aanmeldgeheimen in browser-localStorage; de lokale registratie staat apart versleuteld. Een profiel-export of -import neemt deze aanmelding niet mee: op het doelapparaat log je zelf in. Je mailprofiel blijft bestaan wanneer je uitlogt.
+## De vijf eerdere verbeteringen
 
-Bij **Account toevoegen** zoekt **Serverinstellingen zoeken** naar IMAP-/SMTP-servers, poorten, beveiliging en gebruikersnamen. Adressen op gmail.com en googlemail.com hebben ingebouwde standaardinstellingen. Voor andere domeinen probeert de app beperkte HTTPS-providerbronnen en Thunderbird ISPDB; alleen het domein gaat naar externe configuratiebronnen. Niet ieder domein wordt herkend en Exchange/EWS valt erbuiten. Handmatige invoer blijft mogelijk.
+- **Het mobiele zijmenu kan weer dicht.** De zichtbare **Sluiten**-knop blijft boven het scrollende deel. Het menu sluit ook via het donkere vlak ernaast, Escape en na een menuactie. Toetsenbordfocus wordt bijgehouden.
+- **Accountinstellingen zoeken.** **Serverinstellingen zoeken** stelt IMAP-/SMTP-servers, poorten en beveiliging voor. In een leeg of onaangepast formulier kunnen gevonden waarden direct worden ingevuld. Afwijkende bestaande of eigen waarden blijven staan totdat je **Gevonden instellingen gebruiken** kiest. Pas **Verbinden en opslaan** verbindt het account. Alleen het domein gaat naar configuratiebronnen; het zoeken verstuurt geen wachtwoord of mail en meldt je niet aan. Niet iedere provider wordt herkend; handmatig invullen blijft mogelijk.
+- **Meer berichten, zonder terugval naar 40.** De lijst begint met 100, **Meer laden (+100)** voegt telkens maximaal 100 toe en verversen bewaart het geladen bereik. Bij 500 zichtbare regels kun je verder naar oudere berichten doorschuiven. Die grens beperkt de volledige lokale synchronisatie niet. **Alle geladen berichten** selecteert alleen het huidige bereik.
+- **Betere HTML-nieuwsbrieven.** Meer tabellen, breedtes, tussenruimte, kleuren en opmaak voor smalle schermen blijven behouden. Met **Originele opmaak / Leesbare opmaak** kies je de berichtweergave. Afbeeldingen tonen blijft een aparte keuze. Open een oudere lokale kopie eenmaal online als de oude versie al opmaak heeft verwijderd.
+- **Aangemeld blijven op je eigen apparaat.** Vink dit bij inrichting of inloggen zelf aan. De keuze staat standaard uit, blijft na sluiten en opnieuw starten behouden en vervalt na 30 dagen zonder gebruik. **Uitloggen** beëindigt haar. Na profielimport of gewiste browser-/appgegevens log je opnieuw in.
 
-Lege velden kunnen na de zoekactie worden ingevuld. Bestaande instellingen blijven staan tot je **Gevonden instellingen gebruiken** kiest. Je wachtwoord vul je zelf in. Zoeken meldt je niet aan, maakt geen account aan en verstuurt geen mail. De demo gebruikt uitsluitend fictieve `.example`-gegevens.
+De volledige uitleg en grenzen staan in [de wijzigingsnotities van 0.5.6](RELEASE-NOTES-0.5.6.md).
 
-De volledige 0.5.5-regressiesuite telt **231 tests: 229 geslaagd, 0 mislukt en 2 overgeslagen**. De twee overgeslagen Android-runtime-integratietests vereisen Unixsockets die de testhost blokkeert. De broncontrole van **65 JavaScriptbestanden, HTML-verwijzingen en het appmanifest** is geslaagd. De APK is gebouwd; de geldige v2-handtekening gebruikt dezelfde updatesleutel als eerdere Android-uitgaven.
+## Bijwerken
 
-De browsercontroles omvatten het menu op 320/390/900 pixels, de lijst met 650 fictieve berichten, beide nieuwsbriefopmaakstanden en het aanmeldformulier op smalle schermen. Een fysieke Android-/Chromebook-test, echte mailboxaanmelding en verzending zijn niet uitgevoerd. De afbeeldingstoestemming is gecontroleerd; een werkelijke externe afbeeldingsdownload en de specifieke probleemnieuwsbrief zijn in deze browserronde niet bevestigd. Het openen van APK 0.5.4 is eerder door de gebruiker bevestigd. De [release notes](RELEASE-NOTES-0.5.5.md) bevatten de controles en bestandshash; de [testinstructies](ANDROID-TEST-0.5.5.md) beschrijven de stappen. De [opstartpatch 0.5.4](RELEASE-NOTES-0.5.4.md) blijft als historie beschikbaar.
+**Windows:** vanaf installer 0.5.0 kun je **Instellingen → Updates → Controleren op updates** gebruiken. Kies daarna zelf downloaden en installeren. Vanaf installer 0.4.0 voer je de nieuwe installer eenmalig uit over de volledig afgesloten installatie. Je profiel staat buiten de programmamap en blijft behouden. Een handmatige broninstallatie die overstapt naar de installer gebruikt [profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie).
 
-## Installeren en je profiel behouden
+**Android/Chromebook met APK:** gebruik dezelfde Updates-tab of installeer de nieuwe APK over de bestaande app. Android vraagt installatiebevestiging. Verwijder de bestaande app niet en wis haar gegevens niet voor een normale update. De nieuwe APK gebruikt dezelfde appidentiteit en updatesleutel.
 
-Installeer een Android-update over de bestaande app met dezelfde appidentiteit en ondertekeningssleutel. **Verwijder de app niet en wis de appopslag niet.** Maak vooraf een profiel-export als de app bereikbaar is.
+**Chromebook/Linux of handmatige Node-installatie:** maak een profiel-export, pauzeer de synchronisatie en sluit de lokale app af. Voeg de nieuwe programmabestanden samen met de bestaande map; behoud `.env`, `.webshade-profile.json` en alle profielmappen. Voer `npm ci --omit=dev` uit en maak zo nodig de Linux-snelkoppeling opnieuw met `npm run desktop`. Voer voor een bestaande installatie niet opnieuw `npm run setup` uit. Volg [de Linux-updatehandleiding](CHROMEBOOK-INSTALLATIE.md#8-bijwerken-met-behoud-van-je-profiel).
 
-Een handmatige installatie gebruikt het volledige nieuwe bronpakket. Maak een profiel-export, sluit het lokale programma af, behoud profiel en configuratie, vervang programmabestanden en voer `npm ci --omit=dev` uit. Het bronpakket bevat de gedeelde fix voor alle handmatige installaties. De bestaande Windows-installer 0.5.2 wordt daarmee niet automatisch bijgewerkt.
+De ingebouwde updater gebruikt de reguliere GitHub-release van 0.5.6. Hij bood de historische 0.5.5-prerelease niet automatisch aan. Automatisch controleren is geen automatisch downloaden of installeren. De Linux-route blijft handmatig bijwerken; de Windows-/Android-installatieknop installeert daar geen ZIP-pakket. Zie [Updates via GitHub](UPDATES.md).
 
-De Android-app heeft haar eigen runtime en heeft tijdens gebruik geen Linux-omgeving of losse Node-installatie nodig. **Het installeren van een losse APK op een Chromebook blijft afhankelijk van het apparaat en beleid.** De app staat niet in de Play Store. De officiële ADB-route gebruikt Linuxinstellingen; zie [Android en Chromebook](ANDROID-APK.md).
+## Chromebook: twee verschillende routes
 
-## Lokaal werken
+De **APK** bevat haar eigen runtime en heeft tijdens gebruik geen Linux-omgeving of losse Node-installatie nodig. Het installeren van een losse APK blijft afhankelijk van Android-ondersteuning en het beleid op de Chromebook. De app staat niet in de Play Store; de officiële ADB-route gebruikt Linuxinstellingen. Zie [Android en Chromebook](ANDROID-APK.md).
+
+Het **Chromebook/Linux-ZIP** draait als lokale app in de Linux-omgeving en wordt in Chrome bediend. Voor deze route installeer je Node.js 24+ en de serveronderdelen eenmalig zelf. Een gewone snelkoppeling naar de online demo is geen lokale mailinstallatie.
+
+## Lokaal werken en je profiel meenemen
 
 Alle toegevoegde accounts worden op de achtergrond gesynchroniseerd, inclusief beschikbare mappen, berichten en bijlagen. Controleer bij **Offline & verhuizen** of de lokale kopie compleet is voordat je zonder verbinding op alle mail rekent. Synchronisatie werkt zolang het lokale programma draait. Nieuwe mail, verzenden en acties op de mailserver vereisen verbinding; er is geen automatische verzendwachtrij.
 
-Je profiel verhuist via een beveiligd **.wmprofile**-bestand. Pauzeer alle accounts en wacht op de bevestiging vóór export, import of bijwerken. Voorlezen vereist een geïnstalleerde lokale Nederlandse stem. Externe afbeeldingen staan standaard uit en blijven in de lokale mailstand geblokkeerd.
+Je profiel verhuist via een beveiligd **.wmprofile**-bestand. Pauzeer alle accounts en wacht op de bevestiging vóór export, import of bijwerken. Een onthouden appaanmelding verhuist niet mee. Voorlezen vereist een geïnstalleerde lokale Nederlandse stem. Externe afbeeldingen staan standaard uit en blijven in de lokale mailstand geblokkeerd.
+
+## Controles en grenzen
+
+[Pakketcontroles en teststatus 0.5.6](TESTSTATUS-0.5.6.md) beschrijft de uitgevoerde bron-, updater- en bouwcontroles en bevat de bestandsgroottes en SHA-256-controlecodes. De Windows-installer heeft geen uitgeverscertificaat. Er is geen fysieke installatie- of volledige updateronde voor 0.5.6 uitgevoerd op Windows, Android of Chromebook. Er is geen echte mailboxaanmelding of mailverzending uitgevoerd. Het openen van APK 0.5.4 is eerder door de gebruiker bevestigd; dat is geen volledige apparaattest van deze uitgave.
 
 ## Handleidingen
 
-- [Android 0.5.5 installeren en controleren](ANDROID-TEST-0.5.5.md)
-- [Wijzigingen en status 0.5.5](RELEASE-NOTES-0.5.5.md)
+- [Wijzigingen in 0.5.6](RELEASE-NOTES-0.5.6.md)
 - [Windows installeren](WINDOWS-INSTALLER.md)
 - [Android en Chromebook installeren](ANDROID-APK.md)
 - [Chromebook met Linux installeren](CHROMEBOOK-INSTALLATIE.md)

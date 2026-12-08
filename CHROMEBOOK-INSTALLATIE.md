@@ -1,8 +1,14 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.5.2**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.5.6**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Dit pakket is beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.5.2.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Dit pakket is beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.5.6.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.5.6-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
+
+## Nieuw in de gezamenlijke versie 0.5.6
+
+Dit pakket bevat dezelfde bediening als Windows en Android: het sluitbare mobiele menu, **Serverinstellingen zoeken**, de lijst met 100 berichten en telkens 100 extra, behoud van het geladen bereik na verversen, verbeterde nieuwsbrieven met twee opmaakstanden en optioneel aangemeld blijven. Maximaal 500 berichtregels staan tegelijk in beeld; daarna kun je naar oudere berichten doorschuiven. Die grens beperkt de volledige synchronisatie niet. De nieuwe rustige startweergave toont het blauwe logo en **Je mail wordt geopend…** en verdwijnt zodra de lokale bediening klaar is. Het vernieuwen van de mailbox kan daarna nog doorgaan. Het startscherm volgt de beschikbare tekstgrootte-/contrastvoorkeur en de voorkeur voor minder beweging. Bij een fout verschijnt **Opnieuw proberen**. Zie [de wijzigingsnotities](RELEASE-NOTES-0.5.6.md).
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -14,7 +20,7 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.5.2.zip** van de releasepagina.
+1. Download **Webshade-Mail-ChromeOS-0.5.6.zip** van de releasepagina.
 2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.
@@ -81,6 +87,8 @@ Als de browser niet vanzelf opent, open je in Chrome **http://localhost:3000**. 
 
 Vul de installatiecode en je naam in. Kies daarnaast een eigen **appwachtwoord van minimaal 12 tekens**. Dit appwachtwoord opent Webshade Mail; de aanmeldgegevens van je mailbox voeg je daarna afzonderlijk toe.
 
+Met **Aangemeld blijven op dit apparaat** bij inrichting of inloggen blijft je aanmelding ook na het sluiten en opnieuw starten behouden. Deze keuze staat standaard uit en vervalt na 30 dagen zonder gebruik. **Uitloggen** beëindigt haar meteen. Na een profielimport of het wissen van browsergegevens log je opnieuw in.
+
 Laat Terminal open zolang je vanuit Terminal werkt. Na deze eerste inrichting kun je de app afsluiten via **Instellingen → Offline & verhuizen → Lokale app afsluiten** en voortaan starten met **Webshade Mail** in de Chromebook-launcher. De Linux-omgeving moet actief zijn zolang je de app gebruikt. Alleen de browsertab sluiten stopt het lokale programma niet.
 
 ## 5. Gmail en andere accounts toevoegen
@@ -92,11 +100,11 @@ Voor Gmail zijn er twee routes:
 - **Aanmelden met Google** vraagt een ingestelde Google OAuth-client. Die gegevens zijn persoonlijk aan jouw installatie; het downloadpakket bevat ze niet. Volg [Google OAuth instellen](GOOGLE-OAUTH.md).
 - **Een Google-appwachtwoord** kan worden gebruikt wanneer jouw Google-account dat ondersteunt. Daarvoor is tweestapsverificatie nodig; de optie kan bij bepaalde accounts ontbreken. Gebruik geen gewoon Google-wachtwoord in het appwachtwoordveld. Zie [Google: inloggen met appwachtwoorden](https://support.google.com/accounts/answer/185833?hl=nl).
 
-Voor een ander IMAP-account gebruik je de inkomende en uitgaande serverinstellingen van je mailprovider. Bij toevoegen controleert de app de verbinding; hij verstuurt daarbij geen testmail. Stel daarna per account je handtekeningen in. Meer uitleg staat in [de algemene installatiehandleiding](INSTALLATIE.md#4-echte-accounts-verbinden).
+Met **Serverinstellingen zoeken** kan de app instellingen voor je e-maildomein voorstellen. In een leeg of onaangepast formulier kunnen ze direct worden ingevuld. Afwijkende bestaande of eigen waarden blijven staan totdat je **Gevonden instellingen gebruiken** kiest. Controleer de gegevens; pas met **Verbinden en opslaan** wordt het account verbonden. Alleen het domein gaat naar de configuratiebronnen; het zoeken meldt je niet aan en verstuurt geen wachtwoord of mail. Niet ieder domein wordt herkend. Je kunt de IMAP- en SMTP-instellingen ook zelf van je provider overnemen. Bij toevoegen controleert de app de verbinding; hij verstuurt daarbij geen testmail. Stel daarna per account je handtekeningen in. Meer uitleg staat in [de algemene installatiehandleiding](INSTALLATIE.md#4-echte-accounts-verbinden).
 
 ## 6. Mail beschikbaar maken zonder internet
 
-Vanaf deze versie worden toegevoegde Gmail- en IMAP-accounts automatisch op de achtergrond gesynchroniseerd. Dat begint bij het starten van de lokale app en na toevoegen of wijzigen van een account. Terwijl de app online draait, wordt de kopie regelmatig bijgewerkt. Ook accounts waarvan je de inbox niet hebt geopend, worden meegenomen.
+Toegevoegde Gmail- en IMAP-accounts worden automatisch op de achtergrond gesynchroniseerd. Dat begint bij het starten van de lokale app en na toevoegen of wijzigen van een account. Terwijl de app online draait, wordt de kopie regelmatig bijgewerkt. Ook accounts waarvan je de inbox niet hebt geopend, worden meegenomen.
 
 De eerste synchronisatie van een grote mailbox kan tijd en opslagruimte kosten. Je kunt ondertussen blijven lezen. De app bewaart de toegankelijke mappen, berichten en bijlagen; al geldige lokale berichtinhoud en bijlagen hoeven bij een volgende ronde niet opnieuw te worden gedownload. Controleer vóór offline gebruik of de kopie klaar is:
 

@@ -2,9 +2,9 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Het installatiebestand heet **Webshade-Mail-0.5.2-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
+Het installatiebestand heet **Webshade-Mail-0.5.6-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
 
-**Android 0.5.2 blijft een bèta-uitgave; de eerste Android-uitgave was 0.5.1.** De geïnstalleerde runtime en productieafhankelijkheden bereikten onder de identiteit van de app in een software-emulator na ongeveer 73 seconden de gereedstatus. De eerdere grens van 45 seconden brak dit af. Versie 0.5.2 verlengt de maximale opstartwachttijd naar 180 seconden en gaat verder zodra het lokale programma gereed is. Ook de TLS-tests voor TLS 1.2 en 1.3, vertrouwde certificaatautoriteiten (CA) en hostnamen zijn in de emulator geslaagd. Een volledige test van de APK-interface en een test op een echte Chromebook zijn nog niet bevestigd.
+**Versie 0.5.6 brengt alle installatievormen op dezelfde versie.** De APK bevat het sluitbare mobiele menu, accountdetectie, de grotere blijvende berichtenlijst, verbeterde nieuwsbriefopmaak en optioneel aangemeld blijven. De Android-opstartreparatie uit 0.5.4 blijft aanwezig. Daarnaast heeft 0.5.6 een nieuw rustig opstartscherm en worden de ingebouwde webweergave en het lokale mailprogramma tegelijk voorbereid. Het openen van 0.5.4 is eerder door de gebruiker bevestigd; een fysieke Android- of Chromebook-installatieproef van 0.5.6 is niet uitgevoerd. Zie [de actuele wijzigingsnotities](RELEASE-NOTES-0.5.6.md) en voor eerdere runtimecontroles de [historische 0.5.2-notities](RELEASE-NOTES-0.5.2.md#teststatus-en-gebruiksgrenzen).
 
 ## Eerst het onderscheid: draaien en installeren
 
@@ -24,7 +24,7 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.5.2-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.5.6-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
@@ -32,9 +32,21 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 De architecturen **arm64-v8a** en **x86_64** zitten in dezelfde APK. Android kiest de passende runtime. Een 32-bits Android-omgeving wordt niet door dit pakket ondersteund.
 
+## Het nieuwe opstartscherm
+
+Na aantikken van het appicoon verschijnt het blauwe logo met **Webshade Mail**, **Je mail wordt geopend…** en een kleine laadring. Technische faseteksten, versieregels en diagnoseknoppen zijn van dit scherm verwijderd. De app bereidt de ingebouwde webweergave tegelijk met het lokale mailprogramma voor. Voorleesonderdelen worden pas voorbereid wanneer de voorleesfunctie erom vraagt.
+
+De tekst volgt de Android-tekstgrootte. De weergave is ook bij grotere tekst te doorlopen en kan zo nodig scrollen. Als systeemanimaties zijn uitgeschakeld, wordt geen bewegende ring getoond. Bij een fout verschijnen een korte uitleg, **Opnieuw proberen** en **App sluiten**. Opnieuw proberen verwijdert je profiel niet.
+
+Android hergebruikt bij een volgende start een geslaagde controle van het meegeleverde programma zolang de installatie en runtime ongewijzigd zijn. Na een update wordt opnieuw gecontroleerd. De app bewaart ook alvast voorbereide programmacode in een tijdelijke privécache. Deze caches staan los van je mailprofiel; ontbreken ze of kunnen ze niet worden gebruikt, dan blijft starten mogelijk.
+
+De bediening verschijnt zodra de lokale app klaar is; het ophalen van nieuwe berichten kan daarna in de inbox nog doorgaan. Er is geen vaste minimumduur voor het laadscherm. De eerste start, het apparaat en de grootte van je lokale profiel kunnen extra tijd vragen. Er is geen opstarttijd op een fysieke telefoon of Chromebook gemeten.
+
 ## Eerste inrichting en accounts
 
 Bij de eerste opening wordt de installatiecode door de app zelf doorgegeven aan de lokale pagina. Kies je naam en een **eigen appwachtwoord van minimaal 12 tekens**. Dit appwachtwoord opent Webshade Mail; de gegevens van je mailbox voeg je daarna per account toe.
+
+Vink bij inrichting of inloggen **Aangemeld blijven op dit apparaat** aan als je dat op je eigen apparaat wilt. Standaard staat dit uit. De aanmelding blijft na sluiten en opnieuw openen behouden en vervalt na 30 dagen zonder gebruik. **Uitloggen** beëindigt haar. Een profielimport of gewiste appgegevens vraagt opnieuw inloggen; een profielexport neemt deze aanmelding niet mee.
 
 Gmail en andere IMAP-accounts gebruiken dezelfde lokale mailkern als de Windowsvariant. Accounts houden hun eigen inbox, mappen, concepten en handtekeningen.
 
@@ -42,7 +54,7 @@ Voor een nieuwe Gmail-verbinding in deze APK is de **Google-appwachtwoordroute**
 
 Een nieuwe Google OAuth-aanmelding in de ingebouwde Androidweergave is geen ondersteunde installatieroute. Google-aanmelden in een externe browser vraagt daarnaast een geschikte client- en terugkeerconfiguratie; de desktopinstructies met een `.env` zijn niet de Android-instructies. Een geïmporteerd profiel kan bestaande Google-toestemming bevatten, maar Google kan later opnieuw verbinden vereisen.
 
-Voor andere IMAP-providers neem je servernamen, poorten, TLS-instellingen en aanmeldgegevens over van de provider. Het toevoegen van een account controleert de verbinding en verstuurt geen testmail.
+**Serverinstellingen zoeken** zoekt instellingen voor het e-maildomein. In een leeg of onaangepast formulier kunnen de gevonden waarden direct worden ingevuld. Afwijkende bestaande of eigen waarden blijven staan totdat je **Gevonden instellingen gebruiken** kiest. Controleer de gegevens; pas met **Verbinden en opslaan** wordt het account verbonden. Alleen het domein gaat naar configuratiebronnen; het zoeken verstuurt geen wachtwoord en meldt je niet aan. Niet iedere provider wordt herkend. Zelf servernamen, poorten, TLS-instellingen en aanmeldgegevens overnemen van de provider blijft mogelijk. Het toevoegen van een account controleert de verbinding en verstuurt geen testmail.
 
 ## Alle accounts lokaal bewaren
 

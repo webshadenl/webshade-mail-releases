@@ -4,11 +4,13 @@ De **Windows-installer sinds 0.5.0** en de **Android-app vanaf 0.5.1** hebben ee
 
 De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases). Je hebt geen GitHub-account of token nodig. De app kiest het installatiebestand voor het eigen platform uit een gepubliceerde stabiele release. De online demo controleert of installeert geen updates.
 
+**Versie 0.5.6** is de gezamenlijke reguliere uitgave voor Windows, Android, Chromebook/Linux en de handmatige broninstallatie. Alle pakketten bevatten de vijf verbeteringen uit 0.5.5 en de nieuwe rustige opstartweergave van 0.5.6. De eerdere 0.5.5-prerelease blijft als historische uitgave staan; het reguliere updatekanaal biedt prereleases niet aan. Zie [de wijzigingsnotities van 0.5.6](RELEASE-NOTES-0.5.6.md).
+
 ## Eenmalig overstappen vanaf Windows 0.4.0
 
-De Windows-installer van 0.4.0 bevat nog geen updater. Download bij [release 0.5.2](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.2) **Webshade-Mail-Setup-0.5.2-x64.exe** onder **Assets**. Bewaar je concepten, rond verzendingen en synchronisaties af en sluit het lokale programma volledig af. Voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt.
+De Windows-installer van 0.4.0 bevat nog geen updater. Download bij [release 0.5.6](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.6) **Webshade-Mail-Setup-0.5.6-x64.exe** onder **Assets**. Bewaar je concepten, rond verzendingen en synchronisaties af en sluit het lokale programma volledig af. Voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt.
 
-Open de app daarna via de meegeleverde snelkoppeling. Je hoeft je accounts niet opnieuw toe te voegen. Gebruik je al de Windows-installer van 0.5.0 of 0.5.1, dan kun je via de bestaande Updates-tab naar 0.5.2 bijwerken.
+Open de app daarna via de meegeleverde snelkoppeling. Je hoeft je accounts niet opnieuw toe te voegen. Gebruik je al een eerdere Windows-installer vanaf 0.5.0, dan kun je via de bestaande Updates-tab naar 0.5.6 bijwerken.
 
 Heb je de app handmatig uit het bron-ZIP-pakket gestart? Volg de [overstap met profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie); die route kan een andere profielmap gebruiken.
 
@@ -28,13 +30,19 @@ De lokale app sluit kort af; de installer vervangt de programmabestanden en star
 
 ### Android en Chromebook met de Android-app
 
-Android 0.5.2 blijft een bèta-uitgave. Deze patch verlengt de maximale opstartwachttijd van 45 naar 180 seconden. De volledige APK-interface en werking op een echte Chromebook zijn nog niet bevestigd; zie de [teststatus van 0.5.2](RELEASE-NOTES-0.5.2.md#teststatus-en-gebruiksgrenzen).
+De Android-APK van 0.5.6 bevat dezelfde gedeelde verbeteringen als de andere pakketten en behoudt de eerdere Android-opstartreparatie. Het nieuwe startscherm toont het logo en **Je mail wordt geopend…**, zonder diagnoseknoppen. Bij een fout verschijnen **Opnieuw proberen** en **App sluiten**. De ingebouwde webweergave wordt tegelijk met het lokale mailprogramma voorbereid. Een fysieke installatie- en updateronde op een Chromebook of Android-apparaat is niet uitgevoerd; zie de [teststatus van 0.5.6](RELEASE-NOTES-0.5.6.md#teststatus-en-gebruiksgrenzen).
 
 Android opent zijn eigen installatievenster. Bevestig de update daar. Het apparaat kan toestemming vragen voor het installeren van apps uit deze bron; organisatiebeleid of ChromeOS kan dit beperken. Open Webshade Mail na de installatie als dit niet vanzelf gebeurt. Het pakket moet dezelfde appidentiteit en ondertekeningssleutel gebruiken als je bestaande installatie.
 
 De Android-updater maakt ChromeOS-installatiebeperkingen niet ongedaan. De app is niet in de Play Store gepubliceerd. Lees de [APK-handleiding](ANDROID-APK.md) voor de installatievoorwaarden en de mogelijkheid dat een Chromebook ADB of een andere door het apparaat toegestane route vereist.
 
 Je kiest zelf wanneer downloaden en installeren beginnen. De app verstuurt daarbij geen open concepten.
+
+### Chromebook/Linux en andere handmatige broninstallaties
+
+Download `Webshade-Mail-ChromeOS-0.5.6.zip` of `webshade-mail-0.5.6.zip` van dezelfde release. Voor deze route vervang je de programmabestanden handmatig. Maak een profielexport, pauzeer de synchronisatie en sluit de lokale app volledig af. Pak het nieuwe pakket eerst apart uit en voeg vervolgens de programmabestanden samen met de bestaande programmamap. Bewaar `.env`, `.webshade-profile.json`, `data`, `profiles` en ieder ander gekozen profielpad. Verwijder de oude programmamap niet als geheel.
+
+Voer daarna `npm ci --omit=dev` uit en maak op Chromebook/Linux de snelkoppeling opnieuw met `npm run desktop`. Voer voor een bestaande installatie niet opnieuw `npm run setup` uit. Start de app met het bestaande profiel en controleer versie en inhoud. De [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md#8-bijwerken-met-behoud-van-je-profiel) en [algemene installatiehandleiding](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie) beschrijven deze route. De Windows- en Android-installatieknoppen werken niet voor een handmatige Node/Linux-installatie.
 
 ## Automatisch controleren
 
@@ -50,6 +58,8 @@ Een volledig gedownloade en gecontroleerde update blijft na herstart klaarstaan 
 
 Op Windows staan de programmabestanden in `%LOCALAPPDATA%\Programs\Webshade Mail` en de gegevens apart in `%LOCALAPPDATA%\Webshade Mail`. Op Android staan profiel en updatebestanden in de private appopslag. Normaal bijwerken behoudt je accounts, profielkeuze, handtekeningen, mail, bijlagen, concepten en voorkeuren.
 
+Vanaf 0.5.6 is **Aangemeld blijven op dit apparaat** in alle pakketten beschikbaar. Als je nog moet inloggen, vink je deze keuze zelf aan; standaard staat ze uit. Daarna blijft de aanmelding bij sluiten en opnieuw starten behouden tot 30 dagen zonder gebruik. **Uitloggen**, profielimport of gewiste browser-/appgegevens vraagt later opnieuw inloggen. Een onthouden aanmelding wordt niet naar een ander apparaat geëxporteerd.
+
 Gedownloade installers/APK's en de voorkeur voor updatecontrole staan buiten het mailprofiel en gaan niet mee in een `.wmprofile`-export. De updater haalt openbare versiegegevens en installatiebestanden op; hij verstuurt daarvoor geen mail, wachtwoorden of profielbestanden.
 
 Voor een reservekopie gebruik je [profiel-export](PROFIEL-EN-OFFLINE.md). Verwijder op Android de app of haar appgegevens niet als onderdeel van een normale update: daarmee kan de private profielopslag verdwijnen.
@@ -64,7 +74,7 @@ De geautomatiseerde tests controleren versiecontrole, downloadvalidatie, opslag 
 
 | Melding of situatie | Wat je kunt doen |
 | --- | --- |
-| De Updates-tab ontbreekt op Windows 0.4.0 | Installeer eenmalig de 0.5.2-installer zoals hierboven beschreven. |
+| De Updates-tab ontbreekt op Windows 0.4.0 | Installeer eenmalig de 0.5.6-installer zoals hierboven beschreven. |
 | Installeren is niet beschikbaar | Open de geïnstalleerde Windows- of Android-app. Volg voor een handmatige installatie [Lokaal installeren](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie). |
 | Internet nodig of lokale mailmodus actief | Maak verbinding en zet **Alleen lokale mail gebruiken** uit voor controleren/downloaden. |
 | De release is niet beschikbaar of GitHub beperkt verzoeken | Wacht en probeer later opnieuw, of bekijk de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest). |

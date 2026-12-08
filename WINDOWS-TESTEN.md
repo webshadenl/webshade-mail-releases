@@ -14,7 +14,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.5.2](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.5.2/webshade-mail-0.5.2.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.5.6](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.5.6.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
@@ -56,6 +56,8 @@ npm.cmd start
 
 Open **http://localhost:3000** in Chrome en laat het terminalvenster open. Vul bij de eerste opening je installatiecode en naam in en kies een apart appwachtwoord van minimaal 12 tekens. Dat is het wachtwoord voor jouw Webshade Mail-profiel.
 
+Met **Aangemeld blijven op dit apparaat** kun je op je eigen pc je aanmelding na sluiten en opnieuw starten behouden. Deze keuze staat standaard uit, vervalt na 30 dagen zonder gebruik en eindigt meteen bij **Uitloggen**. Een profielimport vraagt opnieuw inloggen.
+
 ## 4. Mailaccounts toevoegen
 
 Kies **Account toevoegen** en daarna Gmail of IMAP. Geef elk account een herkenbare naam, bijvoorbeeld Privé of Werk.
@@ -70,7 +72,7 @@ Start daarna opnieuw. De OAuth-handleiding beschrijft de benodigde Google-projec
 
 Je kunt ook een Google-appwachtwoord gebruiken als jouw account dat toestaat. Hiervoor is tweestapsverificatie nodig. Gebruik het Google-appwachtwoord, niet je gewone Google-wachtwoord; zie de [officiële Google-uitleg](https://support.google.com/accounts/answer/185833?hl=nl).
 
-Voor andere IMAP-accounts neem je de inkomende en uitgaande serverinstellingen over van je provider. Vaak gebruikt IMAP poort 993 met TLS en SMTP poort 465 met TLS of 587 met STARTTLS. Afwijkende SMTP-aanmeldgegevens kunnen apart worden ingevuld. Het toevoegen controleert de verbindingen en verstuurt nog geen testbericht.
+Bij **Serverinstellingen zoeken** kan de app de instellingen voor je e-maildomein voorstellen. In een leeg of onaangepast formulier kunnen de gevonden waarden direct worden ingevuld. Afwijkende bestaande of eigen waarden blijven staan totdat je **Gevonden instellingen gebruiken** kiest. Controleer de gegevens; pas met **Verbinden en opslaan** wordt het account verbonden. Het zoeken verstuurt geen wachtwoord en meldt je niet aan; alleen het domein gaat naar configuratiebronnen. Handmatig de instellingen van je provider overnemen blijft mogelijk. Vaak gebruikt IMAP poort 993 met TLS en SMTP poort 465 met TLS of 587 met STARTTLS. Afwijkende SMTP-aanmeldgegevens kunnen apart worden ingevuld. Het toevoegen controleert de verbindingen en verstuurt nog geen testbericht.
 
 ## 5. Een eerste proef
 

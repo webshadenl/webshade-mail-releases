@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.5.2 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.5.6 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -80,6 +80,8 @@ Externe afbeeldingen van internet blijven in de offline stand geblokkeerd, ook a
 
 De export bevat profielinstellingen en sleutel, accounts, handtekeningen, concepten, opgeslagen mail en bijlagen, en de in het profiel bewaarde lees- en typevoorkeuren met persoonlijke woorden en de keuze voor externe afbeeldingen. Voor het exporteren bewaart de app de huidige voorkeuren in het profiel. Actieve aanmeldsessies gaan niet mee.
 
+Dat geldt ook voor **Aangemeld blijven op dit apparaat**: deze optionele aanmelding voor maximaal 30 dagen zonder gebruik hoort bij het eigen apparaat en wordt niet naar een ander profiel of apparaat meegenomen. Na import log je zelf in met het appwachtwoord uit het geïmporteerde profiel en kies je opnieuw of je daar aangemeld wilt blijven.
+
 De export bevat de lokale stand van dat moment. Een gedeeltelijk gesynchroniseerde mailbox wordt door exporteren niet alsnog volledig opgehaald. Als profielbestanden tijdens de export veranderen, kan de export stoppen; probeer opnieuw wanneer de app klaar is met schrijven.
 
 Zonder de backupwachtzin kun je het exportbestand niet importeren. De app bewaart die wachtzin niet voor je. Bewaar je oorspronkelijke profiel totdat je de overgezette kopie hebt gecontroleerd.
@@ -96,7 +98,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.5.2 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.5.6 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Open **Instellingen → Offline & verhuizen**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
