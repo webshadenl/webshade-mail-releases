@@ -71,4 +71,10 @@ De vier pakketten zijn gebouwd uit broncommit `1a990398242775ab9a50bb15999215fa9
 | webshade-mail-0.6.0.zip | 1737680 | `102f9d0ad56a264fda8023f7f21c76271fff6f6c615284761116fb2fe09bcc9c` |
 | SHA256SUMS.txt | 594 | `df61701329d83817001410afc05447dc754f2b9c0fb5b5ae6e560de8219c2281` |
 
-De controles bevestigen de inhoud van de distributiebestanden. Ze vervangen geen fysieke installatie of live Google-aanmelding. Bij publicatie moeten GitHubs assetgroottes en SHA-256-digests overeenkomen met deze tabel.
+De controles bevestigen de inhoud van de distributiebestanden. Ze vervangen geen fysieke installatie of live Google-aanmelding. Na publicatie zijn alle zeven GitHub-assets gecontroleerd: namen, groottes en SHA-256-digests komen overeen met deze tabel. Release v0.6.0 is de reguliere Latest-release (geen concept of prerelease).
+
+## Gepubliceerd updatekanaal gecontroleerd
+
+De ongewijzigde updater uit **0.5.2** heeft de opgeslagen, actuele GitHub-releasegegevens verwerkt. Windows en Android herkennen **0.6.0** als beschikbaar en kiezen het juiste installatiebestand met de juiste grootte en SHA-256. De gebruikte testprofielen zijn ongewijzigd gebleven. Deze controle heeft geen installer gedownload of uitgevoerd en is geen volledige updateronde op een apparaat.
+
+De online demo is ook gepubliceerd met dezelfde broncommit als Site-versie 13. De demo gebruikt fictieve gegevens; echte Google-aanmelding is daar niet uitgevoerd.
