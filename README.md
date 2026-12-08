@@ -1,8 +1,8 @@
-# Webshade Mail — Windows-downloads
+# Webshade Mail — Windows- en Chromebook-downloads
 
 Webshade Mail is een Nederlandstalige mailapp die op je eigen computer draait. Gmail- en IMAP-accounts hebben ieder een eigen inbox en eigen handtekeningen. De app biedt Nederlandse spellinghulp, grote tekst, instelbaar contrast, voorlezen met een lokale Nederlandse stem en opgeslagen mail voor offline gebruik.
 
-Deze openbare repository is de vaste download- en updatebron voor de Windows-app. Je hebt geen GitHub-account nodig om de installer te downloaden of updates te ontvangen. Je mail, accountgegevens en lokale profiel worden niet in deze repository opgeslagen.
+Deze openbare repository is de vaste downloadbron voor Windows en Chromebook en de updatebron voor de Windows-app. Je hebt geen GitHub-account nodig om de installer te downloaden of updates te ontvangen. Je mail, accountgegevens en lokale profiel worden niet in deze repository opgeslagen.
 
 ## Downloaden en installeren
 
@@ -20,7 +20,13 @@ Gebruik de `.exe` bij **Assets**. GitHubs automatisch aangeboden **Source code (
 
 De installer is op dit moment niet digitaal ondertekend. Windows kan daarom een onbekende uitgever melden. De volledige installatie- en updateroute moet nog op een echte Windows-pc worden gecontroleerd.
 
-## Bijwerken vanuit de app
+## Installeren op een Chromebook
+
+Download bij [release 0.5.0](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.5.0) onder **Assets** het bestand **Webshade-Mail-ChromeOS-0.5.0.zip**. Lees **Webshade-Mail-ChromeOS-0.5.0-LEES-MIJ.txt**; deze handleiding staat los bij de release en zit in het pakket.
+
+De app draait lokaal in de **Linux-ontwikkelomgeving van ChromeOS** en opent in Chrome op `http://localhost:3000`. De eerste installatie vereist internet, Node.js 24 of hoger en npm. Daarna blijven opgeslagen berichten en bijlagen zonder internet leesbaar. In versie 0.5.0 start je volledige synchronisatie per account via **Instellingen → Offline & verhuizen**. Chromebook-updates installeer je handmatig met een nieuw pakket. Installatie op een echte Chromebook is nog niet geverifieerd.
+
+## Bijwerken vanuit de Windows-app
 
 Vanaf versie **0.5.0** open je **Instellingen → Updates**. Met de standaardvoorkeur controleert de app bij het openen en daarna ongeveer iedere zes uur op nieuwe stabiele versies. Recente controles worden opnieuw gebruikt. Een nieuwe versie verschijnt met wijzigingsnotities en downloadgrootte.
 
