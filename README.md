@@ -20,11 +20,11 @@ De Windows-installer en Android-APK leveren het lokale mailprogramma mee. De Lin
 
 **Android 0.5.2 blijft een bèta-uitgave van de zelfstandige Android-app.** De geïnstalleerde app heeft tijdens gebruik geen aparte Linux-omgeving of Node-installatie nodig. **Installeren van een losse APK blijft afhankelijk van ChromeOS.** Play Store-/Android-ondersteuning betekent niet dat iedere gedownloade APK direct geopend kan worden. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan extra toestemming, ADB of ontwikkelaarsmodus vereisen; de officiële ADB-route gebruikt Linuxinstellingen. Lees daarom eerst [Android en Chromebook installeren](ANDROID-APK.md). De [Linux-installatie](CHROMEBOOK-INSTALLATIE.md) blijft als alternatief beschikbaar.
 
-## Afzonderlijke Android-diagnosetest 0.5.3
+## Android-opstartpatch 0.5.4 als testuitgave
 
-Voor de melding dat het Android-startscherm op de **ASUS C433T** verschijnt en daarna verdwijnt, wordt een afzonderlijke **0.5.3-prerelease** voorbereid. Deze testuitgave voegt opstartfasen, versie-informatie, een Node-runtimecontrole en een kopieerbaar/opslaanbaar diagnoseverslag toe. De exacte oorzaak en een oplossing voor het verdwijnen van het venster zijn nog niet bevestigd; een crash is daarmee niet vastgesteld.
+Een nieuw 0.5.3-diagnoseverslag uit een **Android-omgeving met API 37 en ARM64** toont een geslaagde Node-versiecontrole, gevolgd door een snelle exitcode 0 zonder bootstrapfase. Lokaal is met hetzelfde 0.5.3-startscript een codefout gereproduceerd: een padalias naar hetzelfde bestand kon de controle voor rechtstreeks starten overslaan. De **0.5.4-prerelease** corrigeert die herkenning; lokale regressietests bevestigen de oplossing voor padaliases. De APK-bouw en signatuurcontrole zijn geslaagd. Dat deze fout het apparaatverslag verklaart en de APK daar laat openen, moet nog worden bevestigd.
 
-De reguliere downloads hierboven blijven **0.5.2**; Windows, Chromebook/Linux en de website krijgen hiermee geen algemene 0.5.3-uitrol. Gebruik de Android-test alleen met de specifiek gepubliceerde, ondertekende APK. Werk over de bestaande installatie bij met behoud van profiel; verwijder de app niet en wis de appopslag niet. Zie de [testinstructies](ANDROID-TEST-0.5.3.md) en [release notes van de Android-diagnosetest](RELEASE-NOTES-0.5.3.md).
+De reguliere downloads hierboven blijven **0.5.2**. Gebruik voor deze afzonderlijke Android-test uitsluitend de ondertekende **Webshade-Mail-0.5.4-Android.apk** zodra die is gepubliceerd. Installeer over de bestaande app met behoud van profiel; verwijder de app niet en wis de appopslag niet. Een nieuwe Linux-Node-installatie is niet nodig. Zie de [testinstructies](ANDROID-TEST-0.5.4.md), [0.5.4-release notes](RELEASE-NOTES-0.5.4.md) en de [historische diagnose-uitgave 0.5.3](RELEASE-NOTES-0.5.3.md).
 
 ## Wat is nieuw?
 
