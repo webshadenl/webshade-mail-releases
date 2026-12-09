@@ -2,6 +2,14 @@
 
 Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
+## Geteste Android-kandidaat 0.6.16: Gmail sneller en stabiel opstarten
+
+De **herstelde Android-build 0.6.16** is door de gebruiker geïnstalleerd en op **9 december 2026** op een Android-apparaat getest: de app start, Gmail-berichten verschijnen direct en hun inhoud opent correct. De verbetering haalt eerst de nieuwste INBOX-headers op en downloadt berichtinhoud pas op aanvraag. Er zit **geen Notities** in 0.6.16.
+
+De native Android-opstartversie en de lokale Node-app zijn op elkaar afgestemd; de herstelde APK heeft buildcode **6019** en behoudt de oorspronkelijke releaseondertekening. Lees de [wijzigingsnotities](RELEASE-NOTES-0.6.16.md) en [teststatus](TESTSTATUS-0.6.16.md).
+
+**GitHub-downloadstatus:** deze herstelde APK is nog niet als openbare releasebijlage toegevoegd. Totdat de werkende APK op GitHub staat, blijft **0.6.15 de laatste officiële versie voor de automatische updater**. Installeer geen oude 0.6.16-bouw: die kon vastlopen tijdens het opstarten.
+
 ## Ontwikkelversie 0.6.17: Notities en Gmail-headers eerst
 
 **0.6.17 is gebouwd als kandidaat, maar is nog geen openbare GitHub-release.** De laatste officiële versie voor de automatische updater blijft **0.6.15**, totdat het Android-pakket als geverifieerde releasebijlage is geüpload. De ondertekende APK is lokaal beschikbaar, maar een GitHub-release zonder APK zou een onvolledige update aanbieden.
