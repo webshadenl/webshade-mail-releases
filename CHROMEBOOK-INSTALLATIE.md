@@ -1,18 +1,18 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.12**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.13**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.12.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.13.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.12-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.13-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
 
-## Nieuw in 0.6.12
+## Datum- en mapverbeteringen sinds 0.6.12
 
-Versie 0.6.12 sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
+De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
 
 De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
-De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.12.md). Het Chromebook/Linux-pakket is gecontroleerd tegen de vastgezette bron. De reguliere GitHub-publicatie en de openbare pakketmetadata zijn bevestigd; de [teststatus](TESTSTATUS-0.6.12.md) bevat de bevestigde pakketgegevens.
+De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.13.md). De pakketten zijn gebouwd en gecontroleerd; de publicatiestatus staat in de [teststatus](TESTSTATUS-0.6.13.md).
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -24,7 +24,7 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.6.12.zip** van de releasepagina.
+1. Download **Webshade-Mail-ChromeOS-0.6.13.zip** van de releasepagina.
 2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.

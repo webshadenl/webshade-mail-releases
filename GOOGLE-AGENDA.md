@@ -1,6 +1,12 @@
-# Google Agenda koppelen — Webshade Mail 0.6.7
+# Google Agenda koppelen — Webshade Mail 0.6.13
 
 Webshade Mail kan Google-agenda’s aan een afzonderlijk mailaccount koppelen. Je kiest welke agenda’s zichtbaar zijn. Afspraken worden lokaal bewaard, zodat de opgehaalde perioden ook zonder internet kunnen worden bekeken. Voor ophalen, toevoegen, wijzigen en verwijderen bij Google is internet nodig.
+
+## Google-meldingen vanaf 0.6.13
+
+Bij de Android-koppeling kon een Google-fout ten onrechte als annulering worden behandeld en als **Opslaan geannuleerd** verschijnen. Vanaf 0.6.13 wordt een teruggestuurd Google-resultaat eerst verwerkt en blijft de eigen foutmelding behouden. Als Google een statuscode teruggeeft, toont de app alleen het veilige numerieke deel, bijvoorbeeld `Google-status: 10.`. Tokens, ruwe foutdetails en gegevens uit het aanmeldresultaat worden niet aan die melding toegevoegd.
+
+Bij een configuratiefout opent de app **Google-koppeling op Android** met de registratie-informatie. Dit wijzigt of registreert de app niet automatisch in Google Cloud. De daadwerkelijke Cloud-inrichting en een echte toestemmingsronde op Chromebook zijn voor deze reparatie niet geverifieerd; de [teststatus](TESTSTATUS-0.6.13.md) beschrijft de uitgevoerde gesimuleerde controles.
 
 ## Eenmalige inrichting en dagelijks gebruik
 
@@ -28,6 +34,8 @@ Voor verspreiding buiten de toegelaten testgebruikers moeten de appstatus en eve
 ## 2. Android en Chromebook met de APK
 
 De zelfstandige APK gebruikt Google Play-services voor de toestemming. Er wordt geen Google-wachtwoord in Webshade Mail ingevoerd en de aanmelding vindt niet in het ingebouwde mailscherm plaats.
+
+De **appbeheerder** richt dit centraal in voor de uitgegeven Android-app. Gebruikers van dezelfde ondertekende APK hoeven niet ieder een eigen Google Cloud-project of Android-client te maken. De registratie moet passen bij de daadwerkelijk geïnstalleerde APK; de toegelaten testgebruikers of publicatiestatus gelden vervolgens voor die centrale app.
 
 Maak in hetzelfde Google Cloud-project bij **Clients → Client maken** een client van het type **Android**:
 
@@ -74,13 +82,13 @@ Vul in Webshade Mail het client-ID en clientgeheim van die webclient in. Het adr
 
 De app toont wanneer de gegevens voor de gekozen periode voor het laatst zijn gesynchroniseerd. Een andere maand synchroniseren maakt een oude lokale maand niet automatisch actueel. Een onvolledige of oude kopie kan geen definitieve beschikbaarheidscontrole geven. Open de betreffende periode en synchroniseer voordat je op een conflictvrije planning vertrouwt.
 
-Nieuwe Google-afspraken en wijzigingen worden meteen online uitgevoerd. Er is in 0.6.7 geen wachtrij voor offline wijzigingen aan Google-afspraken. Je kunt offline wel een afspraak in de **Lokale agenda** opslaan.
+Nieuwe Google-afspraken en wijzigingen worden meteen online uitgevoerd. Er is in 0.6.13 geen wachtrij voor offline wijzigingen aan Google-afspraken. Je kunt offline wel een afspraak in de **Lokale agenda** opslaan.
 
 Een wijziging aan een herhalende Google-afspraak geldt alleen voor de geopende afzonderlijke afspraak. Bewerk de volledige herhalingsregel in Google Agenda. Agenda’s waarvoor je alleen leesrechten hebt, blijven hier ook alleen leesbaar.
 
 ## Import, ontkoppelen en verhuizen
 
-Een `.ics`-import, ook vanuit een mailbijlage, gaat in 0.6.7 naar de **Lokale agenda van het gekozen mailaccount**. Hij wordt niet automatisch naar Google gekopieerd. In het formulier voor een nieuwe afspraak kun je wel een geselecteerde, schrijfbare Google-agenda kiezen.
+Een `.ics`-import, ook vanuit een mailbijlage, gaat in 0.6.13 naar de **Lokale agenda van het gekozen mailaccount**. Hij wordt niet automatisch naar Google gekopieerd. In het formulier voor een nieuwe afspraak kun je wel een geselecteerde, schrijfbare Google-agenda kiezen.
 
 **Ontkoppelen** verwijdert de Google-koppeling en de lokale Google-kopie voor dit mailaccount. De afspraken bij Google blijven bestaan. Je kunt de verleende Google-toestemming daarnaast beheren via [de verbindingen van je Google-account](https://myaccount.google.com/connections).
 
@@ -88,7 +96,19 @@ Een volledige profielbackup bevat de lokale agenda’s, Google-configuratie en l
 
 ## Als koppelen niet lukt
 
-- **App niet geregistreerd / developer error:** controleer de Android-pakketnaam en SHA-1, het juiste project en de ingeschakelde Calendar API.
+Bij een fout kun je de appversie en de **numerieke Google-status** doorgeven. Voor de volgende codes geldt de indeling uit [Googles CommonStatusCodes](https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes):
+
+| Google-status | Betekenis en vervolgstap |
+| --- | --- |
+| `10` | De appconfiguratie klopt niet. Laat de appbeheerder de centrale Android-client, pakketnaam, SHA-1, het project en de Calendar API controleren. De app opent hiervoor de registratiehulp. |
+| `7` | Netwerkfout. Controleer de verbinding en probeer opnieuw. |
+| `16` | Het proces is afgebroken. Dit kan ook door het verbreken van de clientverbinding komen en bewijst niet dat je zelf bewust op annuleren hebt gedrukt. |
+| Andere numerieke code | Noteer de code en appversie zodat de fout gericht kan worden onderzocht. |
+
+De statuscode bevat geen toegangstoken. Deel voor deze controle geen wachtwoord, autorisatiecode, token of ruwe inhoud van het aanmeldresultaat.
+
+
+- **App niet geregistreerd / developer error:** de appbeheerder controleert de centrale Android-pakketnaam en SHA-1, het juiste project, de Calendar API en de doelgroep/testgebruikers. Alleen deze app-update bewijst niet dat die Cloud-registratie al gereed is.
 - **App in testmodus / toegang geweigerd:** voeg het gekozen Google-account als testgebruiker toe en controleer eventuele organisatiebeperkingen.
 - **Redirect mismatch:** controleer of desktop versus webapplicatie correct is gekozen. Gebruik bij een webclient exact de getoonde omleidings-URI.
 - **Onvoldoende toestemming:** geef toestemming voor zowel de agendalijst als de afspraken, en controleer of je schrijfrechten hebt op de betreffende agenda.
@@ -98,7 +118,8 @@ Een volledige profielbackup bevat de lokale agenda’s, Google-configuratie en l
 ## Technische bronnen
 
 - [Google OAuth voor desktop-apps en beperkingen voor Android-loopback](https://developers.google.com/identity/protocols/oauth2/native-app)
-- [Google AuthorizationClient voor Android](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationClient)
+- [Google AuthorizationClient en het lezen van een aanmeldresultaat](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationClient)
+- [Google Play-services: numerieke statuscodes](https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes)
 - [Android-client registreren met pakketnaam en SHA-1](https://codelabs.developers.google.com/sign-in-with-google-android)
 - [Calendar API, Google Auth Platform en clients voorbereiden](https://developers.google.com/workspace/calendar/api/quickstart/js)
 - [Google Calendar events.list en paginering](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)

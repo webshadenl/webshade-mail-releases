@@ -2,15 +2,21 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Voor **0.6.12** heet het bestand **Webshade-Mail-0.6.12-Android.apk**. Gebruik bij een nieuwere release de bestandsnaam die daar staat. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
+Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Voor **0.6.13** heet het bestand **Webshade-Mail-0.6.13-Android.apk**. Gebruik bij een nieuwere release de bestandsnaam die daar staat. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
 
 **Chromebook installeren? Ga naar [de concrete Linux/ADB-stappen hieronder](#installeren-op-een-chromebook-via-linux-en-adb).** De APK staat niet in de Play Store. De beschikbaarheid van Android, Linux en ADB op jouw apparaat bepaalt welke installatieroute mogelijk is.
 
-Deze handleiding is bijgewerkt voor **0.6.12**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.12.md) en [teststatus](TESTSTATUS-0.6.12.md). De APK-bouw en ondertekening van 0.6.12 zijn gecontroleerd. De reguliere GitHub-publicatie en de openbare APK-metadata zijn bevestigd. Er is geen nieuwe fysieke Android- of Chromebook-installatie- en updateronde vastgelegd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
+Deze handleiding is bijgewerkt voor **0.6.13**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.13.md) en [teststatus](TESTSTATUS-0.6.13.md). Deze handleiding bereidt 0.6.13 voor; de APK-bouw, ondertekeningscontrole en publicatie van deze versie zijn nog niet bevestigd. Er is geen nieuwe fysieke Android- of Chromebook-installatie- en updateronde vastgelegd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
 
-## Nieuw in 0.6.12
+## Google Agenda in 0.6.13
 
-Versie 0.6.12 sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
+De app leest het teruggestuurde Google-resultaat uit voordat zij de uitkomst beoordeelt. Een fout bij aanmelden verschijnt met de passende Google-uitleg en, indien beschikbaar, een numerieke Google-status. De verkeerde melding **Opslaan geannuleerd** is verholpen. Bij een configuratiefout opent de hulp met pakketnaam en SHA-1.
+
+De appbeheerder moet de Android-client eenmalig bij Google Cloud registreren. Zie [Google Agenda instellen](GOOGLE-AGENDA.md). De daadwerkelijke Google-toestemming op een Chromebook is voor deze reparatie nog niet getest.
+
+## Datum- en mapverbeteringen sinds 0.6.12
+
+De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
 
 De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
@@ -32,7 +38,7 @@ Google beschrijft Android-ondersteuning in [Android-apps installeren en gebruike
 
 Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de opties **Linux** en **ADB-foutopsporing** beschikbaar zijn. Linux dient hier als installatiehulpmiddel; Webshade Mail gebruikt tijdens het draaien haar eigen meegeleverde runtime. Voor deze route hoef je ChromeOS niet in ontwikkelaarsmodus te zetten.
 
-1. Download **Webshade-Mail-0.6.12-Android.apk** bij de [nieuwste release](https://github.com/webshadenl/webshade-mail-releases/releases/latest).
+1. Download **Webshade-Mail-0.6.13-Android.apk** bij de [nieuwste release](https://github.com/webshadenl/webshade-mail-releases/releases/latest).
 2. Open ChromeOS **Instellingen** en zoek op **Linux**. Kies **Instellen** bij **Linux-ontwikkelomgeving** als die nog niet aanstaat. Volg de installatie. Google beschrijft dit in [Linux instellen op je Chromebook](https://support.google.com/chromebook/answer/9145439?hl=nl).
 3. Open daarna de instellingen van de Linux-ontwikkelomgeving. Kies **Android-apps ontwikkelen** (*Develop Android apps*) en schakel **ADB-foutopsporing** (*Enable ADB debugging*) in. Laat de Chromebook opnieuw opstarten en lees de melding over apps buiten de appwinkel.
 4. Open de ChromeOS-app **Bestanden**. Kopieer de APK vanuit **Downloads** naar **Linux-bestanden**, rechtstreeks in die map. Laat de bestandsnaam ongewijzigd. Google beschrijft dit kopiëren bij [bestanden delen met Linux](https://developers.google.com/chromeos/app-development/develop/setup).
@@ -54,8 +60,8 @@ Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de optie
 
    ```bash
    cd ~
-   ls Webshade-Mail-0.6.12-Android.apk
-   adb install -r Webshade-Mail-0.6.12-Android.apk
+   ls Webshade-Mail-0.6.13-Android.apk
+   adb install -r Webshade-Mail-0.6.13-Android.apk
    ```
 
    Gebruik bij een andere release de werkelijke bestandsnaam. De optie `-r` vervangt een bestaande installatie met behoud van appgegevens; pakket en ondertekening moeten daarbij passen. Zie [Google: ADB-installatieopties](https://developer.android.com/tools/adb#pm). Verwijder een bestaande Webshade Mail-installatie niet vooraf.
@@ -72,7 +78,7 @@ De precieze opties hangen af van je ChromeOS-apparaat en beheerbeleid. Deze stap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.12-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.6.13-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
@@ -158,7 +164,7 @@ De bron voor de native app staat onder `packaging/android`. De app gebruikt:
 - een gepinde Node-runtime met alle vereiste bibliotheken voor ARM64 en x86-64;
 - het bestaande lokale mailprogramma en productieafhankelijkheden als ondertekend APK-assetpakket.
 
-De compatibiliteit van AGP, Gradle en API 36 staat in [de officiële AGP-release-informatie](https://developer.android.com/build/releases/agp-8-11-0-release-notes). De herkomst, integriteitscontroles en licenties van de runtime staan in [Android-runtime en licenties](ANDROID-RUNTIME.md).
+De compatibiliteit van AGP, Gradle en API 36 staat in [de officiële AGP-release-informatie](https://developer.android.com/build/releases/agp-8-11-0-release-notes). De herkomst, integriteitscontroles en licenties van de runtime staan in [Android-runtime en licenties](../packaging/android/RUNTIME.md).
 
 Voor een testbuild, met een geïnstalleerde Android SDK en Gradle:
 
