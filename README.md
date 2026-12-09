@@ -50,7 +50,7 @@ De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe ins
 
 ## Installatiebestanden
 
-De definitieve pakketten van 0.6.12 zijn gebouwd en gecontroleerd. De publieke GitHub-releasecontrole staat nog open. Controleer de beschikbaarheid bij [release v0.6.12](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.12). Je hebt geen GitHub-account nodig.
+De definitieve pakketten van 0.6.12 zijn gebouwd, gecontroleerd en gepubliceerd als reguliere [release v0.6.12](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.12). De openbare latest-respons en de namen, groottes en SHA-256-digests van alle zeven releasebestanden zijn geverifieerd. Je hebt geen GitHub-account nodig.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
@@ -89,7 +89,9 @@ Deze uitgave wijzigt de Google-inrichting niet. Google Agenda vereist registrati
 
 ## Teststatus
 
-Voor 0.6.12 zijn **161 relevante tests geslaagd**, met 0 mislukt of overgeslagen. Ook **95 JavaScriptbestanden**, HTML-verwijzingen en het appmanifest zijn gecontroleerd. De browsercontrole bevestigt de volgorde over jaargrenzen, de afzonderlijke dagkoppen, de bediening van beide mapsecties en de mobiele indeling. De [teststatus](TESTSTATUS-0.6.12.md) bevat de exacte controles en grenzen. Ook de Android-APK, Windows-installer, beide ZIP-pakketten, losse gebruiksaanwijzingen en SHA-256-controlecodes zijn bevestigd. De publieke GitHub-releasecontrole staat nog open.
+Voor 0.6.12 zijn **161 relevante tests geslaagd**, met 0 mislukt of overgeslagen. Ook **95 JavaScriptbestanden**, HTML-verwijzingen en het appmanifest zijn gecontroleerd. De browsercontrole bevestigt de volgorde over jaargrenzen, de afzonderlijke dagkoppen, de bediening van beide mapsecties en de mobiele indeling. De [teststatus](TESTSTATUS-0.6.12.md) bevat de exacte controles en grenzen. Ook de Android-APK, Windows-installer, beide ZIP-pakketten, losse gebruiksaanwijzingen en SHA-256-controlecodes zijn bevestigd. De reguliere GitHub-publicatie en de metadata van alle zeven releasebestanden zijn bevestigd. Ook de Sites-demo is bijgewerkt, als versie 25.
+
+Een afzonderlijke controle met opgeslagen echte GitHub-metadata is geslaagd: 14 releaseherhalingen en 4 cache-/startcontroles met de code uit 0.6.11 en 0.6.12 voor Windows en Android. Die bevestigen de herkenning van de nieuwe versie en het verversen bij starten, met behoud van de minimale wachttijd. Daarbij zijn geen installers gedownload of uitgevoerd.
 
 De [resultaten van 0.6.11](TESTSTATUS-0.6.11.md) blijven bij die eerdere versie horen. Voor 0.6.12 is geen fysieke installatie- of volledige updateronde en geen live mail- of Google-koppeling bevestigd.
 

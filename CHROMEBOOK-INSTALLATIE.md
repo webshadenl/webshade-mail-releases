@@ -12,7 +12,7 @@ Versie 0.6.12 sorteert berichten op de volledige datum en tijd, inclusief het ja
 
 De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
-De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.12.md). Het Chromebook/Linux-pakket is gecontroleerd tegen de vastgezette bron. De publieke GitHub-releasecontrole staat nog open; de [teststatus](TESTSTATUS-0.6.12.md) bevat de bevestigde pakketgegevens.
+De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.12.md). Het Chromebook/Linux-pakket is gecontroleerd tegen de vastgezette bron. De reguliere GitHub-publicatie en de openbare pakketmetadata zijn bevestigd; de [teststatus](TESTSTATUS-0.6.12.md) bevat de bevestigde pakketgegevens.
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 

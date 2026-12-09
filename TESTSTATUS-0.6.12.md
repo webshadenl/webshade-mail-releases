@@ -1,6 +1,6 @@
 # Teststatus — Webshade Mail 0.6.12
 
-**Status: bron- en pakketcontroles afgerond.** De hieronder beschreven browsercontroles, **161 relevante tests** en de definitieve pakketverificaties zijn geslaagd. De GitHub-publicatie en daaropvolgende livecontrole staan nog open.
+**Status: gepubliceerd en gecontroleerd.** De hieronder beschreven browsercontroles, **161 relevante tests**, definitieve pakketverificaties en publieke releasecontrole zijn geslaagd. De afzonderlijke updatercontroles met opgeslagen echte GitHub-metadata zijn hieronder beschreven, met hun grenzen.
 
 ## Controlebereik
 
@@ -76,7 +76,15 @@ De onderstaande groottes en controlecodes zijn vastgelegd voor de definitieve be
 
 De Sites-demo is als **versie 25** succesvol gedeployd op **9 december 2026 om 16:16 CET**.
 
-De reguliere GitHub-publicatie van 0.6.12 en de daaropvolgende livecontrole van release, downloadmetadata en beschikbaarheid voor de updater staan nog open. Deze pakketcontrole bevestigt nog geen GitHub-publicatie. De resultaten worden hier aangevuld nadat de [release van 0.6.12](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.12) publiek is gecontroleerd.
+[GitHub-release v0.6.12](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.12), release-id **475391619**, is gepubliceerd op **9 december 2026 om 16:28:09 CET**. De gecontroleerde respons van `releases/latest` wijst naar deze reguliere release: `draft: false` en `prerelease: false`.
+
+Alle **7 releasebestanden** hebben in de opgeslagen live GitHub-respons de status `uploaded`. De bestandsnamen, groottes en SHA-256-digests komen exact overeen met de hierboven vastgelegde definitieve bestanden. De originele respons staat in `release-0612/v0612-latest-live.json`.
+
+### Updatercontrole met de gepubliceerde metadata
+
+De controle met opgeslagen echte GitHub-metadata is geslaagd: **14 releaseherhalingen en 4 cache-/startcontroles** met de daadwerkelijke updatercode uit 0.6.11 en 0.6.12 voor Windows en Android. Een gesimuleerde installatie van 0.6.11 krijgt 0.6.12 aangeboden via handmatige controle, automatisch controleren met een nieuwe status en controleren bij starten. Een installatie van 0.6.12 krijgt `up-to-date`. Een startcontrole na **60 seconden en 1 milliseconde** ververst de metadata; gewone periodieke controles gebruiken de recente cache en de minimale wachttijd van 60 seconden blijft gelden. Beide codeversies verifiëren de bestandskenmerken, grootte en SHA-256 van de juiste EXE en APK.
+
+Het bewijs staat in `release-0612/v0612-live-update-receipt.json`. Deze herhalingen gebruiken een gesimuleerde klok en installatieversie en tijdelijke appstatus; er waren **geen echte netwerkpogingen, installerdownloads, installaties of native uitvoering** en er werd geen mailprofiel gebruikt. De tijdelijke status is verwijderd. De aantallen 14 en 4 staan afzonderlijk van de eerder genoemde 161 tests.
 
 De bijgewerkte installatiehandleidingen beschrijven de bedoelde routes voor 0.6.12. De Linux/ADB-instructies voor Chromebook zijn overgenomen uit de actuele 0.6.11-handleiding; dit is geen nieuwe fysieke installatietest.
 

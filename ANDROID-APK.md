@@ -6,7 +6,7 @@ Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](ht
 
 **Chromebook installeren? Ga naar [de concrete Linux/ADB-stappen hieronder](#installeren-op-een-chromebook-via-linux-en-adb).** De APK staat niet in de Play Store. De beschikbaarheid van Android, Linux en ADB op jouw apparaat bepaalt welke installatieroute mogelijk is.
 
-Deze handleiding is bijgewerkt voor **0.6.12**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.12.md) en [teststatus](TESTSTATUS-0.6.12.md). De APK-bouw en ondertekening van 0.6.12 zijn gecontroleerd. De publieke GitHub-releasecontrole staat nog open. Er is geen nieuwe fysieke Android- of Chromebook-installatie- en updateronde vastgelegd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
+Deze handleiding is bijgewerkt voor **0.6.12**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.12.md) en [teststatus](TESTSTATUS-0.6.12.md). De APK-bouw en ondertekening van 0.6.12 zijn gecontroleerd. De reguliere GitHub-publicatie en de openbare APK-metadata zijn bevestigd. Er is geen nieuwe fysieke Android- of Chromebook-installatie- en updateronde vastgelegd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
 
 ## Nieuw in 0.6.12
 

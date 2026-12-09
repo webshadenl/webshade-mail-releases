@@ -4,7 +4,7 @@ De **Windows-installer sinds 0.5.0** en de **Android-app vanaf 0.5.1** hebben ee
 
 De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases). Je hebt geen GitHub-account of token nodig. De app kiest het installatiebestand voor het eigen platform uit een gepubliceerde stabiele release. De online demo controleert of installeert geen updates.
 
-**Versie 0.6.12 bevat volledige datumsortering en inklapbare mapsecties.** Controleer de [wijzigingsnotities](RELEASE-NOTES-0.6.12.md), [teststatus](TESTSTATUS-0.6.12.md) en releasepagina voor de uiteindelijke beschikbaarheid. De herstelroute voor de Windows-updateoverdracht uit 0.6.7 blijft gelden voor getroffen oudere installaties; de Android- en Linux-installatieroutes blijven behouden.
+**Versie 0.6.12 bevat volledige datumsortering en inklapbare mapsecties.** Deze versie is als reguliere [GitHub-release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.12) gepubliceerd. De [wijzigingsnotities](RELEASE-NOTES-0.6.12.md) en [teststatus](TESTSTATUS-0.6.12.md) beschrijven de wijzigingen en bevestigde controles. De herstelroute voor de Windows-updateoverdracht uit 0.6.7 blijft gelden voor getroffen oudere installaties; de Android- en Linux-installatieroutes blijven behouden.
 
 ## Eenmalig handmatig herstellen bij de overdrachtsmelding
 
@@ -46,7 +46,7 @@ De lokale app sluit kort af; de installer vervangt de programmabestanden en star
 
 ### Android en Chromebook met de Android-app
 
-De Android-APK voor deze uitgave heet **Webshade-Mail-0.6.12-Android.apk**. De bestaande interface- en agendafuncties blijven behouden. De [teststatus](TESTSTATUS-0.6.12.md) bevat de bevestigde pakketcontroles en wordt na publicatie aangevuld met updatercontroles; de [APK-handleiding](ANDROID-APK.md) beschrijft ook de concrete Linux/ADB-route voor Chromebook.
+De Android-APK voor deze uitgave heet **Webshade-Mail-0.6.12-Android.apk**. De bestaande interface- en agendafuncties blijven behouden. De [teststatus](TESTSTATUS-0.6.12.md) bevat de bevestigde pakket- en updatercontroles met hun grenzen; de [APK-handleiding](ANDROID-APK.md) beschrijft ook de concrete Linux/ADB-route voor Chromebook.
 
 Android opent zijn eigen installatievenster. Bevestig de update daar. Het apparaat kan toestemming vragen voor het installeren van apps uit deze bron; organisatiebeleid of ChromeOS kan dit beperken. Open Webshade Mail na de installatie als dit niet vanzelf gebeurt. Het pakket moet dezelfde appidentiteit en ondertekeningssleutel gebruiken als je bestaande installatie.
 

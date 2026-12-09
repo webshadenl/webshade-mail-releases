@@ -14,7 +14,7 @@ De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderl
 
 De Windows-updateoverdracht die vanaf 0.6.7 is hersteld blijft opgenomen. Krijg je op een oudere installatie de melding **“de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”**, installeer dan de nieuwe installer één keer handmatig over de afgesloten bestaande installatie, voor dezelfde Windows-gebruiker. Je profiel blijft behouden. Volg [de herstelstappen](UPDATES.md#eenmalig-handmatig-herstellen-bij-de-overdrachtsmelding).
 
-De Windows-pakketbouw, bestandsinhoud en versiegegevens zijn gecontroleerd. De installer en launcher hebben geen digitaal uitgeverscertificaat. De publieke GitHub-releasecontrole staat nog open; controleer de [teststatus](TESTSTATUS-0.6.12.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Zie ook [de wijzigingsnotities](RELEASE-NOTES-0.6.12.md).
+De Windows-pakketbouw, bestandsinhoud en versiegegevens zijn gecontroleerd. De installer en launcher hebben geen digitaal uitgeverscertificaat. De reguliere GitHub-publicatie en de openbare installermetadata zijn bevestigd; zie de [teststatus](TESTSTATUS-0.6.12.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Zie ook [de wijzigingsnotities](RELEASE-NOTES-0.6.12.md).
 
 ## 1. Installeren en voor het eerst openen
 
