@@ -14,7 +14,7 @@ De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderl
 
 De Windows-updateoverdracht die vanaf 0.6.7 is hersteld blijft opgenomen. Krijg je op een oudere installatie de melding **“de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”**, installeer dan de nieuwe installer één keer handmatig over de afgesloten bestaande installatie, voor dezelfde Windows-gebruiker. Je profiel blijft behouden. Volg [de herstelstappen](UPDATES.md#eenmalig-handmatig-herstellen-bij-de-overdrachtsmelding).
 
-Deze handleiding bereidt 0.6.13 voor. De pakketbouw is gecontroleerd; openbare publicatie is voor deze versie nog niet bevestigd; controleer de [teststatus](TESTSTATUS-0.6.13.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Zie ook [de wijzigingsnotities](RELEASE-NOTES-0.6.13.md).
+Versie 0.6.13 is op 9 december 2026 als reguliere GitHub-release gepubliceerd. De pakketbouw en de gepubliceerde bestandsgrootte en SHA-256-controlecode zijn gecontroleerd; zie de [teststatus](TESTSTATUS-0.6.13.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.13). Zie ook [de wijzigingsnotities](RELEASE-NOTES-0.6.13.md).
 
 ## 1. Installeren en voor het eerst openen
 

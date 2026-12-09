@@ -52,7 +52,7 @@ De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe ins
 
 ## Installatiebestanden
 
-De definitieve pakketten van 0.6.13 zijn gebouwd en gecontroleerd voor [release v0.6.13](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.13). Het releaseconcept is nog niet openbaar. Beschikbaarheid volgt na publicatie; je hebt daarna geen GitHub-account nodig om te downloaden.
+De definitieve pakketten van 0.6.13 zijn gebouwd, gecontroleerd en op 9 december 2026 gepubliceerd als [reguliere release v0.6.13](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.13). GitHub biedt deze versie als nieuwste release aan. Alle zeven gepubliceerde bestanden hebben de verwachte grootte en SHA-256-controlecode. Je hebt geen GitHub-account nodig om te downloaden.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Google Agenda vereist een centrale registratie van de app in Google Cloud; de do
 
 Voor 0.6.13 zijn **76 TAP-tests geslaagd**: 65 JavaScript-tests en 11 tests rond de native host-JVM-controle. Die native controle omvat 10 scenario’s met 274 assertions. Ook zijn 96 JavaScript-bestanden, de HTML-verwijzingen en het appmanifest gecontroleerd. De Sites-demo is bijgewerkt naar versie 26.
 
-De [teststatus](TESTSTATUS-0.6.13.md) beschrijft de pakketverificatie en de grenzen. Er is geen fysieke installatie- of volledige updateronde van 0.6.13 op Windows, Android of Chromebook bevestigd. De echte Google Cloud-registratie, Google-toestemming en live synchronisatie zijn niet getest.
+Na publicatie zijn ook 14 releaseherhalingen en 4 cache-/startcontroles met de echte GitHub-metadata geslaagd: de updater uit 0.6.12 herkent 0.6.13 en kiest het juiste installatiebestand voor Android of Windows. De [teststatus](TESTSTATUS-0.6.13.md) beschrijft de pakketverificatie en de grenzen. Er is geen fysieke installatie- of volledige updateronde van 0.6.13 op Windows, Android of Chromebook bevestigd. De echte Google Cloud-registratie, Google-toestemming en live synchronisatie zijn niet getest.
 
 Historische [resultaten van 0.6.12](TESTSTATUS-0.6.12.md) blijven bij die eerdere versie horen.
 

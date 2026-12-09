@@ -48,7 +48,18 @@ Alle pakketten zijn gebouwd uit de schone, bevroren broncommit `83cb9580fcaef42b
 
 ## Publicatie
 
-De Sites-demo is succesvol bijgewerkt naar versie 26. Het GitHub-releaseconcept is voorbereid; publieke releasebeschikbaarheid en updaterherkenning worden pas na publicatie bevestigd.
+De Sites-demo is succesvol bijgewerkt naar versie 26. [GitHub-release v0.6.13](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.13) is op **9 december 2026 om 18:05 CET** gepubliceerd als reguliere release (release-ID 475459732). De openbare `releases/latest`-metadata wijst naar deze release; `draft` en `prerelease` zijn beide `false`.
+
+Alle zeven assets hebben de verwachte bestandsnaam, grootte en SHA-256-controlecode en de status `uploaded`. De tag verwijst naar documentatiecommit `0eea17ebb57791465c41f4989f66d9e2ae96efd1`. De distributiebestanden zijn gebouwd uit de afzonderlijke bevroren broncommit hierboven.
+
+## Herkenning door de updater
+
+De daadwerkelijk opgehaalde openbare `releases/latest`-respons is aangeboden aan de echte updatercode uit zowel 0.6.12 als 0.6.13. **14 releaseherhalingen en 4 cache-/startcontroles zijn geslaagd.**
+
+- Een gesimuleerde installatie van 0.6.12 herkent 0.6.13 als beschikbaar, zowel handmatig als bij starten. Met 0.6.13 als geïnstalleerde versie is de status bijgewerkt.
+- Windows selecteert de EXE en Android de APK. Bestandstype, grootte en SHA-256 komen overeen met de gecontroleerde lokale installatiebestanden.
+- Een startcontrole vervangt oude release-informatie na de minimale wachttijd van één minuut; de gewone periodieke cache en de minuutlimiet blijven behouden.
+- De controletest heeft de echte GitHub-respons lokaal herhaald. Zij heeft geen installer gedownload of gestart en geen native app uitgevoerd. Dit is geen fysieke installatie- of volledige updateronde.
 
 ## Grenzen
 

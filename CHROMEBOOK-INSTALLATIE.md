@@ -12,7 +12,7 @@ De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van
 
 De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
-De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.13.md). De pakketten zijn gebouwd en gecontroleerd; de publicatiestatus staat in de [teststatus](TESTSTATUS-0.6.13.md).
+De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.13.md). De pakketten zijn gebouwd, gecontroleerd en op 9 december 2026 gepubliceerd; de controles staan in de [teststatus](TESTSTATUS-0.6.13.md).
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
