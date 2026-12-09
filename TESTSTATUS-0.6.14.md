@@ -76,9 +76,22 @@ Beide ZIP-pakketten bevatten dezelfde **254 bronbestanden**, byte voor byte geli
 
 De Sites-demo is succesvol bijgewerkt naar **versie 27** op het bestaande [demo-adres](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site).
 
-**De GitHub-publicatie van v0.6.14 is bij deze voorbereidende controle nog niet uitgevoerd.** De bij de voorbereiding gelezen publieke hoofdbranch was `862f823b81c007348fade64d5b7b017534afe627`; de nieuwste reguliere release was 0.6.13. De nieuwe release-ID, publicatietijd, publieke bestandsgroottes/digests en het updatepad met de gepubliceerde metadata moeten na publicatie worden vastgelegd. Er wordt hier nog geen geslaagde publieke download of updaterherhaling voor 0.6.14 geclaimd.
+**Versie 0.6.14 is openbaar gepubliceerd als nieuwste reguliere GitHub-release.** De release heeft ID **475636019**, tag **v0.6.14**, `draft: false` en `prerelease: false`. De publicatietijd is **9 december 2026, 19:35:51 CET** (`2026-12-09T18:35:51Z`). De releasetag in de publieke repository verwijst naar documentatiecommit `502fe715ff5ba8769b82d2d83507d85c4de096f5`; de broncommit van de pakketten blijft ongewijzigd.
 
-Zie de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14) voor de beschikbaarheid. Deze publieke notitie kan met de latere verificatie worden aangevuld zonder de vastgezette bronpakketten te wijzigen.
+De echte GitHub-response bevat alle **zeven** verwachte bestanden met status `uploaded`. Namen, bestandsgroottes en SHA-256-waarden uit die publieke metadata komen exact overeen met het goedgekeurde manifest en de gecontroleerde lokale pakketten. De opgeslagen response heeft SHA-256 `ae9828c0ad241fab5fe1e797d13945ce23e492789e2826768e1cab91dad4196f`.
+
+De bestanden staan op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14).
+
+## Updatercontrole met opgeslagen publicatiemetadata
+
+Na publicatie zijn **14 Windows-/Android-scenario’s en 4 cache-/opstartscenario’s geslaagd**. De controle gebruikt de echte updaterimplementatie uit 0.6.13, geladen uit broncommit `83cb9580fcaef42b307a189ace9b15740d1a5e25`, en de vastgezette 0.6.14-bron. Beide verwerken de werkelijk opgeslagen GitHub-metadata.
+
+- De 0.6.13-code biedt 0.6.14 aan bij handmatig controleren, automatisch controleren zonder eerdere status en de opstartcontrole. Een gesimuleerde installatie die al op 0.6.14 staat krijgt **up-to-date**.
+- Beide implementaties kiezen de juiste Windows-EXE en Android-APK. Hun bestandscontroles herkennen het formaat, de grootte en SHA-256 van de gecontroleerde lokale pakketten.
+- Met een recente 0.6.13-cache blijft de periodieke controle de cache gebruiken. De opstartcontrole gebruikt na **60 seconden en 1 milliseconde** in de gesimuleerde klok de actuele 0.6.14-metadata. De minimale wachttijd van één minuut blijft behouden.
+- De servercode van de updater is bytegelijk aan 0.6.13. Dit is bewijs van behouden compatibiliteit; 0.6.14 introduceert geen nieuwe updaterreparatie.
+
+**Dit was een lokale herhaling met opgeslagen metadata en gesimuleerde installatieversies.** Tijdens de herhaling waren er **0 echte netwerkpogingen, 0 downloads en 0 installaties**. Er is geen native app gestart. De bestandscontrole gebruikte de lokale pakketten, niet een nieuwe download vanaf GitHub. Het tijdelijk geïsoleerde statusmateriaal is na afloop verwijderd.
 
 ## Grenzen
 

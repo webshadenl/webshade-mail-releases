@@ -60,7 +60,7 @@ De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe ins
 
 ## Installatiebestanden
 
-De definitieve pakketten van 0.6.14 zijn gebouwd en gecontroleerd vanuit dezelfde vastgezette bron. De zeven bestanden en hun SHA-256-controlecodes staan in de [teststatus](TESTSTATUS-0.6.14.md). Controleer de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14) voor de beschikbaarheid; onderstaande namen en links horen bij deze uitgave. Je hebt geen GitHub-account nodig om gepubliceerde bestanden te downloaden.
+Versie **0.6.14 is op 9 december 2026 om 19:35 uur Nederlandse tijd (CET) gepubliceerd** als [reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14). GitHub biedt deze versie als nieuwste release aan. De pakketten zijn gebouwd vanuit dezelfde vastgezette bron. Alle zeven namen, bestandsgroottes en SHA-256-controlecodes in de publieke GitHub-metadata komen overeen met de gecontroleerde bestanden. Zie de [teststatus](TESTSTATUS-0.6.14.md). Je hebt geen GitHub-account nodig om te downloaden.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
@@ -102,6 +102,8 @@ Google Agenda vereist een centrale registratie van de app in Google Cloud; de do
 Voor 0.6.14 zijn **113 geautomatiseerde tests geslaagd**: 36 voor de agenda-interface, 18 voor agenda-indeling en weergave, en 59 voor profielvoorkeuren en lijstnavigatie. Ook zijn 96 JavaScript-bestanden, de HTML-verwijzingen, het appmanifest en twee CSS-bestanden gecontroleerd. De browsercontrole met voorbeeldgegevens omvat 320, 360 en 1040 pixels breed, offline tonen/verbergen, bewaarde keuzes, bediening met toetsenbord en muis, en herkenbare bronnen. De Sites-demo is bijgewerkt naar versie 27.
 
 De Windows-installer en Android-APK zijn op versie, inhoud en integriteit gecontroleerd. De bron- en Chromebook/Linux-ZIP bevatten dezelfde 254 bronbestanden; het Chromebook-pakket bevat daarnaast de uitgewerkte installatiehandleiding. De [teststatus](TESTSTATUS-0.6.14.md) beschrijft de precieze pakketcontroles en de afzonderlijke publieke release-/updatecontrole.
+
+Na publicatie zijn **14 updatercontroles en 4 cache-/opstartcontroles geslaagd** met de echte opgeslagen GitHub-metadata. De updatercode uit 0.6.13 en 0.6.14 herkent de nieuwe release en kiest het juiste Windows- of Android-bestand. Dit was een lokale herhaling met gesimuleerde klok en installatieversies: er is tijdens die controle niets van GitHub gedownload, niets geïnstalleerd en geen native app gestart. De bestaande updatercode is ongewijzigd; dit bevestigt de behouden compatibiliteit.
 
 Er is geen fysieke installatie- of volledige updateronde van 0.6.14 op Windows, Android of Chromebook bevestigd. De echte Google Cloud-registratie, Google-toestemming en live synchronisatie zijn niet getest. Historische [resultaten van 0.6.13](TESTSTATUS-0.6.13.md) en [0.6.12](TESTSTATUS-0.6.12.md) blijven bij die eerdere versies horen.
 
