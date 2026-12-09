@@ -9,9 +9,10 @@ import (
 	"syscall"
 )
 
-// Directory handles exclude FILE_SHARE_DELETE. Together with opening the leaf
-// with OPEN_REPARSE_POINT, this prevents a directory/junction or installer from
-// being swapped between validation and execution. All handles are released.
+// Directory handles request FILE_LIST_DIRECTORY and exclude FILE_SHARE_DELETE.
+// An attributes-only handle does not participate in Windows sharing checks and
+// therefore cannot prevent its directory from being renamed. Together with
+// OPEN_REPARSE_POINT, these handles keep the checked path stable until release.
 func lockDirectoryTree(path string) (func(), error) {
 	chain, err := directoryChain(path)
 	if err != nil {
@@ -30,7 +31,7 @@ func lockDirectoryTree(path string) (func(), error) {
 			release()
 			return nil, err
 		}
-		handle, err := syscall.CreateFile(encoded, 0x80, /* FILE_READ_ATTRIBUTES */
+		handle, err := syscall.CreateFile(encoded, 0x81, /* FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES */
 			syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING,
 			syscall.FILE_FLAG_BACKUP_SEMANTICS|syscall.FILE_FLAG_OPEN_REPARSE_POINT, 0)
 		if err != nil {

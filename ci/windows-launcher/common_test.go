@@ -53,19 +53,27 @@ func TestLogRotationRetainsPreviousStartupAndDoesNotTouchProfile(t *testing.T) {
 	if err := os.WriteFile(keyFile, []byte("profile-key-unchanged"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	file, logPath, err := openLog(root, true)
+	previousLog, logPath, err := openLog(root, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := file.Truncate(logLimit); err != nil {
+	t.Cleanup(func() { _ = previousLog.Close() })
+	// The production log is append-only. Windows does not permit Truncate on
+	// that handle, so reach the rotation threshold through ordinary writes.
+	if written, err := previousLog.WriteString(strings.Repeat("x", logLimit)); err != nil || written != logLimit {
+		t.Fatalf("could not fill startup log: wrote %d bytes: %v", written, err)
+	}
+	if err := previousLog.Close(); err != nil {
 		t.Fatal(err)
 	}
-	file.Close()
-	file, _, err = openLog(root, true)
+	newLog, _, err := openLog(root, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	file.Close()
+	t.Cleanup(func() { _ = newLog.Close() })
+	if err := newLog.Close(); err != nil {
+		t.Fatal(err)
+	}
 	info, err := os.Stat(logPath + ".1")
 	if err != nil || info.Size() != logLimit {
 		t.Fatal("previous startup log not retained")
