@@ -6,6 +6,12 @@ De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](h
 
 **Versie 0.6.15** corrigeert dubbele lege ruimte onder het mobiele menu op Android 10 en nieuwer. Dezelfde Android-systeemruimte wordt één keer gereserveerd. De bestaande tikvlakken en weergavevoorkeuren blijven behouden. **Sinds 0.6.14** kun je via het menu **Agenda’s** de lokale en geselecteerde Google-agenda’s afzonderlijk tonen of verbergen. Kleuren en bronlabels maken afspraken herkenbaar. De keuze blijft per mailaccount bewaard, ook offline, zonder de Google-selectie, synchronisatie of koppeling te wijzigen. Lees de [wijzigingsnotities](RELEASE-NOTES-0.6.15.md). Zie de [teststatus](TESTSTATUS-0.6.15.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15) voor gecontroleerde bouw- en beschikbaarheidsinformatie. De herstelroute voor de Windows-updateoverdracht uit 0.6.7 blijft gelden voor getroffen oudere installaties; de Android- en Linux-installatieroutes blijven behouden.
 
+## Herstelde Android-versie 0.6.16 (nog niet op GitHub beschikbaar)
+
+De herstelde Android-APK van 0.6.16 is door de gebruiker op 9 december 2026 getest: Gmail-mail verschijnt direct en de berichtinhoud opent correct. De APK gebruikt dezelfde originele Android-handtekening als 0.6.15, pakketnaam `nl.webshade.mail`, en buildcode **6019**. Deze code is hoger dan die van de eerder gebouwde, niet werkende 0.6.17-kandidaat.
+
+De exacte werkende APK heet `Webshade-Mail-0.6.16-Android-opstartherstel.apk`. **Deze APK is nog niet op GitHub gepubliceerd**. Een nieuwe GitHub-release wordt pas als nieuwste aangekondigd nadat de APK daadwerkelijk is geüpload en geverifieerd. De automatische updater blijft dus voorlopig bij v0.6.15. Zie [release-notities](RELEASE-NOTES-0.6.16.md) en [teststatus](TESTSTATUS-0.6.16.md). Verwijder de bestaande app niet voor een update.
+
 ## Eenmalig handmatig herstellen bij de overdrachtsmelding
 
 Krijg je op Windows **“de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”**? Gebruik één keer de handmatige installer. De updatehelper wordt gekopieerd uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe installer downloaden via de oude app vervangt die helper nog niet.
