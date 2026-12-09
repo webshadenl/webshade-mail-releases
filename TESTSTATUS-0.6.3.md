@@ -72,6 +72,14 @@ Deze waarden horen bij de gecontroleerde lokale releasebestanden. Zij bevestigen
 | `Webshade-Mail-ChromeOS-0.6.3-LEES-MIJ.txt` | 9813 | `168b99d5c630f69072472174f220ca1c276cafa34085af975985715368ba9488` |
 | `SHA256SUMS.txt` | 594 | `99c2dad98bf7da851d08a1cd3565d1a9582f75c4d0d03c995cf04bc82e55d630` |
 
+## Gepubliceerde bestanden en updatercontrole
+
+Release **v0.6.3** is op **9 december 2026 om 09:17 Nederlandse tijd** gepubliceerd als reguliere nieuwste release (GitHub-release-ID `474864048`). De zeven gepubliceerde assets hebben exact dezelfde namen, bestandsgrootten en SHA-256-digests als de gecontroleerde lokale releasebestanden hierboven. De gepubliceerde wijzigingsnotities komen overeen met de voorbereide tekst. De webdemo is eveneens bijgewerkt naar de bron van 0.6.3.
+
+De echte JSON-response van GitHub is daarna ongewijzigd door de Windows-updater verwerkt in een afzonderlijke test op Linux. De gebruikte updater-, beveiligings- en configuratiebestanden zijn byte voor byte gelijk aan die uit 0.6.2. Zowel de handmatige als de automatische controle vanuit geïnstalleerde versie 0.6.2 meldt `available` voor 0.6.3 en kiest de juiste x64-installer, inclusief asset-ID, grootte en SHA-256. De selectie blijft na een gesimuleerde herstart uit de cache beschikbaar. Een installatie die al op 0.6.3 staat meldt `up-to-date`.
+
+De productiecontrole van de installer accepteert de lokale definitieve EXE tegen de gepubliceerde grootte, bestandsherkenning en digest. Deze controle heeft geen installer gedownload of uitgevoerd en is geen fysieke Windows- of Android-updatetest.
+
 ## Gebruiksgrenzen
 
 - Er is geen fysieke installatie- en volledige updateronde van 0.6.3 op Windows, Android of Chromebook uitgevoerd.
