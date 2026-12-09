@@ -2,40 +2,46 @@
 
 Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
-## Versie 0.6.8: vast menu met icoontjes
+## Versie 0.6.9: compactere app en eigen weergave
 
-Linksonder staat nu één vast horizontaal menu met **Mail**, **Agenda** en **Instellingen**. De knoppen hebben een envelop, kalender en tandwiel als SVG-icoon, met tekst erbij. De balk blijft staan terwijl de accounts en mappen scrollen. Op een telefoon staat hetzelfde menu onderaan het scherm. Handtekeningen, leesbaarheid, offline opslag en updates open je via **Instellingen**.
+De mobiele kop, berichtenlijst en onderbalk zijn compacter. Via **Instellingen → Weergave** kies je **Compact**, **Normaal** of **Extra leesbaar**, of pas je witruimte, apptekstgrootte, thema, accentkleur, contrast en beweging zelf aan. Automatische witruimte is compact op een telefoon en normaal op een groter scherm.
 
-Het instellingenvenster gebruikt op grotere schermen **50vw**, met minimaal 700 pixels waar ruimte is en maximaal 90vw. Tot en met 1024 pixels schermbreedte gebruikt het **90vw**. Velden en knoppen passen zich aan de beschikbare ruimte aan. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.8.md).
+Kies **Licht**, **Donker** of **Volg het apparaat**, met een blauwe, groene of paarse accentkleur. De tekstgrootte van menu’s, lijsten en instellingen staat los van de tekst in geopende mail. **Meer contrast** geldt voor de app en leesbare berichtopmaak. Voorkeuren worden automatisch in je profiel bewaard en gaan mee bij profielexport en -import.
+
+### Nieuwe updatecontrole en zichtbaar update-icoon
+
+Op Windows en Android controleert 0.6.9 bij openen en terugkeren opnieuw op updates als **Automatisch controleren** aanstaat. De gewone termijn van zes uur blokkeert die controle niet meer. Minimaal één minuut tussen pogingen, een serverwachttijd en offline/lokale modus blijven gelden. Het update-icoon in de hoofdbalk opent de update-informatie; bij een beschikbare versie verschijnt ook een markering bij **Instellingen**. Een gevonden update blijft beschikbaar als een volgende controle tijdelijk mislukt. Downloaden en installeren beginnen na je eigen keuze.
+
+**Gebruik je nog 0.6.8? Klik één keer zelf op Instellingen → Updates → Controleren op updates om 0.6.9 op te halen.** De nieuwe automatische controle gaat pas na de installatie werken. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.9.md).
 
 ### Windows: herstel bij de oudere overdrachtsmelding
 
 De reparatie van de Windows-updateoverdracht uit 0.6.7 is opgenomen. De launcher blijft draaien totdat de helper de herkomst heeft gecontroleerd en gereed heeft bevestigd. Daarna sluit de launcher af; de helper wacht op het afsluiten en controleert de installer vóór installatie. Ook de aangescherpte mapvergrendeling uit 0.6.7 is opgenomen.
 
-**Krijg je op een oudere installatie “de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”? Installeer 0.6.8 één keer handmatig.** Download `Webshade-Mail-Setup-0.6.8-x64.exe`, bewaar je werk, pauzeer alle accounts en wacht op de bevestiging. Sluit een nog draaiende app af via **Instellingen → Offline & verhuizen → Lokale app afsluiten** en installeer over de bestaande installatie voor dezelfde Windows-gebruiker. Je accounts en opgeslagen mail staan buiten de programmamap en worden opnieuw gebruikt.
+**Krijg je op een oudere installatie “de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”? Installeer 0.6.9 één keer handmatig.** Download `Webshade-Mail-Setup-0.6.9-x64.exe`, bewaar je werk, pauzeer alle accounts en wacht op de bevestiging. Sluit een nog draaiende app af via **Instellingen → Offline & verhuizen → Lokale app afsluiten** en installeer over de bestaande installatie voor dezelfde Windows-gebruiker. Je accounts en opgeslagen mail staan buiten de programmamap en worden opnieuw gebruikt.
 
 De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe installer downloaden via de oude app vervangt die helper nog niet. Na de handmatige installatie gebruiken volgende updates de vernieuwde launcher en helper. Volg [de herstelstappen](UPDATES.md#eenmalig-handmatig-herstellen-bij-de-overdrachtsmelding).
 
 ## Installatiebestanden
 
-Beschikbaarheid en installatiebestanden staan bij [release v0.6.8](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.8). Je hebt geen GitHub-account nodig.
+Beschikbaarheid en installatiebestanden staan bij [release v0.6.9](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.9). Je hebt geen GitHub-account nodig.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
-| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.8-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/Webshade-Mail-Setup-0.6.8-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
-| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.8-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/Webshade-Mail-0.6.8-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.8.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/Webshade-Mail-ChromeOS-0.6.8.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
-| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.8.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/webshade-mail-0.6.8.zip) | [Lokale installatie](INSTALLATIE.md) |
+| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.9-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/Webshade-Mail-Setup-0.6.9-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.9-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/Webshade-Mail-0.6.9-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.9.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/Webshade-Mail-ChromeOS-0.6.9.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
+| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.9.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/webshade-mail-0.6.9.zip) | [Lokale installatie](INSTALLATIE.md) |
 
-Bij de downloads horen [Webshade-Mail-0.6.8-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/Webshade-Mail-0.6.8-LEES-MIJ.txt) en [Webshade-Mail-ChromeOS-0.6.8-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/Webshade-Mail-ChromeOS-0.6.8-LEES-MIJ.txt).
+Bij de downloads horen [Webshade-Mail-0.6.9-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/Webshade-Mail-0.6.9-LEES-MIJ.txt) en [Webshade-Mail-ChromeOS-0.6.9-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/Webshade-Mail-ChromeOS-0.6.9-LEES-MIJ.txt).
 
-[SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/SHA256SUMS.txt) bevat de controlecodes van de releasebestanden.
+[SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.9/SHA256SUMS.txt) bevat de controlecodes van de releasebestanden.
 
 GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de vier pakketten hierboven. De Windows-installer heeft geen uitgeverscertificaat.
 
 ## Bijwerken met behoud van je profiel
 
-**Windows:** open **Instellingen → Updates → Controleren op updates**, kies **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Bij de overdrachtsmelding installeer je 0.6.8 één keer handmatig over de via **Lokale app afsluiten** gestopte bestaande installatie. Gebruik dezelfde Windows-gebruiker; de gegevensmap staat buiten de programmamap. De updater is aanwezig vanaf installer 0.5.0; Windows 0.4.0 heeft altijd een handmatige overstap nodig. Een eerdere handmatige broninstallatie gebruikt [profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie) bij de overstap naar de installer.
+**Windows:** open **Instellingen → Updates → Controleren op updates**, kies **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Bij de overdrachtsmelding installeer je 0.6.9 één keer handmatig over de via **Lokale app afsluiten** gestopte bestaande installatie. Gebruik dezelfde Windows-gebruiker; de gegevensmap staat buiten de programmamap. De updater is aanwezig vanaf installer 0.5.0; Windows 0.4.0 heeft altijd een handmatige overstap nodig. Een eerdere handmatige broninstallatie gebruikt [profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie) bij de overstap naar de installer.
 
 **Android/Chromebook met APK:** open **Instellingen → Updates → Controleren op updates** en download de update, of installeer de nieuwe APK over de bestaande app. Android vraagt installatiebevestiging. Verwijder de bestaande app of haar gegevens niet voor een normale update. Pakketidentiteit en ondertekeningssleutel moeten overeenkomen.
 
@@ -57,13 +63,13 @@ Deze uitgave wijzigt de Google-inrichting niet. Google Agenda vereist registrati
 
 ## Teststatus
 
-Voor deze versie zijn **101 bestaande tests**, de JavaScript-controle van **87 bestanden** en browsercontroles bij 320–1920 pixels schermbreedte geslaagd. De Windows- en Android-installatiebestanden zijn op versie, pakketinhoud en integriteit gecontroleerd; de Android-ondertekening is geverifieerd. De [teststatus van 0.6.8](TESTSTATUS-0.6.8.md) beschrijft het controlebereik, de pakketmetingen en de gebruiksgrenzen. Resultaten van eerdere versies gelden niet als nieuwe controles voor deze uitgave.
+Een gezamenlijke gerichte testrun is geslaagd: **126 van 126 tests**, met **0 fouten en 0 overgeslagen tests**. Ook de definitieve controle van **89 JavaScript-bestanden**, HTML-verwijzingen en het appmanifest is geslaagd. De [teststatus van 0.6.9](TESTSTATUS-0.6.9.md) bevat de testselectie, gemeten mobiele schermmaten en de controle van de update-interface met gesimuleerde antwoorden. Resultaten van eerdere versies gelden niet als nieuwe controles voor deze uitgave.
 
-Er is geen fysieke installatie- of volledige updateronde van 0.6.8 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest.
+Er is geen fysieke installatie- of volledige updateronde van 0.6.9 op Windows, Android of Chromebook uitgevoerd. Er is geen live mailboxaanmelding, mailverzending, Google-toestemming of agendasynchronisatie getest.
 
 ## Handleidingen
 
-- [Wijzigingen in 0.6.8](RELEASE-NOTES-0.6.8.md)
+- [Wijzigingen in 0.6.9](RELEASE-NOTES-0.6.9.md)
 - [Windows installeren](WINDOWS-INSTALLER.md)
 - [Android en Chromebook installeren](ANDROID-APK.md)
 - [Chromebook met Linux installeren](CHROMEBOOK-INSTALLATIE.md)
