@@ -2,28 +2,26 @@
 
 Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
-## Versie 0.6.5: vaste statusregel en standaardmailopmaak
+## Versie 0.6.6: klein icoon voor synchronisatie
 
-De bijwerkmelding en synchronisatiestatus staan achter het mailadres op één vaste regel boven de berichtenlijst. De lijst verspringt niet wanneer een melding verschijnt, verandert of verdwijnt. Lange adressen en statusteksten worden in beeld afgekort; de volledige tekst blijft beschikbaar voor toegankelijkheidsvoorzieningen.
+De bijwerk- en synchronisatiestatus staat als **klein icoon bij het mailadres**, zonder zichtbare statustekst. Een draaiend icoon geeft bijwerken aan. Fout en pauze hebben een herkenbare status en krijgen voorrang op draaien.
 
-Bij **Instellingen → Leesbaarheid & typen** kies je **Leesbare opmaak** of **Originele opmaak** als standaard voor het openen van mail. Zonder eigen keuze blijft Leesbare opmaak de standaard. De voorkeur hoort bij je lokale profiel en gaat mee bij profielexport en -import.
+De volledige uitleg blijft beschikbaar via de titel van het icoon en voor schermlezers. Het icoon is een passieve statusindicator. Als er geen statusmelding is, verdwijnt het icoon; de hoogte van de adresregel en de positie van de berichtenlijst blijven gelijk. Bij de voorkeur voor minder beweging staat het icoon stil, met behoud van status en toelichting.
 
-Bij een geopend bericht wissel je met het kleine **opmaakicoon naast de luidsprekerknop**. Het icoon heeft een toegankelijke naam en toelichting en vervangt het losse opmaakblok en de dubbele keuze onder Meer.
-
-De wijziging zit in de gedeelde interface van Windows, Android, Chromebook/Linux en de handmatige broninstallatie. Lokaal lezen en incrementele synchronisatie uit 0.6.4 blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.5.md) en [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
+De standaardmailopmaak en het kleine opmaakicoon naast voorlezen uit 0.6.5 blijven beschikbaar. Lokaal lezen en incrementele synchronisatie blijven behouden. Alle vier installatievormen delen deze aanpassing. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.6.md) en [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
 
 ## Installatiebestanden
 
-Beschikbaarheid en installatiebestanden staan bij [release v0.6.5](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.5). Je hebt geen GitHub-account nodig.
+Beschikbaarheid en installatiebestanden staan bij [release v0.6.6](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.6). Je hebt geen GitHub-account nodig.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
-| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.5-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.5/Webshade-Mail-Setup-0.6.5-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
-| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.5-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.5/Webshade-Mail-0.6.5-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.5.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.5/Webshade-Mail-ChromeOS-0.6.5.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
-| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.5.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.5/webshade-mail-0.6.5.zip) | [Lokale installatie](INSTALLATIE.md) |
+| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.6-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.6/Webshade-Mail-Setup-0.6.6-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.6-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.6/Webshade-Mail-0.6.6-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.6.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.6/Webshade-Mail-ChromeOS-0.6.6.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
+| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.6.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.6/webshade-mail-0.6.6.zip) | [Lokale installatie](INSTALLATIE.md) |
 
-Bij de downloads horen [Webshade-Mail-0.6.5-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.5/Webshade-Mail-0.6.5-LEES-MIJ.txt) en [Webshade-Mail-ChromeOS-0.6.5-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.5/Webshade-Mail-ChromeOS-0.6.5-LEES-MIJ.txt).
+Bij de downloads horen [Webshade-Mail-0.6.6-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.6/Webshade-Mail-0.6.6-LEES-MIJ.txt) en [Webshade-Mail-ChromeOS-0.6.6-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.6/Webshade-Mail-ChromeOS-0.6.6-LEES-MIJ.txt).
 
 GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de vier pakketten hierboven. De Windows-installer heeft geen uitgeverscertificaat.
 
@@ -51,13 +49,13 @@ Deze uitgave wijzigt de Google-inrichting niet. Google Agenda vereist registrati
 
 ## Teststatus
 
-De [teststatus van 0.6.5](TESTSTATUS-0.6.5.md) beschrijft het controlebereik en de gebruiksgrenzen. Testaantallen, snelheidsmetingen en pakketcontroles van eerdere versies zijn geen nieuwe resultaten voor deze uitgave.
+De [teststatus van 0.6.6](TESTSTATUS-0.6.6.md) beschrijft het controlebereik en de gebruiksgrenzen. Testaantallen, snelheidsmetingen en pakketcontroles van eerdere versies zijn geen nieuwe resultaten voor deze uitgave.
 
-Er is geen fysieke installatie- of volledige updateronde van 0.6.5 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest.
+Er is geen fysieke installatie- of volledige updateronde van 0.6.6 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest.
 
 ## Handleidingen
 
-- [Wijzigingen in 0.6.5](RELEASE-NOTES-0.6.5.md)
+- [Wijzigingen in 0.6.6](RELEASE-NOTES-0.6.6.md)
 - [Windows installeren](WINDOWS-INSTALLER.md)
 - [Android en Chromebook installeren](ANDROID-APK.md)
 - [Chromebook met Linux installeren](CHROMEBOOK-INSTALLATIE.md)

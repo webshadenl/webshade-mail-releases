@@ -1,4 +1,4 @@
-# Google Agenda koppelen — Webshade Mail 0.6.5
+# Google Agenda koppelen — Webshade Mail 0.6.6
 
 Webshade Mail kan Google-agenda’s aan een afzonderlijk mailaccount koppelen. Je kiest welke agenda’s zichtbaar zijn. Afspraken worden lokaal bewaard, zodat de opgehaalde perioden ook zonder internet kunnen worden bekeken. Voor ophalen, toevoegen, wijzigen en verwijderen bij Google is internet nodig.
 
@@ -74,13 +74,13 @@ Vul in Webshade Mail het client-ID en clientgeheim van die webclient in. Het adr
 
 De app toont wanneer de gegevens voor de gekozen periode voor het laatst zijn gesynchroniseerd. Een andere maand synchroniseren maakt een oude lokale maand niet automatisch actueel. Een onvolledige of oude kopie kan geen definitieve beschikbaarheidscontrole geven. Open de betreffende periode en synchroniseer voordat je op een conflictvrije planning vertrouwt.
 
-Nieuwe Google-afspraken en wijzigingen worden meteen online uitgevoerd. Er is in 0.6.5 geen wachtrij voor offline wijzigingen aan Google-afspraken. Je kunt offline wel een afspraak in de **Lokale agenda** opslaan.
+Nieuwe Google-afspraken en wijzigingen worden meteen online uitgevoerd. Er is in 0.6.6 geen wachtrij voor offline wijzigingen aan Google-afspraken. Je kunt offline wel een afspraak in de **Lokale agenda** opslaan.
 
 Een wijziging aan een herhalende Google-afspraak geldt alleen voor de geopende afzonderlijke afspraak. Bewerk de volledige herhalingsregel in Google Agenda. Agenda’s waarvoor je alleen leesrechten hebt, blijven hier ook alleen leesbaar.
 
 ## Import, ontkoppelen en verhuizen
 
-Een `.ics`-import, ook vanuit een mailbijlage, gaat in 0.6.5 naar de **Lokale agenda van het gekozen mailaccount**. Hij wordt niet automatisch naar Google gekopieerd. In het formulier voor een nieuwe afspraak kun je wel een geselecteerde, schrijfbare Google-agenda kiezen.
+Een `.ics`-import, ook vanuit een mailbijlage, gaat in 0.6.6 naar de **Lokale agenda van het gekozen mailaccount**. Hij wordt niet automatisch naar Google gekopieerd. In het formulier voor een nieuwe afspraak kun je wel een geselecteerde, schrijfbare Google-agenda kiezen.
 
 **Ontkoppelen** verwijdert de Google-koppeling en de lokale Google-kopie voor dit mailaccount. De afspraken bij Google blijven bestaan. Je kunt de verleende Google-toestemming daarnaast beheren via [de verbindingen van je Google-account](https://myaccount.google.com/connections).
 

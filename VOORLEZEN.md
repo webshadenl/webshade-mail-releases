@@ -1,6 +1,6 @@
 # Voorlezen en meelezen
 
-Webshade Mail 0.6.5 heeft een kleine luidsprekerknop bij een bericht of concept. Tijdens het luisteren verschijnen compacte pauze- en stopknoppen. Stem en snelheid stel je in bij **Instellingen → Leesbaarheid & typen**. Je start het voorlezen zelf; de app begint niet automatisch te praten wanneer je een bericht opent of typt.
+Webshade Mail 0.6.6 heeft een kleine luidsprekerknop bij een bericht of concept. Tijdens het luisteren verschijnen compacte pauze- en stopknoppen. Stem en snelheid stel je in bij **Instellingen → Leesbaarheid & typen**. Je start het voorlezen zelf; de app begint niet automatisch te praten wanneer je een bericht opent of typt.
 
 Op een telefoon staat de luidsprekerknop tijdens het lezen in de compacte bovenbalk, naast het account en **Meer**. De knop blijft direct bereikbaar wanneer de algemene appkop en zoekbalk verborgen zijn. Het kleine opmaakicoon naast de luidsprekerknop wisselt de weergave van het geopende bericht.
 

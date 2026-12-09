@@ -2,9 +2,9 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Het installatiebestand heet **Webshade-Mail-0.6.5-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
+Het installatiebestand heet **Webshade-Mail-0.6.6-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
 
-**Versie 0.6.5 geeft het mailadres en de bijwerk-/synchronisatiestatus één vaste regel boven de berichtenlijst.** De lijst verspringt niet wanneer een statusmelding verschijnt of verdwijnt. Lange tekst wordt in beeld afgekort en blijft volledig beschikbaar voor toegankelijkheidsvoorzieningen. Lokaal lezen, incrementele synchronisatie en de compacte mobiele berichtlezer blijven behouden. De Google-inrichting verandert niet; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van deze versie is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.5.md) en [teststatus](TESTSTATUS-0.6.5.md).
+**Versie 0.6.6 toont een klein statusicoon bij het mailadres, zonder zichtbare statustekst.** Draaien geeft bijwerken aan; fout en pauze blijven herkenbaar. De uitleg staat in de titel van het icoon en is beschikbaar voor schermlezers. De berichtenlijst blijft op dezelfde plek wanneer het icoon verandert of verdwijnt. De eerdere standaardmailopmaak, het opmaakicoon naast voorlezen en de lokale mailwerking blijven behouden. De Google-inrichting verandert niet; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van deze versie is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.6.md) en [teststatus](TESTSTATUS-0.6.6.md).
 
 ## Eerst het onderscheid: draaien en installeren
 
@@ -24,7 +24,7 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.5-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.6.6-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
