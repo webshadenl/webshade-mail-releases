@@ -2,6 +2,16 @@
 
 Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
+## Ontwikkelversie 0.6.17: Notities en Gmail-headers eerst
+
+**0.6.17 is gebouwd als kandidaat, maar is nog geen openbare GitHub-release.** De laatste officiële versie voor de automatische updater blijft **0.6.15**, totdat het Android-pakket als geverifieerde releasebijlage is geüpload. De ondertekende APK is lokaal beschikbaar, maar een GitHub-release zonder APK zou een onvolledige update aanbieden.
+
+De nieuwe versie bevat een vierde onderdeel **Notities**: tekst, checklists, labels, kleuren, pinnen, archief, prullenbak, mediabijlagen en import vanuit Google Keep via een Takeout-ZIP. Notities worden lokaal in het versleutelde profiel opgeslagen; synchronisatie tussen apparaten is nog niet aanwezig.
+
+De Gmail-verwerking is voorbereid op **headers eerst**: de nieuwste INBOX-headers worden eerder opgeslagen en getoond, terwijl de inhoud en bijlagen op aanvraag worden opgehaald. Hiermee wordt de zware eerste synchronisatie ontlast; echte Gmail-synchronisatie op een Android-toestel moet nog worden getest.
+
+Lees de [wijzigingsnotities 0.6.17](RELEASE-NOTES-0.6.17.md) en de [teststatus 0.6.17](TESTSTATUS-0.6.17.md).
+
 ## Versie 0.6.15: minder lege ruimte onder het mobiele menu
 
 Op Android 10 en nieuwer corrigeert deze uitgave dubbele systeemruimte onder de iconen voor **Mail**, **Agenda** en **Instellingen**. Daardoor krijgen mail en agenda meer hoogte. De bestaande tikvlakken, actieve markering en weergavevoorkeuren blijven behouden. De normale HTML-menubalk is zonder afzonderlijke systeemruimte 49 CSS-pixels hoog met 44-pixelknoppen; bij **Ruim** is dat 57 met 52-pixelknoppen.
