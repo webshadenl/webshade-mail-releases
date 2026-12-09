@@ -8,13 +8,13 @@ Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome op
 
 Je hebt geen hostingpakket of domeinnaam nodig. De online demo op `chatgpt.site` blijft een voorbeeldomgeving.
 
-## Agenda’s tonen en verbergen in 0.6.14
+## Agenda’s tonen en verbergen sinds 0.6.14
 
 Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je de lokale agenda en de geselecteerde Google-agenda’s afzonderlijk; **Alles tonen** maakt ze weer zichtbaar. Kleuren en bronlabels staan ook in afspraken en hun detailvenster. Gelijke Google-agendanamen krijgen een agenda-ID en beperkte schrijfrechten staan als **Alleen lezen** vermeld.
 
 De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
 
-Zie de [teststatus](TESTSTATUS-0.6.14.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+Zie de [teststatus](TESTSTATUS-0.6.15.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Installeer Node.js
 
@@ -22,7 +22,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.14](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.14.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.15](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.15.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 

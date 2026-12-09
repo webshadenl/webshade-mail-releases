@@ -2,7 +2,13 @@
 
 Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
-## Versie 0.6.14: agenda’s herkennen, tonen en verbergen
+## Versie 0.6.15: minder lege ruimte onder het mobiele menu
+
+Op Android 10 en nieuwer corrigeert deze uitgave dubbele systeemruimte onder de iconen voor **Mail**, **Agenda** en **Instellingen**. Daardoor krijgen mail en agenda meer hoogte. De bestaande tikvlakken, actieve markering en weergavevoorkeuren blijven behouden. De normale HTML-menubalk is zonder afzonderlijke systeemruimte 49 CSS-pixels hoog met 44-pixelknoppen; bij **Ruim** is dat 57 met 52-pixelknoppen.
+
+De native afhandeling verschilt per Android-versie. Op Android 11 en nieuwer worden reeds afgehandelde systeembalk- en uitsparingsinsets als nul doorgegeven, terwijl de toetsenbordinsets intact blijven. Android 10 behoudt zijn native opvulling en geeft de resterende ruimte door voor het kleinere binnenvlak. Android 8 en 9 houden hun bestaande gedrag. De Windows- en Linux-bediening in de browser blijft gelijk. Zie de [wijzigingsnotities](RELEASE-NOTES-0.6.15.md) en [teststatus](TESTSTATUS-0.6.15.md).
+
+## Sinds 0.6.14: agenda’s herkennen, tonen en verbergen
 
 Open **Agenda’s** boven het agendaoverzicht. Het menu toont de lokale agenda en de geselecteerde Google-agenda’s van het actieve mailaccount. Met de vinkjes toon of verberg je hun afspraken afzonderlijk; **Alles tonen** maakt ze weer allemaal zichtbaar.
 
@@ -54,30 +60,30 @@ Vanaf 0.6.9 controleert de app op Windows en Android bij openen en terugkeren op
 
 De reparatie van de Windows-updateoverdracht uit 0.6.7 is opgenomen. De launcher blijft draaien totdat de helper de herkomst heeft gecontroleerd en gereed heeft bevestigd. Daarna sluit de launcher af; de helper wacht op het afsluiten en controleert de installer vóór installatie. Ook de aangescherpte mapvergrendeling uit 0.6.7 is opgenomen.
 
-**Krijg je op een oudere installatie “de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”? Installeer 0.6.14 één keer handmatig.** Download `Webshade-Mail-Setup-0.6.14-x64.exe`, bewaar je werk, pauzeer alle accounts en wacht op de bevestiging. Sluit een nog draaiende app af via **Instellingen → Offline & verhuizen → Lokale app afsluiten** en installeer over de bestaande installatie voor dezelfde Windows-gebruiker. Je accounts en opgeslagen mail staan buiten de programmamap en worden opnieuw gebruikt.
+**Krijg je op een oudere installatie “de updateoverdracht komt niet van de geïnstalleerde Webshade Mail-app”? Installeer 0.6.15 één keer handmatig.** Download `Webshade-Mail-Setup-0.6.15-x64.exe`, bewaar je werk, pauzeer alle accounts en wacht op de bevestiging. Sluit een nog draaiende app af via **Instellingen → Offline & verhuizen → Lokale app afsluiten** en installeer over de bestaande installatie voor dezelfde Windows-gebruiker. Je accounts en opgeslagen mail staan buiten de programmamap en worden opnieuw gebruikt.
 
 De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe installer downloaden via de oude app vervangt die helper nog niet. Na de handmatige installatie gebruiken volgende updates de vernieuwde launcher en helper. Volg [de herstelstappen](UPDATES.md#eenmalig-handmatig-herstellen-bij-de-overdrachtsmelding).
 
 ## Installatiebestanden
 
-Versie **0.6.14 is op 9 december 2026 om 19:35 uur Nederlandse tijd (CET) gepubliceerd** als [reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14). GitHub biedt deze versie als nieuwste release aan. De pakketten zijn gebouwd vanuit dezelfde vastgezette bron. Alle zeven namen, bestandsgroottes en SHA-256-controlecodes in de publieke GitHub-metadata komen overeen met de gecontroleerde bestanden. Zie de [teststatus](TESTSTATUS-0.6.14.md). Je hebt geen GitHub-account nodig om te downloaden.
+De zeven bestanden voor **0.6.15** zijn gebouwd vanuit broncommit `2930d5cd32233bdb8997af404ed3262f85f0e16d`. Versies, pakketinhoud, bestandsgroottes en controlecodes zijn lokaal gecontroleerd. De APK heeft dezelfde ondertekening als 0.6.14. Bekijk de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15) voor publieke beschikbaarheid; de updater biedt de uitgave aan nadat zij als reguliere release is gepubliceerd. Zie de [teststatus](TESTSTATUS-0.6.15.md).
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
-| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.14-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/Webshade-Mail-Setup-0.6.14-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
-| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.14-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/Webshade-Mail-0.6.14-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.14.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/Webshade-Mail-ChromeOS-0.6.14.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
-| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.14.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/webshade-mail-0.6.14.zip) | [Lokale installatie](INSTALLATIE.md) |
+| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.15-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/Webshade-Mail-Setup-0.6.15-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.15-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/Webshade-Mail-0.6.15-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.15.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/Webshade-Mail-ChromeOS-0.6.15.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
+| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.15.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/webshade-mail-0.6.15.zip) | [Lokale installatie](INSTALLATIE.md) |
 
-Bij de downloads horen [Webshade-Mail-0.6.14-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/Webshade-Mail-0.6.14-LEES-MIJ.txt) en [Webshade-Mail-ChromeOS-0.6.14-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/Webshade-Mail-ChromeOS-0.6.14-LEES-MIJ.txt).
+Bij de downloads horen [Webshade-Mail-0.6.15-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/Webshade-Mail-0.6.15-LEES-MIJ.txt) en [Webshade-Mail-ChromeOS-0.6.15-LEES-MIJ.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/Webshade-Mail-ChromeOS-0.6.15-LEES-MIJ.txt).
 
-[SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.14/SHA256SUMS.txt) bevat de controlecodes van de releasebestanden.
+[SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.15/SHA256SUMS.txt) bevat de controlecodes van de releasebestanden.
 
-GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de vier pakketten hierboven. De Windows-installer heeft geen uitgeverscertificaat. De bevestigde informatie over ondertekening en pakketcontrole staat in de [teststatus](TESTSTATUS-0.6.14.md).
+GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de vier pakketten hierboven. De Windows-installer heeft geen uitgeverscertificaat. De bevestigde informatie over ondertekening en pakketcontrole staat in de [teststatus](TESTSTATUS-0.6.15.md).
 
 ## Bijwerken met behoud van je profiel
 
-**Windows:** open **Instellingen → Updates → Controleren op updates**, kies **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Bij de overdrachtsmelding installeer je 0.6.14 één keer handmatig over de via **Lokale app afsluiten** gestopte bestaande installatie. Gebruik dezelfde Windows-gebruiker; de gegevensmap staat buiten de programmamap. De updater is aanwezig vanaf installer 0.5.0; Windows 0.4.0 heeft altijd een handmatige overstap nodig. Een eerdere handmatige broninstallatie gebruikt [profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie) bij de overstap naar de installer.
+**Windows:** open **Instellingen → Updates → Controleren op updates**, kies **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Bij de overdrachtsmelding installeer je 0.6.15 één keer handmatig over de via **Lokale app afsluiten** gestopte bestaande installatie. Gebruik dezelfde Windows-gebruiker; de gegevensmap staat buiten de programmamap. De updater is aanwezig vanaf installer 0.5.0; Windows 0.4.0 heeft altijd een handmatige overstap nodig. Een eerdere handmatige broninstallatie gebruikt [profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie) bij de overstap naar de installer.
 
 **Android/Chromebook met APK:** open **Instellingen → Updates → Controleren op updates** en download de update, of installeer de nieuwe APK over de bestaande app. Android vraagt installatiebevestiging. Verwijder de bestaande app of haar gegevens niet voor een normale update. Pakketidentiteit en ondertekeningssleutel moeten overeenkomen.
 
@@ -97,7 +103,15 @@ Voor offline gebruik en het verhuizen van een bestaand profiel volg je [Profiel 
 
 Google Agenda vereist een centrale registratie van de app in Google Cloud; de download bevat geen vooraf geconfigureerde Google-client. Een Gmail-appwachtwoord regelt deze koppeling niet. Zie [Google Agenda instellen](GOOGLE-AGENDA.md).
 
-## Teststatus
+## Teststatus van 0.6.15
+
+De algemene broncontrole omvatte 96 JavaScript-bestanden, HTML-verwijzingen en het appmanifest. De Android-opstart- en bridgetestsets tellen **23 geslaagde tests, 2 overgeslagen tests en 0 mislukkingen**; de twee Unix-socketintegraties worden niet door deze uitvoeromgeving ondersteund. Browsercontrole op 320, 360 en 412 pixels breed bevestigt de menubalkafmetingen, aansluiting op de vensterrand en het wisselen tussen Mail en Agenda. De native insetcode is afzonderlijk gereviewd tegen de officiële Android-documentatie.
+
+De Android-APK bevat 3.090 gecontroleerde programma- en afhankelijkheidsbestanden, versiecode 6015 en dezelfde geldige ondertekening als de vorige uitgave. De Windows-payload telt 3.158 gecontroleerde bestanden. De twee ZIP-pakketten bevatten 256 bytegelijke bronbestanden; het Chromebook-pakket voegt zijn uitgewerkte installatiehandleiding toe. De Sites-demo is bijgewerkt naar versie 28.
+
+Dit is geen fysieke installatie- of volledige updateronde. De native toetsenbord-, gebaren- en rotatiebediening is niet op een fysiek apparaat of emulator uitgevoerd. De browsermetingen en pakketcontroles vervangen die validatie niet. Lees de [volledige teststatus](TESTSTATUS-0.6.15.md).
+
+## Historische controle van 0.6.14
 
 Voor 0.6.14 zijn **113 geautomatiseerde tests geslaagd**: 36 voor de agenda-interface, 18 voor agenda-indeling en weergave, en 59 voor profielvoorkeuren en lijstnavigatie. Ook zijn 96 JavaScript-bestanden, de HTML-verwijzingen, het appmanifest en twee CSS-bestanden gecontroleerd. De browsercontrole met voorbeeldgegevens omvat 320, 360 en 1040 pixels breed, offline tonen/verbergen, bewaarde keuzes, bediening met toetsenbord en muis, en herkenbare bronnen. De Sites-demo is bijgewerkt naar versie 27.
 
@@ -107,9 +121,14 @@ Na publicatie zijn **14 updatercontroles en 4 cache-/opstartcontroles geslaagd**
 
 Er is geen fysieke installatie- of volledige updateronde van 0.6.14 op Windows, Android of Chromebook bevestigd. De echte Google Cloud-registratie, Google-toestemming en live synchronisatie zijn niet getest. Historische [resultaten van 0.6.13](TESTSTATUS-0.6.13.md) en [0.6.12](TESTSTATUS-0.6.12.md) blijven bij die eerdere versies horen.
 
+### Historische publicatiecontrole van 0.6.14
+
+Versie **0.6.14 is op 9 december 2026 om 19:35 uur Nederlandse tijd (CET) gepubliceerd** als [reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.14). Bij de publicatiecontrole bood GitHub deze versie als nieuwste release aan. De pakketten zijn gebouwd vanuit dezelfde vastgezette bron. Alle zeven namen, bestandsgroottes en SHA-256-controlecodes in de publieke GitHub-metadata komen overeen met de gecontroleerde bestanden. Zie de [teststatus](TESTSTATUS-0.6.14.md). Je hebt geen GitHub-account nodig om te downloaden.
+
 ## Handleidingen
 
-- [Wijzigingen in 0.6.14](RELEASE-NOTES-0.6.14.md)
+- [Wijzigingen in 0.6.15](RELEASE-NOTES-0.6.15.md)
+- [Eerdere wijzigingen in 0.6.14](RELEASE-NOTES-0.6.14.md)
 - [Windows installeren](WINDOWS-INSTALLER.md)
 - [Android en Chromebook installeren](ANDROID-APK.md)
 - [Chromebook met Linux installeren](CHROMEBOOK-INSTALLATIE.md)
