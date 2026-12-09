@@ -1,5 +1,15 @@
 # Teststatus — Webshade Mail 0.6.9
 
+## Controle na publicatie
+
+Op 9 december 2026 is 0.6.9 gepubliceerd als reguliere nieuwste GitHub-release. De live `/releases/latest`-respons bevestigt tag `v0.6.9`, release-id `475167063`, `draft: false`, `prerelease: false` en zeven geüploade bestanden. De gepubliceerde groottes en SHA-256-waarden komen overeen met de gecontroleerde distributiebestanden hieronder.
+
+De opgeslagen live releasegegevens zijn vervolgens door zowel de echte updatercode van 0.6.8 als de bevroren updatercode van 0.6.9 verwerkt. Twaalf scenario’s voor Windows en Android zijn geslaagd: oudere gesimuleerde installaties krijgen 0.6.9 aangeboden; een gesimuleerde installatie van 0.6.9 blijft bijgewerkt. Beide codeversies accepteren de juiste EXE/APK, bestandsgrootte en controlecode.
+
+Daarnaast zijn twee gerichte cachecontroles geslaagd. Na een bewaarde 0.6.8-status ‘bijgewerkt’ gebruikt de normale periodieke controle nog de cache, terwijl de nieuwe controle bij openen na ruim één minuut de huidige 0.6.9-informatie opvraagt. De begrenzing tot één poging per minuut blijft gelden.
+
+De releasegegevens kwamen uit de echte GitHub-API. Voor het herhalen van deze updatergevallen is het netwerkvervoer gesimuleerd: er zijn hierbij geen installers gedownload of uitgevoerd en geen native apps gestart. Deze controle bevestigt versieherkenning en cachegedrag; zij vervangt geen volledige installatieproef op een apparaat.
+
 ## Controlebereik
 
 Deze wijziging betreft de compactere mobiele indeling, persoonlijke weergavevoorkeuren, het delen van contrast tussen de app en leesbare berichten, opslag van voorkeuren in het profiel en de updatecontrole bij openen of terugkeren naar de app.
