@@ -2,9 +2,9 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Het installatiebestand heet **Webshade-Mail-0.6.2-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
+Het installatiebestand heet **Webshade-Mail-0.6.3-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
 
-**Versie 0.6.2 maakt de agenda compacter op een telefoon.** De kop, periodebediening, uurvakken en dagkolommen nemen minder ruimte in. Maand toont compacte datumvakken met een badge voor het aantal afspraken. De vier weergaven Dag, Week, Werkweek en Maand blijven beschikbaar, evenals grotere tekst en hoog contrast. Tijdroosters plaatsen afspraken op begintijd en duur; overlap staat naast elkaar en hele dagen staan apart bovenaan. Ook op mobiel blijft de gekozen kalenderindeling behouden. De weergave wordt per account in je profiel bewaard. ICS-import, overlapcontrole en accountvolgorde blijven beschikbaar. De gedeelde mailbediening, het rustige opstartscherm en de eerdere Android-opstartreparatie blijven aanwezig. Google Agenda gebruikt de officiële Android-toestemming via Google Play-services en vereist eerst registratie van de app in Google Cloud; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van 0.6.2 is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.2.md) en [teststatus](TESTSTATUS-0.6.2.md).
+**Versie 0.6.3 maakt de berichtlezer compacter op een telefoon.** Tijdens het lezen staat bovenaan één balk met Terug, het mailaccount, voorlezen en Meer. De algemene appkop en zoekbalk verdwijnen zolang het bericht openstaat. Het onderwerp blijft volledig leesbaar; de afzenderregel opent de volledige berichtgegevens. In Meer vind je de opmaakkeuze en aanvullende berichtacties. Kleinere zijmarges geven meer ruimte aan de mail, met behoud van je maillettergrootte en hoog contrast. De Google-inrichting verandert niet; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van 0.6.3 is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.3.md) en [teststatus](TESTSTATUS-0.6.3.md).
 
 ## Eerst het onderscheid: draaien en installeren
 
@@ -24,7 +24,7 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.2-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.6.3-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.

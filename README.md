@@ -1,27 +1,25 @@
 # Webshade Mail
 
-Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. Je echte mail en lokale afspraken staan in het profiel op je eigen apparaat. De online demo gebruikt fictieve gegevens.
+Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
-## Versie 0.6.2: compactere agenda op mobiel
+## Versie 0.6.3: compactere berichtlezer op mobiel
 
-De agenda neemt op een telefoon minder ruimte in. De kop en periodebediening zijn compacter; lagere uurvakken en smallere dagkolommen laten meer agenda tegelijk zien. Een dag met overlappende afspraken krijgt zo nodig extra breedte. De strook voor hele dagen verschijnt alleen wanneer die nodig is.
+Een geopend bericht krijgt op een telefoon meer ruimte. Bovenaan staat één compacte balk met **Terug**, het actieve mailaccount, de **luidsprekerknop** en **Meer**. De algemene appkop en zoekbalk verdwijnen tijdens het lezen en keren terug wanneer je naar de berichtenlijst gaat.
 
-Maand heeft compacte datumvakken met één datumknop en een badge met het aantal afspraken. Open de datum om de afspraken in Dag te bekijken. Dag, Week, Werkweek en Maand blijven beschikbaar, evenals grotere tekst, hoog contrast en toetsenbordbediening. De weergavekeuze blijft per mailaccount in je profiel bewaard.
+Het onderwerp blijft volledig leesbaar, met minder witruimte. Open de afzenderregel met de korte datum voor de volledige berichtgegevens, zoals Aan, Cc, e-mailadres, mailaccount en volledige datum. In **Meer** vind je de opmaakkeuze en berichtacties zoals archiveren, naar de prullenbak, ongelezen markeren en een ster toevoegen of verwijderen.
 
-**⋯ Meer opties** opent ICS-import, Google Agenda, vernieuwen, exporteren en terug naar mail. De gedeelde aanpassing zit in Windows, Android, Chromebook/Linux en de handmatige broninstallatie. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.2.md) en [Agenda en ICS](CALENDAR.md).
-
-De bestaande mailfuncties, ICS-import vanuit bestanden en mail, overlapcontrole en accountvolgorde blijven beschikbaar. **Google Agenda** vereist nog steeds registratie van de app in Google Cloud; de download bevat geen vooraf geconfigureerde Google-client. Een Gmail-appwachtwoord regelt deze koppeling niet. Zie [Google Agenda instellen](GOOGLE-AGENDA.md).
+Kleinere zijmarges geven meer ruimte aan de mail. De ingestelde **maillettergrootte** en **hoog contrast** blijven behouden. De gedeelde aanpassing zit in Windows, Android, Chromebook/Linux en de handmatige broninstallatie. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.3.md) en [Voorlezen](VOORLEZEN.md).
 
 ## Installatiebestanden
 
-Beschikbaarheid en installatiebestanden staan bij [release v0.6.2](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.2). Je hebt geen GitHub-account nodig.
+Beschikbaarheid en installatiebestanden staan bij [release v0.6.3](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.3). Je hebt geen GitHub-account nodig.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
-| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.2-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.2/Webshade-Mail-Setup-0.6.2-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
-| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.2-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.2/Webshade-Mail-0.6.2-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.2.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.2/Webshade-Mail-ChromeOS-0.6.2.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
-| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.2.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.2/webshade-mail-0.6.2.zip) | [Lokale installatie](INSTALLATIE.md) |
+| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.3-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/Webshade-Mail-Setup-0.6.3-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.3-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/Webshade-Mail-0.6.3-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.3.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/Webshade-Mail-ChromeOS-0.6.3.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
+| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.3.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/webshade-mail-0.6.3.zip) | [Lokale installatie](INSTALLATIE.md) |
 
 GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de vier pakketten hierboven. De Windows-installer heeft geen uitgeverscertificaat.
 
@@ -41,25 +39,21 @@ De **APK** bevat haar eigen runtime en heeft tijdens gebruik geen Linux-omgeving
 
 Het **Chromebook/Linux-ZIP** draait in de Linux-omgeving en wordt in Chrome bediend. Je installeert Node.js 24+ en de serveronderdelen eenmalig zelf. Een snelkoppeling naar de online demo is geen lokale mailinstallatie.
 
-## Offline gebruik en verhuizen
+## Profiel, agenda en Google-inrichting
 
-Alle toegevoegde mailaccounts worden op de achtergrond gesynchroniseerd met beschikbare mappen, berichten en bijlagen. Controleer bij **Offline & verhuizen** of de lokale kopie compleet is voordat je offline op alle mail rekent. Nieuwe mail, verzenden en acties bij de provider vragen verbinding; er is geen automatische verzendwachtrij.
+Voor offline gebruik en het verhuizen van een bestaand profiel volg je [Profiel en offline mail](PROFIEL-EN-OFFLINE.md). De kalenderbediening staat in [Agenda en ICS](CALENDAR.md).
 
-Lokale afspraken blijven offline bewerkbaar. Van Google zijn alleen eerder opgehaalde perioden lokaal leesbaar; Google synchroniseren of wijzigen vereist internet. ICS-import gaat naar de lokale agenda. Herhalende lokale reeksen bewerk je in de oorspronkelijke agenda en importeer je opnieuw. Google-bewerkingen aan een herhaling gelden alleen voor de geopende afzonderlijke afspraak. ICS-alarmen starten geen automatische meldingen.
-
-Met een beveiligd **.wmprofile**-bestand neem je mail, lokale agenda’s, opgeslagen Google-afspraken, accountvolgorde en de agendaweergave per account mee. Google kan opnieuw aanmelden vragen. Een onthouden appaanmelding verhuist niet mee. De losse ICS-export bevat alleen lokale afspraken en is geen volledige profielbackup.
+Deze uitgave wijzigt de Google-inrichting niet. Google Agenda vereist registratie van de app in Google Cloud; de download bevat geen vooraf geconfigureerde Google-client. Een Gmail-appwachtwoord regelt deze koppeling niet. Zie [Google Agenda instellen](GOOGLE-AGENDA.md).
 
 ## Teststatus
 
-De [teststatus van 0.6.2](TESTSTATUS-0.6.2.md) beschrijft het controlebereik en de gebruiksgrenzen. Eerdere testresultaten gelden niet automatisch voor deze uitgave. De releasepagina is de bron voor de downloadbestanden en hun controlecodes.
+De [teststatus van 0.6.3](TESTSTATUS-0.6.3.md) beschrijft het controlebereik en de gebruiksgrenzen. Eerdere testresultaten gelden niet automatisch voor deze uitgave. De releasepagina is de bron voor de downloadbestanden en hun controlecodes.
 
-Er is geen fysieke installatie- of volledige updateronde van 0.6.2 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest; de appregistratie moet eerst worden ingericht.
+Er is geen fysieke installatie- of volledige updateronde van 0.6.3 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest; de appregistratie moet eerst worden ingericht.
 
 ## Handleidingen
 
-- [Wijzigingen in 0.6.2](RELEASE-NOTES-0.6.2.md)
-- [Agenda, ICS en afspraken uit mail](CALENDAR.md)
-- [Google Agenda inrichten](GOOGLE-AGENDA.md)
+- [Wijzigingen in 0.6.3](RELEASE-NOTES-0.6.3.md)
 - [Windows installeren](WINDOWS-INSTALLER.md)
 - [Android en Chromebook installeren](ANDROID-APK.md)
 - [Chromebook met Linux installeren](CHROMEBOOK-INSTALLATIE.md)
@@ -69,6 +63,8 @@ Er is geen fysieke installatie- of volledige updateronde van 0.6.2 op Windows, A
 - [Updates via GitHub](UPDATES.md)
 - [Nederlandse typehulp](TYPHULP.md)
 - [Voorlezen](VOORLEZEN.md)
+- [Agenda, ICS en afspraken uit mail](CALENDAR.md)
+- [Google Agenda inrichten](GOOGLE-AGENDA.md)
 - [Google-aanmelding voor Gmail](GOOGLE-OAUTH.md)
 
 Deel met een andere persoon het oorspronkelijke installatiebestand. Die maakt een eigen profiel. Deel geen persoonlijke profielmap, configuratie of mailbackup.
