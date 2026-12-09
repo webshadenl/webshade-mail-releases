@@ -33,6 +33,14 @@ De vier pakketten horen bij broncommit `462823bce6dbadb8af944ce38a4950494e8866f4
 
 De controlecodes staan ook in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.8/SHA256SUMS.txt) bij de releasebestanden.
 
+## Gepubliceerde updatebron gecontroleerd
+
+Na publicatie op 9 december 2026 retourneert GitHub `releases/latest` versie **v0.6.8** als gepubliceerde stabiele release (`draft: false`, `prerelease: false`). Alle zeven releasebestanden zijn volledig geüpload. De door GitHub berekende SHA-256-controlecodes komen overeen met de lokale bestanden.
+
+De werkelijke JSON-response van de updatebron is vervolgens aan de ongewijzigde productie-updater aangeboden in een geïsoleerde controle. De updaterbestanden zijn bytegelijk aan 0.6.7. Voor Windows en Android zijn elk drie scenario’s geslaagd: handmatig controleren vanuit 0.6.7 geeft **0.6.8 beschikbaar**, automatisch controleren vanuit 0.6.7 geeft **0.6.8 beschikbaar**, en controleren vanuit 0.6.8 geeft **bijgewerkt**. De updater selecteert de juiste EXE respectievelijk APK en accepteert hun bestandstype, grootte en GitHub-controlecode. De opgeslagen updatestatus blijft behouden na opnieuw laden.
+
+Deze controle gebruikt live releasegegevens, maar voert de updater daarna lokaal met die opgeslagen response uit. Er is daarbij niets gedownload, geïnstalleerd of op een fysiek apparaat gestart.
+
 ## Grenzen
 
 Er is geen fysieke installatie- of volledige updateronde van 0.6.8 op Windows, Android of Chromebook uitgevoerd. Een controle van de demo bevestigt geen echte mailboxaanmelding, mailverzending, Google-toestemming of live agendasynchronisatie.
