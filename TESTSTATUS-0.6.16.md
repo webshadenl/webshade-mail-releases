@@ -4,9 +4,9 @@
 
 | Bestand | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `Webshade-Mail-0.6.16-Android-opstartherstel.apk` | 77129951 | `349bdc3c800739e83b45d12961a0512bbcf34c345e7414fe393141efdbc74379` |
-| `Webshade-Mail-0.6.16-broncode.zip` | 1919045 | `a1a2273a462026b7fda37fa3a8dd02fc1a33002c1566076cd14e3f6a4615fa94` |
-| `Webshade-Mail-ChromeOS-0.6.16.zip` | 1925621 | `d0e82e920250d86e1cce1eee76314454c33aa5caa793a7ce4a23f5729f6a747c` |
+| `Webshade-Mail-0.6.16-Android-opstartherstel.apk` | 77090955 | `349bdc3c800739e83b45d12961a0512bbcf34c345e7414fe393141efdbc74379` |
+| `Webshade-Mail-0.6.16-broncode.zip` | 1912966 | `a1a2273a462026b7fda37fa3a8dd02fc1a33002c1566076cd14e3f6a4615fa94` |
+| `Webshade-Mail-ChromeOS-0.6.16.zip` | 1919386 | `d0e82e920250d86e1cce1eee76314454c33aa5caa793a7ce4a23f5729f6a747c` |
 
 De exacte bestandsnamen en SHA-256 hierboven horen bij de *herstelde* 0.6.16-bouw, niet bij de eerdere 0.6.16-APK die vastliep. De APK is momenteel geen publiek GitHub-releaseasset.
 
