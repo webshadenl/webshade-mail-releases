@@ -2,9 +2,11 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Het installatiebestand heet **Webshade-Mail-0.6.7-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
+Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Voor **0.6.11** heet het bestand **Webshade-Mail-0.6.11-Android.apk**. Gebruik bij een nieuwere release de bestandsnaam die daar staat. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
 
-**De Android-APK krijgt versie 0.6.7 als onderdeel van de gezamenlijke uitgave.** De reparatie betreft de Windows-updateoverdracht; de Android-installatieroute blijft gelijk. Het kleine statusicoon, de standaardmailopmaak, het opmaakicoon naast voorlezen, lokale mailweergave en incrementele synchronisatie blijven behouden. De Google-inrichting verandert niet; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van deze versie is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.7.md) en [teststatus](TESTSTATUS-0.6.7.md).
+**Chromebook installeren? Ga naar [de concrete Linux/ADB-stappen hieronder](#installeren-op-een-chromebook-via-linux-en-adb).** De APK staat niet in de Play Store. De beschikbaarheid van Android, Linux en ADB op jouw apparaat bepaalt welke installatieroute mogelijk is.
+
+Deze handleiding is bijgewerkt voor **0.6.11**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.11.md) en [teststatus](TESTSTATUS-0.6.11.md). De APK en ondertekening zijn gecontroleerd; een fysieke Android- of Chromebook-installatie- en updateronde van deze versie is niet uitgevoerd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
 
 ## Eerst het onderscheid: draaien en installeren
 
@@ -18,13 +20,53 @@ De APK bevat haar eigen runtime. **Dat maakt het installeren van een losse APK o
 | Beheerd school- of werkapparaat | De beheerder kan Android-apps of installatie buiten de beheerde winkel blokkeren. |
 | Google Play | Een GitHub-download is geen publicatie in de Play Store. Er is pas een Play-installatie beschikbaar als de app daar afzonderlijk is gepubliceerd. |
 
-Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-apps installeren en gebruiken](https://support.google.com/chromebook/answer/7021273?hl=nl). De officiële ontwikkelroute om een losse APK op ChromeOS te testen gebruikt ADB en vraagt in de beschreven standaardroute het aanzetten van Linux. De USB-route heeft andere beperkingen, waaronder ontwikkelaarsmodus. Zie [Google: Android-ontwikkelomgeving op Chromebook](https://developer.android.com/develop/devices/chromeos/learn/development-environment) en [ADB en Android-apps testen](https://developers.google.com/chromeos/app-development/develop/deploying-apps).
+Google beschrijft Android-ondersteuning in [Android-apps installeren en gebruiken](https://support.google.com/chromebook/answer/7021273?hl=nl). De route hieronder volgt de officiële Google-handleidingen [Android-ontwikkelomgeving op Chromebook](https://developer.android.com/develop/devices/chromeos/learn/development-environment) en [ADB en Android-apps testen](https://developers.google.com/chromeos/app-development/develop/deploying-apps). Er is geen algemene instructie “download en dubbelklik” die op iedere Chromebook werkt.
 
-**Als je geen Linux of ontwikkelaarsinstellingen wilt gebruiken, is een toegestane Play Store- of beheerde distributieroute nodig.** Er is daarom geen algemene instructie “download de APK en dubbelklik” voor alle Chromebooks. Schakel niet alleen voor deze app op eigen initiatief ontwikkelaarsmodus in en zet het apparaat niet terug naar de fabrieksinstellingen; laat eerst de geschiktheid en installatieroute van jouw model beoordelen.
+## Installeren op een Chromebook via Linux en ADB
+
+Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de opties **Linux** en **ADB-foutopsporing** beschikbaar zijn. Linux dient hier als installatiehulpmiddel; Webshade Mail gebruikt tijdens het draaien haar eigen meegeleverde runtime. Voor deze route hoef je ChromeOS niet in ontwikkelaarsmodus te zetten.
+
+1. Download **Webshade-Mail-0.6.11-Android.apk** bij de [nieuwste release](https://github.com/webshadenl/webshade-mail-releases/releases/latest).
+2. Open ChromeOS **Instellingen** en zoek op **Linux**. Kies **Instellen** bij **Linux-ontwikkelomgeving** als die nog niet aanstaat. Volg de installatie. Google beschrijft dit in [Linux instellen op je Chromebook](https://support.google.com/chromebook/answer/9145439?hl=nl).
+3. Open daarna de instellingen van de Linux-ontwikkelomgeving. Kies **Android-apps ontwikkelen** (*Develop Android apps*) en schakel **ADB-foutopsporing** (*Enable ADB debugging*) in. Laat de Chromebook opnieuw opstarten en lees de melding over apps buiten de appwinkel.
+4. Open de ChromeOS-app **Bestanden**. Kopieer de APK vanuit **Downloads** naar **Linux-bestanden**, rechtstreeks in die map. Laat de bestandsnaam ongewijzigd. Google beschrijft dit kopiëren bij [bestanden delen met Linux](https://developers.google.com/chromeos/app-development/develop/setup).
+5. Open **Terminal** en kies de Linux-terminal. Werk de pakketlijst bij en installeer ADB:
+
+   ```bash
+   sudo apt update
+   sudo apt install adb
+   ```
+
+6. Verbind ADB met de Android-omgeving van deze Chromebook:
+
+   ```bash
+   adb connect arc
+   ```
+
+   Sta de verbinding toe in het venster voor **USB-foutopsporing toestaan** als dat verschijnt. Deze toestemmingsvraag hoort ook bij deze lokale ADB-route.
+7. Ga naar je Linux-thuismap, controleer of de APK daar staat en installeer hem:
+
+   ```bash
+   cd ~
+   ls Webshade-Mail-0.6.11-Android.apk
+   adb install -r Webshade-Mail-0.6.11-Android.apk
+   ```
+
+   Gebruik bij een andere release de werkelijke bestandsnaam. De optie `-r` vervangt een bestaande installatie met behoud van appgegevens; pakket en ondertekening moeten daarbij passen. Zie [Google: ADB-installatieopties](https://developer.android.com/tools/adb#pm). Verwijder een bestaande Webshade Mail-installatie niet vooraf.
+8. Wacht op **Success**. Open daarna **Webshade Mail** vanuit de Chromebook-appstarter. Bij de eerste start kies je je eigen appwachtwoord; daarna voeg je je mailaccounts toe.
+
+### Als een stap niet beschikbaar is of niet lukt
+
+- **Linux ontbreekt, ADB-foutopsporing is grijs of een beheerder blokkeert de optie:** deze route is dan niet beschikbaar. Google vermeldt expliciet dat beheerde ChromeOS-apparaten ADB niet kunnen inschakelen. Vraag de school- of werkbeheerder naar een toegestane installatieroute. Wij adviseren hiervoor geen ontwikkelaarsmodus, verwijdering van apparaatbeheer of fabrieksreset.
+- **De APK wordt niet gevonden:** controleer de exacte naam in **Linux-bestanden**. Het commando `ls` in stap 7 moet die naam tonen voordat je `adb install` uitvoert.
+- **ADB maakt geen verbinding of vraagt toestemming:** controleer of ADB-foutopsporing aanstaat en het toestemmingsvenster is bevestigd; probeer daarna `adb connect arc` opnieuw. Blijft het misgaan, noteer de volledige foutmelding.
+- **Android weigert de installatie of update:** noteer de foutmelding en controleer de herkomst van de APK. Verwijder de bestaande app niet om een fout over ondertekening te omzeilen; exporteer eerst je profiel en laat de melding beoordelen.
+
+De precieze opties hangen af van je ChromeOS-apparaat en beheerbeleid. Deze stappen geven geen garantie dat ADB op elk model beschikbaar is. De actuele route en beheerde-apparaatbeperking staan bij [Google: ADB op ChromeOS](https://developers.google.com/chromeos/app-development/develop/deploying-apps).
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.7-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.6.11-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
@@ -32,7 +74,7 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 De architecturen **arm64-v8a** en **x86_64** zitten in dezelfde APK. Android kiest de passende runtime. Een 32-bits Android-omgeving wordt niet door dit pakket ondersteund.
 
-## Het nieuwe opstartscherm
+## Het opstartscherm
 
 Na aantikken van het appicoon verschijnt het blauwe logo met **Webshade Mail**, **Je mail wordt geopend…** en een kleine laadring. Technische faseteksten, versieregels en diagnoseknoppen zijn van dit scherm verwijderd. De app bereidt de ingebouwde webweergave tegelijk met het lokale mailprogramma voor. Voorleesonderdelen worden pas voorbereid wanneer de voorleesfunctie erom vraagt.
 
@@ -110,7 +152,7 @@ De bron voor de native app staat onder `packaging/android`. De app gebruikt:
 - een gepinde Node-runtime met alle vereiste bibliotheken voor ARM64 en x86-64;
 - het bestaande lokale mailprogramma en productieafhankelijkheden als ondertekend APK-assetpakket.
 
-De compatibiliteit van AGP, Gradle en API 36 staat in [de officiële AGP-release-informatie](https://developer.android.com/build/releases/agp-8-11-0-release-notes). De herkomst, integriteitscontroles en licenties van de runtime staan in [RUNTIME.md](ANDROID-RUNTIME.md).
+De compatibiliteit van AGP, Gradle en API 36 staat in [de officiële AGP-release-informatie](https://developer.android.com/build/releases/agp-8-11-0-release-notes). De herkomst, integriteitscontroles en licenties van de runtime staan in [Android-runtime en licenties](ANDROID-RUNTIME.md).
 
 Voor een testbuild, met een geïnstalleerde Android SDK en Gradle:
 
