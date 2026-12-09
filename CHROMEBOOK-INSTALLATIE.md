@@ -1,14 +1,14 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.3**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.4**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Dit pakket is beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.3.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Dit pakket is beschikbaar op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.4.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.3-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.4-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
 
-## Nieuw in de gezamenlijke versie 0.6.3
+## Nieuw in de gezamenlijke versie 0.6.4
 
-Dit pakket deelt de compactere mobiele berichtlezer met Windows en Android. Op een smal scherm staat tijdens het lezen één bovenbalk met Terug, het account, voorlezen en Meer. De algemene appkop en zoekbalk keren terug zodra je naar de berichtenlijst gaat. Het onderwerp blijft volledig leesbaar, de afzendergegevens zijn uitklapbaar en de mail heeft kleinere zijmarges. De ingestelde maillettergrootte en hoog contrast blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.3.md). De bestaande agenda- en Google-inrichting blijven beschreven in [Agenda en ICS](CALENDAR.md) en [Google Agenda instellen](GOOGLE-AGENDA.md).
+Deze versie toont berichtenlijsten, zoeken, berichten en opgeslagen bijlagen vanuit het lokale profiel. Alleen synchronisatie haalt ontbrekende mail op; nieuwe berichten verschijnen nadat hun inhoud is opgeslagen. Bestaande mail wordt hergebruikt en volgende controles halen zo veel mogelijk alleen wijzigingen op. De compacte mobiele berichtlezer, je maillettergrootte en hoog contrast blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.4.md). De bestaande agenda- en Google-inrichting blijven beschreven in [Agenda en ICS](CALENDAR.md) en [Google Agenda instellen](GOOGLE-AGENDA.md).
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -20,7 +20,7 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.6.3.zip** van de releasepagina.
+1. Download **Webshade-Mail-ChromeOS-0.6.4.zip** van de releasepagina.
 2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.
@@ -113,7 +113,7 @@ De eerste synchronisatie van een grote mailbox kan tijd en opslagruimte kosten. 
 3. Wacht op **Volledige lokale kopie bewaard**. Controleer eventuele meldingen wanneer onderdelen ontbreken.
 4. Controleer dit voor ieder account dat je offline wilt lezen. Je kunt hier een synchronisatie stoppen en later weer laten doorgaan. Een handmatig gestopte synchronisatie blijft gepauzeerd tot je die hervat of de lokale app opnieuw start.
 
-Daarna kun je opgeslagen berichten en bijlagen lezen en concepten bewaren zonder internet, terwijl het lokale programma draait. Met **Alleen lokale mail gebruiken** kun je deze werking controleren; deze stand houdt ook nieuwe synchronisatieverzoeken tegen. Een al lopende netwerkstap kan nog afronden. Nieuwe mail ophalen en mail verzenden vragen internet. Er is geen automatische verzendwachtrij; verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
+Daarna kun je opgeslagen berichten en bijlagen lezen en concepten bewaren zonder internet, terwijl het lokale programma draait. Met **Synchronisatie pauzeren (lokale modus)** kun je deze werking controleren; deze stand houdt ook nieuwe synchronisatieverzoeken tegen. Een al lopende netwerkstap kan nog afronden. Nieuwe mail ophalen en mail verzenden vragen internet. Er is geen automatische verzendwachtrij; verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
 
 De Nederlandse spellinghulp werkt met de meegeleverde woordenlijst. Voorlezen werkt met een lokale Nederlandse stem die Chrome op jouw apparaat beschikbaar stelt. Zie [Typehulp](TYPHULP.md), [Voorlezen](VOORLEZEN.md) en [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
 

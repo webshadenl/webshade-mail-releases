@@ -2,24 +2,28 @@
 
 Een Nederlandstalige app voor afzonderlijke Gmail- en IMAP-accounts, lokale mailopslag, agenda’s, handtekeningen, Nederlandse typehulp en voorlezen. Deze openbare repository biedt installatiebestanden en handleidingen. De online demo gebruikt fictieve gegevens.
 
-## Versie 0.6.3: compactere berichtlezer op mobiel
+## Versie 0.6.4: direct lokale mail, minder serververkeer
 
-Een geopend bericht krijgt op een telefoon meer ruimte. Bovenaan staat één compacte balk met **Terug**, het actieve mailaccount, de **luidsprekerknop** en **Meer**. De algemene appkop en zoekbalk verdwijnen tijdens het lezen en keren terug wanneer je naar de berichtenlijst gaat.
+**De mailweergave gebruikt altijd de opgeslagen mail op je apparaat, ook wanneer je online bent.** Berichtenlijsten, zoeken, geopende berichten en opgeslagen bijlagen worden uit je lokale profiel gelezen. Deze leesacties vragen geen mail opnieuw op bij Gmail of de IMAP-provider. Synchronisatie kan ondertussen nieuwe mail ophalen.
 
-Het onderwerp blijft volledig leesbaar, met minder witruimte. Open de afzenderregel met de korte datum voor de volledige berichtgegevens, zoals Aan, Cc, e-mailadres, mailaccount en volledige datum. In **Meer** vind je de opmaakkeuze en berichtacties zoals archiveren, naar de prullenbak, ongelezen markeren en een ster toevoegen of verwijderen.
+Nieuwe berichtinhoud wordt eerst op het apparaat opgeslagen en verschijnt daarna in de leesbare berichtenlijst. Bij een nieuw account kan de lijst aanvankelijk leeg zijn terwijl de eerste berichten worden bewaard. Wat al is opgeslagen blijft leesbaar wanneer de mailserver onbereikbaar is. De app hergebruikt eerder getoonde lijsten en berichtinhoud; een lichte controle bij het lokale programma kijkt of de opgeslagen gegevens veranderd zijn.
 
-Kleinere zijmarges geven meer ruimte aan de mail. De ingestelde **maillettergrootte** en **hoog contrast** blijven behouden. De gedeelde aanpassing zit in Windows, Android, Chromebook/Linux en de handmatige broninstallatie. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.3.md) en [Voorlezen](VOORLEZEN.md).
+Volgende synchronisatierondes gebruiken bewaarde mapgegevens om nieuwe mail, gewijzigde leesstatus en verwijderingen te verwerken. Waar de server dit ondersteunt worden alleen gewijzigde vlaggen opgehaald; anders blijft een compacte controle van berichtnummers en vlaggen nodig. Bestaande volledige berichtinhoud wordt hergebruikt. Ontbrekende bijlagen worden samen met de berichtinhoud uit dezelfde oorspronkelijke maildownload opgeslagen.
+
+De eerste synchronisatie moet de mailbox nog opbouwen. **Synchronisatie pauzeren (lokale modus)** pauzeert het online mailwerk; je hoeft deze optie niet aan te zetten om mail lokaal te lezen. Synchroniseren, verzenden en acties zoals archiveren hebben verbinding nodig. Externe afbeeldingen kunnen volgens je afbeeldingsvoorkeur afzonderlijk internetverkeer veroorzaken.
+
+Deze wijziging zit in Windows, Android, Chromebook/Linux en de handmatige broninstallatie. De compacte mobiele berichtlezer, agenda en toegankelijkheidsinstellingen blijven beschikbaar. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.4.md) en [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
 
 ## Installatiebestanden
 
-Beschikbaarheid en installatiebestanden staan bij [release v0.6.3](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.3). Je hebt geen GitHub-account nodig.
+Beschikbaarheid en installatiebestanden staan bij [release v0.6.4](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.4). Je hebt geen GitHub-account nodig.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
-| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.3-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/Webshade-Mail-Setup-0.6.3-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
-| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.3-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/Webshade-Mail-0.6.3-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.3.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/Webshade-Mail-ChromeOS-0.6.3.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
-| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.3.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.3/webshade-mail-0.6.3.zip) | [Lokale installatie](INSTALLATIE.md) |
+| Windows 10/11, 64-bits Intel/AMD | [Webshade-Mail-Setup-0.6.4-x64.exe](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.4/Webshade-Mail-Setup-0.6.4-x64.exe) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of geschikte Chromebook met Android | [Webshade-Mail-0.6.4-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.4/Webshade-Mail-0.6.4-Android.apk) | [Zelfstandige APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.4.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.4/Webshade-Mail-ChromeOS-0.6.4.zip) | [Chromebook/Linux installeren](CHROMEBOOK-INSTALLATIE.md) |
+| Handmatige Node-installatie op Windows/Linux | [webshade-mail-0.6.4.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.4/webshade-mail-0.6.4.zip) | [Lokale installatie](INSTALLATIE.md) |
 
 GitHubs automatisch aangeboden **Source code**-archieven van deze release-repository zijn geen vervanging voor de vier pakketten hierboven. De Windows-installer heeft geen uitgeverscertificaat.
 
@@ -47,13 +51,13 @@ Deze uitgave wijzigt de Google-inrichting niet. Google Agenda vereist registrati
 
 ## Teststatus
 
-De [teststatus van 0.6.3](TESTSTATUS-0.6.3.md) beschrijft het controlebereik en de gebruiksgrenzen. Eerdere testresultaten gelden niet automatisch voor deze uitgave. De releasepagina is de bron voor de downloadbestanden en hun controlecodes.
+De [teststatus van 0.6.4](TESTSTATUS-0.6.4.md) beschrijft het controlebereik en de gebruiksgrenzen. Eerdere testresultaten gelden niet automatisch voor deze uitgave. De releasepagina is de bron voor de downloadbestanden en hun controlecodes.
 
-Er is geen fysieke installatie- of volledige updateronde van 0.6.3 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest; de appregistratie moet eerst worden ingericht.
+Er is geen fysieke installatie- of volledige updateronde van 0.6.4 op Windows, Android of Chromebook uitgevoerd. Echte Google-toestemming en live agendasynchronisatie zijn niet getest; de appregistratie moet eerst worden ingericht.
 
 ## Handleidingen
 
-- [Wijzigingen in 0.6.3](RELEASE-NOTES-0.6.3.md)
+- [Wijzigingen in 0.6.4](RELEASE-NOTES-0.6.4.md)
 - [Windows installeren](WINDOWS-INSTALLER.md)
 - [Android en Chromebook installeren](ANDROID-APK.md)
 - [Chromebook met Linux installeren](CHROMEBOOK-INSTALLATIE.md)

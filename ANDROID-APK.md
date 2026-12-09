@@ -2,9 +2,9 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Het installatiebestand heet **Webshade-Mail-0.6.3-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
+Het installatiebestand heet **Webshade-Mail-0.6.4-Android.apk**. Gebruik uitsluitend een ondertekend APK-bestand dat als Androidversie is gepubliceerd bij [Webshade Mail Releases](https://github.com/webshadenl/webshade-mail-releases/releases). Een bestand met `-debug` in de naam is voor ontwikkeling en tests. De teststatus staat bij de release; een geslaagde build is op zichzelf geen bevestiging dat ieder Chromebookmodel is getest.
 
-**Versie 0.6.3 maakt de berichtlezer compacter op een telefoon.** Tijdens het lezen staat bovenaan één balk met Terug, het mailaccount, voorlezen en Meer. De algemene appkop en zoekbalk verdwijnen zolang het bericht openstaat. Het onderwerp blijft volledig leesbaar; de afzenderregel opent de volledige berichtgegevens. In Meer vind je de opmaakkeuze en aanvullende berichtacties. Kleinere zijmarges geven meer ruimte aan de mail, met behoud van je maillettergrootte en hoog contrast. De Google-inrichting verandert niet; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van 0.6.3 is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.3.md) en [teststatus](TESTSTATUS-0.6.3.md).
+**Versie 0.6.4 toont mail direct uit het lokale profiel en beperkt het mailserververkeer.** Lezen, zoeken en wisselen van account gebruiken de opgeslagen gegevens. Synchronisatie bewaart nieuwe berichtinhoud voordat die in de lijst verschijnt, hergebruikt bestaande inhoud en verwerkt wijzigingen met compacte controles. De compacte mobiele berichtlezer en toegankelijkheidsinstellingen blijven behouden. De Google-inrichting verandert niet; zie [Google Agenda instellen](GOOGLE-AGENDA.md). De APK staat niet in de Play Store. Een fysieke Android- of Chromebook-installatie- en updateronde van deze versie is niet uitgevoerd. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.4.md) en [teststatus](TESTSTATUS-0.6.4.md).
 
 ## Eerst het onderscheid: draaien en installeren
 
@@ -24,7 +24,7 @@ Google beschrijft welke Chromebooks Android-apps kunnen gebruiken in [Android-ap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.3-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.6.4-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
@@ -64,7 +64,7 @@ Open **Instellingen → Offline & verhuizen** om de voortgang van ieder account 
 
 Je kunt een account pauzeren of hervatten. Met **Alle accounts pauzeren** laat je lopende netwerkstappen afronden en voorkom je dat er een nieuwe synchronisatie begint. Dat is nuttig voordat je een profiel exporteert, importeert of de app bijwerkt. Hervatten vraagt verbinding en wordt uitgeschakeld in de lokale mailmodus.
 
-Na synchronisatie kun je **Alleen lokale mail gebruiken** inschakelen. Opgeslagen mail en bijlagen blijven dan leesbaar zonder internet, en je kunt concepten bewaren. Nieuwe mail ophalen en verzenden hebben internet nodig. Er is geen automatische verzendwachtrij; de app verstuurt niet later op eigen initiatief een opgeslagen concept.
+Na synchronisatie kun je **Synchronisatie pauzeren (lokale modus)** inschakelen. Opgeslagen mail en bijlagen blijven dan leesbaar zonder internet, en je kunt concepten bewaren. Nieuwe mail ophalen en verzenden hebben internet nodig. Er is geen automatische verzendwachtrij; de app verstuurt niet later op eigen initiatief een opgeslagen concept.
 
 ### Wat gebeurt er als je de app sluit?
 

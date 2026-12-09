@@ -14,7 +14,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.3](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.3.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.4](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.4.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
@@ -95,7 +95,7 @@ Open **Instellingen → Offline & verhuizen** en bekijk de status per account. K
 
 Controleer de status **Volledige lokale kopie bewaard**. Bij **Gedeeltelijke lokale kopie bewaard** ontbreken onderdelen; bekijk de melding en werk de kopie later opnieuw bij. De status noemt de mail die tijdens die synchronisatie gevonden is, niet toekomstige berichten.
 
-Zet **Alleen lokale mail gebruiken** aan en probeer enkele berichten en bijlagen. Je kunt lokaal zoeken en concepten schrijven en bewaren. Verbreek desgewenst voor deze proef internet, terwijl Webshade Mail op de pc blijft draaien. Nieuwe mail en verzenden vereisen internet. Een concept wordt niet automatisch later verzonden.
+Zet **Synchronisatie pauzeren (lokale modus)** aan en probeer enkele berichten en bijlagen. Je kunt lokaal zoeken en concepten schrijven en bewaren. Verbreek desgewenst voor deze proef internet, terwijl Webshade Mail op de pc blijft draaien. Nieuwe mail en verzenden vereisen internet. Een concept wordt niet automatisch later verzonden.
 
 De volledige uitleg staat in [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
 
