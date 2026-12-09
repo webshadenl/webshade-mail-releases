@@ -4,13 +4,13 @@ De **Windows-installer sinds 0.5.0** en de **Android-app vanaf 0.5.1** hebben ee
 
 De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases). Je hebt geen GitHub-account of token nodig. De app kiest het installatiebestand voor het eigen platform uit een gepubliceerde stabiele release. De online demo controleert of installeert geen updates.
 
-**Versie 0.6.4** toont berichtenlijsten, zoeken, berichten en opgeslagen bijlagen vanuit het lokale profiel. Synchronisatie bewaart nieuwe mail eerst en haalt bij volgende controles zo veel mogelijk alleen wijzigingen op. De Windows-, Android-, Chromebook/Linux- en handmatige bronpakketten delen deze wijziging. Het updatekanaal biedt hogere gepubliceerde reguliere releases aan. De eerdere 0.5.5-prerelease blijft historisch en wordt niet automatisch aangeboden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.4.md) en [teststatus](TESTSTATUS-0.6.4.md).
+**Versie 0.6.5** is een kleine aanpassing aan de statusregel boven de berichtenlijst. Bijwerkmelding en synchronisatiestatus staan achter het mailadres op één vaste regel, zodat de lijst niet verspringt. De volledige tekst blijft toegankelijk wanneer lange adressen of statusteksten in beeld worden afgekort. De lokale mailweergave en incrementele synchronisatie uit 0.6.4 blijven behouden. De vier installatievormen delen deze wijziging. Het updatekanaal biedt hogere gepubliceerde reguliere releases aan. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.5.md) en [teststatus](TESTSTATUS-0.6.5.md).
 
 ## Eenmalig overstappen vanaf Windows 0.4.0
 
-De Windows-installer van 0.4.0 bevat nog geen updater. Download bij [release 0.6.4](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.4) **Webshade-Mail-Setup-0.6.4-x64.exe** onder **Assets**. Bewaar je concepten, rond verzendingen en synchronisaties af en sluit het lokale programma volledig af. Voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt.
+De Windows-installer van 0.4.0 bevat nog geen updater. Download bij [release 0.6.5](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.5) **Webshade-Mail-Setup-0.6.5-x64.exe** onder **Assets**. Bewaar je concepten, rond verzendingen en synchronisaties af en sluit het lokale programma volledig af. Voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt.
 
-Open de app daarna via de meegeleverde snelkoppeling. Je hoeft je accounts niet opnieuw toe te voegen. Gebruik je al een eerdere Windows-installer vanaf 0.5.0, dan kun je via de bestaande Updates-tab naar 0.6.4 bijwerken.
+Open de app daarna via de meegeleverde snelkoppeling. Je hoeft je accounts niet opnieuw toe te voegen. Gebruik je al een eerdere Windows-installer vanaf 0.5.0, dan kun je via de bestaande Updates-tab naar 0.6.5 bijwerken.
 
 Heb je de app handmatig uit het bron-ZIP-pakket gestart? Volg de [overstap met profiel-export en -import](WINDOWS-INSTALLER.md#4-overstappen-van-de-eerdere-handmatige-installatie); die route kan een andere profielmap gebruiken.
 
@@ -30,7 +30,7 @@ De lokale app sluit kort af; de installer vervangt de programmabestanden en star
 
 ### Android en Chromebook met de Android-app
 
-De Android-APK van 0.6.4 deelt de lokale mailweergave en zuinigere synchronisatie met de andere pakketten. De compacte mobiele berichtlezer blijft aanwezig. De eerdere Android-opstartreparatie en het rustige startscherm zonder diagnoseknoppen blijven aanwezig. Bij een opstartfout verschijnen **Opnieuw proberen** en **App sluiten**. Er is geen fysieke installatie- en updateronde van 0.6.4 op een Chromebook of Android-apparaat uitgevoerd; zie de [teststatus](TESTSTATUS-0.6.4.md).
+De Android-APK van 0.6.5 deelt de vaste statusregel met de andere pakketten; lokaal lezen en incrementele synchronisatie blijven behouden. De compacte mobiele berichtlezer blijft aanwezig. De eerdere Android-opstartreparatie en het rustige startscherm zonder diagnoseknoppen blijven aanwezig. Bij een opstartfout verschijnen **Opnieuw proberen** en **App sluiten**. Er is geen fysieke installatie- en updateronde van 0.6.5 op een Chromebook of Android-apparaat uitgevoerd; zie de [teststatus](TESTSTATUS-0.6.5.md).
 
 Android opent zijn eigen installatievenster. Bevestig de update daar. Het apparaat kan toestemming vragen voor het installeren van apps uit deze bron; organisatiebeleid of ChromeOS kan dit beperken. Open Webshade Mail na de installatie als dit niet vanzelf gebeurt. Het pakket moet dezelfde appidentiteit en ondertekeningssleutel gebruiken als je bestaande installatie.
 
@@ -40,7 +40,7 @@ Je kiest zelf wanneer downloaden en installeren beginnen. De app verstuurt daarb
 
 ### Chromebook/Linux en andere handmatige broninstallaties
 
-Download `Webshade-Mail-ChromeOS-0.6.4.zip` of `webshade-mail-0.6.4.zip` van dezelfde release. Voor deze route vervang je de programmabestanden handmatig. Maak een profielexport, pauzeer de synchronisatie en sluit de lokale app volledig af. Pak het nieuwe pakket eerst apart uit en voeg vervolgens de programmabestanden samen met de bestaande programmamap. Bewaar `.env`, `.webshade-profile.json`, `data`, `profiles` en ieder ander gekozen profielpad. Verwijder de oude programmamap niet als geheel.
+Download `Webshade-Mail-ChromeOS-0.6.5.zip` of `webshade-mail-0.6.5.zip` van dezelfde release. Voor deze route vervang je de programmabestanden handmatig. Maak een profielexport, pauzeer de synchronisatie en sluit de lokale app volledig af. Pak het nieuwe pakket eerst apart uit en voeg vervolgens de programmabestanden samen met de bestaande programmamap. Bewaar `.env`, `.webshade-profile.json`, `data`, `profiles` en ieder ander gekozen profielpad. Verwijder de oude programmamap niet als geheel.
 
 Voer daarna `npm ci --omit=dev` uit en maak op Chromebook/Linux de snelkoppeling opnieuw met `npm run desktop`. Voer voor een bestaande installatie niet opnieuw `npm run setup` uit. Start de app met het bestaande profiel en controleer versie en inhoud. De [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md#8-bijwerken-met-behoud-van-je-profiel) en [algemene installatiehandleiding](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie) beschrijven deze route. De Windows- en Android-installatieknoppen werken niet voor een handmatige Node/Linux-installatie.
 
@@ -74,7 +74,7 @@ De geautomatiseerde tests controleren versiecontrole, downloadvalidatie, opslag 
 
 | Melding of situatie | Wat je kunt doen |
 | --- | --- |
-| De Updates-tab ontbreekt op Windows 0.4.0 | Installeer eenmalig de 0.6.4-installer zoals hierboven beschreven. |
+| De Updates-tab ontbreekt op Windows 0.4.0 | Installeer eenmalig de 0.6.5-installer zoals hierboven beschreven. |
 | Installeren is niet beschikbaar | Open de geïnstalleerde Windows- of Android-app. Volg voor een handmatige installatie [Lokaal installeren](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie). |
 | Internet nodig of lokale mailmodus actief | Maak verbinding en zet **Synchronisatie pauzeren (lokale modus)** uit voor controleren/downloaden. |
 | De release is niet beschikbaar of GitHub beperkt verzoeken | Wacht en probeer later opnieuw, of bekijk de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest). |

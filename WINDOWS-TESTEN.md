@@ -14,7 +14,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.4](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.4.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.5](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.5.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 

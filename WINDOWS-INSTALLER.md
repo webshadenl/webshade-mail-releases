@@ -1,18 +1,18 @@
-# Webshade Mail 0.6.4 installeren op Windows
+# Webshade Mail 0.6.5 installeren op Windows
 
-Met **Webshade-Mail-Setup-0.6.4-x64.exe** installeer je Webshade Mail op een Windows 10- of Windows 11-pc met een 64-bits Intel- of AMD-processor. Het pakket bevat de benodigde programmaonderdelen, Node.js en de Nederlandse woordenlijst. Je hoeft zelf geen Node.js te installeren of opdrachten in PowerShell uit te voeren. Het installatiebestand kan zonder internet worden uitgevoerd zodra je het hebt gedownload.
+Met **Webshade-Mail-Setup-0.6.5-x64.exe** installeer je Webshade Mail op een Windows 10- of Windows 11-pc met een 64-bits Intel- of AMD-processor. Het pakket bevat de benodigde programmaonderdelen, Node.js en de Nederlandse woordenlijst. Je hoeft zelf geen Node.js te installeren of opdrachten in PowerShell uit te voeren. Het installatiebestand kan zonder internet worden uitgevoerd zodra je het hebt gedownload.
 
 Je bedient de app in je browser. Het mailprogramma en je profiel draaien op je eigen pc. De online demo blijft een aparte voorbeeldomgeving.
 
-Download de installer bij de [nieuwste openbare GitHub-release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Open onder **Assets** het bestand met de naam `Webshade-Mail-Setup-0.6.4-x64.exe`. Een GitHub-account is niet nodig. GitHubs automatisch aangeboden **Source code**-archieven zijn geen Windows-installatiebestand.
+Download de installer bij de [nieuwste openbare GitHub-release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Open onder **Assets** het bestand met de naam `Webshade-Mail-Setup-0.6.5-x64.exe`. Een GitHub-account is niet nodig. GitHubs automatisch aangeboden **Source code**-archieven zijn geen Windows-installatiebestand.
 
-## Nieuw in de gezamenlijke versie 0.6.4
+## Nieuw in de gezamenlijke versie 0.6.5
 
-Deze versie toont berichtenlijsten, zoeken, berichten en opgeslagen bijlagen vanuit het lokale profiel. Alleen synchronisatie haalt ontbrekende mail op; nieuwe berichten verschijnen nadat hun inhoud is opgeslagen. Bestaande mail wordt hergebruikt en volgende controles halen zo veel mogelijk alleen wijzigingen op. De compacte mobiele berichtlezer, je maillettergrootte en hoog contrast blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.4.md). De bestaande agenda- en Google-inrichting blijven beschreven in [Agenda en ICS](CALENDAR.md) en [Google Agenda instellen](GOOGLE-AGENDA.md).
+Deze kleine update plaatst de bijwerkmelding en synchronisatiestatus achter het mailadres op één vaste regel. De berichtenlijst verspringt niet wanneer de melding verschijnt of verdwijnt. Lange tekst wordt in beeld afgekort; de volledige tekst blijft toegankelijk. De lokale mailweergave en incrementele synchronisatie uit 0.6.4 blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.5.md). De bestaande agenda- en Google-inrichting blijven beschreven in [Agenda en ICS](CALENDAR.md) en [Google Agenda instellen](GOOGLE-AGENDA.md).
 
 ## 1. Installeren en voor het eerst openen
 
-1. Download **Webshade-Mail-Setup-0.6.4-x64.exe** en dubbelklik op het bestand.
+1. Download **Webshade-Mail-Setup-0.6.5-x64.exe** en dubbelklik op het bestand.
 2. Volg de installatie. De app wordt voor jouw Windows-gebruiker geïnstalleerd. Je kunt kiezen of je ook een snelkoppeling op het bureaublad wilt.
 3. Open daarna **Webshade Mail** via het startmenu of de bureaubladsnelkoppeling.
 4. Je standaardbrowser opent de lokale app op **http://localhost:3000**. Wil je de eerste inrichting in Chrome uitvoeren, stel Chrome dan vooraf in als standaardbrowser.
@@ -87,7 +87,7 @@ De gegevensmap bevat onder meer `desktop-config.json` en, na het kiezen of impor
 
 ## 6. Bijwerken via GitHub
 
-De Windows-installer heeft sinds **0.5.0** de tab **Instellingen → Updates**. Vanuit een eerdere installatie vanaf 0.5.0 kun je naar **0.6.4** bijwerken via een gepubliceerde reguliere release. De vaste updatebron is [webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases); je hebt geen GitHub-account nodig. Het updatekanaal gebruikt alleen gepubliceerde reguliere releases; de eerdere 0.5.5-prerelease wordt niet aangeboden.
+De Windows-installer heeft sinds **0.5.0** de tab **Instellingen → Updates**. Vanuit een eerdere installatie vanaf 0.5.0 kun je naar **0.6.5** bijwerken via een gepubliceerde reguliere release. De vaste updatebron is [webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases); je hebt geen GitHub-account nodig. Het updatekanaal gebruikt alleen gepubliceerde reguliere releases; de eerdere 0.5.5-prerelease wordt niet aangeboden.
 
 1. Open **Instellingen → Updates**. Je ziet je geïnstalleerde versie en wanneer voor het laatst is gecontroleerd.
 2. Kies **Controleren op updates** om zelf te controleren. Automatisch controleren staat standaard aan: bij het openen en daarna ongeveer iedere zes uur zolang de app draait. Een recente controle wordt opnieuw gebruikt.
@@ -97,7 +97,7 @@ De Windows-installer heeft sinds **0.5.0** de tab **Instellingen → Updates**. 
 
 De app downloadt of installeert nooit uit zichzelf. Automatische controles stoppen zonder internet of met **Synchronisatie pauzeren (lokale modus)** ingeschakeld. Een al gedownloade en gecontroleerde update kan wel offline worden geïnstalleerd. Tijdens controleren en downloaden kun je je mail blijven lezen.
 
-**Overstappen vanaf de Windows-installer van 0.4.0:** die versie bevat nog geen updater. Download eenmalig `Webshade-Mail-Setup-0.6.4-x64.exe`, sluit de lokale app af en voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt. Je hoeft voor deze programma-update geen profiel opnieuw te importeren. Maak desgewenst vooraf een reservekopie via **Offline & verhuizen**.
+**Overstappen vanaf de Windows-installer van 0.4.0:** die versie bevat nog geen updater. Download eenmalig `Webshade-Mail-Setup-0.6.5-x64.exe`, sluit de lokale app af en voer de installer uit voor dezelfde Windows-gebruiker. Je profiel staat buiten de programmamap en wordt opnieuw gebruikt. Je hoeft voor deze programma-update geen profiel opnieuw te importeren. Maak desgewenst vooraf een reservekopie via **Offline & verhuizen**.
 
 Voor de volledige uitleg en het oplossen van updatemeldingen: [Updates installeren](UPDATES.md).
 
@@ -119,7 +119,7 @@ Verwijderen kan via **Windows-instellingen → Apps → Webshade Mail**. De verw
 | Mail of bijlagen ontbreken zonder internet | Controleer de synchronisatiestatus en werk dat account online opnieuw bij. |
 | Na import werkt je nieuwe appwachtwoord niet | Gebruik het appwachtwoord van het geïmporteerde profiel. |
 | Voorlezen heeft geen stem | Zie [Voorlezen](VOORLEZEN.md). De browser moet een lokale Nederlandse stem beschikbaar stellen. |
-| De Updates-tab ontbreekt | Installeer eenmalig de Windows-installer van 0.6.4 over je oudere installatie. |
+| De Updates-tab ontbreekt | Installeer eenmalig de Windows-installer van 0.6.5 over je oudere installatie. |
 | Er wordt geen update gevonden of downloaden lukt niet | Controleer de internetverbinding en zet **Synchronisatie pauzeren (lokale modus)** uit. Zie [de updatehandleiding](UPDATES.md) voor de overige meldingen. |
 | Na bijwerken wordt de pagina niet opnieuw geladen | Kijk of Windows een melding toont en open daarna **Webshade Mail** via de meegeleverde snelkoppeling. |
 

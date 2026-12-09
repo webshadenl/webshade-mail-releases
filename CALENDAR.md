@@ -1,4 +1,4 @@
-# Agenda en ICS — Webshade Mail 0.6.4
+# Agenda en ICS — Webshade Mail 0.6.5
 
 ## De agenda openen
 
@@ -68,7 +68,7 @@ Niet ieder speciaal ICS-onderdeel wordt gebruikt. Taken en contactpersonen zijn 
 
 Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, de gekozen agendaweergave per mailaccount, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
 
-## Grenzen in 0.6.4
+## Grenzen in 0.6.5
 
 - Een ICS-bestand is maximaal **2 MB** en bevat maximaal **2.000 afspraken en uitzonderingen**.
 - Een lokale agenda bewaart maximaal **5.000 afspraken of reeksen**, met een opslaggrens van **32 MB** voor die agenda.
