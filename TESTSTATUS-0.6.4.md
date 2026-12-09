@@ -60,7 +60,7 @@ De vier pakketten zijn gecontroleerd tegen de bevroren broncommit `b07ed431c2de9
 | Handmatig bronpakket | 216 archiefbestanden; de gedeelde programmabestanden komen exact overeen met de bron. |
 | Chromebook/Linux | 217 archiefbestanden: dezelfde programmaboom van 216 bestanden plus de afzonderlijke LEES-MIJ. |
 
-Het behouden Android-certificaat heeft SHA-256-vingerafdruk `553d109112d03a12545664f4268d7f1c5d9a4396afe8981efd1fe4a28b912ad4`. De Windows-installer en het startprogramma hebben geen uitgeverscertificaat. Siteversie **17** is vanuit dezelfde broncommit gepubliceerd met een aangepaste doelgroep.
+Het behouden Android-certificaat heeft SHA-256-vingerafdruk `553d109112d03a12545664f4268d7f1c5d9a4396afe8981efd1fe4a28b912ad4`. De Windows-installer en het startprogramma hebben geen uitgeverscertificaat. Siteversie **17** is vanuit dezelfde broncommit gepubliceerd met behoud van de bestaande aangepaste doelgroep (`custom`).
 
 ### Grootte en SHA-256
 
@@ -75,6 +75,14 @@ Deze waarden horen bij de gecontroleerde lokale releasebestanden. `SHA256SUMS.tx
 | `Webshade-Mail-0.6.4-LEES-MIJ.txt` | 6766 | `0b1b678aab00ec724c3f8fbbe55139e54832f91fbbac5dd64bbe508031f4de3f` |
 | `Webshade-Mail-ChromeOS-0.6.4-LEES-MIJ.txt` | 9775 | `0a392eaf9d3448a854edd5d8ca74326bf4a0c06b91c5a1a96e1c21234edcbaba` |
 | `SHA256SUMS.txt` | 594 | `0a209ae332171d10e11f88975bb1de2e5cbf551bee2c22b1962d998a319f188e` |
+
+## Gepubliceerde bestanden en updatercontrole
+
+De reguliere [GitHub-release v0.6.4](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.4) is gepubliceerd op **9 december 2026 om 10:04:49 Nederlandse tijd**. De GitHub-API bevestigt de release als `latest`, zonder concept- of prereleasestatus, met **zeven geüploade assets**. Alle zeven bestandsnamen, groottes en door GitHub gemelde SHA-256-waarden komen overeen met de hierboven gecontroleerde bestanden.
+
+De werkelijk opgehaalde GitHub-respons is vervolgens door de ongewijzigde Windows-updatercode uit 0.6.3 verwerkt in een geïsoleerde proef. Zowel een handmatige als een automatische controle vanuit 0.6.3 herkent **0.6.4 beschikbaar** en selecteert de juiste installer. Een controle met de geïnstalleerde versie ingesteld op 0.6.4 geeft **bijgewerkt**. De geselecteerde bestandsgrootte en SHA-256 komen overeen met de finale installer; de bewaarde updatemetadata blijft na herstart beschikbaar.
+
+Dit was een controle van de updaterlogica met de opgeslagen echte GitHub-respons op de ontwikkelhost. Er is daarbij geen installer gedownload of gestart, geen echt mailprofiel geopend en geen native Windows-update uitgevoerd. De Android-pakketcontrole hierboven bevestigt de versie en behouden ondertekening; een volledige Android-updateronde is niet uitgevoerd.
 
 ## Grenzen
 
