@@ -1,0 +1,47 @@
+name: Windows launcher regression
+
+on:
+  push:
+    branches:
+      - fix/windows-update-handoff-067
+    paths:
+      - ci/windows-launcher/**
+      - .github/workflows/windows-launcher.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-windows:
+    name: Native Windows launcher and updater
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the exact tested source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkoutPath = Join-Path $env:RUNNER_TEMP 'webshade-launcher-ci'
+          git init $checkoutPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location $checkoutPath
+          git remote add origin https://github.com/webshadenl/webshade-mail-releases.git
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git fetch --depth=1 origin $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run real Windows process and file-lock tests
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: off
+          GOSUMDB: off
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location (Join-Path $env:RUNNER_TEMP 'webshade-launcher-ci/ci/windows-launcher')
+          go version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -count=1 -v -timeout=180s ./...
+          exit $LASTEXITCODE
