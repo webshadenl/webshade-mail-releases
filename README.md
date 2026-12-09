@@ -44,7 +44,7 @@ De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe ins
 
 ## Installatiebestanden
 
-De definitieve pakketten van 0.6.11 zijn gebouwd en gecontroleerd. De publieke GitHub-releasecontrole staat nog open. Controleer de beschikbaarheid bij [release v0.6.11](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.11). Je hebt geen GitHub-account nodig.
+De definitieve pakketten van 0.6.11 zijn gebouwd, gecontroleerd en gepubliceerd als reguliere [release v0.6.11](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.11). De openbare latest-respons en de namen, groottes en SHA-256-digests van alle zeven releasebestanden zijn geverifieerd. Je hebt geen GitHub-account nodig.
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
@@ -83,7 +83,9 @@ Deze uitgave wijzigt de Google-inrichting niet. Google Agenda vereist registrati
 
 ## Teststatus
 
-Voor 0.6.11 zijn **58 gerichte tests geslaagd**, met 0 mislukt of overgeslagen. Na de browsercontrole zijn **91 JavaScriptbestanden**, HTML-verwijzingen en het appmanifest gecontroleerd. De browsermetingen bevestigen de accounticonen, de vaste positie van de actieknoppen en de beschikbare agendahoogte met intern scrollen op desktop en mobiel. De [teststatus van 0.6.11](TESTSTATUS-0.6.11.md) bevat de exacte metingen en de gedragstests voor de installatieknop. Ook de Android-APK, Windows-installer, beide ZIP-pakketten, losse gebruiksaanwijzingen en SHA-256-controlecodes zijn bevestigd. De publieke GitHub-releasecontrole staat nog open.
+Voor 0.6.11 zijn **58 gerichte tests geslaagd**, met 0 mislukt of overgeslagen. Na de browsercontrole zijn **91 JavaScriptbestanden**, HTML-verwijzingen en het appmanifest gecontroleerd. De browsermetingen bevestigen de accounticonen, de vaste positie van de actieknoppen en de beschikbare agendahoogte met intern scrollen op desktop en mobiel. De [teststatus van 0.6.11](TESTSTATUS-0.6.11.md) bevat de exacte metingen en de gedragstests voor de installatieknop. Ook de Android-APK, Windows-installer, beide ZIP-pakketten, losse gebruiksaanwijzingen en SHA-256-controlecodes zijn bevestigd. De reguliere GitHub-publicatie en de metadata van alle zeven releasebestanden zijn geverifieerd. Ook de online demo is bijgewerkt, als Sites-versie 24.
+
+Een afzonderlijke controle met opgeslagen echte GitHub-metadata is geslaagd: 14 updaterherhalingen en 4 cachecontroles met de code uit 0.6.10 en 0.6.11 voor Windows en Android. Deze bevestigen de herkenning van de nieuwe versie en het verversen bij starten, met behoud van de minimale wachttijd. Daarbij zijn geen installers gedownload of uitgevoerd.
 
 De eerdere interfaceverbeteringen en uitlijning blijven onderdeel van de app. De controles van de vorige uitgave staan afzonderlijk in [TESTSTATUS-0.6.10](TESTSTATUS-0.6.10.md) en gelden niet als nieuwe controles voor 0.6.11. Er is voor deze versie geen fysieke installatie- of volledige updateronde, echte mailboxaanmelding, mailverzending, Google-toestemming of live agendasynchronisatie bevestigd.
 

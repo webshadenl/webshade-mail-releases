@@ -75,7 +75,17 @@ De onderstaande groottes en controlecodes zijn bevestigd tegen de definitieve be
 
 De Sites-demo is als **versie 24** gedeployd op **9 december 2026 om 14:37:28 CET**, met status `succeeded`. Het deployment-id is `appgdep_6b19598c80ac8191926d4e6853155925`.
 
-De reguliere GitHub-publicatie van 0.6.11 en de daaropvolgende livecontrole van release, downloadmetadata en beschikbaarheid voor de updater staan nog open. Deze pakketcontrole bevestigt nog geen GitHub-publicatie. De resultaten worden hier aangevuld nadat de [release van 0.6.11](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.11) publiek is gecontroleerd.
+[GitHub-release v0.6.11](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.11), release-id **475257678**, is gepubliceerd op **9 december 2026 om 14:48:32 CET**. De gecontroleerde respons van `releases/latest` wijst naar deze reguliere release: `draft: false` en `prerelease: false`.
+
+Alle **7 releasebestanden** hebben in de opgeslagen live GitHub-respons de status `uploaded`. De bestandsnamen, groottes en SHA-256-digests komen overeen met de hierboven vastgelegde definitieve bestanden. De originele respons staat in `release-0611/v0611-latest-live.json`.
+
+### Updatercontrole met de gepubliceerde metadata
+
+Een afzonderlijke controle met de opgeslagen echte GitHub-respons is geslaagd: **14 herhalingscontroles** met de daadwerkelijke updatercode uit 0.6.10 en de bevroren 0.6.11-bron voor Windows en Android. Een gesimuleerde installatie van 0.6.10 krijgt 0.6.11 aangeboden; een installatie van 0.6.11 krijgt de status `up-to-date`. De uitgevoerde varianten omvatten handmatige controle, automatisch controleren met een nieuwe status en controleren bij starten. De gevonden metadata blijft na een gesimuleerde herstart bewaard.
+
+Daarnaast bevestigen **4 cachecontroles** dat een gewone periodieke controle de recente 0.6.10-cache gebruikt, terwijl een controle bij starten na **60 seconden en 1 milliseconde** de actuele 0.6.11-metadata gebruikt. De minimale wachttijd van 60 seconden blijft gelden. Beide versies van de pakketverificatie herkennen de bestandskenmerken, grootte en SHA-256 van de juiste Windows-EXE en Android-APK.
+
+Het bewijs staat in `release-0611/v0611-live-update-receipt.json`. Deze herhalingscontroles gebruiken opgeslagen API-bytes, een gesimuleerde klok en installatieversie en tijdelijke appstatus. Ze deden **geen echte netwerkpogingen, installerdownloads of installaties** en voerden geen native app uit. Alleen tijdelijke updatemetadata werd geschreven en daarna verwijderd. De aantallen 14 en 4 zijn afzonderlijk van de eerder genoemde 58 interfacetests.
 
 ## Grenzen
 
