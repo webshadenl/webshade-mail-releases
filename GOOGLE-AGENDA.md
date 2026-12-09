@@ -1,6 +1,6 @@
-# Google Agenda koppelen — Webshade Mail 0.6.13
+# Google Agenda koppelen — Webshade Mail 0.6.14
 
-Webshade Mail kan Google-agenda’s aan een afzonderlijk mailaccount koppelen. Je kiest welke agenda’s zichtbaar zijn. Afspraken worden lokaal bewaard, zodat de opgehaalde perioden ook zonder internet kunnen worden bekeken. Voor ophalen, toevoegen, wijzigen en verwijderen bij Google is internet nodig.
+Webshade Mail kan Google-agenda’s aan een afzonderlijk mailaccount koppelen. Je kiest welke Google-agenda’s worden gesynchroniseerd en stelt via **Agenda’s** afzonderlijk in welke je wilt zien. Afspraken worden lokaal bewaard, zodat de opgehaalde perioden ook zonder internet kunnen worden bekeken. Voor ophalen, toevoegen, wijzigen en verwijderen bij Google is internet nodig.
 
 ## Google-meldingen vanaf 0.6.13
 
@@ -12,7 +12,7 @@ Bij een configuratiefout opent de app **Google-koppeling op Android** met de reg
 
 De beheerder moet Webshade Mail eerst als OAuth-app in een Google Cloud-project registreren en de Google Calendar API inschakelen. De download bevat geen vooraf geregistreerde Google-clientgegevens. Zonder deze inrichting kan de Google-aanmelding niet worden voltooid. Een Gmail-appwachtwoord geeft geen toegang tot Google Agenda.
 
-Na de inrichting gebruikt iemand de knop **Agenda → Google Agenda → Aanmelden bij Google**. De persoon kiest bij Google een account, geeft toestemming en kiest vervolgens de agenda’s die Webshade Mail moet tonen. Een Google Cloud-project hoeft niet voor iedere gebruiker opnieuw te worden gemaakt; dezelfde ingerichte app kan voor de toegelaten gebruikers worden gebruikt.
+Na de inrichting gebruikt iemand de knop **Agenda → Google Agenda → Aanmelden bij Google**. De persoon kiest bij Google een account, geeft toestemming en selecteert vervolgens de agenda’s die Webshade Mail moet synchroniseren. Via **Agenda’s** boven het overzicht kun je die daarna afzonderlijk tonen of verbergen. Een Google Cloud-project hoeft niet voor iedere gebruiker opnieuw te worden gemaakt; dezelfde ingerichte app kan voor de toegelaten gebruikers worden gebruikt.
 
 De online webdemo gebruikt voorbeeldgegevens. Echt koppelen gebeurt in de geïnstalleerde app of in een eigen installatie met de lokale backend.
 
@@ -27,7 +27,7 @@ De online webdemo gebruikt voorbeeldgegevens. Echt koppelen gebeurt in de geïns
    - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
    - `https://www.googleapis.com/auth/calendar.events`
 
-De eerste toestemming leest de agendalijst; de tweede leest en bewerkt afspraken in agenda’s waarvoor de gebruiker rechten heeft. Webshade Mail vraagt geen recht om Google-agenda’s zelf te verwijderen. De selectie in Webshade Mail bepaalt welke agenda’s worden opgehaald en getoond; de door Google verleende OAuth-toestemming geldt op accountniveau.
+De eerste toestemming leest de agendalijst; de tweede leest en bewerkt afspraken in agenda’s waarvoor de gebruiker rechten heeft. Webshade Mail vraagt geen recht om Google-agenda’s zelf te verwijderen. De selectie in het venster **Google Agenda** bepaalt welke agenda’s worden opgehaald; het menu **Agenda’s** bepaalt welke daarvan zichtbaar zijn; de door Google verleende OAuth-toestemming geldt op accountniveau.
 
 Voor verspreiding buiten de toegelaten testgebruikers moeten de appstatus en eventuele verificatie bij Google worden afgerond. Google bepaalt welke controles nodig zijn. Tijdens de testfase kan Google opnieuw om aanmelden vragen; een werkende testaanmelding betekent nog niet dat de app voor iedere Google-gebruiker is vrijgegeven.
 
@@ -76,23 +76,31 @@ Een eigen serverinstallatie gebruikt een OAuth-client van het type **Webapplicat
 
 Vul in Webshade Mail het client-ID en clientgeheim van die webclient in. Het adres moet horen bij de eigen installatie; gebruik niet het adres van de online webdemo. De Android-APK gebruikt de native methode uit stap 2.
 
+## Zichtbaarheid en Google-selectie
+
+Vanaf 0.6.14 opent **Agenda’s** boven het agendaoverzicht een menu met de lokale agenda en de geselecteerde Google-agenda’s. Met de vinkjes toon of verberg je ze afzonderlijk; **Alles tonen** zet alle agenda’s in het menu weer aan. Kleuren en bronlabels komen terug in afspraken en hun detailvenster. Bij gelijke Google-agendanamen wordt de agenda-ID toegevoegd. Agenda’s en afspraken waarvoor je geen schrijfrechten hebt, krijgen de aanduiding **Alleen lezen**.
+
+De vinkjes bewaren een weergavekeuze per mailaccount in je profiel. Ze werken ook voor de lokaal bewaarde Google-kopie als je offline bent. Verbergen laat de Google-koppeling, geselecteerde agenda’s, rechten en synchronisatie intact. Het past geen afspraak bij Google aan en wijzigt niets in Google Cloud.
+
+Wil je bepalen welke agenda’s werkelijk worden opgehaald, open dan **Google-agenda’s kiezen** onderaan het menu of **⋯ Meer opties → Google Agenda**. De sectie **Agenda’s gebruiken in Webshade Mail** bevat die synchronisatiekeuze. Pas **Agendakeuze opslaan** wijzigt deze selectie.
+
 ## Synchronisatie en offline gebruik
 
 **Nu synchroniseren** haalt de gekozen periode van de geselecteerde agenda’s op. Bij het openen van een agendaperiode kan de app online een ontbrekende of verouderde lokale kopie op de achtergrond bijwerken. Alleen perioden die werkelijk zijn opgehaald, kunnen offline worden getoond. Afspraken uit eerder opgehaalde perioden blijven bewaard binnen de opslaggrenzen.
 
 De app toont wanneer de gegevens voor de gekozen periode voor het laatst zijn gesynchroniseerd. Een andere maand synchroniseren maakt een oude lokale maand niet automatisch actueel. Een onvolledige of oude kopie kan geen definitieve beschikbaarheidscontrole geven. Open de betreffende periode en synchroniseer voordat je op een conflictvrije planning vertrouwt.
 
-Nieuwe Google-afspraken en wijzigingen worden meteen online uitgevoerd. Er is in 0.6.13 geen wachtrij voor offline wijzigingen aan Google-afspraken. Je kunt offline wel een afspraak in de **Lokale agenda** opslaan.
+Nieuwe Google-afspraken en wijzigingen worden meteen online uitgevoerd. Er is in 0.6.14 geen wachtrij voor offline wijzigingen aan Google-afspraken. Je kunt offline wel een afspraak in de **Lokale agenda** opslaan.
 
 Een wijziging aan een herhalende Google-afspraak geldt alleen voor de geopende afzonderlijke afspraak. Bewerk de volledige herhalingsregel in Google Agenda. Agenda’s waarvoor je alleen leesrechten hebt, blijven hier ook alleen leesbaar.
 
 ## Import, ontkoppelen en verhuizen
 
-Een `.ics`-import, ook vanuit een mailbijlage, gaat in 0.6.13 naar de **Lokale agenda van het gekozen mailaccount**. Hij wordt niet automatisch naar Google gekopieerd. In het formulier voor een nieuwe afspraak kun je wel een geselecteerde, schrijfbare Google-agenda kiezen.
+Een `.ics`-import, ook vanuit een mailbijlage, gaat in 0.6.14 naar de **Lokale agenda van het gekozen mailaccount**. Hij wordt niet automatisch naar Google gekopieerd. In het formulier voor een nieuwe afspraak kun je wel een geselecteerde, schrijfbare Google-agenda kiezen.
 
 **Ontkoppelen** verwijdert de Google-koppeling en de lokale Google-kopie voor dit mailaccount. De afspraken bij Google blijven bestaan. Je kunt de verleende Google-toestemming daarnaast beheren via [de verbindingen van je Google-account](https://myaccount.google.com/connections).
 
-Een volledige profielbackup bevat de lokale agenda’s, Google-configuratie en lokale Google-kopieën. De backup is versleuteld. Na verhuizen kan opnieuw aanmelden bij Google nodig zijn, vooral op Android. Een losse ICS-export bevat afspraken en is geen versleutelde profielbackup.
+Een volledige profielbackup bevat de lokale agenda’s, de zichtbaarheid per mailaccount, Google-configuratie en lokale Google-kopieën. De backup is versleuteld. Na verhuizen kan opnieuw aanmelden bij Google nodig zijn, vooral op Android. Een losse ICS-export bevat afspraken en is geen versleutelde profielbackup.
 
 ## Als koppelen niet lukt
 

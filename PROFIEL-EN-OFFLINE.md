@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.7 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.14 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -15,7 +15,7 @@ Bij de handmatige Node-installatie staat het profiel standaard in `data/` binnen
 | Onderdeel | Inhoud |
 | --- | --- |
 | `profile-settings.json` | De versleutelingssleutel, installatiecode en eventuele Google OAuth-clientinstellingen. |
-| `mail-store.json` | Versleutelde appgegevens: gebruiker en appwachtwoordcontrole, accounts en aanmeldgegevens, accountvolgorde, handtekeningen, concepten, lokale agenda’s, agendaweergave per account, Google-agendaconfiguratie en opgehaalde afspraken, bewaarde voorkeuren en persoonlijke woorden. |
+| `mail-store.json` | Versleutelde appgegevens: gebruiker en appwachtwoordcontrole, accounts en aanmeldgegevens, accountvolgorde, handtekeningen, concepten, lokale agenda’s, agendaweergave en zichtbaarheid per account, Google-agendaconfiguratie en opgehaalde afspraken, bewaarde voorkeuren en persoonlijke woorden. |
 | `offline/` | Versleutelde mappen, berichtregels, berichtinhoud, bijlagen en synchronisatiegegevens. |
 | `.webshade-profile.json` in de programmamap | Een verwijzing naar het geselecteerde profiel. Dit is een keuze voor die installatie, buiten de profielmap. |
 
@@ -26,6 +26,8 @@ De profielmap bevat de sleutel tot de versleutelde bestanden. Iemand met de voll
 De mailbox blijft bij Gmail of je IMAP-provider bestaan. De lokale bestanden bevatten de mail die de app heeft opgehaald. Een nieuwe volledige synchronisatie kan de kopie bijwerken op basis van wijzigingen of verwijderingen bij de provider. Gebruik een exportbestand als je een blijvend herstelpunt wilt bewaren.
 
 De keuze voor **Leesbare opmaak** of **Originele opmaak** als standaard voor mail staat bij **Instellingen → Leesbaarheid & typen**. Deze voorkeur hoort bij het lokale profiel en gaat mee met een volledige profielexport en -import. Zonder eigen keuze gebruikt de app Leesbare opmaak; bij een geopend bericht wissel je afzonderlijk met het opmaakicoon naast de luidsprekerknop.
+
+De zichtbaarheid via **Agenda → Agenda’s** wordt vanaf 0.6.14 per mailaccount in het profiel bewaard en gaat mee bij profielexport en -import. De vinkjes en **Alles tonen** wijzigen alleen welke lokale en geselecteerde Google-agenda’s je ziet. Google-selectie, koppeling en synchronisatie blijven ongewijzigd. De online demo bewaart deze keuze alleen per voorbeeldaccount in de gebruikte browser.
 
 ## 2. Mail voorbereiden voor offline gebruik
 
@@ -68,6 +70,7 @@ De mailweergave gebruikt altijd de lokale kopie. Met **Synchronisatie pauzeren (
 | Voorlezen | Met een geïnstalleerde lokale Nederlandse stem; op Windows/Linux via de browser, op Android via de native spraakmotor. |
 | Lokale agenda bekijken, afspraken maken en een opgeslagen ICS-bestand importeren | Ja, in de lokale agenda van het gekozen account. |
 | Google-agenda bekijken | Alleen de perioden die eerder zijn opgehaald; verouderde of ontbrekende gegevens worden gemeld. |
+| Agenda’s afzonderlijk tonen of verbergen | Ja, via **Agenda’s**; de keuze blijft per mailaccount bewaard. |
 | Google-agenda koppelen, synchroniseren of wijzigen | Hiervoor is verbinding nodig; er is geen offline wijzigingswachtrij. |
 | Nieuwe mail ophalen of verzenden | Hiervoor is verbinding met de mailprovider nodig. |
 | Archiveren, verwijderen of andere acties op de mailserver | Hiervoor is verbinding nodig; er is geen offline actiewachtrij. |

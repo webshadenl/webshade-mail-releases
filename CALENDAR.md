@@ -1,8 +1,8 @@
-# Agenda en ICS — Webshade Mail 0.6.7
+# Agenda en ICS — Webshade Mail 0.6.14
 
 ## De agenda openen
 
-Kies eerst je mailaccount en open **Agenda** in het zijmenu. Iedere mailaccount heeft een eigen lokale agenda. Je kunt daarnaast Google-agenda’s koppelen aan dat account. Agenda’s van verschillende mailaccounts worden niet samengevoegd.
+Kies eerst je mailaccount en open **Agenda** in het vaste menu onderaan. Ieder mailaccount heeft een eigen lokale agenda. Je kunt daarnaast Google-agenda’s koppelen aan dat account. Agenda’s van verschillende mailaccounts worden niet samengevoegd.
 
 Kies de gewenste weergave bovenaan de agenda:
 
@@ -21,7 +21,23 @@ Op een telefoon heeft de agenda een compactere kop en periodebediening. De lager
 
 Maand blijft een rooster met zeven weekdagen. Op een smal scherm heeft ieder datumvak één datumknop met, waar van toepassing, een badge met het aantal afspraken. Open de datum om de afspraken in de dagweergave te bekijken. Grotere letters, hoog contrast en toetsenbordbediening blijven beschikbaar; de compacte indeling zet je leesvoorkeuren niet terug.
 
-De belangrijkste bediening blijft bovenaan: de weergavekeuze, de periodeknoppen en **Nieuwe afspraak**. Open **⋯ Meer opties** voor **ICS importeren**, **Google Agenda**, **Vernieuwen**, **Lokale agenda exporteren** en **Terug naar mail**. De knop heeft voor schermlezers de naam **Meer agenda-opties**. Druk op Escape om het menu te sluiten. Deze indeling geldt voor alle installatievormen.
+De belangrijkste bediening blijft bovenaan: de weergavekeuze, de periodeknoppen, **Nieuwe afspraak** en **Agenda’s**. Open **⋯ Meer opties** voor **ICS importeren**, **Google Agenda**, **Vernieuwen**, **Lokale agenda exporteren** en **Terug naar mail**. De knop heeft voor schermlezers de naam **Meer agenda-opties**. Druk op Escape om het menu te sluiten. Deze indeling geldt voor alle installatievormen.
+
+## Agenda’s afzonderlijk tonen of verbergen
+
+Open **Agenda’s** boven het overzicht. Het menu toont de **Lokale agenda** van het gekozen mailaccount onder **Op dit apparaat** en de geselecteerde Google-agenda’s onder **Google Agenda**. Bij iedere agenda staat een vinkje en een kleur. De teller bij de menuknop laat zien hoeveel agenda’s zichtbaar zijn.
+
+- Haal het vinkje weg om de afspraken van die agenda te verbergen. Zet het terug om ze weer te tonen.
+- Kies **Alles tonen** om alle agenda’s in dit menu zichtbaar te maken.
+- De keuze geldt voor Dag, Week, Werkweek en Maand. Als alles verborgen is, kun je via **Agenda’s kiezen** weer een agenda aanzetten.
+
+Afspraken gebruiken dezelfde kleur als hun agenda in het menu. In het afspraakblok en het detailvenster staat ook de bron: **Lokale agenda** of **Google · agendanaam**. Je hoeft dus niet alleen op kleur af te gaan. Bij Google-agenda’s met dezelfde naam staat ook de agenda-ID om ze te onderscheiden. **Alleen lezen** geeft aan dat je die Google-agenda of afspraak hier niet kunt wijzigen.
+
+De zichtbaarheid wordt per mailaccount in je profiel bewaard. Ieder account houdt zijn eigen keuze, ook na opnieuw openen en bij een volledige profielexport en -import. De demo bewaart de keuze per voorbeeldaccount in die browser. Je kunt de zichtbaarheid ook zonder internet aanpassen; Google toont dan uitsluitend eerder opgeslagen perioden.
+
+Verbergen verandert alleen het overzicht. Het verwijdert geen afspraken, ontkoppelt geen Google-account en wijzigt de Google-agendaselectie of synchronisatie niet. De geselecteerde Google-agenda’s blijven op de gebruikelijke manier bijgewerkt worden. De bestaande conflictcontrole blijft de beschikbare lokale afspraken en opgeslagen geselecteerde Google-agenda’s gebruiken, ook als je een agenda in het overzicht verbergt.
+
+Om andere Google-agenda’s te selecteren of de koppeling te beheren, kies je onderaan dit menu **Google-agenda’s kiezen** of **Google Agenda koppelen**. Die instellingen blijven ook bereikbaar via **⋯ Meer opties → Google Agenda**. Zie [Google Agenda koppelen](GOOGLE-AGENDA.md).
 
 ## Zelf een afspraak maken
 
@@ -30,6 +46,8 @@ De belangrijkste bediening blijft bovenaan: de weergavekeuze, de periodeknoppen 
 3. Vul titel, begin en einde in. Locatie en notities zijn optioneel.
 4. Zet **Hele dag** aan voor een afspraak zonder tijd. Bij een afspraak van meerdere dagen kies je de laatste dag waarop deze geldt.
 5. Kies **Afspraak opslaan**.
+
+Controleer in het formulier de gekozen **Agenda**. Een verborgen bestemming is als **verborgen** gemarkeerd; opslaan maakt die agenda niet automatisch zichtbaar. Normaal kiest de app de lokale agenda. Als die verborgen is, kiest de app online een zichtbare, schrijfbare Google-agenda als die beschikbaar is. Offline blijft de lokale agenda de bestemming voor een nieuwe afspraak.
 
 Open een afspraak om de details te bekijken, te bewerken of te verwijderen. De lokale agenda werkt zonder internet. Voor opslaan of wijzigen in Google Agenda is verbinding nodig. De tijden worden weergegeven in de tijdzone van het apparaat.
 
@@ -66,9 +84,9 @@ Niet ieder speciaal ICS-onderdeel wordt gebruikt. Taken en contactpersonen zijn 
 
 **⋯ Meer opties → Lokale agenda exporteren** maakt een ICS-bestand van de lokale agenda. Zo kun je afspraken ook in andere agenda-apps gebruiken. Deze export bevat geen Google-agenda’s, toegangstokens of accountwachtwoorden.
 
-Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, de gekozen agendaweergave per mailaccount, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
+Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-functie. De versleutelde profielbackup bewaart ook lokale afspraken, de gekozen agendaweergave en zichtbaarheid per mailaccount, Google-koppelingen en opgeslagen Google-afspraken. Op een nieuw apparaat kan opnieuw aanmelden bij Google nodig zijn.
 
-## Grenzen in 0.6.7
+## Grenzen in 0.6.14
 
 - Een ICS-bestand is maximaal **2 MB** en bevat maximaal **2.000 afspraken en uitzonderingen**.
 - Een lokale agenda bewaart maximaal **5.000 afspraken of reeksen**, met een opslaggrens van **32 MB** voor die agenda.
