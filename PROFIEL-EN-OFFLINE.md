@@ -1,10 +1,10 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.6 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.7 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
-Vanaf **Windows-versie 0.5.0** en **Android-versie 0.5.1** kun je programmaversies bijwerken via **Instellingen → Updates**. Bijwerken vervangt de programmabestanden en laat je actieve profiel en profielkeuze staan. Je hoeft daarvoor niets opnieuw te importeren. Gedownloade installers/APK's en updatevoorkeuren staan buiten het mailprofiel en maken geen deel uit van een `.wmprofile`-export. Op Windows staan ze in de map `updates` onder de gegevensmap; op Android in de private appopslag. Een updatecontrole verstuurt geen mail of profielgegevens naar GitHub. Zie [Updates installeren](UPDATES.md).
+Vanaf **Windows-versie 0.5.0** en **Android-versie 0.5.1** kun je programmaversies bijwerken via **Instellingen → Updates**. Bijwerken vervangt de programmabestanden en laat je actieve profiel en profielkeuze staan. Bij de Windows-melding dat de updateoverdracht niet van de geïnstalleerde app komt, installeer je 0.6.7 één keer handmatig over de afgesloten bestaande installatie. Je hoeft daarvoor niets opnieuw te importeren of de app te verwijderen. Gedownloade installers/APK's en updatevoorkeuren staan buiten het mailprofiel en maken geen deel uit van een `.wmprofile`-export. Op Windows staan ze in de map `updates` onder de gegevensmap; op Android in de private appopslag. Een updatecontrole verstuurt geen mail of profielgegevens naar GitHub. Zie [Updates installeren](UPDATES.md).
 
 Windows/Linux gebruiken de browser als bediening. Android heeft een eigen venster met een ingebouwd lokaal programma. Het lokale programma moet draaien om de profielgegevens te lezen, ook zonder internet. Een APK-update behoudt de appgegevens; verwijderen van de Android-app of haar appgegevens kan het profiel wissen. Maak daarom vóór zo'n handeling een export.
 
@@ -109,7 +109,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.6 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.7 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Open **Instellingen → Offline & verhuizen**, kies **Alle accounts pauzeren** en wacht op de bevestiging.

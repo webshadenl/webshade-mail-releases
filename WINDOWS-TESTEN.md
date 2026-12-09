@@ -2,7 +2,7 @@
 
 Deze handleiding beschrijft de **handmatige installatie vanuit het ZIP-pakket**. Voor Windows 10/11 op een 64-bits Intel- of AMD-pc is er vanaf versie 0.4.0 ook een installatiebestand dat de benodigde onderdelen meelevert: volg daarvoor [Windows installeren met de installer](WINDOWS-INSTALLER.md). Bij die route zijn de Node.js- en PowerShell-stappen hieronder niet nodig.
 
-De **Windows-installer sinds 0.5.0** ondersteunt daarnaast bijwerken via **Instellingen → Updates**. Die functie gebruikt de openbare [GitHub-releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest), zonder GitHub-account. Bij de handmatige ZIP-installatie hieronder vervang je programmabestanden zelf; de Windows-updater kan deze installatie niet bijwerken. Overstappen vanuit deze route gaat via profiel-export en -import, zoals beschreven in de [installerhandleiding](WINDOWS-INSTALLER.md).
+De **Windows-installer sinds 0.5.0** ondersteunt daarnaast bijwerken via **Instellingen → Updates**. Die functie gebruikt de openbare [GitHub-releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/latest), zonder GitHub-account. Bij de handmatige ZIP-installatie hieronder vervang je programmabestanden zelf; de Windows-updater kan deze installatie niet bijwerken. Overstappen vanuit deze route gaat via profiel-export en -import, zoals beschreven in de [installerhandleiding](WINDOWS-INSTALLER.md). Krijg je in een bestaande installer-versie de overdrachtsmelding bij bijwerken, volg dan [de eenmalige handmatige herstelroute](UPDATES.md#eenmalig-handmatig-herstellen-bij-de-overdrachtsmelding).
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
@@ -14,7 +14,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.6](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.6.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.7](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site/downloads/webshade-mail-0.6.7.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
