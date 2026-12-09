@@ -66,7 +66,7 @@ De helper komt uit de **huidige geïnstalleerde launcher**. Alleen de nieuwe ins
 
 ## Installatiebestanden
 
-De zeven bestanden voor **0.6.15** zijn gebouwd vanuit broncommit `2930d5cd32233bdb8997af404ed3262f85f0e16d`. Versies, pakketinhoud, bestandsgroottes en controlecodes zijn lokaal gecontroleerd. De APK heeft dezelfde ondertekening als 0.6.14. Bekijk de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15) voor publieke beschikbaarheid; de updater biedt de uitgave aan nadat zij als reguliere release is gepubliceerd. Zie de [teststatus](TESTSTATUS-0.6.15.md).
+Versie **0.6.15 is op 9 december 2026 om 20:50 uur Nederlandse tijd (CET) gepubliceerd** als [reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15). GitHub biedt deze versie als nieuwste release aan. Alle zeven publieke bestanden komen qua naam, grootte en SHA-256 overeen met de gecontroleerde pakketten uit broncommit `2930d5cd32233bdb8997af404ed3262f85f0e16d`. De APK heeft dezelfde ondertekening als 0.6.14. Zie de [teststatus](TESTSTATUS-0.6.15.md).
 
 | Installatie | Download | Handleiding |
 | --- | --- | --- |
@@ -108,6 +108,8 @@ Google Agenda vereist een centrale registratie van de app in Google Cloud; de do
 De algemene broncontrole omvatte 96 JavaScript-bestanden, HTML-verwijzingen en het appmanifest. De Android-opstart- en bridgetestsets tellen **23 geslaagde tests, 2 overgeslagen tests en 0 mislukkingen**; de twee Unix-socketintegraties worden niet door deze uitvoeromgeving ondersteund. Browsercontrole op 320, 360 en 412 pixels breed bevestigt de menubalkafmetingen, aansluiting op de vensterrand en het wisselen tussen Mail en Agenda. De native insetcode is afzonderlijk gereviewd tegen de officiële Android-documentatie.
 
 De Android-APK bevat 3.090 gecontroleerde programma- en afhankelijkheidsbestanden, versiecode 6015 en dezelfde geldige ondertekening als de vorige uitgave. De Windows-payload telt 3.158 gecontroleerde bestanden. De twee ZIP-pakketten bevatten 256 bytegelijke bronbestanden; het Chromebook-pakket voegt zijn uitgewerkte installatiehandleiding toe. De Sites-demo is bijgewerkt naar versie 28.
+
+Na publicatie zijn **14 Windows-/Android-updatercontroles en 4 cache-/opstartcontroles geslaagd** met de echte opgeslagen GitHub-metadata. De updater uit 0.6.14 kiest de juiste 0.6.15-APK of -EXE; een gesimuleerde installatie op 0.6.15 is up-to-date. Dit was een lokale herhaling: daarbij zijn geen pakketten gedownload of geïnstalleerd en is geen native app gestart. De updatercode zelf is ongewijzigd.
 
 Dit is geen fysieke installatie- of volledige updateronde. De native toetsenbord-, gebaren- en rotatiebediening is niet op een fysiek apparaat of emulator uitgevoerd. De browsermetingen en pakketcontroles vervangen die validatie niet. Lees de [volledige teststatus](TESTSTATUS-0.6.15.md).
 

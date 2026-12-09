@@ -59,7 +59,7 @@ De bron-ZIP bevat **256** bytegelijke bronbestanden. Het Chromebook/Linux-pakket
 | `Webshade-Mail-ChromeOS-0.6.15-LEES-MIJ.txt` | 14973 | `a74d91a0e925f2e4f819ab0737e1bd21bc362383563eab995a8ed111a0a01e22` |
 | `SHA256SUMS.txt` | 600 | `f4aed142754e2767db3d4f95f15325b0ec93e2f5b005a4bc3399166f075e4b8e` |
 
-De Sites-demo is succesvol bijgewerkt naar **versie 28** op het bestaande [demo-adres](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site). Deze pakketcontrole houdt geen publieke upload, fysieke installatie, native uitvoering of nieuwe updatecontrole met gepubliceerde GitHub-metadata in.
+De Sites-demo is succesvol bijgewerkt naar **versie 28** op het bestaande [demo-adres](https://webshade-mail-raymond-8dec.twiggyrhino8.chatgpt.site). Deze pakketcontrole houdt geen fysieke installatie of native uitvoering in. De publicatie- en updatercontrole staan hieronder.
 
 ## Niet op een fysiek apparaat gecontroleerd
 
@@ -70,6 +70,19 @@ De Sites-demo is succesvol bijgewerkt naar **versie 28** op het bestaande [demo-
 
 De vergelijking met documentatie en een geslaagde bouw vervangen deze apparaattests niet. Een echte Google-aanmelding en live mail- of agendasynchronisatie zijn geen onderdeel van deze afgebakende correctie.
 
-## Beschikbaarheid
+## Publicatie
 
-Zie de [publieke releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15) voor beschikbaarheid en de gepubliceerde bestanden. Een voorbereide bronversie of een gebouwd pakket betekent niet dat de GitHub-release al is gepubliceerd.
+**0.6.15 is openbaar gepubliceerd als nieuwste reguliere GitHub-release.** Release-ID: **475733821**, tag **v0.6.15**, `draft: false`, `prerelease: false`. De publicatietijd is **9 december 2026, 20:50:08 CET** (`2026-12-09T19:50:08Z`). De tag verwijst naar publieke documentatiecommit `386bd664cc33159185af655d8a419a6436e49237`; de broncommit van de pakketten is ongewijzigd.
+
+Alle **zeven** publieke assets hebben status `uploaded`. Namen, bestandsgroottes en SHA-256 komen exact overeen met het goedgekeurde manifest, de bouwbewijzen en de voor upload klaargezette bestanden. De werkelijk opgehaalde GitHub-response heeft SHA-256 `9ffc22eb707878668cff5eeb12fb5167e3d920d548218b0d6f39b582bf71c484`. De bestanden staan op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15).
+
+## Updatercontrole met opgeslagen publicatiemetadata
+
+Na publicatie zijn **14 Windows-/Android-scenario’s en 4 cache-/opstartscenario’s geslaagd**. De controle gebruikt de werkelijke updater uit 0.6.14, geladen uit broncommit `c25016c658746bddc88c5e8fb7a1798cd008a7c4`, en de vastgezette 0.6.15-updater. Beide verwerken de werkelijk opgeslagen GitHub-metadata.
+
+- De 0.6.14-updater biedt 0.6.15 aan bij handmatig controleren, automatisch controleren zonder eerdere status en de opstartcontrole. Hij kiest het juiste APK- of EXE-bestand. Een gesimuleerde installatie die al op 0.6.15 staat krijgt **up-to-date**.
+- Beide implementaties herkennen formaat, grootte en SHA-256 van de gecontroleerde lokale pakketten.
+- Bij een recente 0.6.14-cache gebruikt de periodieke controle de cache; de opstartcontrole haalt na 60 seconden en 1 milliseconde in de gesimuleerde klok de actuele 0.6.15-metadata op. De minimale wachttijd van één minuut blijft behouden.
+- De servercode van de updater is bytegelijk aan 0.6.14. Dit bevestigt behouden metadata-compatibiliteit; 0.6.15 introduceert geen nieuwe updaterreparatie.
+
+**De herhaling was lokaal, met opgeslagen metadata en gesimuleerde installatieversies.** Tijdens die herhaling waren er **0 echte netwerkpogingen, 0 downloads en 0 installaties**. Er is geen native app gestart. De bestandscontrole gebruikte lokale pakketten; tijdelijke geïsoleerde statusbestanden zijn daarna verwijderd. De controle vervangt geen volledige update op een fysiek apparaat.
