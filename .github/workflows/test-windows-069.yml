@@ -48,8 +48,14 @@ jobs:
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           img='system-images;android-35;google_apis;x86_64'
           sdkmanager --install "$img" 'emulator' > sdk.log 2>&1 || { tail -c 700 sdk.log; exit 1; }
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name webshadetest --package "$img" --device pixel_6 --force
           df -h "$HOME"
+          avdmanager list avd
+          config=$(find "$HOME" "$RUNNER_TEMP" -name 'webshadetest.ini' -print -quit 2>/dev/null | head -1)
+          if [ -n "$config" ]; then export ANDROID_AVD_HOME="$(dirname "$config")"; fi
           emulator -list-avds
           emulator -accel-check
           emulator -avd webshadetest -no-window -no-snapshot -no-boot-anim -no-audio -gpu software -memory 2048 -partition-size 2048 -cores 2 -camera-back none -camera-front none > emulator.log 2>&1 &
