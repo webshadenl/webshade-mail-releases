@@ -6,7 +6,7 @@ permissions:
   contents: write # GitHub requires push access to list private draft releases.
 jobs:
   defender:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 10
     steps:
       - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
@@ -76,10 +76,50 @@ jobs:
           $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
           $status = Get-MpComputerStatus
           if (!$status.RealTimeProtectionEnabled -or !$status.AntivirusEnabled) { throw 'Defender is niet actief' }
+          $updated = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($updated) { $scanner = $updated.FullName }
+          & $scanner -CheckExclusion -Path $msi
+          Write-Host "Archive scanning enabled: $(!((Get-MpPreference).DisableArchiveScanning))"
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
+          if ($hash -ne 'b0f68e0604b1749c46acb33e8cbcca8a2fbd2885968ffa0bda5989beb08fbb44') { throw 'MSI wijkt af' }
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class PackageInspection {
+            [DllImport("amsi.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+            static extern int AmsiInitialize(string name, out IntPtr ctx);
+            [DllImport("amsi.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+            static extern int AmsiScanBuffer(IntPtr ctx, byte[] buffer, uint len, string name, IntPtr session, out int result);
+            [DllImport("amsi.dll", ExactSpelling=true)]
+            static extern void AmsiUninitialize(IntPtr ctx);
+            public static int ScanFile(string path) {
+              IntPtr ctx;
+              int hr=AmsiInitialize("Webshade Mail release verification",out ctx);
+              if(hr!=0) throw new Exception("AMSI initialization failed: "+hr);
+              try {
+                byte[] data=System.IO.File.ReadAllBytes(path);
+                int result;
+                hr=AmsiScanBuffer(ctx,data,(uint)data.Length,path,IntPtr.Zero,out result);
+                if(hr!=0) throw new Exception("AMSI scan failed: "+hr);
+                Console.WriteLine("AMSI scanned "+data.Length+" bytes, result "+result);
+                return result;
+              } finally { AmsiUninitialize(ctx); }
+            }
+          }
+          '@
+          $outcome = [PackageInspection]::ScanFile($msi)
+          if ($outcome -notin @(0,1)) { throw 'Antimalware-scan meldt een probleem' }
           $log = & $scanner -Scan -ScanType 3 -File $msi
           $code = $LASTEXITCODE
           $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'Geen bevestigde scan van de gedownloade MSI.' }
+          if ($code -ne 0) { throw 'De bestandsscan is mislukt.' }
+          $log = & $scanner -Scan -ScanType 3 -File $folder
+          $code = $LASTEXITCODE
+          $log | Write-Output
+          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'Defender heeft de downloadmap niet gecontroleerd.' }
+          Start-MpScan -ScanType CustomScan -ScanPath $msi
+          if (@(Get-MpThreat | Where-Object IsActive).Count) { throw 'Er is een actieve bedreiging.' }
+          Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';ID=1000,1001} -MaxEvents 8 | ForEach-Object { if ($_.Message.Contains($file)) { Write-Host "Defender event $($_.Id) - MSI $file" } }
           & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 'b0f68e0604b1749c46acb33e8cbcca8a2fbd2885968ffa0bda5989beb08fbb44' -Report 'windows-test.json'
           Get-Content -Raw 'windows-test.json'
           Write-Host 'Downloadscan en installatietests geslaagd.'
