@@ -1,0 +1,20 @@
+name: Windows MSI - controle testomgeving 0.6.69
+on:
+  push:
+    branches: ['test/windows-msi-0.6.69']
+permissions: {}
+jobs:
+  defender:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $status = Get-MpComputerStatus
+          $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
+          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or !$status.AMServiceEnabled -or $status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1) {
+            throw 'Geen actieve, actuele Defender op deze Windows-runner.'
+          }
+          Write-Host 'De Windows-runner voldoet aan de voorwaarden voor de MSI-test.'
