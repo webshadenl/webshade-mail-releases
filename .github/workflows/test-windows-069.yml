@@ -5,7 +5,11 @@ on:
 permissions: {}
 jobs:
   defender:
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 5
     steps:
       - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
@@ -15,7 +19,10 @@ jobs:
           if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) {
             Set-MpPreference -DisableRealtimeMonitoring $false
           }
-          Update-MpSignature -UpdateSource MMPC
+          Start-Sleep -Seconds 15
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+          & $scanner -SignatureUpdate -MMPC
+          if ($LASTEXITCODE -ne 0) { Update-MpSignature -ErrorAction Continue }
           Start-Sleep -Seconds 10
           $status = Get-MpComputerStatus
           $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
@@ -23,3 +30,4 @@ jobs:
             throw 'Geen actieve, actuele Defender op deze Windows-runner.'
           }
           Write-Host 'De Windows-runner voldoet aan de voorwaarden voor de MSI-test.'
+          exit 0
