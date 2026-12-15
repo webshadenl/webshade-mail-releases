@@ -1,4 +1,4 @@
-# Agenda en ICS — Webshade Mail 0.6.71
+# Agenda en ICS — Webshade Mail 0.6.72
 
 ## Weeknummers
 
