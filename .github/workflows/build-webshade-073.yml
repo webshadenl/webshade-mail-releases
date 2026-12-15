@@ -1,0 +1,145 @@
+name: Bouw de Android-interface van Webshade Mail 0.6.73
+on:
+  push:
+    branches: ['test/android-terug-0.6.73']
+    paths: ['.github/workflows/build-webshade-073.yml']
+permissions:
+  contents: read
+jobs:
+  android-shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Controleer bron en pas de Android-terugactie toe
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.72/webshade-mail-0.6.72.zip -o source.zip
+          echo '6d1a74a4293f3f2fc85c43188e812a7536052d075b30fb2966932873a1ba7c93  source.zip' | sha256sum -c
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 <<'DIFF'
+          --- a/packaging/android/app/src/main/AndroidManifest.xml
+          +++ b/packaging/android/app/src/main/AndroidManifest.xml
+          @@ -29,6 +29,7 @@
+                       android:name=".MainActivity"
+                       android:exported="true"
+                       android:launchMode="singleTask"
+          +            android:enableOnBackInvokedCallback="true"
+                       android:resizeableActivity="true"
+                       android:screenOrientation="unspecified"
+                       android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+          --- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+          +++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+          @@ -51,6 +51,7 @@
+           
+               @Override public void onCreate(Bundle saved) {
+                   super.onCreate(saved);
+          +        if (Build.VERSION.SDK_INT >= 33) unregisterBack = BackApi33.register(this);
+                   diagnostics = StartupDiagnostics.get(this); diagnostics.event("UI_CREATE");
+                   root = new FrameLayout(this); root.setBackgroundColor(Color.rgb(244,246,251));
+                   root.setOnApplyWindowInsetsListener(MainActivity::applyWebViewInsets);
+          @@ -266,6 +267,15 @@
+                                   } catch(Exception failure) { page.failure(id,"NOTIFICATION_ERROR","Controleer de meldingsinstellingen van Android."); }
+                               }
+                               else if (method.startsWith("updates.")) updater.handle(method, args, id, page);
+          +                    else if (method.equals("app.backResult")) {
+          +                        // Only the active trusted page may answer the current Android action.
+          +                        if (pendingBack != 0 && args.optLong("sequence", 0) == pendingBack &&
+          +                                args.opt("handled") instanceof Boolean) {
+          +                            clearBack();
+          +                            if (!args.getBoolean("handled") && hasWindowFocus()) moveTaskToBack(true);
+          +                        }
+          +                        page.success(id, new JSONObject());
+          +                    }
+                               else if (method.equals("app.backgroundSync") || method.equals("app.setBackgroundSync")) {
+                                   try {
+                                       if (method.equals("app.setBackgroundSync")) {
+          @@ -348,6 +358,7 @@
+                   main.post(() -> { if (generation != pageGeneration || port == null || !isTrustedPage()) return; try { port.postMessage(new WebMessage(value.toString())); } catch (Exception ignored) {} });
+               }
+               private void closePageBridge() {
+          +        clearBack();
+                   pageGeneration++;
+                   if (speech != null) speech.onPageChanged();
+                   if (googleCalendar != null) googleCalendar.close();
+          @@ -405,9 +416,47 @@
+               }
+               @Override public void onRuntimeExit(int code) { if (destroyed) return; if (code == 76) { statusPanel.showUpdate(); updater.installPending(); } }
+               @Override protected void onResume() { super.onResume(); if (diagnostics != null) diagnostics.event("UI_RESUME"); if (statusPanel != null) statusPanel.refreshMotionPreference(); if (webView != null) webView.onResume(); if (updater != null) updater.onResume(); }
+          -    @Override protected void onPause() { if (diagnostics != null) diagnostics.event("UI_PAUSE"); if (webView != null) { try { webView.onPause(); CookieManager.getInstance().flush(); } catch (RuntimeException | LinkageError failure) { diagnostics.failure("UI_LIFECYCLE", failure); } } super.onPause(); }
+          +    @Override protected void onPause() { clearBack(); if (diagnostics != null) diagnostics.event("UI_PAUSE"); if (webView != null) { try { webView.onPause(); CookieManager.getInstance().flush(); } catch (RuntimeException | LinkageError failure) { diagnostics.failure("UI_LIFECYCLE", failure); } } super.onPause(); }
+               @Override protected void onStop() { if (diagnostics != null) diagnostics.event("UI_STOP"); super.onStop(); }
+          -    @Override public void onBackPressed() { diagnostics.event("USER_BACK"); if (webView != null && webView.canGoBack()) webView.goBack(); else moveTaskToBack(true); }
+          +    // Keep references to the platform dispatcher out of the API 26–32 path.
+          +    @android.annotation.TargetApi(33)
+          +    private static final class BackApi33 {
+          +        static Runnable register(MainActivity activity) {
+          +            android.window.OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
+          +            android.window.OnBackInvokedCallback callback = activity::navigateBack;
+          +            // Let the IME handle Back before the application.
+          +            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+          +            return () -> dispatcher.unregisterOnBackInvokedCallback(callback);
+          +        }
+          +    }
+          +
+          +    private Runnable unregisterBack;
+          +    private long backSequence, pendingBack;
+          +    private final Runnable backTimeout = () -> {
+          +        if (pendingBack == 0) return;
+          +        pendingBack = 0;
+          +        if (!destroyed && hasWindowFocus()) moveTaskToBack(true);
+          +    };
+          +    private void clearBack() {
+          +        main.removeCallbacks(backTimeout);
+          +        pendingBack = 0;
+          +    }
+          +
+          +    @SuppressWarnings("deprecation")
+          +    @Override public void onBackPressed() { navigateBack(); }
+          +
+          +    private void navigateBack() {
+          +        if (destroyed || pendingBack != 0) return;
+          +        diagnostics.event("USER_BACK");
+          +        if (port == null || !isTrustedPage() || statusPanel.getVisibility() != View.GONE) {
+          +            moveTaskToBack(true);
+          +            return;
+          +        }
+          +        // Never traverse WebView history. Opening mail changes the UI in place.
+          +        pendingBack = ++backSequence;
+          +        main.postDelayed(backTimeout, 2500);
+          +        send(object("event", "app.back", "detail", object("sequence", pendingBack)), pageGeneration);
+          +    }
+               @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                   if (googleCalendar != null && googleCalendar.onActivityResult(requestCode, resultCode, data)) return;
+                   if (requestCode == NativeGoogleCalendar.AUTH_REQUEST) return;
+          @@ -438,6 +487,7 @@
+               }
+               @Override protected void onDestroy() {
+                   if (diagnostics != null) { diagnostics.event("UI_DESTROY"); if (isFinishing()) diagnostics.event("UI_FINISHING"); if (isChangingConfigurations()) diagnostics.event("UI_CONFIGURATION_CHANGE"); }
+          +        if (unregisterBack != null) { unregisterBack.run(); unregisterBack = null; }
+                   destroyed = true; closePageBridge();
+                   if (updater != null) updater.close(); if (speech != null) speech.close();
+                   if (runtime != null) runtime.detach(this);
+          DIFF
+          sha256sum -c <<'EXPECTED'
+          4d6f8f55fd2519baa35b890a6f71266e1f00744285585f63a6ce4c50a7cc07c8  packaging/android/app/src/main/AndroidManifest.xml
+          843a405fc1bfac341448ef9f70467601a369ed03ef24b19e68f82d2b3e557334  packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+          EXPECTED
+      - name: Compileer de ongetekende interface zonder privébestanden, programma en runtimes
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          digest=$(curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+          echo "$digest  gradle.zip" | sha256sum -c
+          unzip -q gradle.zip
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar" && test -f "$ANDROID_HOME/build-tools/36.0.0/aapt" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.73 :app:assembleRelease
+          cp webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk interface-unsigned.apk
+          sha256sum interface-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-interface-073
+          path: interface-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
