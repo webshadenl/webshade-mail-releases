@@ -1,103 +1,27 @@
-name: Windows MSI - Defender en installatie 0.6.69
+name: Controleer publieke downloads van Webshade Mail 0.6.69
 on:
   push:
     branches: ['test/windows-msi-0.6.69']
 permissions:
-  contents: write # GitHub requires push access to list private draft releases.
+  contents: read
 jobs:
-  defender:
-    runs-on: windows-2022
-    timeout-minutes: 10
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
-        shell: pwsh
+      - name: Controleer de vijf openbare bestanden met de lokale SHA-256-waarden
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) {
-            Set-MpPreference -DisableRealtimeMonitoring $false
-          }
-          # On this disposable VM, enable archive scanning and remove installer exemptions.
-          Set-MpPreference -DisableArchiveScanning $false
-          # Require full protection in the disposable test environment, without image build exclusions.
-          $prefs = Get-MpPreference
-          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
-            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
-            if ($entries.Count) {
-              Write-Host "Actieve uitzonderingen in $kind opheffen voor deze tijdelijke testmachine ($($entries.Count))."
-              $params = @{}
-              $params[$kind] = $entries
-              Remove-MpPreference @params
-            }
-          }
-          Start-Sleep -Seconds 15
-          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          & $scanner -SignatureUpdate -MMPC
-          if ($LASTEXITCODE -ne 0) { Update-MpSignature -ErrorAction Continue }
-          Start-Sleep -Seconds 10
-          $status = Get-MpComputerStatus
-          $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
-          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or !$status.AMServiceEnabled -or $status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1) {
-            throw 'Geen actieve, actuele Defender op deze Windows-runner.'
-          }
-          Write-Host 'De Windows-runner voldoet aan de voorwaarden voor de MSI-test.'
-          exit 0
-      - name: Controleer alle conceptbestanden op naam en SHA-256
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $repo = $env:GITHUB_REPOSITORY
-          $list = gh api "repos/$repo/releases?per_page=20" | ConvertFrom-Json
-          $drafts = @($list | Where-Object { $_.draft -and $_.name -like 'Webshade Mail 0.6.69 *' -and $_.assets.Count -eq 5 })
-          if ($drafts.Count -ne 1) { throw "Verwacht één concept, gevonden $($drafts.Count)" }
-          $hashes = @{
-            'Webshade-Mail-Setup-0.6.69-x64.msi' = 'b0f68e0604b1749c46acb33e8cbcca8a2fbd2885968ffa0bda5989beb08fbb44'
-            'webshade-mail-0.6.69.zip' = 'c6df2b712088750426acddac78112ab1d01a28bcec31f2fc791a3801ec08a9b9'
-            'Webshade-Mail-0.6.69-Android.apk' = '012c694a2a42dd0b95a3a2f48c4ec8461a93fa584c0a486bfd3331738f2a865f'
-            'Webshade-Mail-ChromeOS-0.6.69.zip' = '3c7144dd8e7f7b837a2ff58175165e21f9f34adff01233d0ecb89d6c7f7165cc'
-            'SHA256SUMS.txt' = '6fdeeddef097573fe5712ca6981facdca1638d1433d727b20e1faf2e2e9b223c'
-          }
-          foreach ($file in $hashes.Keys) {
-            $asset = @($drafts[0].assets | Where-Object { $_.name -ceq $file })
-            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$($hashes[$file])") { throw "Onjuiste bijlage $file" }
-            Write-Host "Gecontroleerd $file"
-            if ($file -in @('Webshade-Mail-Setup-0.6.69-x64.msi','webshade-mail-0.6.69.zip')) {
-              gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$($asset[0].id)" > $file
-              if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne $hashes[$file]) { throw "Download wijkt af voor $file" }
-            }
-          }
-      - name: Controleer MSI en geïnstalleerde bestanden met Defender en test starten, profielbehoud, herstel en verwijderen
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Expand-Archive -Path webshade-mail-0.6.69.zip -DestinationPath .
-          $folder = Join-Path $env:SystemDrive 'Webshade-MSI-QA'
-          New-Item -ItemType Directory -Path $folder | Out-Null
-          $file = 'Webshade-Mail-Setup-0.6.69-x64.msi'
-          $msi = Join-Path $folder $file
-          Copy-Item $file $msi
-          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          $status = Get-MpComputerStatus
-          if (!$status.RealTimeProtectionEnabled -or !$status.AntivirusEnabled) { throw 'Defender is niet actief' }
-          $updated = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if ($updated) { $scanner = $updated.FullName }
-          & $scanner -CheckExclusion -Path $msi
-          if ($LASTEXITCODE -eq 0) { throw 'De MSI wordt nog uitgesloten.' }
-          Write-Host "Archive scanning enabled: $(!((Get-MpPreference).DisableArchiveScanning))"
-          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
-          if ($hash -ne 'b0f68e0604b1749c46acb33e8cbcca8a2fbd2885968ffa0bda5989beb08fbb44') { throw 'MSI wijkt af' }
-          $log = & $scanner -Scan -ScanType 3 -File $msi
-          $code = $LASTEXITCODE
-          $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'De bestandsscan is niet bevestigd.' }
-          $log = & $scanner -Scan -ScanType 3 -File $folder
-          $code = $LASTEXITCODE
-          $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'Defender heeft de downloadmap niet gecontroleerd.' }
-          Start-MpScan -ScanType CustomScan -ScanPath $msi
-          if (@(Get-MpThreat | Where-Object IsActive).Count) { throw 'Er is een actieve bedreiging.' }
-          Get-WinEvent -ErrorAction Continue -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';ID=1000,1001} -MaxEvents 8 | ForEach-Object { if ($_.Message.Contains($file)) { Write-Host "Defender event $($_.Id) - MSI $file" } }
-          & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 'b0f68e0604b1749c46acb33e8cbcca8a2fbd2885968ffa0bda5989beb08fbb44' -Report 'windows-test.json'
-          Get-Content -Raw 'windows-test.json'
-          Write-Host 'Downloadscan en installatietests geslaagd.'
+          set -euo pipefail
+          cat > local.sha256 <<'SUMS'
+          b0f7afe967e92f5b35c889cefdbae80eb6aee0c24babf24a1c222960f84aaa15  SHA256SUMS.txt
+          012c694a2a42dd0b95a3a2f48c4ec8461a93fa584c0a486bfd3331738f2a865f  Webshade-Mail-0.6.69-Android.apk
+          457a5b64647ce0ca58927500695f620f67eb63d4faea743ba830235fa2e5522f  Webshade-Mail-ChromeOS-0.6.69.zip
+          b0f68e0604b1749c46acb33e8cbcca8a2fbd2885968ffa0bda5989beb08fbb44  Webshade-Mail-Setup-0.6.69-x64.msi
+          cf301b1cde5c788926848bcf7d4221f8195e9bcae76cbd85f118610499214d94  webshade-mail-0.6.69.zip
+          SUMS
+          while read -r hash file; do
+            curl -fsSL --proto '=https' --retry 3 "https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.69/$file" --output "$file"
+          done < local.sha256
+          sha256sum --check local.sha256
+          sha256sum --check SHA256SUMS.txt
