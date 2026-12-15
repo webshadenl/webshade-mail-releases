@@ -1,4 +1,6 @@
-# Google Agenda koppelen — Webshade Mail 0.6.69
+# Google Agenda koppelen — Webshade Mail 0.6.70
+
+De [afspraakherinneringen van Webshade Mail](CALENDAR.md#afspraakherinneringen) stel je lokaal in. Je eigen keuze verandert de meldingen op de servers van Google niet.
 
 Webshade Mail kan Google-agenda’s aan een afzonderlijk mailaccount koppelen. Je kiest welke Google-agenda’s worden gesynchroniseerd en stelt via **Agenda’s** afzonderlijk in welke je wilt zien. Afspraken worden lokaal bewaard, zodat de opgehaalde perioden ook zonder internet kunnen worden bekeken. Voor ophalen, toevoegen, wijzigen en verwijderen bij Google is internet nodig.
 
