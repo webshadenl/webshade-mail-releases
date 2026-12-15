@@ -12,6 +12,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) {
+            Set-MpPreference -DisableRealtimeMonitoring $false
+          }
+          Update-MpSignature -UpdateSource MMPC
+          Start-Sleep -Seconds 10
           $status = Get-MpComputerStatus
           $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
           if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or !$status.AMServiceEnabled -or $status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1) {
