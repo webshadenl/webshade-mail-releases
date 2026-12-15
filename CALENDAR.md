@@ -1,10 +1,10 @@
-# Agenda en ICS — Webshade Mail 0.6.14
+# Agenda en ICS — Webshade Mail 0.6.69
 
 ## De agenda openen
 
 Kies eerst je mailaccount en open **Agenda** in het vaste menu onderaan. Ieder mailaccount heeft een eigen lokale agenda. Je kunt daarnaast Google-agenda’s koppelen aan dat account. Agenda’s van verschillende mailaccounts worden niet samengevoegd.
 
-Kies de gewenste weergave bovenaan de agenda:
+Kies de weergave bovenaan de agenda. Zonder opgeslagen voorkeur begint de agenda in **Week**.
 
 | Weergave | Indeling |
 | --- | --- |
@@ -12,6 +12,11 @@ Kies de gewenste weergave bovenaan de agenda:
 | **Week** | Maandag tot en met zondag, met een tijdkolom per dag. |
 | **Werkweek** | Maandag tot en met vrijdag, met een tijdkolom per dag. |
 | **Maand** | Een kalenderrooster met zeven weekdagen en vakken per datum. |
+| **Lijst** | Afspraken per dag voor een periode van 30 dagen vanaf de gekozen datum. |
+
+In het tijdrooster geeft een rode lijn de huidige tijd aan in de kolom van vandaag. De tijd staat links naast het rooster en de lijn schuift elke minuut mee. De app gebruikt de lokale klok. Met **Vandaag** breng je de huidige tijd opnieuw in beeld.
+
+In **Lijst** blader je met de pijlen telkens 30 dagen vooruit of terug. Elke afspraak staat één keer in de lijst, ook als ze meerdere dagen duurt. Klik of tik op een afspraak om de details te openen. In de lijst en het compacte dagoverzicht staat **Nu** bij afspraken die op dit moment bezig zijn. Dit geldt alleen voor afspraken met een begintijd en eindtijd.
 
 In Dag, Week en Werkweek staan afspraken op hun begintijd. De hoogte van een afspraakblok volgt de duur; heel korte afspraken houden voldoende ruimte om ze te openen. Overlappende afspraken staan naast elkaar. Afspraken voor een hele dag staan in een aparte strook boven de tijdschaal. Die strook neemt geen ruimte in wanneer de getoonde periode geen afspraken voor een hele dag bevat. Een afspraak die over middernacht loopt is op de betreffende dagen zichtbaar.
 
@@ -29,7 +34,7 @@ Open **Agenda’s** boven het overzicht. Het menu toont de **Lokale agenda** van
 
 - Haal het vinkje weg om de afspraken van die agenda te verbergen. Zet het terug om ze weer te tonen.
 - Kies **Alles tonen** om alle agenda’s in dit menu zichtbaar te maken.
-- De keuze geldt voor Dag, Week, Werkweek en Maand. Als alles verborgen is, kun je via **Agenda’s kiezen** weer een agenda aanzetten.
+- De keuze geldt voor Dag, Week, Werkweek, Maand en Lijst. Als alles verborgen is, kun je via **Agenda’s kiezen** weer een agenda aanzetten.
 
 Afspraken gebruiken dezelfde kleur als hun agenda in het menu. In het afspraakblok en het detailvenster staat ook de bron: **Lokale agenda** of **Google · agendanaam**. Je hoeft dus niet alleen op kleur af te gaan. Bij Google-agenda’s met dezelfde naam staat ook de agenda-ID om ze te onderscheiden. **Alleen lezen** geeft aan dat je die Google-agenda of afspraak hier niet kunt wijzigen.
 
@@ -97,3 +102,16 @@ Gebruik voor een volledige verhuizing de bestaande **Offline & verhuizen**-funct
 - ICS-import gaat naar de lokale agenda. Rechtstreekse ICS-import naar Google en automatische RSVP-antwoorden horen nog niet bij deze versie.
 
 Google instellen: [Google Agenda koppelen](GOOGLE-AGENDA.md).
+
+
+## Vergaderlinks en genodigden
+
+Met **Instellingen → Koppelingen** beheer je de diensten per profiel en Google Meet per mailaccount. Zet je favoriete Jitsi-adres bovenaan. Bij het kiezen van Jitsi Meet selecteert de app het eerste adres. De andere adressen volgen in de opgeslagen volgorde, met **Zelf invoeren** onderaan. Selecteer een eigen Jitsi-server, bijvoorbeeld `https://overleg.example.org/`. De app genereert een unieke kamernaam per afspraak, ook offline. Een reeds opgegeven kamerlink blijft intact. Voor een herhalende afspraak delen de deelnemers dezelfde link voor de hele reeks.
+
+Kies **Google Meet** en laat de link leeg om deze automatisch aan te maken. Een Google-agenda gebruikt de bestaande agendakoppeling. Bij lokale afspraken is aparte Meet-toestemming nodig met hetzelfde Gmail-adres. Schakel in het bijbehorende Google Cloud-project de Google Meet REST API in. De app vraagt een vergaderruimte aan en bewaart de link bij de lokale afspraak.
+
+Na **Opslaan en uitnodigen** krijgen deelnemers een uitnodiging. Wijzig daarna de tijd, locatie, notities, link of gastenlijst. Controleer de ontvangers en kies **Opslaan en informeren**. Bestaande genodigden krijgen een wijziging, nieuwe gasten een uitnodiging en verwijderde gasten een annulering. Kies **Verwijderen en informeren** om de hele afspraak af te zeggen. Controleer bij oudere afspraken of de vermelde gasten al eerder een uitnodiging kregen.
+
+Lokale afspraken gebruiken dezelfde kalenderidentificatie en een hoger volgnummer voor wijzigingen en annuleringen. De app bewaart bevestigde berichten in het lokale profiel tot verzending. Open de app met internet om de wachtende berichten te versturen. Als de mailserver de verzending niet bevestigt, controleer je eerst Verzonden. De app probeert een onzekere verzending niet automatisch opnieuw.
+
+Bij een lokale herhaling gelden wijzigingen voor de hele reeks. In een Google-agenda geldt een wijziging of verwijdering voor de gekozen afspraak. Google verzorgt de kennisgeving voor door jou georganiseerde afspraken. Bij een onvolledige gastenlijst beheer je de deelnemers in Google Agenda.

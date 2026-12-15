@@ -1,10 +1,10 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.15**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.69**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.15.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.69). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.69.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.15-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.69-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
 
 ## Agenda’s tonen en verbergen sinds 0.6.14
 
@@ -18,7 +18,7 @@ De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van
 
 De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
-De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.15.md). Zie de [teststatus](TESTSTATUS-0.6.15.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.15) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.69.md). Zie de [teststatus](TESTSTATUS-0.6.69.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.69) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -30,7 +30,7 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.6.15.zip** van de releasepagina.
+1. Download **Webshade-Mail-ChromeOS-0.6.69.zip** van de releasepagina.
 2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.
@@ -116,7 +116,7 @@ Met **Serverinstellingen zoeken** kan de app instellingen voor je e-maildomein v
 
 Toegevoegde Gmail- en IMAP-accounts worden automatisch op de achtergrond gesynchroniseerd. Dat begint bij het starten van de lokale app en na toevoegen of wijzigen van een account. Terwijl de app online draait, wordt de kopie regelmatig bijgewerkt. Ook accounts waarvan je de inbox niet hebt geopend, worden meegenomen.
 
-De eerste synchronisatie van een grote mailbox kan tijd en opslagruimte kosten. Je kunt ondertussen blijven lezen. De app bewaart de toegankelijke mappen, berichten en bijlagen; al geldige lokale berichtinhoud en bijlagen hoeven bij een volgende ronde niet opnieuw te worden gedownload. Controleer vóór offline gebruik of de kopie klaar is:
+Vanaf 0.6.16 haalt de app eerst de headers op, te beginnen met INBOX. Berichten worden daardoor zichtbaar zonder dat hun inhoud of bijlagen eerst moeten worden gedownload. Open een bericht online om de inhoud veilig lokaal op te slaan. Bijlagen worden alleen op aanvraag gedownload. Alleen reeds opgehaalde inhoud is offline leesbaar. Controleer vóór offline gebruik of de kopie klaar is:
 
 1. Open **Instellingen → Offline & verhuizen**.
 2. Selecteer een account en bekijk de voortgang van de synchronisatie.
@@ -143,7 +143,7 @@ Het ChromeOS-pakket wordt **handmatig bijgewerkt**. De ingebouwde Windows-update
 
 1. Maak eerst een `.wmprofile`-export en controleer waar je actieve profiel staat. Bewaar je concepten en rond synchronisatie af.
 2. Kies **Lokale app afsluiten** en wacht op de bevestiging. Startte je via Terminal, dan kun je ook **Ctrl+C** gebruiken.
-3. Download het nieuwe **Webshade-Mail-ChromeOS-[versie].zip** van [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Pak dit eerst uit in een **andere map**.
+3. Download het nieuwe **Webshade-Mail-ChromeOS-[versie].zip** van [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.69). Pak dit eerst uit in een **andere map**.
 4. Kopieer de nieuwe programmabestanden naar je bestaande `~/webshade-mail` en vervang de oude programmabestanden. Voeg de nieuwe mappen samen met de bestaande. **Verwijder de bestaande programmamap niet.** Het releasepakket bevat geen persoonlijke `.env`, `.webshade-profile.json`, `data` of `profiles`: behoud deze bestanden en mappen, en behoud ieder ander actief profielpad.
 5. Voer daarna in Terminal uit:
 
