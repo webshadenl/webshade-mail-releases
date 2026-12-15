@@ -1,0 +1,196 @@
+name: Webshade Mail - Windows en Android 0.6.72
+on:
+  push:
+    branches: ['test/mobiele-berichten-0.6.72']
+permissions:
+  contents: write # GitHub requires push access to list private draft releases.
+jobs:
+  defender:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) {
+            Set-MpPreference -DisableRealtimeMonitoring $false
+          }
+          # On this disposable VM, enable archive scanning and remove installer exemptions.
+          Set-MpPreference -DisableArchiveScanning $false
+          # Require full protection in the disposable test environment, without image build exclusions.
+          $prefs = Get-MpPreference
+          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
+            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
+            if ($entries.Count) {
+              Write-Host "Actieve uitzonderingen in $kind opheffen voor deze tijdelijke testmachine ($($entries.Count))."
+              $params = @{}
+              $params[$kind] = $entries
+              Remove-MpPreference @params
+            }
+          }
+          Start-Sleep -Seconds 15
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+          & $scanner -SignatureUpdate -MMPC
+          if ($LASTEXITCODE -ne 0) { Update-MpSignature -ErrorAction Continue }
+          Start-Sleep -Seconds 10
+          $status = Get-MpComputerStatus
+          $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
+          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or !$status.AMServiceEnabled -or $status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1) {
+            throw 'Geen actieve, actuele Defender op deze Windows-runner.'
+          }
+          Write-Host 'De Windows-runner voldoet aan de voorwaarden voor de MSI-test.'
+          exit 0
+      - name: Controleer alle conceptbestanden op naam en SHA-256
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:GITHUB_REPOSITORY
+          $list = gh api "repos/$repo/releases?per_page=20" | ConvertFrom-Json
+          $drafts = @($list | Where-Object { $_.draft -and $_.name -like 'Webshade Mail 0.6.72 *' -and $_.assets.Count -eq 5 })
+          if ($drafts.Count -ne 1) { throw "Verwacht één concept, gevonden $($drafts.Count)" }
+          $hashes = @{
+            'Webshade-Mail-Setup-0.6.72-x64.msi' = '2212f984beb0f1b435fa76b00327ae5d3c2934d4a7ceed6ef615a780cc6583e2'
+            'webshade-mail-0.6.72.zip' = '6d1a74a4293f3f2fc85c43188e812a7536052d075b30fb2966932873a1ba7c93'
+            'Webshade-Mail-0.6.72-Android.apk' = '14cf2fce9dcd6171c243c7a2274aadf9f32597e2f3a9ea10dfa1474e5f6d4916'
+            'Webshade-Mail-ChromeOS-0.6.72.zip' = 'ea958ae2539163943d5fe52d5beff2db7a06261aca522e0d3b9ea92f1068ae5e'
+            'SHA256SUMS.txt' = '799808fad7d2af923a550d25d7f727711a04f912d1f77993976257e43e5a0a1f'
+          }
+          foreach ($file in $hashes.Keys) {
+            $asset = @($drafts[0].assets | Where-Object { $_.name -ceq $file })
+            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$($hashes[$file])") { throw "Onjuiste bijlage $file" }
+            Write-Host "Gecontroleerd $file"
+            if ($file -in @('Webshade-Mail-Setup-0.6.72-x64.msi','webshade-mail-0.6.72.zip')) {
+              gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$($asset[0].id)" > $file
+              if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne $hashes[$file]) { throw "Download wijkt af voor $file" }
+            }
+          }
+      - name: Controleer MSI en geïnstalleerde bestanden met Defender en test starten, profielbehoud, herstel en verwijderen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive -Path webshade-mail-0.6.72.zip -DestinationPath .
+          $folder = Join-Path $env:SystemDrive 'Webshade-MSI-QA'
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          $file = 'Webshade-Mail-Setup-0.6.72-x64.msi'
+          $msi = Join-Path $folder $file
+          Copy-Item $file $msi
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+          $status = Get-MpComputerStatus
+          if (!$status.RealTimeProtectionEnabled -or !$status.AntivirusEnabled) { throw 'Defender is niet actief' }
+          $updated = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($updated) { $scanner = $updated.FullName }
+          & $scanner -CheckExclusion -Path $msi
+          if ($LASTEXITCODE -eq 0) { throw 'De MSI wordt nog uitgesloten.' }
+          Write-Host "Archive scanning enabled: $(!((Get-MpPreference).DisableArchiveScanning))"
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
+          if ($hash -ne '2212f984beb0f1b435fa76b00327ae5d3c2934d4a7ceed6ef615a780cc6583e2') { throw 'MSI wijkt af' }
+          $log = & $scanner -Scan -ScanType 3 -File $msi
+          $code = $LASTEXITCODE
+          $log | Write-Output
+          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'De bestandsscan is niet bevestigd.' }
+          $log = & $scanner -Scan -ScanType 3 -File $folder
+          $code = $LASTEXITCODE
+          $log | Write-Output
+          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'Defender heeft de downloadmap niet gecontroleerd.' }
+          Start-MpScan -ScanType CustomScan -ScanPath $msi
+          if (@(Get-MpThreat | Where-Object IsActive).Count) { throw 'Er is een actieve bedreiging.' }
+          Get-WinEvent -ErrorAction Continue -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';ID=1000,1001} -MaxEvents 8 | ForEach-Object { if ($_.Message.Contains($file)) { Write-Host "Defender event $($_.Id) - MSI $file" } }
+          & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 '2212f984beb0f1b435fa76b00327ae5d3c2934d4a7ceed6ef615a780cc6583e2' -Report 'windows-test.json'
+          Get-Content -Raw 'windows-test.json'
+          Write-Host 'Downloadscan en installatietests geslaagd.'
+  Android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Controleer GitHub-downloads voor de updateproef
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" > list.json
+          for name in Webshade-Mail-0.6.72-Android.apk webshade-mail-0.6.72.zip; do
+            id=$(jq -er --arg n "$name" '.[] | select(.draft and (.name|startswith("Webshade Mail 0.6.72 "))) | .assets[] | select(.name==$n) | .id' list.json)
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H "Accept: application/octet-stream" > "$name"
+          done
+          rm list.json
+          curl -fsSL --retry 2 -o old.apk https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.71/Webshade-Mail-0.6.71-Android.apk
+          sha256sum -c <<'EXPECTED'
+          5ad4505a3e9888188410c4ab125aa69d7eaa50e97c179e178fe7880ef0148dfe  old.apk
+          14cf2fce9dcd6171c243c7a2274aadf9f32597e2f3a9ea10dfa1474e5f6d4916  Webshade-Mail-0.6.72-Android.apk
+          6d1a74a4293f3f2fc85c43188e812a7536052d075b30fb2966932873a1ba7c93  webshade-mail-0.6.72.zip
+          EXPECTED
+      - name: Test de twee Android-opstartscenario’s met Unix-sockets
+        run: |
+          set -eu
+          unzip -q webshade-mail-0.6.72.zip
+          cd webshade-mail
+          path=$(find "$RUNNER_TOOL_CACHE/node/" -type f -path '*/24.*/x64/bin/node' | head -1)
+          if [ -n "$path" ]; then export PATH="$(dirname "$path"):$PATH"; fi
+          node -v
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test test/android-start.test.mjs | tee start.txt
+          grep -q 'skipped 0' start.txt
+      - name: Installeer de ondertekende APK op een schone Android-emulator en controleer de herstart
+        if: always() && !cancelled()
+        run: |
+          set -eu
+          test -s Webshade-Mail-0.6.72-Android.apk
+          echo '14cf2fce9dcd6171c243c7a2274aadf9f32597e2f3a9ea10dfa1474e5f6d4916  Webshade-Mail-0.6.72-Android.apk' | sha256sum -c
+          echo '5ad4505a3e9888188410c4ab125aa69d7eaa50e97c179e178fe7880ef0148dfe  old.apk' | sha256sum -c
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          img='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install "$img" 'emulator' > sdk.log 2>&1 || { tail -c 700 sdk.log; exit 1; }
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name webshadetest --package "$img" --device pixel_6 --force
+          df -h "$HOME"
+          avdmanager list avd
+          config=$(find "$HOME" "$RUNNER_TEMP" -name 'webshadetest.ini' -print -quit 2>/dev/null | head -1)
+          if [ -n "$config" ]; then export ANDROID_AVD_HOME="$(dirname "$config")"; fi
+          emulator -list-avds
+          emulator -accel-check
+          emulator -avd webshadetest -no-window -no-snapshot -no-boot-anim -no-audio -gpu software -memory 2048 -partition-size 2048 -cores 2 -camera-back none -camera-front none > emulator.log 2>&1 &
+          pid=$!
+          trap 'tail -45 emulator.log; kill "$pid" || true' EXIT
+          adb start-server
+          for i in {1..60}; do
+            kill -0 "$pid" || { tail -50 emulator.log; exit 1; }
+            if adb devices | grep -q '^emulator-'; then break; fi
+            sleep 2
+          done
+          timeout 45 adb wait-for-device
+          for n in {1..70}; do
+            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb devices
+          adb shell input keyevent 82
+          app=nl.webshade.mail
+          adb install -g old.apk
+          adb shell dumpsys package "$app" | grep 'versionName=0.6.71'
+          adb install -r -g Webshade-Mail-0.6.72-Android.apk
+          adb shell dumpsys package "$app" | grep -E 'versionName=0.6.72|versionCode=6075'
+          adb shell dumpsys package "$app" | grep -q 'versionName=0.6.72'
+          activity=$(adb shell cmd package resolve-activity --brief "$app" | tail -1 | tr -d '\r')
+          for attempt in 1 2; do
+            adb shell am start -W -n "$activity"
+            for n in {1..18}; do
+              sleep 3
+              adb exec-out uiautomator dump /dev/tty > ui.xml || true
+              if grep -Eq 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml; then break; fi
+            done
+            if ! grep -Eq 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml; then
+              grep -Eo 'text="[^"]{1,80}"' ui.xml | grep -vE '[a-zA-Z0-9]{20,}|@' | head -15 || true
+              adb logcat -b crash -d | grep -E 'AndroidRuntime|FATAL EXCEPTION' | head -10 || true
+            fi
+            grep -q 'android.webkit.WebView' ui.xml
+            grep -Eo 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml | head
+            grep -Eq 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml
+            adb shell am force-stop "$app"
+          done
+          echo 'UPDATE, START AND RESTART OK'
