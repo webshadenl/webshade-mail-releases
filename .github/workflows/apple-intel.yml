@@ -1,0 +1,27 @@
+name: Webshade Mail macOS Intel-controle
+on:
+  push:
+    branches: ['apple/preview-0.6.77']
+    paths: ['.github/workflows/apple-intel.yml']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Controleer lokale mailmotor, toegang en profiel na herstart
+        run: bash apple/prepare.sh
+      - name: Bouw universele DMG, koppel aan en test het startscherm in WebKit
+        run: bash apple/mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-intel-check
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
