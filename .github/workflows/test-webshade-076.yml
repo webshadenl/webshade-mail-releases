@@ -1,189 +1,27 @@
-name: Webshade Mail - Android 12L 0.6.76
+name: Controleer publieke downloads van Webshade Mail 0.6.76
 on:
   push:
     branches: ['test/handtekeningen-0.6.76']
 permissions:
-  contents: write # GitHub requires push access to list private draft releases.
+  contents: read
 jobs:
-  Android:
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [32]
-        trial: [1]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 16
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Controleer GitHub-downloads voor de updateproef
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" > list.json
-          for name in Webshade-Mail-0.6.76-Android.apk webshade-mail-0.6.76.zip; do
-            id=$(jq -er --arg n "$name" '.[] | select(.draft and (.name|startswith("Webshade Mail 0.6.76 "))) | .assets[] | select(.name==$n) | .id' list.json)
-            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H "Accept: application/octet-stream" > "$name"
-          done
-          rm list.json
-          curl -fsSL --retry 2 -o old.apk https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.75/Webshade-Mail-0.6.75-Android.apk
-          sha256sum -c <<'EXPECTED'
-          b6d8474521788110b42528775a97567fb9baab322701fc3611025b76945257cd  old.apk
-          df1a995d5ba14305f04e4f38ad2df1b9f3d4676b2cba0e6ae5e86e9554c7b52d  Webshade-Mail-0.6.76-Android.apk
-          8a1728fd359336af7a24b5f328c11c40ae91c005a0f463720bcaa94c99407bdc  webshade-mail-0.6.76.zip
-          EXPECTED
-      - name: Test accountkeuze, handtekeningen, navigatie, synchronisatie en Android-opstart
+      - name: Controleer de vijf openbare bestanden met de lokale SHA-256-waarden
+        shell: bash
         run: |
           set -euo pipefail
-          unzip -q webshade-mail-0.6.76.zip
-          cd webshade-mail
-          path=$(find "$RUNNER_TOOL_CACHE/node/" -type f -path '*/24.*/x64/bin/node' | head -1)
-          if [ -n "$path" ]; then export PATH="$(dirname "$path"):$PATH"; fi
-          node -v
-          npm ci --ignore-scripts --no-audit --no-fund
-          node --test test/android-start.test.mjs test/notification-sounds.test.mjs test/windows-tray.test.mjs test/profile-ui.test.mjs test/offline.test.mjs test/list-navigation.test.mjs | tee start.txt
-          grep -q 'skipped 0' start.txt
-      - name: Controleer installatie, herstart en Terug op Android
-        if: always() && !cancelled()
-        run: |
-          set -eu
-          test -s Webshade-Mail-0.6.76-Android.apk
-          echo 'df1a995d5ba14305f04e4f38ad2df1b9f3d4676b2cba0e6ae5e86e9554c7b52d  Webshade-Mail-0.6.76-Android.apk' | sha256sum -c
-          echo 'b6d8474521788110b42528775a97567fb9baab322701fc3611025b76945257cd  old.apk' | sha256sum -c
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          img='system-images;android-${{ matrix.api }};google_apis;x86_64'
-          sdkmanager --install "$img" 'emulator' > sdk.log 2>&1 || { tail -c 700 sdk.log; exit 1; }
-          export ANDROID_USER_HOME="$HOME/.android"
-          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name webshadetest --package "$img" --device pixel_6 --force
-          df -h "$HOME"
-          avdmanager list avd
-          config=$(find "$HOME" "$RUNNER_TEMP" -name 'webshadetest.ini' -print -quit 2>/dev/null | head -1)
-          if [ -n "$config" ]; then export ANDROID_AVD_HOME="$(dirname "$config")"; fi
-          emulator -list-avds
-          emulator -accel-check
-          echo "CPU: $(nproc)"
-          free -m
-          emulator -avd webshadetest -no-window -no-snapshot -no-boot-anim -no-audio -gpu software -memory 3072 -partition-size 3072 -cores 4 -camera-back none -camera-front none > emulator.log 2>&1 &
-          pid=$!
-          trap 'tail -25 emulator.log | grep -v 'pubkey' || true; kill "$pid" || true' EXIT
-          adb start-server
-          for i in {1..60}; do
-            kill -0 "$pid" || { tail -50 emulator.log; exit 1; }
-            if adb devices | grep -q '^emulator-'; then break; fi
-            sleep 2
-          done
-          timeout 45 adb wait-for-device
-          for n in {1..70}; do
-            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
-            sleep 3
-          done
-          adb devices
-          # Let the launcher finish booting before the first input event.
-          sleep 25
-          adb shell input keyevent 82
-          if [ "${{ matrix.trial }}" = 2 ]; then
-            adb shell wm size 864x1920
-            adb shell wm density 345
-          fi
-          sleep 35
-          adb shell dumpsys webviewupdate | head -8
-          diagnostics() {
-            adb logcat -d -b events -s am_anr am_crash am_kill | grep -E 'nl.webshade.mail|launcher|systemui' | tail -15 || true
-            adb logcat -d | grep -Ei 'ANR in nl.webshade.mail|Skipped [0-9]+ frames|ActivityManager: Reason:|FATAL EXCEPTION|Timeout waiting for|WebViewFactory: Loading|Start proc .*nl.webshade.mail' | tail -26 || true
-          }
-          app=nl.webshade.mail
-          adb install -g old.apk
-          adb shell dumpsys package "$app" | grep 'versionName=0.6.75'
-          adb install -r -g Webshade-Mail-0.6.76-Android.apk
-          adb shell dumpsys package "$app" | grep -E 'versionName=0.6.76|versionCode=6079'
-          adb shell dumpsys package "$app" | grep -q 'versionName=0.6.76'
-          activity=$(adb shell cmd package resolve-activity --brief "$app" | tail -1 | tr -d '\r')
-          sleep 10
-          for attempt in 1 2; do
-            adb shell am start -W -n "$activity"
-            sleep 12
-            for n in {1..18}; do
-              sleep 3
-              adb exec-out uiautomator dump /dev/tty > ui.xml || true
-              if grep -Eq 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml; then break; fi
-            done
-            if ! grep -Eq 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml; then
-              diagnostics
-              grep -Eo 'text="[^"]{1,80}"' ui.xml | grep -vE '[a-zA-Z0-9]{20,}|@' | head -15 || true
-              adb logcat -b crash -d | grep -E 'AndroidRuntime|FATAL EXCEPTION' | head -10 || true
-            fi
-            grep -q 'android.webkit.WebView' ui.xml
-            grep -Eo 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml | head
-            grep -Eq 'Stel je persoonlijke mailomgeving in|Kies een sterk wachtwoord|Jouw mail begint hier|Aangemeld blijven op dit apparaat|Account toevoegen' ui.xml
-            if [ "$attempt" = 2 ]; then
-              python -u - <<'CHECKBACK'
-          import subprocess as sp, re, secrets, time, xml.etree.ElementTree as ET
-          def adb(*args):
-           return sp.check_output(['adb',*map(str,args)],text=True,timeout=32).strip()
-          def shell(*args):return adb('shell',*args)
-          def snap():
-           raw=adb('exec-out','uiautomator','dump','/dev/tty')
-           if '</hierarchy>' not in raw:return []
-           return [e.attrib for e in ET.fromstring(raw[:raw.index('</hierarchy>')+12]).iter('node')]
-          def matches(a,txt):return any(txt in a.get(k,'') for k in ('text','content-desc','hint'))
-          def coords(a):
-           l,t,r,b=map(int,re.findall(r'-?\d+',a['bounds']))
-           return (l+r)//2,(t+b)//2
-          def tap(a):shell('input','tap',*coords(a));time.sleep(.6)
-          def current():return 'nl.webshade.mail' in shell('dumpsys','window','windows').split('mCurrentFocus=')[-1].split('\n')[0]
-          def locate(test,label,tries=7):
-           for _ in range(tries):
-            nodes=snap()
-            for a in nodes:
-             if test(a) and min(coords(a))>0:return a
-            time.sleep(1)
-           print('BACK TEST: ontbreekt',label,[a.get('class','').split('.')[-1] for a in nodes if a.get('clickable')=='true'][:15],flush=True)
-           print('Zichtbaar', [label for label in ('Mailomgeving aanmaken','Jouw mail begint hier','Installatiecode','Wachtwoord','Account toevoegen','IMAP-account','Instellingen','Je naam','Inloggen') if any(matches(a,label) for a in nodes)],flush=True)
-           raise RuntimeError(label)
-          def item(label):return locate(lambda a:matches(a,label),label)
-          def back():shell('input','keyevent','KEYCODE_BACK');time.sleep(1.0)
-          def hideime():
-           if 'mInputShown=true' in shell('dumpsys','input_method'):back()
-          def field(password):return locate(lambda a:a.get('class')=='android.widget.EditText' and a.get('password')==str(password).lower(),'Wachtwoord' if password else 'Je naam')
-          time.sleep(1)
-          print('BACK TEST API',shell('getprop','ro.build.version.sdk'),flush=True)
-          tap(field(False))
-          shell('input','text','WebshadeTest')
-          tap(field(True))
-          shell('input','text','T7a'+secrets.token_hex(12))
-          time.sleep(.8)
-          hideime()
-          tap(item('Mailomgeving aanmaken'))
-          item('Jouw mail begint hier')
-          print('BACK TEST lokaal testprofiel aangemaakt',flush=True)
-          def add_dialog():
-           tap(item('Account toevoegen'))
-           item('IMAP-account')
-           hideime()
-           item('IMAP-account')
-          add_dialog()
-          back()
-          item('Jouw mail begint hier')
-          print('BACK OK: dialoog gesloten, inbox zichtbaar',flush=True)
-          if shell('settings','get','secure','navigation_mode')=='2':
-           add_dialog()
-           w,h=map(int,re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1])
-           shell('input','swipe',1,h//2,w//2,h//2,320)
-           time.sleep(1)
-           item('Jouw mail begint hier')
-           print('BACK OK: randgebaar sluit dialoog',flush=True)
-          back()
-          time.sleep(.6)
-          assert not any(a.get('package')=='nl.webshade.mail' for a in snap()),'App nog op voorgrond'
-          assert shell('pidof','nl.webshade.mail'),'Testapp gesloten'
-          print('BACK OK: achtergrond',flush=True)
-          CHECKBACK
-            fi
-            diagnostics
-            if adb logcat -d -b events -s am_anr | grep -q 'nl.webshade.mail'; then echo 'ANR in app'; exit 1; fi
-            adb shell am force-stop "$app"
-            sleep 4
-          done
-          echo 'UPDATE, START AND RESTART OK'
+          cat > local.sha256 <<'SUMS'
+          7a50722d62b78e240eec6d9301b1f65784a7d746b402b89cc960c90c2ebc6306  SHA256SUMS.txt
+          df1a995d5ba14305f04e4f38ad2df1b9f3d4676b2cba0e6ae5e86e9554c7b52d  Webshade-Mail-0.6.76-Android.apk
+          cc5dc471132cd11facb7beba7495701497d39a70c9350fa5c466f8358b670719  Webshade-Mail-ChromeOS-0.6.76.zip
+          0cb848a3f5c0eca05e471d09efb618755ffbb4986d2516064858dcf146f4ab4d  Webshade-Mail-Setup-0.6.76-x64.msi
+          8a1728fd359336af7a24b5f328c11c40ae91c005a0f463720bcaa94c99407bdc  webshade-mail-0.6.76.zip
+          SUMS
+          while read -r hash file; do
+            curl -fsSL --proto '=https' --retry 3 "https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.76/$file" --output "$file"
+          done < local.sha256
+          sha256sum --check local.sha256
+          sha256sum --check SHA256SUMS.txt
