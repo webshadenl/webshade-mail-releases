@@ -1,0 +1,35 @@
+name: Webshade Mail 0.6.80 · Browsercontrole synchronisatie
+on:
+  push:
+    branches: ['test/indicator-0.6.80']
+    paths: ['qa/**', '.github/workflows/browser-080.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Broncode voorbereiden
+        run: bash ci/prepare.sh
+      - name: Playwright en Chrome controleren
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install playwright==1.56.0
+          google-chrome --version
+      - name: Reproduceer het informatiepictogram in de oorspronkelijke 0.6.79
+        run: |
+          unzip -q source.zip -d previous
+          .venv/bin/python -u qa/browser-test.py previous/webshade-mail --baseline
+      - name: Controleer de nieuwe berichtenlijst en accountinstellingen op desktop en telefoon
+        run: .venv/bin/python -u qa/browser-test.py webshade-mail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: indicator-proof
+          path: proof/*.png
+          retention-days: 1
+          if-no-files-found: warn

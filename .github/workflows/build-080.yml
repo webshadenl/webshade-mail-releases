@@ -1,0 +1,263 @@
+name: Webshade Mail 0.6.80 · Geen informatie-icoon naast het account
+on:
+  push:
+    branches: ['test/indicator-0.6.80']
+    paths: ['ci/**','windows/**','RELEASE-NOTES-0.6.80.md','.github/workflows/build-080.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Alle tests op de gedeelde mailcode
+        run: |
+          set -euo pipefail
+          bash ci/prepare.sh
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm test
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - run: bash ci/prepare.sh
+      - name: Controleer Android 0.6.79, het certificaat en de bouwgereedschappen
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/Webshade-Mail-0.6.79-Android.apk -o previous.apk
+          echo '6ea8bc6b22e18b3676bc80a98db38d9a8dfd9b5dfb241123d1bfaf4a43fdd7e4  previous.apk' | sha256sum -c -
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          digest=$(curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "$digest  gradle.zip" | sha256sum -c -
+          unzip -q gradle.zip
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --print-certs previous.apk > certificate.txt
+          awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($NF)}' certificate.txt > previous-cert.sha256
+          test "$(wc -l < previous-cert.sha256)" -eq 1
+          grep -Ex '[0-9a-f]{64}' previous-cert.sha256
+      - name: Hergebruik alleen de gecontroleerde native runtime en bouw de nieuwe app
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, runpy, zipfile, re
+          root = Path('webshade-mail')
+          android = root/'packaging/android'
+          lock = json.loads((android/'runtime-lock.json').read_text())
+          version = json.loads((root/'package.json').read_text())['version']
+          assert version == '0.6.80'
+          assert set(lock['architectures']) == {'arm64-v8a','x86_64'}
+          with zipfile.ZipFile('previous.apk') as apk:
+              for abi, definition in lock['architectures'].items():
+                  files = {f['target'] for p in definition['packages'] for f in p['files']}
+                  assert 'libnode.so' in files
+                  stage = android/'app/src/main/jniLibs'/abi
+                  stage.mkdir(parents=True, exist_ok=True)
+                  for name in sorted(files):
+                      assert re.fullmatch(r'lib[A-Za-z0-9_+.-]+\.so',name)
+                      data = apk.read(f'lib/{abi}/{name}')
+                      assert data.startswith(b'\x7fELF') and int.from_bytes(data[18:20],'little') == definition['elfMachine']
+                      (stage/name).write_bytes(data)
+          # prepare_program voert npm ci met alleen productiepakketten uit.
+          runpy.run_path(str(root/'scripts/build-android.py'))['prepare_program'](version, None)
+          PY
+          ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.80 :app:assembleRelease
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/zipalign" -P 16 -f 4 webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          "$tools/zipalign" -P 16 -c 4 unsigned.apk
+          "$tools/aapt" dump badging unsigned.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6083' versionName='0.6.80'" badging.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          root = Path('webshade-mail/packaging/android/app/src/main')
+          with zipfile.ZipFile('unsigned.apk') as apk:
+              assert apk.testzip() is None
+              for path in (root/'jniLibs').glob('*/*.so'):
+                  assert apk.read(f'lib/{path.parent.name}/{path.name}') == path.read_bytes()
+              for name in ('program.zip','program-manifest.json'):
+                  assert apk.read(f'assets/{name}') == (root/'assets'/name).read_bytes()
+          PY
+          sha256sum unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: |
+            unsigned.apk
+            previous-cert.sha256
+          retention-days: 2
+          if-no-files-found: error
+  tray:
+    outputs:
+      sha256: ${{ steps.compile.outputs.tray_sha256 }}
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer bron en bouw Windows-systeemvakapp
+        id: compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/webshade-mail-0.6.79.zip -o source.zip
+          if ($LASTEXITCODE -ne 0) {throw 'Bron downloaden mislukt'}
+          if ((Get-FileHash source.zip).Hash -ne '70beb406a0cc8791be58d0f842e5d59b9b706a7b79c8f66a73076c0d6a86e0f5') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          Push-Location webshade-mail
+          python -X utf8 ..\ci\update.py
+          if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          Pop-Location
+          $dir='webshade-mail\packaging\windows'
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /platform:x64 /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /win32icon:$dir\Webshade-Mail.ico /out:WebshadeMail.exe $dir\WebshadeMail.cs
+          if ($LASTEXITCODE -ne 0) {throw 'Bouwen mislukt'}
+          "tray_sha256=$((Get-FileHash WebshadeMail.exe).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-tray
+          path: WebshadeMail.exe
+          retention-days: 1
+  build:
+    outputs:
+      msi: ${{ steps.package.outputs.msi }}
+      source: ${{ steps.package.outputs.source }}
+    needs: tray
+    runs-on: ubuntu-latest
+    container: mirror.gcr.io/library/debian:trixie
+    timeout-minutes: 12
+    steps:
+      - run: apt-get update -qq && apt-get install -y --no-install-recommends git python3 curl unzip ca-certificates msitools wixl xz-utils
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-tray
+      - name: Maak en controleer de MSI en broncode
+        id: package
+        env:
+          TRAY_SHA256: ${{ needs.tray.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ci/prepare.sh
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          node --test --test-concurrency=1 test/todo-windows.test.mjs test/profile-ui.test.mjs test/list-navigation.test.mjs test/sync-manager.test.mjs test/windows-tray.test.mjs test/windows-start.test.mjs
+          python3 scripts/build-windows-installer.py --tray ../WebshadeMail.exe --tray-sha256 "$TRAY_SHA256"
+          msi=Webshade-Mail-Setup-0.6.80-x64.msi
+          source=webshade-mail-0.6.80.zip
+          python3 scripts/verify-windows-msi.py "release/windows/$msi"
+          python3 scripts/package-release.py
+          python3 scripts/package-chromeos.py
+          mkdir ../candidate
+          cp "release/windows/$msi" "dist/downloads/$source" release/chromeos/Webshade-Mail-ChromeOS-0.6.80.zip ../candidate/
+          cd ../candidate
+          sha256sum *.msi *.zip
+          echo "msi=$(sha256sum "$msi" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "source=$(sha256sum "$source" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
+  test:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+      - name: Controleer de beveiliging en werk Defender zo nodig bij
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $status = Get-MpComputerStatus
+          $status | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if (!$status.AMServiceEnabled) { Start-Service -Name WinDefend }
+          if (!$status.RealTimeProtectionEnabled) { Set-MpPreference -DisableRealtimeMonitoring $false }
+          # Require full scanning of installers and archives on this disposable runner.
+          Set-MpPreference -DisableArchiveScanning $false
+          $prefs = Get-MpPreference
+          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
+            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
+            if ($entries.Count) {
+              $params = @{}
+              $params[$kind] = $entries
+              Remove-MpPreference @params
+            }
+          }
+          Start-Sleep -Seconds 15
+          if ($status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1 -or !$status.AntivirusSignatureVersion) {
+            try { Update-MpSignature -UpdateSource MMPC -ErrorAction Stop }
+            catch { Update-MpSignature -ErrorAction Stop }
+          }
+          for ($i=0; $i -lt 24; $i++) {
+            $s = Get-MpComputerStatus
+            if ($s.AntivirusEnabled -and $s.RealTimeProtectionEnabled -and $s.AMServiceEnabled -and !$s.DefenderSignaturesOutOfDate -and $s.AntivirusSignatureAge -le 1 -and $s.AntivirusSignatureVersion) { break }
+            Start-Sleep -Seconds 5
+          }
+          $s | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if ($i -eq 24) { throw 'Geen actuele, actieve Defender op deze testrunner.' }
+      - name: Test met Defender, snelkoppelingen, systeemvak, profiel en upgrade van 0.6.79
+        shell: pwsh
+        env:
+          MSI_SHA256: ${{ needs.build.outputs.msi }}
+          SOURCE_SHA256: ${{ needs.build.outputs.source }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $msi = 'Webshade-Mail-Setup-0.6.80-x64.msi'
+          $source = 'webshade-mail-0.6.80.zip'
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronbestand wijkt af'}
+          # Test on the system drive, outside the build folder.
+          $testDir = Join-Path $env:SystemDrive ('WebshadeQA-' + [guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          Copy-Item $msi, $source -Destination $testDir
+          Copy-Item -Recurse windows -Destination $testDir
+          Set-Location $testDir
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronkopie wijkt af'}
+          Expand-Archive -Path $source -DestinationPath .
+          .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $env:MSI_SHA256 -Report report.json
+          Get-Content report.json
+          .\windows\upgrade.ps1
+          Copy-Item report.json -Destination $env:GITHUB_WORKSPACE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-report
+          path: report.json
+          if-no-files-found: error
+          retention-days: 7
