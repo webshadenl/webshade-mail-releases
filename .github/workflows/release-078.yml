@@ -1,0 +1,57 @@
+name: Publiceer en verifieer Webshade Mail 0.6.78
+on:
+  push:
+    branches: ['test/interval-0.6.78']
+    paths: ['.github/workflows/release-078.yml']
+concurrency: webshade-stable-078
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-078
+          github-token: ${{ github.token }}
+          run-id: 49881298251
+          path: files
+      - name: Controleer de geslaagde tests en voeg de bijgewerkte handleidingen toe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49881298251" | jq -e '.head_sha=="8c4b74fc13c88c96b3e10dd545371ca3664273ee" and .conclusion=="success"'
+          cd files
+          sha256sum -c SHA256SUMS.txt
+          echo '11c3da9b13a9f042a0b02afda88635d0d6d7c29cdc8608a26db2c185e856ac25  Webshade-Mail-ChromeOS-0.6.78.zip
+          6c9de972bf043cd0ec72cc036459e8569721253a9a91b2757d78bd2a7d05148e  Webshade-Mail-Setup-0.6.78-x64.msi
+          b25a1761b762c302d89548f3683ac3605debe664fa16efd740b99a52236e8a2c  Webshade-Mail-0.6.78-Android.apk
+          01578b516d9ba6dccc0f5b9df54976aca9b5856904458368861f09bcb4bd7811  webshade-mail-0.6.78.zip' | sha256sum -c -
+          cd ..
+          python3 release/update-guides.py
+          cd files
+          sha256sum *.msi *.apk *.zip | tee SHA256SUMS.txt
+      - name: Geef de gecontroleerde bestanden vrij op het stabiele kanaal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.77
+          gh release create v0.6.78 --repo "$GITHUB_REPOSITORY" --target main --latest --title "Webshade Mail 0.6.78 — Mail per kwartier en To Do" --notes-file RELEASE-NOTES-0.6.78.md files/*.apk files/*.msi files/*.zip files/SHA256SUMS.txt
+      - name: Download de vrijgegeven bestanden en vergelijk de SHA-256-waarden
+        run: |
+          set -euo pipefail
+          mkdir confirm
+          cd confirm
+          for file in ../files/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.78/$name" -o "$name"
+            cmp "$name" "$file"
+          done
+          sha256sum -c SHA256SUMS.txt
