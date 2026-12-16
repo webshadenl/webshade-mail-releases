@@ -1,0 +1,121 @@
+name: Webshade Mail 0.6.78 · Windows To Do
+on:
+  push:
+    branches: ['test/todo-windows-0.6.78']
+permissions:
+  contents: read
+jobs:
+  tray:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Controleer bron en bouw Windows-systeemvakapp
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.77/webshade-mail-0.6.77.zip -o source.zip
+          if ((Get-FileHash source.zip).Hash -ne '5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          Push-Location webshade-mail
+          python ..\windows\update.py
+          if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          Pop-Location
+          $dir='webshade-mail\packaging\windows'
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /platform:x64 /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /win32icon:$dir\Webshade-Mail.ico /out:WebshadeMail.exe $dir\WebshadeMail.cs
+          if ($LASTEXITCODE -ne 0) {throw 'Bouwen mislukt'}
+          Get-FileHash WebshadeMail.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-tray
+          path: WebshadeMail.exe
+          retention-days: 1
+  build:
+    needs: tray
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 12
+    steps:
+      - run: apt-get update -qq && apt-get install -y --no-install-recommends git python3 curl unzip ca-certificates msitools wixl xz-utils
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-tray
+      - name: Maak en controleer de MSI en broncode
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.77/webshade-mail-0.6.77.zip -o source.zip
+          echo '5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb  source.zip' | sha256sum -c
+          unzip -qo source.zip
+          cd webshade-mail
+          python3 ../windows/update.py
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          node --test test/todo-windows.test.mjs test/list-navigation.test.mjs
+          python3 scripts/build-windows-installer.py --tray ../WebshadeMail.exe --tray-sha256 "$(sha256sum ../WebshadeMail.exe | cut -d' ' -f1)"
+          python3 scripts/package-release.py
+          mkdir ../candidate
+          cp release/windows/*.msi dist/downloads/webshade-mail-0.6.78.zip ../candidate/
+          cd ../candidate
+          sha256sum *.msi *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-candidate
+          path: candidate/
+          retention-days: 7
+  test:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+      - name: Test met Defender, snelkoppelingen, systeemvak, profiel en upgrade van 0.6.77
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $msi = 'Webshade-Mail-Setup-0.6.78-x64.msi'
+          $hash = (Get-FileHash $msi).Hash
+          Expand-Archive -Path webshade-mail-0.6.78.zip -DestinationPath .
+          .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report report.json
+          Get-Content report.json
+          .\windows\upgrade.ps1
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+      - name: Maak afzonderlijke Windows-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          cat > notes.txt <<'END'
+          **Windows x64 · afzonderlijke update voor To Do**
+
+          Het blauwe greepje met zes stippen en het pijltje naast To Do vormen één knop. Sleep de knop of klik erop om de positie te kiezen. De keuze staat ook onder **Instellingen → Weergave → Deelvensters → To Do verplaatsen**.
+
+          Sluit Webshade Mail eerst via het pictogram in het systeemvak en sluit de eventuele Chrome-vensters van Webshade Mail. Installeer de MSI en start Webshade Mail (MSI). Je profiel blijft behouden. Deze update geeft de schermbestanden een nieuw adres om hergebruik van oude bestanden te voorkomen.
+
+          **Waarschuwing** — De MSI en de systeemvakapp hebben geen digitale uitgevershandtekening van Webshade. Windows kan een onbekende uitgever melden. Bij een beveiligingsmelding van Defender de installatie stoppen en de beveiliging ingeschakeld laten.
+
+          De gewone update voor andere platformen blijft ongewijzigd.
+          END
+          gh release create v0.6.78-windows.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Webshade Mail 0.6.78 · Windows · To Do verplaatsen" --notes-file notes.txt *.msi *.zip SHA256SUMS.txt
