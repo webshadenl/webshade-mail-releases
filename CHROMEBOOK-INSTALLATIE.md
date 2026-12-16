@@ -1,10 +1,10 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.78**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.79**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.78.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.79.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.78-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.79-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
 
 ## Agenda’s tonen en verbergen sinds 0.6.14
 
@@ -18,7 +18,7 @@ De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van
 
 De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
-De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.78.md). Zie de [teststatus](TESTSTATUS-0.6.78.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.79.md). Zie de [teststatus](TESTSTATUS-0.6.79.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -30,7 +30,7 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.6.78.zip** van de releasepagina.
+1. Download **Webshade-Mail-ChromeOS-0.6.79.zip** van de releasepagina.
 2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.
@@ -118,12 +118,12 @@ Toegevoegde Gmail- en IMAP-accounts worden automatisch op de achtergrond gesynch
 
 Vanaf 0.6.16 haalt de app eerst de headers op, te beginnen met INBOX. Berichten worden daardoor zichtbaar zonder dat hun inhoud of bijlagen eerst moeten worden gedownload. Open een bericht online om de inhoud veilig lokaal op te slaan. Bijlagen worden alleen op aanvraag gedownload. Alleen reeds opgehaalde inhoud is offline leesbaar. Controleer vóór offline gebruik of de kopie klaar is:
 
-1. Open **Instellingen → Offline & verhuizen**.
-2. Selecteer een account en bekijk de voortgang van de synchronisatie.
-3. Wacht op **Volledige lokale kopie bewaard**. Controleer eventuele meldingen wanneer onderdelen ontbreken.
-4. Controleer dit voor ieder account dat je offline wilt lezen. Je kunt hier een synchronisatie stoppen en later weer laten doorgaan. Een handmatig gestopte synchronisatie blijft gepauzeerd tot je die hervat of de lokale app opnieuw start.
+1. Open **Instellingen → Accounts**. Bij ieder account zie je de status en het tijdstip van de synchronisatie.
+2. Klap **Synchronisatie** open voor de voortgang en eventuele fouten. Met **Status vernieuwen** lees je de status uit. Met **Nu synchroniseren** haal je meteen mail op.
+3. Bij **Berichtenlijst bijgewerkt** zijn de berichtkoppen beschikbaar. Open de berichten en bijlagen die je offline wilt lezen terwijl je nog verbinding hebt.
+4. Test de lokale kopie via **Instellingen → Offline & verhuizen → Alleen lokaal werken**.
 
-Daarna kun je opgeslagen berichten en bijlagen lezen en concepten bewaren zonder internet, terwijl het lokale programma draait. Met **Synchronisatie pauzeren (lokale modus)** kun je deze werking controleren; deze stand houdt ook nieuwe synchronisatieverzoeken tegen. Een al lopende netwerkstap kan nog afronden. Nieuwe mail ophalen en mail verzenden vragen internet. Er is geen automatische verzendwachtrij; verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
+Zolang het lokale programma draait, kun je opgeslagen berichten en bijlagen lezen en concepten bewaren zonder internet. Voor nieuwe mail en verzenden heb je internet nodig. Verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
 
 De Nederlandse spellinghulp werkt met de meegeleverde woordenlijst. Voorlezen werkt met een lokale Nederlandse stem die Chrome op jouw apparaat beschikbaar stelt. Zie [Typehulp](TYPHULP.md), [Voorlezen](VOORLEZEN.md) en [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
 
@@ -143,7 +143,7 @@ Het ChromeOS-pakket wordt **handmatig bijgewerkt**. De ingebouwde Windows-update
 
 1. Maak eerst een `.wmprofile`-export en controleer waar je actieve profiel staat. Bewaar je concepten en rond synchronisatie af.
 2. Kies **Lokale app afsluiten** en wacht op de bevestiging. Startte je via Terminal, dan kun je ook **Ctrl+C** gebruiken.
-3. Download het nieuwe **Webshade-Mail-ChromeOS-[versie].zip** van [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78). Pak dit eerst uit in een **andere map**.
+3. Download het nieuwe **Webshade-Mail-ChromeOS-[versie].zip** van [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79). Pak dit eerst uit in een **andere map**.
 4. Kopieer de nieuwe programmabestanden naar je bestaande `~/webshade-mail` en vervang de oude programmabestanden. Voeg de nieuwe mappen samen met de bestaande. **Verwijder de bestaande programmamap niet.** Het releasepakket bevat geen persoonlijke `.env`, `.webshade-profile.json`, `data` of `profiles`: behoud deze bestanden en mappen, en behoud ieder ander actief profielpad.
 5. Voer daarna in Terminal uit:
 
@@ -169,6 +169,6 @@ Gebruik je bewust een andere programmamap, selecteer dan het bestaande profiel v
 | De snelkoppeling opent niets | Start vanuit Terminal met `npm start -- --open` om de melding te lezen. Maak de snelkoppeling opnieuw na verplaatsen van de app of wijzigen van Node. |
 | `localhost:3000` is niet bereikbaar | Start Webshade Mail via de launcher of Terminal en controleer of de Linux-omgeving draait. |
 | Poort 3000 is al in gebruik | Sluit de andere lokale app of Webshade Mail-installatie voordat je deze start. |
-| Een bericht of bijlage ontbreekt offline | Synchroniseer het account online volledig en controleer de status. |
+| Een bericht of bijlage ontbreekt offline | Open de mail of bijlage online. Controleer bij problemen **Instellingen → Accounts → Synchronisatie**. |
 
 De app is bedoeld voor lokale bediening op dezelfde Chromebook. Het adres `localhost` op een andere computer opent niet jouw Chromebook-installatie. Geef een ander persoon het oorspronkelijke downloadpakket; deel daarvoor niet je eigen profiel, `.env`, installatiecode of exportbestand.

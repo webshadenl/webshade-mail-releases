@@ -1,6 +1,6 @@
 # Webshade Mail installeren en gebruiken op Windows
 
-Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.78. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
+Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.79. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
@@ -12,7 +12,7 @@ Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je
 
 De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
 
-Zie de [teststatus](TESTSTATUS-0.6.78.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+Zie de [teststatus](TESTSTATUS-0.6.79.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Installeer Node.js
 
@@ -20,7 +20,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.78](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.78/webshade-mail-0.6.78.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.79](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/webshade-mail-0.6.79.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
@@ -93,15 +93,15 @@ Gebruik een tweede adres dat je beheert:
 7. Beantwoord de mail vanuit dat tweede account en controleer of het antwoord aankomt.
 8. Voeg eventueel een tweede account toe en wissel links tussen de afzonderlijke inboxen en handtekeningen.
 
-## 6. Een volledige lokale kopie maken
+## 6. Mail voorbereiden voor offline gebruik
 
 De app controleert elk Gmail- en IMAP-account automatisch 15 minuten na de vorige ronde, ook bij een fout of een onvolledige ronde. Na opnieuw opstarten telt de verstreken tijd mee. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
 
-Open **Instellingen → Offline & verhuizen** en bekijk de status per account. Kies eventueel **Nu synchroniseren** voor een extra ronde. Laat de pc, verbinding en app aan totdat de eerste synchronisatie klaar is; een grote mailbox vraagt tijd en opslagruimte.
+Ga naar **Instellingen → Accounts** om de status en het tijdstip bij ieder account te zien. Klap **Synchronisatie** open voor de voortgang, de volgende controle en eventuele fouten. Kies **Status vernieuwen** om de stand op te vragen of **Nu synchroniseren** om meteen nieuwe mail op te halen.
 
-Controleer de status **Volledige lokale kopie bewaard**. Bij **Gedeeltelijke lokale kopie bewaard** ontbreken onderdelen; bekijk de melding en werk de kopie later opnieuw bij. De status noemt de mail die tijdens die synchronisatie gevonden is, niet toekomstige berichten.
+Bij **Berichtenlijst bijgewerkt** zijn de berichtkoppen opgeslagen. Open online enkele berichten en bijlagen die je straks wilt lezen.
 
-Zet **Synchronisatie pauzeren (lokale modus)** aan en probeer enkele berichten en bijlagen. Je kunt lokaal zoeken en concepten schrijven en bewaren. Verbreek desgewenst voor deze proef internet, terwijl Webshade Mail op de pc blijft draaien. Nieuwe mail en verzenden vereisen internet. Een concept wordt niet automatisch later verzonden.
+Zet **Instellingen → Offline & verhuizen → Alleen lokaal werken** aan. Controleer of je de eerder geopende berichten en bijlagen kunt lezen. Je kunt lokaal zoeken en concepten bewaren. Voor nieuwe mail en verzenden heb je internet nodig. Een bewaard concept verstuur je later zelf.
 
 De volledige uitleg staat in [Profiel en offline mail](PROFIEL-EN-OFFLINE.md).
 
@@ -121,7 +121,7 @@ Stop via **Instellingen → Offline & verhuizen → Lokale app afsluiten** en wa
 
 ## 8. Profiel meenemen of een reservekopie maken
 
-Open **Offline & verhuizen**, kies **Alle accounts pauzeren**, wacht op de bevestiging en kies **Profiel exporteren**. Gebruik een eigen wachtzin van minimaal 12 tekens en bewaar het `.wmprofile`-bestand en de wachtzin zorgvuldig.
+Open **Instellingen → Accounts** en kies **Alle accounts pauzeren**. Wacht op de bevestiging en ga naar **Offline & verhuizen → Profiel exporteren**. Gebruik een eigen wachtzin van minimaal 12 tekens en bewaar het `.wmprofile`-bestand en de wachtzin zorgvuldig.
 
 Installeer op een andere pc hetzelfde programma, richt die lokale app eerst in en importeer het bestand vanuit **Offline & verhuizen**. De import maakt een nieuwe profielmap. Klik daarna op **App herstarten en profiel openen**, of sluit het programma helemaal af en start opnieuw. Alleen de pagina verversen is niet genoeg. Je logt in met het appwachtwoord van het oude profiel.
 
@@ -144,7 +144,7 @@ Pas het voorbeeldpad aan. De app onthoudt deze keuze. Neem alle profielbestanden
 | De poort is bezet | Er kan al een instantie draaien. Open die bestaande app of stop haar voordat je een ander profiel kiest. |
 | Er wordt een andere oorsprong gemeld | Gebruik exact `http://localhost:3000` en dezelfde waarde voor `PUBLIC_ORIGIN`. |
 | Je ziet voorbeeldmails | Je hebt de demo of een los bestand uit `dist` geopend. Gebruik de lokale Node-app. |
-| Een offline bericht of bijlage ontbreekt | Controleer de synchronisatiestatus en werk het account online opnieuw bij. |
+| Een offline bericht of bijlage ontbreekt | Open de mail of bijlage online. Controleer bij problemen **Instellingen → Accounts → Synchronisatie**. |
 | Een geïmporteerd profiel vraagt een ander appwachtwoord | Gebruik het oorspronkelijke appwachtwoord; de backupwachtzin opent alleen het exportbestand. |
 | Voorlezen heeft geen stem | Bekijk [de steminstellingen](VOORLEZEN.md). Een systeemstem verschijnt niet altijd in de browser. |
 

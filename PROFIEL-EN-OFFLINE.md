@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.78 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.79 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -35,15 +35,21 @@ Webshade controleert eerst de berichtkoppen, zoals afzender, onderwerp en datum.
 
 De achtergrondcontrole werkt per account en per map. Webshade gebruikt opgeslagen berichtkoppen opnieuw als de map ongewijzigd is. De app kan dus veel berichtkoppen verwerken zonder ze allemaal opnieuw te downloaden.
 
-1. Zorg dat het apparaat internet heeft en Webshade Mail draait. Laat **Synchronisatie pauzeren (lokale modus)** uitstaan.
-2. Open **Instellingen → Offline & verhuizen**.
-3. Bekijk de voortgang van ieder account. Kies zo nodig **Nu synchroniseren** voor een extra controle.
+1. Zorg dat het apparaat internet heeft en Webshade Mail draait. Laat **Alleen lokaal werken** uitstaan.
+2. Open **Instellingen → Accounts**. Je ziet bij ieder account de status en het tijdstip van de synchronisatie.
+3. Klap **Synchronisatie** open. Je ziet de volgende controle, de aantallen mappen, berichten en bijlagen en eventuele fouten. **Status vernieuwen** leest de actuele stand. **Nu synchroniseren** haalt direct mail op voor dit account.
 4. Laat de eerste ronde afronden en controleer de status en eventuele fouten voordat je zonder verbinding op de kopie rekent.
-5. Zet eventueel **Synchronisatie pauzeren (lokale modus)** aan om de offline kopie te controleren.
+5. Zet eventueel **Offline & verhuizen → Alleen lokaal werken** aan om de offline kopie te controleren.
 
 De app controleert elk Gmail- en IMAP-account automatisch 15 minuten na de vorige ronde, ook bij een fout of een onvolledige ronde. Na opnieuw opstarten telt de verstreken tijd mee. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
 
+Je kunt één account pauzeren en hervatten. Onder de lijst staan **Alle accounts pauzeren** en **Alle accounts hervatten**. Wacht bij het pauzeren tot de app bevestigt dat de lopende stappen zijn afgerond. De pauze geldt tot je hervat of het lokale programma opnieuw start.
+
+Op Android staat onder de lijst ook **Inbox bijwerken als de app gesloten is**. Android bepaalt wanneer de achtergrondcontrole kan draaien.
+
 ### Wat betekent de rode melding?
+
+Boven de berichtenlijst verschijnt geen uitroepteken meer als de synchronisatie mislukt. Open **Instellingen → Accounts** en klap **Synchronisatie** bij het betreffende account open voor de meldingen.
 
 **Headers gedeeltelijk bijgewerkt** betekent dat de controle nog niet volledig is gelukt. Kijk eerst bij **Mappen**. Eén fout kan de hele ronde onderbreken. De teller **Headers verwerkt** loopt alleen over de berichtkoppen die de app tot dat moment heeft geteld. Ook als die teller helemaal vol is, kunnen er dus nog mappen wachten. Een melding over één fout zegt op zichzelf niets over het aantal ontbrekende berichten.
 
@@ -65,7 +71,7 @@ De Windows-versie met MSI blijft synchroniseren als je alleen het mailvenster sl
 
 ## 3. Werken zonder internet
 
-Zonder internet kun je de lokaal bewaarde mail blijven lezen. Met **Synchronisatie pauzeren (lokale modus)** pauzeer je bovendien het online mailwerk. De interface laat zien of synchronisatie bezig is, gepauzeerd is of een fout heeft. Een synchronisatiefout blokkeert het lezen van reeds opgeslagen mail niet.
+Zonder internet kun je de lokaal bewaarde mail blijven lezen. Met **Instellingen → Offline & verhuizen → Alleen lokaal werken** pauzeer je bovendien het online mailwerk. Bij **Instellingen → Accounts** zie je of de synchronisatie bezig is, gepauzeerd is of een fout heeft. Een synchronisatiefout blokkeert het lezen van reeds opgeslagen mail niet.
 
 | Handeling | Zonder internet |
 | --- | --- |
@@ -91,7 +97,7 @@ Externe afbeeldingen van internet blijven in de offline stand geblokkeerd, ook a
 ## 4. Een beveiligd profielbestand exporteren
 
 1. Rond je werk af en bewaar open concepten.
-2. Kies **Alle accounts pauzeren**, wacht op de bevestiging en controleer wat al bewaard is. Bewaar open afspraken en laat verzendingen, meervoudige berichtacties, Google-agendasynchronisatie en andere profieloverdrachten afronden.
+2. Kies onder **Instellingen → Accounts** de knop **Alle accounts pauzeren**, wacht op de bevestiging en controleer wat al bewaard is. Bewaar open afspraken en laat verzendingen, meervoudige berichtacties, Google-agendasynchronisatie en andere profieloverdrachten afronden.
 3. Open **Offline & verhuizen → Profiel exporteren**.
 4. Kies een wachtzin van minimaal **12 tekens** en vul hem opnieuw in.
 5. Kies waar je het **.wmprofile**-bestand bewaart en wacht op de bevestiging.
@@ -119,11 +125,11 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.7 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.79 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
-2. Open **Instellingen → Offline & verhuizen**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
-3. Kies het bestand en voer de backupwachtzin in.
+2. Zijn er al accounts ingesteld? Open dan **Instellingen → Accounts**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
+3. Open **Offline & verhuizen → Profiel importeren**. Kies het bestand en voer de backupwachtzin in.
 4. Start de import en wacht op de controle.
 5. De app meldt de nieuwe profielmap. Je bestaande profiel wordt niet overschreven.
 6. Kies **App herstarten en profiel openen** wanneer deze knop beschikbaar is. Anders sluit je het lokale programma helemaal af en start je opnieuw via het appicoon, de meegeleverde startsnelkoppeling of, alleen bij de handmatige installatie, `npm start`.
@@ -139,7 +145,7 @@ De profielkeuze wordt buiten het profiel onthouden: bij de handmatige installati
 
 Op Windows/Linux kun je ook een mapkopie maken, bijvoorbeeld bij verhuizen naar een andere schijf. Gebruik op Android de beveiligde `.wmprofile`-export; de private profielmap is niet bedoeld als vrij te verplaatsen map in Bestanden.
 
-1. Pauzeer alle accounts, wacht op de bevestiging en bewaar je concepten.
+1. Pauzeer alle accounts via **Instellingen → Accounts**, wacht op de bevestiging en bewaar je concepten.
 2. Gebruik **Offline & verhuizen → Lokale app afsluiten**.
 3. Wacht tot bevestigd is dat het lokale programma is gestopt. Bij starten vanuit een terminal kun je ook **Ctrl+C** gebruiken.
 4. Kopieer de volledige profielmap, inclusief `profile-settings.json`, `mail-store.json` en `offline/`.

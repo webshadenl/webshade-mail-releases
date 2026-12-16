@@ -2,11 +2,11 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78). Voor **0.6.78** heet het bestand **Webshade-Mail-0.6.78-Android.apk**. Gebruik bij een nieuwere release de bestandsnaam die daar staat. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
+Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79). Voor **0.6.79** heet het bestand **Webshade-Mail-0.6.79-Android.apk**. Gebruik bij een nieuwere release de bestandsnaam die daar staat. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
 
 **Chromebook installeren? Ga naar [de concrete Linux/ADB-stappen hieronder](#installeren-op-een-chromebook-via-linux-en-adb).** De APK staat niet in de Play Store. De beschikbaarheid van Android, Linux en ADB op jouw apparaat bepaalt welke installatieroute mogelijk is.
 
-Deze handleiding is bijgewerkt voor **0.6.78**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.78.md). Zie de [teststatus](TESTSTATUS-0.6.78.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78) voor gecontroleerde bouw- en beschikbaarheidsinformatie. Er is geen nieuwe fysieke Android- of Chromebook-installatie- en updateronde vastgelegd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
+Deze handleiding is bijgewerkt voor **0.6.79**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.79.md). Zie de [teststatus](TESTSTATUS-0.6.79.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79) voor gecontroleerde bouw- en beschikbaarheidsinformatie. Er is geen nieuwe fysieke Android- of Chromebook-installatie- en updateronde vastgelegd. Een geslaagde build bevestigt niet dat ieder Chromebookmodel is getest. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
 
 ## Zachte meldingsgeluiden
 
@@ -74,7 +74,7 @@ Google beschrijft Android-ondersteuning in [Android-apps installeren en gebruike
 
 Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de opties **Linux** en **ADB-foutopsporing** beschikbaar zijn. Linux dient hier als installatiehulpmiddel; Webshade Mail gebruikt tijdens het draaien haar eigen meegeleverde runtime. Voor deze route hoef je ChromeOS niet in ontwikkelaarsmodus te zetten.
 
-1. Download **Webshade-Mail-0.6.78-Android.apk** bij de [nieuwste release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.78).
+1. Download **Webshade-Mail-0.6.79-Android.apk** bij de [nieuwste release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79).
 2. Open ChromeOS **Instellingen** en zoek op **Linux**. Kies **Instellen** bij **Linux-ontwikkelomgeving** als die nog niet aanstaat. Volg de installatie. Google beschrijft dit in [Linux instellen op je Chromebook](https://support.google.com/chromebook/answer/9145439?hl=nl).
 3. Open daarna de instellingen van de Linux-ontwikkelomgeving. Kies **Android-apps ontwikkelen** (*Develop Android apps*) en schakel **ADB-foutopsporing** (*Enable ADB debugging*) in. Laat de Chromebook opnieuw opstarten en lees de melding over apps buiten de appwinkel.
 4. Open de ChromeOS-app **Bestanden**. Kopieer de APK vanuit **Downloads** naar **Linux-bestanden**, rechtstreeks in die map. Laat de bestandsnaam ongewijzigd. Google beschrijft dit kopiëren bij [bestanden delen met Linux](https://developers.google.com/chromeos/app-development/develop/setup).
@@ -96,8 +96,8 @@ Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de optie
 
    ```bash
    cd ~
-   ls Webshade-Mail-0.6.78-Android.apk
-   adb install -r Webshade-Mail-0.6.78-Android.apk
+   ls Webshade-Mail-0.6.79-Android.apk
+   adb install -r Webshade-Mail-0.6.79-Android.apk
    ```
 
    Gebruik bij een andere release de werkelijke bestandsnaam. De optie `-r` vervangt een bestaande installatie met behoud van appgegevens; pakket en ondertekening moeten daarbij passen. Zie [Google: ADB-installatieopties](https://developer.android.com/tools/adb#pm). Verwijder een bestaande Webshade Mail-installatie niet vooraf.
@@ -114,7 +114,7 @@ De precieze opties hangen af van je ChromeOS-apparaat en beheerbeleid. Deze stap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.78-Android.apk** van de releasepagina.
+1. Download het gepubliceerde **Webshade-Mail-0.6.79-Android.apk** van de releasepagina.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
@@ -148,15 +148,17 @@ Een nieuwe Google OAuth-aanmelding in de ingebouwde Androidweergave is geen onde
 
 ## Alle accounts lokaal bewaren
 
-De app synchroniseert toegevoegde accounts automatisch op de achtergrond: beschikbare mappen, berichtregels, berichtinhoud en bijlagen. Ook accounts waarvan je de inbox niet opent, worden bijgewerkt. Geldige bestaande berichtinhoud en bijlagen worden hergebruikt.
+De app werkt automatisch de berichtkoppen van al je accounts bij. Open vóór offline gebruik de berichten en bijlagen die je nodig hebt terwijl je verbinding hebt.
 
-Open **Instellingen → Offline & verhuizen** om de voortgang van ieder account te bekijken. Wacht bij de eerste grote synchronisatie op **Volledige lokale kopie bewaard** voordat je op de volledige offline kopie rekent. Er kan extra tijd en opslagruimte nodig zijn. Een gedeeltelijke kopie wordt als zodanig gemeld.
+Ga naar **Instellingen → Accounts**. Bij ieder account zie je de status en het tijdstip. Klap **Synchronisatie** open voor de voortgang en eventuele fouten. Tik op **Status vernieuwen** om de stand op te vragen of op **Nu synchroniseren** om meteen nieuwe mail op te halen. Hier kun je ook één account pauzeren of hervatten.
 
-Je kunt een account pauzeren of hervatten. Met **Alle accounts pauzeren** laat je lopende netwerkstappen afronden en voorkom je dat er een nieuwe synchronisatie begint. Dat is nuttig voordat je een profiel exporteert, importeert of de app bijwerkt. Hervatten vraagt verbinding en wordt uitgeschakeld in de lokale mailmodus.
+Onder de accountlijst staan **Alle accounts pauzeren** en **Alle accounts hervatten**. Wacht vóór profieloverdracht op de bevestiging dat alle accounts zijn gepauzeerd.
 
-Na synchronisatie kun je **Synchronisatie pauzeren (lokale modus)** inschakelen. Opgeslagen mail en bijlagen blijven dan leesbaar zonder internet, en je kunt concepten bewaren. Nieuwe mail ophalen en verzenden hebben internet nodig. Er is geen automatische verzendwachtrij; de app verstuurt niet later op eigen initiatief een opgeslagen concept.
+Bij **Instellingen → Offline & verhuizen** kun je **Alleen lokaal werken** aanzetten. Opgeslagen mail en bijlagen blijven leesbaar en je kunt concepten bewaren. Verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
 
 ### Wat gebeurt er als je de app sluit?
+
+Onder **Instellingen → Accounts** staat onder de accountlijst **Inbox bijwerken als de app gesloten is**. Deze optie staat standaard uit. Als je haar inschakelt, kan Android de nieuwste berichtkoppen per account ophalen met minstens 15 minuten tussen de controles. Batterijbesparing kan de controle uitstellen.
 
 Het lokale programma hoort bij de Android-app. Er is geen permanente foregroundservice, opstarttaak of afzonderlijke Termux-app. Android mag werk op de achtergrond onderbreken. Houd de app geopend als je wilt controleren dat een grote eerste synchronisatie volledig afrondt.
 
