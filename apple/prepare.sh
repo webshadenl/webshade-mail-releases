@@ -17,6 +17,8 @@ done
 arch=$(uname -m)
 if [ "$arch" = x86_64 ]; then arch=x64; fi
 export PATH="$PWD/$arch/bin:$PATH"
+python3 ../shared/quarter-hour.py webshade-mail
+node --test webshade-mail/test/sync-manager.test.mjs
 mkdir mail
 cp -R webshade-mail/{server,dist,package.json,package-lock.json} mail/
 cp ../apple/apple.mjs mail/

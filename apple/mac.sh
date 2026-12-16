@@ -46,19 +46,5 @@ codesign --force --sign - "image/Webshade Mail.app"
 codesign --verify --strict --deep --verbose=2 "image/Webshade Mail.app"
 dmg=Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg
 hdiutil create -quiet -volname 'Webshade Mail' -srcfolder image -fs HFS+ -format UDZO "$dmg"
-hdiutil verify "$dmg"
-mkdir -p "$PWD/mount"
-hdiutil attach -quiet -nobrowse -readonly -mountpoint "$PWD/mount" "$dmg"
-trap 'hdiutil detach -quiet "$PWD/mount"' EXIT
-test "$(readlink mount/Applications)" = /Applications
-codesign --verify --strict --deep "mount/Webshade Mail.app"
-mounted="mount/Webshade Mail.app/Contents"
-"$mounted/Helpers/node" --version
-# Run from the read-only disk image and require an actual WebKit setup page.
-python3 - "$mounted/MacOS/WebshadeMail" <<'PY'
-import subprocess,sys
-run=subprocess.run([sys.argv[1],"--verify-webshade"],timeout=100,stdout=subprocess.PIPE,text=True)
-print(run.stdout)
-assert run.returncode==0 and "Webshade Mail WKWebView ready" in run.stdout
-PY
+bash ../apple/check-dmg.sh "$dmg"
 shasum -a 256 "$dmg" | tee SHA256-macOS.txt

@@ -2,15 +2,15 @@ name: Webshade Mail macOS preview
 on:
   push:
     branches: ['apple/preview-0.6.77']
-    paths: ['apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh','.github/workflows/apple-mac.yml']
+    paths: ['shared/quarter-hour.py','apple/check-dmg.sh','apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh','.github/workflows/apple-mac.yml']
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 14
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Controleer lokale mailmotor, toegang en profiel na herstart
@@ -25,6 +25,24 @@ jobs:
             out/SHA256-macOS.txt
           if-no-files-found: error
           retention-days: 7
+  silicon:
+    needs: mac
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-preview
+          path: out
+      - name: Controleer dezelfde DMG op Apple Silicon
+        run: |
+          cd out
+          test "$(uname -m)" = arm64
+          shasum -a 256 -c SHA256-macOS.txt
+          bash ../apple/check-dmg.sh Webshade-Mail-*.dmg
   publish:
     needs: mac
     runs-on: ubuntu-latest
@@ -47,6 +65,8 @@ jobs:
 
           Open de DMG en sleep Webshade Mail naar Programma’s. De app bevat de mailmotor en opent in een eigen venster. Een apart installatieprogramma, Node.js of een eigen webserver is niet nodig. Het profiel staat in `~/Library/Application Support/Webshade Mail`. Met het rode kruis sluit je het venster. Klik op het Dock-icoon om het weer te openen. Met ⌘Q sluit je de hele app.
 
-          Test met een proefaccount. De opstarttest gebruikt een tijdelijk profiel op een Apple Silicon-runner. Intel is meegebouwd. Handmatige updates, geen ondersteuning voor de Windows- of Android-installatiebestanden. Native meldingen, OAuth en alle mailproviders zijn nog niet gevalideerd. Deze DMG is uitsluitend voor de Mac. Dit verandert de reguliere release niet.
+          De app controleert je accounts automatisch 15 minuten na de vorige ronde. Met **Vernieuwen** kun je direct nieuwe mail ophalen. De agendaplanning blijft gelijk.
+
+          De opstarttest opent het eerste aanmeldscherm vanuit de DMG op een Intel-Mac met een tijdelijk profiel. De app en de ingebouwde mailmotor bevatten ook een Apple Silicon-versie. Gebruik een IMAP-proefaccount. Browseraanmelding via OAuth en native meldingen zijn nog niet gevalideerd. Werk deze proefversie handmatig bij. Deze DMG is uitsluitend voor de Mac. De reguliere release blijft beschikbaar.
           END
           gh release create v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Webshade Mail 0.6.77 voor macOS · testversie 1" --notes-file notes.txt Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg SHA256-macOS.txt

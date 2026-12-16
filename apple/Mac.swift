@@ -50,17 +50,21 @@ import Darwin
     }
     func makeWindow() {
         let bar = NSMenu()
-        let app = NSMenu(title:"Webshade Mail")
-        bar.addItem(NSMenuItem()).submenu = app
+        func addMenu(_ title: String) -> NSMenu {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let menu = NSMenu(title: title)
+            item.submenu = menu
+            bar.addItem(item)
+            return menu
+        }
+        let app = addMenu("Webshade Mail")
         app.addItem(withTitle:"Verberg Webshade Mail", action:#selector(NSApplication.hide(_:)), keyEquivalent:"h")
         app.addItem(withTitle:"Sluit Webshade Mail af", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"q")
-        let edit = NSMenu(title:"Wijzig")
-        bar.addItem(NSMenuItem()).submenu = edit
+        let edit = addMenu("Wijzig")
         for (name, action, key) in [("Herstel","undo:","z"),("Opnieuw","redo:","Z"),("Knip","cut:","x"),("Kopieer","copy:","c"),("Plak","paste:","v"),("Selecteer alles","selectAll:","a")] {
             edit.addItem(withTitle:name,action:Selector(action),keyEquivalent:key)
         }
-        let windows = NSMenu(title:"Venster")
-        bar.addItem(NSMenuItem()).submenu = windows
+        let windows = addMenu("Venster")
         windows.addItem(withTitle:"Minimaliseer",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
         windows.addItem(withTitle:"Sluit venster",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         NSApp.windowsMenu = windows
