@@ -52,11 +52,11 @@ jobs:
           $drafts = @($list | Where-Object { $_.draft -and $_.name -like 'Webshade Mail 0.6.77 *' -and $_.assets.Count -eq 5 })
           if ($drafts.Count -ne 1) { throw "Verwacht één concept, gevonden $($drafts.Count)" }
           $hashes = @{
-            'Webshade-Mail-Setup-0.6.77-x64.msi' = '7c1589d8884f7d4e5a40dc6013d69da0b926e138b32e337f5f2f8ee3a3008ce8'
-            'webshade-mail-0.6.77.zip' = 'a04cbd5bddde7395ee87379e492d5fde208f2120d0365087df9d1e373fa0c506'
-            'Webshade-Mail-0.6.77-Android.apk' = 'ce990a9646980c8479965f216d39a69f664df704e477614e13497db08ca97686'
-            'Webshade-Mail-ChromeOS-0.6.77.zip' = '35e9b6dc7ed3be3ac987b09a6a36c79f1f05a48c5c641db12e30a0fed6c83e95'
-            'SHA256SUMS.txt' = '4ab5e47577ac8f1d5d5519097bb7e6e7ae4bfd94d36e6a91a69cf7d6d245e6d8'
+            'Webshade-Mail-Setup-0.6.77-x64.msi' = 'ee61c1372afb9b1a47e4ba592f7802403f6f44e7d149cb8de383c78294f0172d'
+            'webshade-mail-0.6.77.zip' = '5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb'
+            'Webshade-Mail-0.6.77-Android.apk' = 'f6f3cd1b96c884cf514bd5f1fd60fe6b0aa2dcf5c321164f618fe1a9c9c9763d'
+            'Webshade-Mail-ChromeOS-0.6.77.zip' = 'd57e31d2fefd8779ab8c67acea4b54906164cf801354f9f08a78de6c2a5ea716'
+            'SHA256SUMS.txt' = '51d61f8975f87a5fb0a99e6545c688bc831dab27a12ef980cd50c718db5ad19d'
           }
           foreach ($file in $hashes.Keys) {
             $asset = @($drafts[0].assets | Where-Object { $_.name -ceq $file })
@@ -86,7 +86,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw 'De MSI wordt nog uitgesloten.' }
           Write-Host "Archive scanning enabled: $(!((Get-MpPreference).DisableArchiveScanning))"
           $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
-          if ($hash -ne '7c1589d8884f7d4e5a40dc6013d69da0b926e138b32e337f5f2f8ee3a3008ce8') { throw 'MSI wijkt af' }
+          if ($hash -ne 'ee61c1372afb9b1a47e4ba592f7802403f6f44e7d149cb8de383c78294f0172d') { throw 'MSI wijkt af' }
           $log = & $scanner -Scan -ScanType 3 -File $msi
           $code = $LASTEXITCODE
           $log | Write-Output
@@ -98,7 +98,7 @@ jobs:
           Start-MpScan -ScanType CustomScan -ScanPath $msi
           if (@(Get-MpThreat | Where-Object IsActive).Count) { throw 'Er is een actieve bedreiging.' }
           Get-WinEvent -ErrorAction Continue -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';ID=1000,1001} -MaxEvents 8 | ForEach-Object { if ($_.Message.Contains($file)) { Write-Host "Defender event $($_.Id) - MSI $file" } }
-          & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 '7c1589d8884f7d4e5a40dc6013d69da0b926e138b32e337f5f2f8ee3a3008ce8' -Report 'windows-test.json'
+          & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 'ee61c1372afb9b1a47e4ba592f7802403f6f44e7d149cb8de383c78294f0172d' -Report 'windows-test.json'
           Get-Content -Raw 'windows-test.json'
           Write-Host 'Downloadscan en installatietests geslaagd.'
   Android:
@@ -124,10 +124,10 @@ jobs:
           curl -fsSL --retry 2 -o old.apk https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.76/Webshade-Mail-0.6.76-Android.apk
           sha256sum -c <<'EXPECTED'
           df1a995d5ba14305f04e4f38ad2df1b9f3d4676b2cba0e6ae5e86e9554c7b52d  old.apk
-          ce990a9646980c8479965f216d39a69f664df704e477614e13497db08ca97686  Webshade-Mail-0.6.77-Android.apk
-          a04cbd5bddde7395ee87379e492d5fde208f2120d0365087df9d1e373fa0c506  webshade-mail-0.6.77.zip
+          f6f3cd1b96c884cf514bd5f1fd60fe6b0aa2dcf5c321164f618fe1a9c9c9763d  Webshade-Mail-0.6.77-Android.apk
+          5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb  webshade-mail-0.6.77.zip
           EXPECTED
-      - name: Test accountkeuze, handtekeningen, navigatie, synchronisatie en Android-opstart
+      - name: Test To Do, accountkeuze, navigatie, synchronisatie en Android-opstart
         run: |
           set -euo pipefail
           unzip -q webshade-mail-0.6.77.zip
@@ -143,7 +143,7 @@ jobs:
         run: |
           set -eu
           test -s Webshade-Mail-0.6.77-Android.apk
-          echo 'ce990a9646980c8479965f216d39a69f664df704e477614e13497db08ca97686  Webshade-Mail-0.6.77-Android.apk' | sha256sum -c
+          echo 'f6f3cd1b96c884cf514bd5f1fd60fe6b0aa2dcf5c321164f618fe1a9c9c9763d  Webshade-Mail-0.6.77-Android.apk' | sha256sum -c
           echo 'df1a995d5ba14305f04e4f38ad2df1b9f3d4676b2cba0e6ae5e86e9554c7b52d  old.apk' | sha256sum -c
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo setfacl -m "u:$USER:rw" /dev/kvm
@@ -176,7 +176,7 @@ jobs:
             sleep 3
           done
           adb devices
-          sleep 25
+          sleep 54
           adb shell input keyevent 82
           if [ "${{ matrix.trial }}" = 2 ]; then
             adb shell wm size 864x1920
