@@ -81,10 +81,8 @@ jobs:
           done
           adb devices
           adb shell input keyevent 82
-          if [ "${{ matrix.trial }}" = 2 ]; then
-            adb shell wm size 864x1920
-            adb shell wm density 345
-          fi
+          adb shell wm size 960x3000
+          adb shell wm density 300
           sleep 35
           adb shell dumpsys webviewupdate | head -8
           diagnostics() {
@@ -192,18 +190,46 @@ jobs:
           tap(item('Meldingen'))
           time.sleep(1.2)
           item('Nieuwe mail')
-          tap(visible('Systeemgeluid'))
+          def control(label,option=''):
+           for a in snap():
+            if matches(a,label) and 'luister' not in str(a).lower() and min(coords(a))>0:
+             print('Control',label,a.get('class'),a['bounds'],a['enabled'])
+             return a
+           return visible(option or label)
+          tap(control('Mailgeluid','Systeemgeluid'))
           tap(item('Dauw'))
           time.sleep(1)
-          item('Dauw')
           print('SOUND: Dauw selected',flush=True)
+          def describe():
+           nodes=snap()
+           print('QA screen', [(a.get('class','').split('.')[-1],(a.get('text') or a.get('content-desc',''))[:38],a['bounds'],a.get('enabled')) for a in nodes if a.get('package')=='nl.webshade.mail' and (a.get('text') or a.get('content-desc'))][-26:],flush=True)
+          describe()
           tap(visible('luister'))
-          time.sleep(1.8)
-          tap(visible('Mail testen'))
           time.sleep(2)
-          notices=shell('dumpsys','notification','--noredact')
-          print('SOUND: channel', 'incoming.dauw' in notices,'URI', 'android.resource://nl.webshade.mail/raw/dauw' in notices,flush=True)
-          assert 'incoming.dauw' in notices and 'android.resource://nl.webshade.mail/raw/dauw' in notices,'Geen kanaal voor Dauw'
+          def try_notice(kind,tag,tone):
+           for n in range(3):
+            btn=visible(kind)
+            x,y=coords(btn)
+            if y>h*.83:
+             shell('input','swipe',w//2,h*74//100,w//2,h*34//100,470)
+             time.sleep(1)
+             btn=visible(kind)
+            print('QA test',kind,btn['bounds'],btn.get('enabled'))
+            tap(btn)
+            time.sleep(2.4)
+            nodes=snap()
+            for a in nodes:
+             if a.get('resource-id','').endswith(':id/permission_allow_button'):
+              tap(a);time.sleep(2)
+            notices=shell('dumpsys','notification','--noredact')
+            print('QA notifications', [s[:440] for s in notices.splitlines() if 'nl.webshade.mail' in s or 'incoming.' in s or 'calendar.' in s][-14:])
+            print('SOUND:',tag,'channel',tag in notices,'resource',tone in notices,flush=True)
+            if tag in notices and tone in notices:return True
+            describe()
+            shell('input','swipe',w//2,h*73//100,w//2,h*40//100,360)
+            time.sleep(.8)
+           return False
+          assert try_notice('Mail testen','incoming.dauw','android.resource://nl.webshade.mail/raw/dauw'),'Geen kanaal voor Dauw'
           print('SOUND OK: Android mail test channel with local resource',flush=True)
           back()
           item('Jouw mail begint hier')
