@@ -1,4 +1,4 @@
-# Agenda en ICS — Webshade Mail 0.6.75
+# Agenda en ICS — Webshade Mail 0.6.76
 
 ## Zachte meldingsgeluiden
 

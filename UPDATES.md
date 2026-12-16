@@ -7,7 +7,7 @@ De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](h
 ## Eerste overstap op Windows
 
 > [!WARNING]
-> **Windows 0.6.75 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.76 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De oude updater zoekt een EXE. Bij deze release kan die daarom melden dat het installatiebestand ontbreekt. Gebruik voor de overstap de vrijgegeven MSI
 en volg [Windows installeren](WINDOWS-INSTALLER.md). Laat geblokkeerde
