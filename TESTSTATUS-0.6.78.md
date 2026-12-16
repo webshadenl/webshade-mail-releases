@@ -19,3 +19,7 @@ Na het bijwerken van de handleidingen in de ZIP-bestanden zijn de [openbare down
 ## Aparte testversie voor de Mac
 
 De [Mac-testversie 0.6.77](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.77-macos-preview.1) bevat dezelfde aanpassing voor het ophalen van mail. De [DMG](https://github.com/webshadenl/webshade-mail-releases/actions/runs/49879998604/job/153712712579) en [ZIP](https://github.com/webshadenl/webshade-mail-releases/actions/runs/49881902520/job/153719469298) zijn op Intel geopend met een tijdelijk profiel. Het aanmeldscherm is in WebKit gecontroleerd. De app en de ingebouwde mailmotor hebben beide een Intel- en een Apple Silicon-uitvoering. De app heeft alleen een lokale ad-hocondertekening en is niet door Apple genotariseerd.
+
+De [downloadcontrole](https://github.com/webshadenl/webshade-mail-releases/actions/runs/49882774351/job/153722572345) bevestigde dat de DMG en de ZIP dezelfde SHA-256-waarden hebben als de geteste pakketten. De updater uit 0.6.77 herkende voor Windows en Android de stabiele versie 0.6.78.
+
+Op Apple Silicon is het opstarten nog niet getest. GitHub heeft de drie aangevraagde tests geannuleerd voordat een Apple Silicon-Mac was toegewezen. Op Intel is het eerste aanmeldscherm getest. Voor het aanmelden bij een echte mailprovider, OAuth en native meldingen is nog geen praktijktest op de Mac uitgevoerd.
