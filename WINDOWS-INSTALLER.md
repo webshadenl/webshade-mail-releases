@@ -1,17 +1,17 @@
-# Webshade Mail 0.6.73 voor Windows x64
+# Webshade Mail 0.6.74 voor Windows x64
 
 > [!WARNING]
-> **Windows 0.6.73 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.74 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 ## Het installatiebestand controleren
 
-Download [Webshade-Mail-Setup-0.6.73-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.73/Webshade-Mail-Setup-0.6.73-x64.msi) van de officiële releasepagina. Open PowerShell in de downloadmap. Controleer de SHA-256 van het bestand.
+Download [Webshade-Mail-Setup-0.6.74-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.74/Webshade-Mail-Setup-0.6.74-x64.msi) van de officiële releasepagina. Open PowerShell in de downloadmap. Controleer de SHA-256 van het bestand.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.73-x64.msi
+Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.74-x64.msi
 ```
 
-De verwachte waarde is `cd32c93838b0bba057a5b0dfa917d032c2f5db6307854818f8691a7b3e28d4c2`. Bij een afwijkende waarde stop je de installatie. De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
+De verwachte waarde is `bd69d680f7c49d46a949bb1755b38fafa5f35ac0093f3c70b51e289568bb86f8`. Bij een afwijkende waarde stop je de installatie. De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
 
 ## Van EXE naar MSI
 
