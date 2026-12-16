@@ -1,27 +1,102 @@
-name: Webshade Mail macOS Intel-controle
+name: Webshade Mail macOS · universeel ZIP-bestand
 on:
   push:
     branches: ['apple/preview-0.6.77']
-    paths: ['.github/workflows/apple-intel.yml']
+    paths: ['apple/check-zip.sh','.github/workflows/apple-intel.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   mac:
     runs-on: macos-26-intel
     timeout-minutes: 14
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Controleer lokale mailmotor, toegang en profiel na herstart
-        run: bash apple/prepare.sh
-      - name: Bouw universele DMG, koppel aan en test het startscherm in WebKit
-        run: bash apple/mac.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-preview
+          run-id: 49879998604
+          github-token: ${{ github.token }}
+          path: out
+      - name: Controleer en koppel de op Intel geteste schijfkopie
+        run: |
+          cd out
+          echo 'bf6faac410c5956cc715130318c682b41cd5aec8fe94caabd3ea73b13a1b841f  Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg' | shasum -a 256 -c -
+          shasum -a 256 -c SHA256-macOS.txt
+          mkdir image
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/image" Webshade-Mail-*.dmg
+      - name: Maak en pak het ZIP-bestand uit en test het startscherm met een leeg profiel
+        timeout-minutes: 4
+        run: |
+          cd out
+          zip=Webshade-Mail-0.6.77-macOS-universal-preview.1.zip
+          ditto -c -k --sequesterRsrc --keepParent 'image/Webshade Mail.app' "$zip"
+          shasum -a 256 "$zip" | tee SHA256-macOS-zip.txt
+          hdiutil detach "$PWD/image"
+          cd ..
+          bash apple/check-zip.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-intel-check
+          name: mac-zip
           path: |
-            out/Webshade-Mail-*.dmg
-            out/SHA256-macOS.txt
+            out/Webshade-Mail-*.zip
+            out/SHA256-macOS-zip.txt
           if-no-files-found: error
           retention-days: 7
+  silicon:
+    needs: mac
+    runs-on: macos-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: out
+      - name: Controleer het ZIP-bestand op Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          bash apple/check-zip.sh
+  publish:
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-preview
+          github-token: ${{ github.token }}
+          run-id: 49879998604
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+      - name: Publiceer alleen het geteste ZIP-bestand als aparte pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'bf6faac410c5956cc715130318c682b41cd5aec8fe94caabd3ea73b13a1b841f  Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg' | sha256sum -c -
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum *.dmg *.zip > SHA256SUMS.txt
+          cat > notes.txt <<'END'
+          **Testversie voor macOS 14 of hoger, voor Apple Silicon en Intel.**
+
+          **Waarschuwing** — Deze app heeft alleen een lokale ad-hocondertekening. Een Developer ID van Webshade en Apple-notarisatie ontbreken. Gatekeeper kan de app blokkeren. Laat de beveiliging van macOS ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+
+          Open de DMG of pak het ZIP-bestand uit en sleep Webshade Mail naar Programma’s. Beide bestanden bevatten dezelfde app. De app bevat de mailmotor en opent in een eigen venster. Een apart installatieprogramma, Node.js of een eigen webserver is niet nodig. Het profiel staat in `~/Library/Application Support/Webshade Mail`. Met het rode kruis sluit je het venster. Klik op het Dock-icoon om het weer te openen. Met ⌘Q sluit je de hele app.
+
+          De app controleert je accounts automatisch 15 minuten na de vorige ronde. Met **Vernieuwen** kun je direct nieuwe mail ophalen. De agendaplanning blijft gelijk.
+
+          De opstarttest opent het eerste aanmeldscherm vanuit de DMG en na het uitpakken van het ZIP-bestand op een Intel-Mac met een tijdelijk profiel. De app en de ingebouwde mailmotor bevatten ook een Apple Silicon-versie. Gebruik een IMAP-proefaccount. Browseraanmelding via OAuth en native meldingen zijn nog niet gevalideerd. Werk deze proefversie handmatig bij. [Broncode van de Mac-app](https://github.com/webshadenl/webshade-mail-releases/tree/5b8148ce58f81b307f9a972da2feca93ef0689f0/apple). De reguliere release blijft beschikbaar.
+          END
+          if gh release view v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" Webshade-Mail-0.6.77-macOS-universal-preview.1.zip SHA256-macOS-zip.txt
+            exit 0
+          fi
+          gh release create v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Webshade Mail 0.6.77 voor macOS · testversie 1" --notes-file notes.txt *.zip *.dmg SHA256SUMS.txt
