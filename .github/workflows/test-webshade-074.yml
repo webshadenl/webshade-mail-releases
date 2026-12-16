@@ -191,13 +191,33 @@ jobs:
           time.sleep(1.2)
           item('Nieuwe mail')
           def control(label,option=''):
-           for a in snap():
-            if matches(a,label) and 'luister' not in str(a).lower() and min(coords(a))>0:
-             print('Control',label,a.get('class'),a['bounds'],a['enabled'])
+           nodes=snap()
+           for a in nodes:
+            if a.get('clickable')=='true' and (matches(a,label) or (option and matches(a,option))) and 'luister' not in str(a).lower() and min(coords(a))>0:
+             print('Click field',label,a.get('class'),a['bounds'],a['enabled'])
              return a
-           return visible(option or label)
-          tap(control('Mailgeluid','Systeemgeluid'))
-          tap(item('Dauw'))
+           a=next(a for a in nodes if matches(a,label) and a.get('class')=='android.widget.TextView')
+           l,t,r,b=map(int,re.findall(r'-?\d+',a['bounds']))
+           return {'bounds':f'[{l},{b+35}][{r},{b+70}]'}
+          for k in range(3):
+           a=control('Mailgeluid','Systeemgeluid')
+           tap(a)
+           time.sleep(1)
+           options=snap()
+           choice=next((v for v in options if matches(v,'Dauw')),None)
+           if choice:
+            print('QA select',choice.get('class'),choice['bounds'])
+            tap(choice)
+            break
+           print('QA missing',[(v.get('text','')[:30],v['bounds']) for v in options if v.get('clickable')=='true'][:20])
+           x,y=coords(a)
+           shell('input','tap',x,y+58)
+           time.sleep(1)
+           choice=next((v for v in snap() if matches(v,'Dauw')),None)
+           if choice:
+            tap(choice)
+            break
+          else: raise RuntimeError('Geen geluidskeuze')
           time.sleep(1)
           print('SOUND: Dauw selected',flush=True)
           def describe():
