@@ -1,0 +1,36 @@
+name: Bouw de Android-interface van Webshade Mail 0.6.75
+on:
+  push:
+    branches: ['test/bezem-0.6.75']
+    paths: ['.github/workflows/build-webshade-075.yml']
+permissions:
+  contents: read
+jobs:
+  android-shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Controleer de bron voor de ongewijzigde Android-interface
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.74/webshade-mail-0.6.74.zip -o source.zip
+          echo '75c526288b03dc58c89bd0a1870ff4fc487d15bc5b30baa1be2b2e33e7130d75  source.zip' | sha256sum -c
+          unzip -q source.zip
+      - name: Compileer de ongetekende interface zonder privébestanden, programma en runtimes
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          digest=$(curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+          echo "$digest  gradle.zip" | sha256sum -c
+          unzip -q gradle.zip
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar" && test -f "$ANDROID_HOME/build-tools/36.0.0/aapt" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.75 :app:assembleRelease
+          cp webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk interface-unsigned.apk
+          sha256sum interface-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-interface-075
+          path: interface-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
