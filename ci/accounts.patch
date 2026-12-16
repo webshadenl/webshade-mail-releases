@@ -1,0 +1,1016 @@
+--- a/README.md
++++ b/README.md
+@@ -2,3 +2,3 @@
+ 
+-Het uitroepteken boven de berichtenlijst verdwijnt als het ophalen van mail mislukt. Bekijk de synchronisatiedetails onder **Instellingen → Offline & verhuizen**.
++[Nieuw in 0.6.79](docs/RELEASE-NOTES-0.6.79.md) · Bij een synchronisatiefout verschijnt geen uitroepteken meer boven de berichtenlijst. Onder **Instellingen → Accounts** zie je per account de status en het tijdstip. Klap **Synchronisatie** open voor de voortgang, eventuele foutmeldingen en de knoppen om dat account bij te werken.
+ 
+@@ -284,4 +284,5 @@
+ wijzigingen aan oudere markeringen op andere apparaten later verschijnen.
+-Kies bij Instellingen → Offline & verhuizen voor Nu synchroniseren om
+-alle markeringen op zo’n server in één ronde te controleren.
++Open **Instellingen → Accounts** en klap bij het gewenste account
++**Synchronisatie** open. Kies **Nu synchroniseren** om alle markeringen
++op zo’n server in één ronde te controleren.
+ 
+@@ -602,3 +603,5 @@
+ 
+-Bij **Instellingen → Offline & verhuizen** zie je per account de voortgang, de laatste stand en eventuele fouten. **Nu synchroniseren** start een extra controle; **Dit account pauzeren**, **Alle accounts pauzeren** en **Alle accounts hervatten** regelen het achtergrondwerk. Bij installatie via de ingebouwde updater stopt de synchronisatie automatisch. Wacht bij handmatige profieloverdracht na **Alle accounts pauzeren** op de bevestiging.
++Open **Instellingen → Accounts**. Bij elk account staan de status en het tijdstip van de synchronisatie. Klap **Synchronisatie** open om de voortgang en eventuele fouten te bekijken. Met **Status vernieuwen** vraag je de actuele stand op. Met **Nu synchroniseren** start je direct een extra controle. Je kunt dit account hier ook pauzeren of hervatten.
++
++Onder de accountlijst staan **Alle accounts pauzeren** en **Alle accounts hervatten**. Wacht bij een handmatige profieloverdracht op de bevestiging dat alle accounts zijn gepauzeerd. Bij installatie via de ingebouwde updater stopt de synchronisatie automatisch.
+ 
+@@ -608,3 +611,3 @@
+ 
+-Met **Synchronisatie pauzeren (lokale modus)** kun je bewaarde mail lezen, zoeken, bijlagen openen en concepten bewaren. De app moet blijven draaien. Nieuwe mail, verzenden en acties op de mailserver vereisen verbinding. Er is geen offline verzend- of actiewachtrij; een concept wordt pas verzonden wanneer je zelf op **Verzenden** klikt.
++Onder **Instellingen → Offline & verhuizen** kun je **Alleen lokaal werken** inschakelen. Zolang de app draait, kun je bewaarde mail lezen en doorzoeken, opgeslagen bijlagen openen en concepten bewaren. Voor nieuwe mail en verzenden heb je internet nodig. Een concept verstuur je zelf met **Verzenden**.
+ 
+@@ -612,5 +615,3 @@
+ 
+-De bijwerk- en synchronisatiestatus verschijnt als een klein icoon bij het mailadres, zonder zichtbare statustekst. Een draaiend icoon duidt op bijwerken. Een fout of pauze heeft een herkenbare status en krijgt voorrang op draaien. De volledige uitleg staat in de titel van het icoon en is beschikbaar voor schermlezers.
+-
+-Bij de voorkeur voor minder beweging staat het icoon stil; de status en toelichting blijven beschikbaar. Het icoon is een passieve statusindicator. Als er geen statusmelding is, verdwijnt het icoon; de hoogte van de adresregel en de positie van de berichtenlijst blijven gelijk.
++Tijdens het ophalen van mail staat bij het mailadres een draaiend pijltje. Bij de voorkeur voor minder beweging staat het stil. Bij een synchronisatiefout verschijnt hier geen uitroepteken. De melding blijft beschikbaar voor schermlezers en de details staan bij het betreffende account onder **Instellingen → Accounts → Synchronisatie**.
+ 
+@@ -632,3 +633,3 @@
+ 
+-Deze 500 regels zijn een grens voor wat tegelijk wordt weergegeven, geen opslaglimiet. De headersynchronisatie loopt door de beschikbare pagina’s van maximaal 100 berichten. Inhoud en bijlagen worden op aanvraag opgehaald. Controleer bij **Offline & verhuizen** of die lokale kopie compleet is. **Alle geladen berichten** selecteert uitsluitend de regels in het huidige bereik.
++Deze 500 regels zijn een grens voor wat tegelijk wordt weergegeven, geen opslaglimiet. De headersynchronisatie loopt door de beschikbare pagina’s van maximaal 100 berichten. Inhoud en bijlagen worden op aanvraag opgehaald. Controleer onder **Instellingen → Accounts** de status van de berichtenlijst per account. **Alle geladen berichten** selecteert uitsluitend de regels in het huidige bereik.
+ 
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -902,3 +902,3 @@
+     else if(sync?.state==='cancelling'){text='Synchronisatie wordt gepauzeerd. Je kunt blijven lezen.';kind='busy';}
+-    else if(['failed','partial','interrupted'].includes(sync?.state)){text='Fout: synchronisatie is niet voltooid. Je bewaarde mail blijft beschikbaar. Bekijk de melding bij Offline & verhuizen.';kind='warning';}
++    else if(['failed','partial','interrupted'].includes(sync?.state)){text='Fout: synchronisatie is niet voltooid. Je bewaarde mail blijft beschikbaar. Bekijk de melding bij Instellingen → Accounts.';kind='warning';}
+     else if(automatic?.blocked==='offline'){text='Synchronisatie wacht op verbinding. Je bewaarde mail blijft beschikbaar.';kind='paused';}
+@@ -2353,9 +2353,7 @@
+     let body='';
+-    if(tab==='accounts')body=`<div class="modal-body"><div class="setting-row"><h3>Mailaccounts</h3><span data-setting-help="mailaccounts">Elk account heeft een eigen inbox, mappen, agenda en handtekeningen.</span></div>${S.accounts.length>1?'<button type="button" class="btn" data-action="account-order" style="margin-bottom:18px">Accountvolgorde wijzigen</button>':''}${S.accounts.map(a=>`<div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts">${signatureShortcut(a,'action-link')}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>`).join('')}<button class="btn soft" data-action="add-account" style="margin-top:8px">${icon('plus')}Account toevoegen</button>${DEMO?'<div class="note amber">Je bekijkt een demo met fictieve accounts. Echte mailaccounts voeg je toe nadat het serverdeel op je eigen hosting is geïnstalleerd.</div>':''}</div>`;
+-    if(tab==='appearance')body=`<div class="modal-body"><nav class="mail-action-links" aria-label="Snel naar instellingen"><button type="button" class="btn" data-jump-action="theme">Thema</button><button type="button" class="btn" data-jump-action="swipe">Veegacties</button><button type="button" class="btn" data-jump-action="menu">Rechtermuisknopmenu</button></nav>${window.MailAppearance?.settingsHTML()||'<p>De weergave-instellingen konden niet worden geladen. Vernieuw de app.</p>'}${markerSettings()}${swipeSettings()}${actions?.menuSettings(hiddenMenuActions)||''}</div>`;
+-    if(tab==='readability')body=`<div class="modal-body">${window.MailWriting?.settingsHTML()||'<p>De typehulp kon niet worden geladen. Vernieuw de pagina.</p>'}<fieldset class="message-layout-settings"><legend><span class="setting-row"><span>Berichtopmaak</span><span id="message-layout-help" data-setting-help="berichtopmaak">Leesbaar volgt je tekstgrootte en contrast. Origineel volgt de afzender. Met het opmaakicoon naast voorlezen wissel je voor één bericht.</span></span></legend><div class="message-layout-options"><label><input type="radio" name="message-layout-default" data-message-layout-default value="readable" ${messageLayout==='readable'?'checked':''} aria-describedby="message-layout-help"><span>Leesbare opmaak</span></label><label><input type="radio" name="message-layout-default" data-message-layout-default value="original" ${messageLayout==='original'?'checked':''} aria-describedby="message-layout-help"><span>Originele opmaak</span></label></div></fieldset><section class="message-image-settings">
+-      <div class="setting-row"><h3>Afbeeldingen</h3><span data-setting-help="externe afbeeldingen">Je kunt afbeeldingen ook per bericht toestaan. In de lokale modus blijven externe afbeeldingen uitgeschakeld.</span></div>
+-      <label><input type="checkbox" data-allow-external-images aria-describedby="image-privacy" ${allowExternalImages?'checked':''}><span>Externe afbeeldingen automatisch tonen</span></label>
+-      <p class="help-subtle" id="image-privacy">De afzender kan zien dat je een afbeelding hebt geladen.</p></section></div>`;
+-    if(tab==='storage')body=`<div class="modal-body">
++    if(tab==='accounts')body=`<div class="modal-body" id="account-settings"><div class="setting-row"><h3>Mailaccounts</h3><span data-setting-help="mailaccounts">Elk account heeft een eigen inbox, mappen, agenda en handtekeningen.</span></div>${S.accounts.length>1?'<button type="button" class="btn" data-action="account-order" style="margin-bottom:18px">Accountvolgorde wijzigen</button>':''}${S.accounts.map(a=>`
++      <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts">${signatureShortcut(a,'action-link')}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
++      <div class="mail-profile account-sync" data-profile-account-sync="${esc(a.id)}"></div></section>`).join('')}
++      <button class="btn soft" data-action="add-account" style="margin-top:8px">${icon('plus')}Account toevoegen</button>${DEMO?'<div class="note amber">Je bekijkt een demo met fictieve accounts. Echte mailaccounts voeg je toe nadat het serverdeel op je eigen hosting is geïnstalleerd.</div>':''}
++      <div class="mail-profile account-sync-global" data-profile-sync-global></div>
+       ${window.MAIL_CONFIG?.platform==='android'&&!DEMO?`<section class="message-image-settings background-setting">
+@@ -2367,2 +2365,9 @@
+       </section>`:''}
++    </div>`;
++    if(tab==='appearance')body=`<div class="modal-body"><nav class="mail-action-links" aria-label="Snel naar instellingen"><button type="button" class="btn" data-jump-action="theme">Thema</button><button type="button" class="btn" data-jump-action="swipe">Veegacties</button><button type="button" class="btn" data-jump-action="menu">Rechtermuisknopmenu</button></nav>${window.MailAppearance?.settingsHTML()||'<p>De weergave-instellingen konden niet worden geladen. Vernieuw de app.</p>'}${markerSettings()}${swipeSettings()}${actions?.menuSettings(hiddenMenuActions)||''}</div>`;
++    if(tab==='readability')body=`<div class="modal-body">${window.MailWriting?.settingsHTML()||'<p>De typehulp kon niet worden geladen. Vernieuw de pagina.</p>'}<fieldset class="message-layout-settings"><legend><span class="setting-row"><span>Berichtopmaak</span><span id="message-layout-help" data-setting-help="berichtopmaak">Leesbaar volgt je tekstgrootte en contrast. Origineel volgt de afzender. Met het opmaakicoon naast voorlezen wissel je voor één bericht.</span></span></legend><div class="message-layout-options"><label><input type="radio" name="message-layout-default" data-message-layout-default value="readable" ${messageLayout==='readable'?'checked':''} aria-describedby="message-layout-help"><span>Leesbare opmaak</span></label><label><input type="radio" name="message-layout-default" data-message-layout-default value="original" ${messageLayout==='original'?'checked':''} aria-describedby="message-layout-help"><span>Originele opmaak</span></label></div></fieldset><section class="message-image-settings">
++      <div class="setting-row"><h3>Afbeeldingen</h3><span data-setting-help="externe afbeeldingen">Je kunt afbeeldingen ook per bericht toestaan. In de lokale modus blijven externe afbeeldingen uitgeschakeld.</span></div>
++      <label><input type="checkbox" data-allow-external-images aria-describedby="image-privacy" ${allowExternalImages?'checked':''}><span>Externe afbeeldingen automatisch tonen</span></label>
++      <p class="help-subtle" id="image-privacy">De afzender kan zien dat je een afbeelding hebt geladen.</p></section></div>`;
++    if(tab==='storage')body=`<div class="modal-body">
+       <div id="profile-settings"></div></div>`;
+@@ -2413,4 +2418,7 @@
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,accounts:S.accounts,getActiveId:()=>S.accountId,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.79.zip'});
+-    if(tab==='storage')mountBackgroundSync();
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.79.zip'});
++    if(tab==='accounts'){
++      disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
++      mountBackgroundSync();
++    }
+     if(tab==='updates'){ensureUpdates();disposeUpdates=window.MailUpdates?.mount($('#update-settings'),{demo:DEMO,controller:updateController,isOffline:offlineRequested});}
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -15,3 +15,3 @@
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.79">
+   <link rel="stylesheet" href="/update-ui.css">
+@@ -127,3 +127,3 @@
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js"></script>
++  <script src="/profile-ui.js?ui=0.6.79"></script>
+   <script src="/update-ui.js"></script>
+--- a/dist/profile-ui.css
++++ b/dist/profile-ui.css
+@@ -265 +265,67 @@
+ }
++
++/* Account details and the synchronization summary share a single border. */
++#account-settings .account-entry {
++  min-width: 0;
++  margin-bottom: .85rem;
++  background: var(--surface);
++  border: 1px solid var(--line);
++  border-radius: 11px;
++}
++#account-settings .account-entry .setting-card {
++  border: 0;
++  margin: 0;
++}
++#account-settings .mail-profile {
++  font-size: var(--mail-ui-size, 1rem);
++  line-height: 1.5;
++}
++#account-settings .account-sync {
++  margin-inline: var(--ui-space, .85rem);
++  border-top: 1px solid var(--line);
++}
++#account-settings .account-sync summary {
++  padding: .6rem .1rem;
++  color: var(--ui-accent-ink, var(--blue));
++  font-size: var(--mail-ui-size, 1rem);
++  line-height: 1.45;
++}
++#account-settings .sync-title { margin-right: .55rem; }
++#account-settings .profile-state {
++  color: var(--ink);
++  font-size: var(--mail-secondary-size, .9375rem);
++  font-weight: 500;
++}
++#account-settings .profile-state[data-state="complete"] { color: var(--ui-success, #116047); }
++#account-settings .sync-time:not(:empty) {
++  display: block;
++  padding-left: 1.15em;
++  color: var(--muted);
++  font-size: var(--mail-secondary-size, .9375rem);
++  font-weight: 400;
++}
++#account-settings .profile-sync-card {
++  margin: 0 0 .85rem;
++  background: var(--soft);
++  border: 0;
++}
++#account-settings .profile-counts { grid-template-columns: minmax(0, 1fr); }
++#account-settings .profile-sync-card [hidden] { display: none; }
++#account-settings .profile-actions { gap: .45rem; margin-top: .65rem; }
++#account-settings .profile-actions .btn {
++  min-height: 44px;
++  min-width: 0;
++  max-width: 100%;
++  height: auto;
++  padding: .5rem .75rem;
++  font-size: var(--mail-ui-size, 1rem);
++  overflow-wrap: anywhere;
++}
++#account-settings .account-sync-global:not(:empty) {
++  margin-top: 1.1rem;
++  border-top: 1px solid var(--line);
++  padding-top: 1rem;
++}
++@media (max-width: 600px) {
++  #account-settings .profile-state { display: block; padding-left: 1.15em; }
++}
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -82,2 +82,220 @@
+ 
++  function mountAccounts(root,options={}) {
++    if(!root)return ()=>{};
++    mounted.get(root)?.();
++    const demo=options.demo===true,accounts=Array.isArray(options.accounts)?options.accounts:[];
++    const global=root.querySelector('[data-profile-sync-global]');
++    if(!global||!accounts.length)return ()=>{};
++    const alive=()=>!disposed&&root.isConnected;
++    const $=selector=>global.querySelector(selector);
++    let disposed=false,allSyncPending=false,pollTimer=null;
++    global.innerHTML=`
++      <div class="setting-row"><h3>Alle accounts</h3>
++        <span data-setting-help="synchronisatie">De app controleert je mail automatisch elke 15 minuten. Je ziet eerst de berichtkoppen. De app bewaart de inhoud bij het openen en bijlagen op aanvraag.</span></div>
++        <div class="profile-actions">
++          <button type="button" class="btn" data-profile-sync-all-pause ${demo||!accounts.length?'disabled':''}>Alle accounts pauzeren</button>
++          <button type="button" class="btn" data-profile-sync-all-resume ${demo||!accounts.length?'disabled':''}>Alle accounts hervatten</button>
++        </div>
++        <p class="profile-help">Pauzeer alle accounts vóór profieloverdracht en wacht op de bevestiging. De pauze geldt tot je hervat of de app opnieuw start.</p>
++        <p class="profile-status" role="status" aria-live="polite" aria-atomic="true" data-profile-sync-all-status></p>
++      `;
++
++    function mountPanel(host) {
++      const accountId=host.dataset.profileAccountSync;
++      const $=selector=>host.querySelector(selector);
++      let sync=null,syncPending=false,syncRequest=0,reading=false,readError=false;
++      host.innerHTML=`
++        <details data-profile-sync aria-busy="false">
++          <summary>
++            <span class="sync-title">Synchronisatie</span>
++            <span class="profile-state" data-profile-sync-state>${demo?'Voorbeeldomgeving':'Status wordt geladen…'}</span>
++            <span class="sync-time" data-profile-sync-date></span>
++          </summary>
++          <div class="profile-sync-card">
++            <p class="profile-help" data-profile-sync-automatic></p>
++            <dl class="profile-counts" data-profile-sync-counts hidden></dl>
++            <p class="profile-help" data-profile-sync-folder hidden></p>
++            <p data-profile-sync-explanation>${demo?'De voorbeeldberichten in deze demo worden niet met een mailserver gesynchroniseerd.':''}</p>
++            <div class="profile-errors" data-profile-sync-errors hidden></div>
++            <div class="profile-actions">
++              <button type="button" class="btn primary" data-profile-sync-start ${demo||!accountId?'disabled':''}>Nu synchroniseren</button>
++              <button type="button" class="btn" data-profile-sync-cancel ${demo||!accountId?'disabled':''}>Dit account pauzeren</button>
++              <button type="button" class="btn" data-profile-sync-refresh ${demo||!accountId?'disabled':''}>Status vernieuwen</button>
++            </div>
++            <p class="profile-status" role="status" aria-live="polite" aria-atomic="true" data-profile-sync-status></p>
++          </div>
++        </details>`;
++      function renderButtons() {
++        if(!alive())return;
++        const running=['running','cancelling'].includes(sync?.state),pending=syncPending||allSyncPending;
++        const blocked=localOnly||navigator.onLine===false||Boolean(sync?.automatic?.blocked);
++        $('[data-profile-sync-start]').disabled=demo||!accountId||busy()||pending||running||blocked;
++        $('[data-profile-sync-start]').textContent=sync?.automatic?.paused?'Synchronisatie hervatten':'Nu synchroniseren';
++        $('[data-profile-sync-cancel]').disabled=demo||!accountId||busy()||pending||sync?.state==='cancelling'||(sync?.automatic?.paused===true&&!running);
++        $('[data-profile-sync-refresh]').disabled=demo||!accountId||pending;
++      }
++      function renderAutomatic() {
++        if(!alive())return;
++        const automatic=sync?.automatic;let text='';
++        if(!demo&&accountId&&sync){
++          if(localOnly)text='Alleen lokaal werken staat aan. Zet dit uit bij Offline & verhuizen om weer mail op te halen.';
++          else if(automatic?.paused)text='Automatische synchronisatie van dit account is gepauzeerd. Kies Synchronisatie hervatten om weer bij te werken.';
++          else if(navigator.onLine===false||automatic?.blocked==='offline')text='Automatische synchronisatie wacht op internet.';
++          else if(automatic?.blocked==='profile')text='Automatische synchronisatie wacht tot de huidige profielactie is afgerond.';
++          else if(automatic?.queued)text='Dit account staat in de wachtrij voor synchronisatie.';
++          else if(automatic?.enabled&&['running','cancelling'].includes(sync.state))text='Automatische synchronisatie werkt op de achtergrond.';
++          else if(automatic?.enabled&&automatic.nextCheckAt)text=`Automatische synchronisatie staat aan. Volgende controle: ${dateLabel(automatic.nextCheckAt)}.`;
++          else if(automatic?.enabled)text='Automatische synchronisatie staat aan.';
++          else if(automatic)text='Automatische synchronisatie is niet actief.';
++        }
++        const element=$('[data-profile-sync-automatic]');if(element.textContent!==text)element.textContent=text;
++      }
++      function renderSync() {
++        if(!alive())return;
++        renderButtons();renderAutomatic();
++        if(demo)return;
++        const card=$('[data-profile-sync]');card.setAttribute('aria-busy',String(['running','cancelling'].includes(sync?.state)));
++        if(!sync){
++          $('[data-profile-sync-counts]').hidden=true;$('[data-profile-sync-counts]').textContent='';
++          $('[data-profile-sync-date]').textContent='';$('[data-profile-sync-folder]').hidden=true;
++          $('[data-profile-sync-explanation]').textContent='';$('[data-profile-sync-errors]').hidden=true;
++          $('[data-profile-sync-errors]').textContent='';delete $('[data-profile-sync-state]').dataset.state;
++        }
++        if(!sync){$('[data-profile-sync-state]').textContent=readError?'Status niet beschikbaar':'Status wordt geladen…';return;}
++        const headersOnly=sync.strategy==='headers-first';
++        const labels=headersOnly
++          ? {idle:'Nog geen lokale headers',running:'Headers worden opgehaald',cancelling:'Synchronisatie wordt gestopt',complete:'Berichtenlijst bijgewerkt',partial:'Headers gedeeltelijk bijgewerkt',cancelled:'Synchronisatie gestopt',failed:'Synchronisatie niet voltooid',interrupted:'Vorige synchronisatie onderbroken'}
++          : {idle:'Nog geen volledige lokale kopie',running:'Mail wordt lokaal bewaard',cancelling:'Synchronisatie wordt gestopt',complete:'Volledige lokale kopie bewaard',partial:'Gedeeltelijke lokale kopie bewaard',cancelled:'Synchronisatie gestopt',failed:'Synchronisatie niet voltooid',interrupted:'Vorige synchronisatie onderbroken'};
++        const descriptions=headersOnly
++          ? {idle:'De app haalt eerst de headers op. Berichtinhoud wordt pas gedownload wanneer je het bericht opent.',running:'Nieuwe headers verschijnen direct in de berichtenlijst. De overige mappen worden in batches verwerkt.',cancelling:'De lopende stap wordt afgerond. Opgehaalde headers blijven lokaal beschikbaar.',complete:'Offline lees je de berichten die je al hebt geopend.',partial:'Een deel van de headers is nog niet opgehaald. Bekijk de foutmeldingen en probeer opnieuw.',cancelled:'De opgehaalde headers blijven beschikbaar. Hervat om de resterende mappen te controleren.',failed:'De mailserver kon de headers niet volledig aanleveren. Je bestaande lokale mail blijft behouden.',interrupted:'De app is gesloten tijdens het ophalen. De volgende ronde vult de ontbrekende headers aan.'}
++          : {idle:'Je lokale mailbox wordt automatisch opgebouwd zodra dit account aan de beurt is. Berichten verschijnen pas nadat de inhoud is opgeslagen.',running:'Je kunt blijven lezen. Wacht tot de synchronisatie klaar is voordat je op de volledige offline kopie rekent.',cancelling:'De lopende stap wordt afgerond. Wat al bewaard is, blijft beschikbaar.',complete:'Alle tijdens deze synchronisatie gevonden berichten en bijlagen zijn bewaard. Automatische synchronisatie houdt de kopie daarna bij zolang je online bent en niet hebt gepauzeerd.',partial:'Een deel is nog niet lokaal beschikbaar. Bekijk de melding hieronder. De app probeert later opnieuw; je kunt ook zelf Nu synchroniseren kiezen.',cancelled:'Wat al bewaard is, blijft beschikbaar. Hervat de synchronisatie om ontbrekende berichten en bijlagen op te halen.',failed:'De volledige lokale kopie kon niet worden gemaakt. Wat eerder bewaard is, blijft beschikbaar. Controleer de melding en de verbinding.',interrupted:'De app is gesloten voordat alles bewaard was. Automatische synchronisatie haalt de ontbrekende onderdelen op zodra dit account aan de beurt is.'};
++        $('[data-profile-sync-state]').textContent=sync.automatic?.paused&&!['running','cancelling'].includes(sync.state)?'Gepauzeerd':labels[sync.state]||'Status onbekend';
++        $('[data-profile-sync-state]').dataset.state=sync.automatic?.paused?'paused':sync.state||'idle';
++        $('[data-profile-sync-date]').textContent=sync.finishedAt?`Laatste synchronisatie: ${dateLabel(sync.finishedAt)}`:sync.startedAt?`Gestart: ${dateLabel(sync.startedAt)}`:'';
++        $('[data-profile-sync-explanation]').textContent=descriptions[sync.state]||'Vernieuw de status om te zien welke mail lokaal beschikbaar is.';
++        const remaining=number(sync.foldersTotal)-number(sync.foldersDone);
++        const interrupted=headersOnly&&sync.state==='partial'&&remaining>0;
++        if(interrupted){
++          $('[data-profile-sync-explanation]').textContent='De controle stopte voortijdig. '+(remaining===1?'1 map is':formatNumber(remaining)+' mappen zijn')+' nog niet volledig gecontroleerd. De getelde berichtkoppen horen bij het verwerkte deel. Kies Nu synchroniseren om het opnieuw te proberen.';
++        }
++        const counts=$('[data-profile-sync-counts]');counts.hidden=sync.state==='idle';
++        counts.innerHTML=[['Mappen',sync.foldersDone,sync.foldersTotal],[headersOnly?'Headers verwerkt':'Berichten verwerkt',sync.messagesDone,sync.messagesTotal],['Bijlagen verwerkt',sync.attachmentsDone,sync.attachmentsTotal]].map(([label,done,total])=>`<div><dt>${label}</dt><dd>${formatNumber(done)} <span>van ${formatNumber(total)}</span></dd></div>`).join('')+[['Berichten hergebruikt',sync.messagesReused],['Bijlagen hergebruikt',sync.attachmentsReused]].map(([label,count])=>`<div><dt>${label}</dt><dd>${formatNumber(count)}</dd></div>`).join('');
++        if(headersOnly&&sync.foldersUnchanged>0){
++          $('[data-profile-sync-explanation]').textContent+=' '+(sync.foldersUnchanged===1?'1 map was':formatNumber(sync.foldersUnchanged)+' mappen waren')+' ongewijzigd. De opgeslagen berichtkoppen zijn hergebruikt.';
++        }
++        if(headersOnly&&sync.foldersWindowed>0){
++          $('[data-profile-sync-explanation]').textContent+=' Oudere markeringen worden in delen gecontroleerd. Kies Nu synchroniseren om ze allemaal te controleren.';
++        }
++        const currentFolder=$('[data-profile-sync-folder]');currentFolder.hidden=!sync.currentFolder;currentFolder.textContent=sync.currentFolder?`Bezig met: ${sync.currentFolder}`:'';
++        const errors=$('[data-profile-sync-errors]'),items=Array.isArray(sync.errors)?sync.errors:[],errorCount=Math.max(number(sync.errorCount),items.length);
++        errors.hidden=!errorCount;
++        const summary=headersOnly?formatNumber(errorCount)+(errorCount===1?' fout':' fouten')+' tijdens de controle.':formatNumber(errorCount)+(errorCount===1?' onderdeel kon':' onderdelen konden')+' niet volledig worden bewaard.';
++        errors.innerHTML=errorCount?`<p><strong>${summary}</strong></p>${items.length?`<ul>${items.slice(0,5).map(item=>`<li>${escape(errorDetail(item))}</li>`).join('')}</ul>`:''}${errorCount>5?'<p>Er zijn meer meldingen. Werk de lokale kopie opnieuw bij nadat het probleem is opgelost.</p>':''}`:'';
++      }
++
++      function invalidate(){syncRequest++;reading=false;}
++      async function refresh({announce=false}={}) {
++        if(demo||!alive()||syncPending||allSyncPending||(reading&&!announce))return;
++        const request=++syncRequest;
++        reading=true;
++        const status=$('[data-profile-sync-status]');
++        try{
++          const response=await options.api(`/api/accounts/${encodeURIComponent(accountId)}/sync`);
++          if(!alive()||request!==syncRequest)return;
++          const previous=sync?.state,recovered=readError;
++          readError=false;
++          if(announce||recovered||!sync||JSON.stringify(sync)!==JSON.stringify(response.sync)){
++            sync=response.sync;renderSync();renderGlobal();
++          }
++          if(announce)status.textContent='De status is bijgewerkt.';
++          else if(previous&&sync?.state!==previous)status.textContent=$('[data-profile-sync-state]').textContent+'.';
++          else if(recovered)status.textContent='';
++        }catch(error){
++          if(!alive()||request!==syncRequest)return;
++          readError=true;
++          $('[data-profile-sync-state]').textContent='Status niet beschikbaar';
++          delete $('[data-profile-sync-state]').dataset.state;
++          const message=safeMessage(error,'De status kon niet worden geladen.');
++          if(status.textContent!==message)status.textContent=message;
++        }finally{if(request===syncRequest)reading=false;}
++      }
++      async function syncAction(cancel=false) {
++        if(demo||!accountId||!alive()||busy()||syncPending||allSyncPending)return;
++        if(!cancel&&(localOnly||navigator.onLine===false||sync?.automatic?.blocked||['running','cancelling'].includes(sync?.state)))return;
++        if(cancel&&(sync?.state==='cancelling'||(sync?.automatic?.paused&&!['running','cancelling'].includes(sync?.state))))return;
++        syncPending=true;invalidate();renderButtons();renderGlobal();
++        $('[data-profile-sync-status]').textContent=cancel?'Dit account wordt gepauzeerd…':sync?.automatic?.paused?'Synchronisatie hervatten…':'Synchronisatie aanvragen…';
++        try{
++          const response=await options.api(`/api/accounts/${encodeURIComponent(accountId)}/sync${cancel?'/cancel':''}`,'POST',{});
++          if(!alive())return;
++          readError=false;sync=response.sync;renderSync();
++          $('[data-profile-sync-status]').textContent=cancel?'Dit account is gepauzeerd. Je bewaarde mail blijft beschikbaar.':sync?.automatic?.queued?'Synchronisatie is aangevraagd. Dit account staat in de wachtrij.':'De lokale kopie wordt bijgewerkt.';
++        }catch(error){if(alive())$('[data-profile-sync-status]').textContent=safeMessage(error);}
++        finally{syncPending=false;renderButtons();renderGlobal();}
++      }
++      function click(event) {
++        const button=event.target.closest('button');
++        if(!button||!host.contains(button)||button.disabled)return;
++        if(button.hasAttribute('data-profile-sync-start'))syncAction();
++        if(button.hasAttribute('data-profile-sync-cancel'))syncAction(true);
++        if(button.hasAttribute('data-profile-sync-refresh'))refresh({announce:true});
++      }
++      host.addEventListener('click',click);
++      return {refresh,invalidate,render(){renderButtons();renderAutomatic();},
++        pending:()=>syncPending,blocked:()=>Boolean(sync?.automatic?.blocked),
++        dispose(){host.removeEventListener('click',click);}};
++    }
++    const ids=new Set(accounts.map(account=>String(account.id)));
++    const panels=Array.from(root.querySelectorAll('[data-profile-account-sync]'))
++      .filter(host=>ids.has(host.dataset.profileAccountSync)).map(mountPanel);
++    function renderGlobal() {
++      if(!alive())return;
++      const disabled=demo||busy()||allSyncPending||panels.some(panel=>panel.pending());
++      $('[data-profile-sync-all-pause]').disabled=disabled;
++      $('[data-profile-sync-all-resume]').disabled=disabled||localOnly||navigator.onLine===false||panels.some(panel=>panel.blocked());
++    }
++    function render(){renderGlobal();for(const panel of panels)panel.render();}
++    function refreshAll(){for(const panel of panels)panel.refresh();}
++    async function syncAllAction(resume=false) {
++      if(demo||!accounts.length||!alive()||busy()||panels.some(panel=>panel.pending())||allSyncPending)return;
++      if(resume&&(localOnly||navigator.onLine===false||panels.some(panel=>panel.blocked())))return;
++      allSyncPending=true;for(const panel of panels)panel.invalidate();render();let updated=false;
++      const status=$('[data-profile-sync-all-status]');
++      status.textContent=resume?'Alle accounts worden hervat…':'Alle accounts worden gepauzeerd. Lopende netwerkstappen worden eerst afgerond…';
++      try{
++        const response=await options.api(`/api/sync/${resume?'resume':'pause'}`,'POST',{});
++        if(response?.ok===false)throw new Error('De synchronisatie kon niet worden aangepast. Probeer opnieuw.');
++        if(!alive())return;
++        updated=true;
++        status.textContent=resume?'Automatische synchronisatie is voor alle accounts hervat. Accounts kunnen op hun beurt wachten.':'Alle accounts zijn gepauzeerd. Je kunt nu een profiel exporteren, importeren of de app bijwerken.';
++      }catch(error){if(alive())status.textContent=safeMessage(error);}
++      finally{allSyncPending=false;render();}
++      if(updated&&alive())refreshAll();
++    }
++    function click(event){
++      const button=event.target.closest('button');
++      if(!button||!global.contains(button)||button.disabled)return;
++      if(button.hasAttribute('data-profile-sync-all-pause'))syncAllAction();
++      if(button.hasAttribute('data-profile-sync-all-resume'))syncAllAction(true);
++    }
++    const events=['online','offline','mail-offline-mode-change'];
++    for(const name of events)window.addEventListener(name,render);
++    global.addEventListener('click',click);
++    observers.add(render);render();
++    if(!demo){
++      refreshAll();
++      // Only read local status while Accounts is visible. This never starts a mailbox check.
++      pollTimer=setInterval(()=>{if(alive()&&!document.hidden)refreshAll();},3000);
++    }
++    function dispose(){
++      if(disposed)return;
++      disposed=true;clearInterval(pollTimer);
++      for(const panel of panels)panel.dispose();
++      for(const name of events)window.removeEventListener(name,render);
++      global.removeEventListener('click',click);
++      observers.delete(render);mounted.delete(root);
++    }
++    mounted.set(root,dispose);return dispose;
++  }
++
+   function mount(root,options={}) {
+@@ -85,6 +303,5 @@
+     mounted.get(root)?.();
+-    const id=++panelNumber, demo=options.demo===true, accounts=Array.isArray(options.accounts)?options.accounts:[];
+-    const firstId=options.getActiveId?.(), initialId=accounts.some(account=>account.id===firstId)?firstId:accounts[0]?.id||'';
++    const id=++panelNumber, demo=options.demo===true;
+     const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.79.zip';
+-    let disposed=false,accountId=initialId,sync=null,profile=null,pollTimer=null,syncEpoch=0,syncRequest=0,syncPending=false,allSyncPending=false,profileError='';
++    let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+@@ -97,30 +314,4 @@
+         ${demo?'<div class="profile-notice"><strong>Je bekijkt de online proefversie.</strong><p>Deze bevat alleen voorbeeldberichten. De lokale mailbox en de beveiligde verhuisfunctie gebruik je in je eigen installatie.</p></div>':''}
+-        <label class="profile-toggle"><input type="checkbox" data-profile-mode ${localOnly?'checked':''}><span>Synchronisatie pauzeren</span></label>
++        <label class="profile-toggle"><input type="checkbox" data-profile-mode ${localOnly?'checked':''}><span>Alleen lokaal werken</span></label>
+         <p class="profile-help" data-profile-mode-help></p>
+-      </section>
+-      <section class="profile-section" aria-labelledby="profile-sync-heading-${id}">
+-        <div class="setting-row"><h3 id="profile-sync-heading-${id}">Synchronisatie</h3>
+-          <span data-setting-help="synchronisatie">Alle Gmail- en IMAP-accounts worden op de achtergrond bijgewerkt. Je ziet eerst de berichtkoppen. De app bewaart de inhoud bij het openen en bijlagen op aanvraag.</span></div>
+-        <label class="field" for="profile-account-${id}">Account<select id="profile-account-${id}" data-profile-account ${accounts.length?'':'disabled'}>${accounts.length?accounts.map(account=>`<option value="${escape(account.id)}" ${account.id===initialId?'selected':''}>${escape(account.label||account.email)} · ${escape(account.email)}</option>`).join(''):'<option value="">Voeg eerst een account toe</option>'}</select></label>
+-        <div class="profile-sync-card" aria-busy="false" data-profile-sync>
+-          <p class="profile-state" data-profile-sync-state>${demo?'Voorbeeldomgeving':'Status wordt geladen…'}</p>
+-          <p class="profile-help" data-profile-sync-automatic></p>
+-          <p class="profile-help" data-profile-sync-date></p>
+-          <dl class="profile-counts" data-profile-sync-counts hidden></dl>
+-          <p class="profile-help" data-profile-sync-folder hidden></p>
+-          <p data-profile-sync-explanation>${demo?'De voorbeeldberichten in deze demo worden niet met een mailserver gesynchroniseerd.':''}</p>
+-          <div class="profile-errors" data-profile-sync-errors hidden></div>
+-          <div class="profile-actions">
+-            <button type="button" class="btn primary" data-profile-sync-start ${demo||!accountId?'disabled':''}>Nu synchroniseren</button>
+-            <button type="button" class="btn" data-profile-sync-cancel ${demo||!accountId?'disabled':''}>Dit account pauzeren</button>
+-            <button type="button" class="btn" data-profile-sync-refresh ${demo||!accountId?'disabled':''}>Status vernieuwen</button>
+-          </div>
+-          <p class="profile-status" role="status" aria-live="polite" aria-atomic="true" data-profile-sync-status></p>
+-        </div>
+-        <div class="profile-actions">
+-          <button type="button" class="btn" data-profile-sync-all-pause ${demo||!accounts.length?'disabled':''}>Alle accounts pauzeren</button>
+-          <button type="button" class="btn" data-profile-sync-all-resume ${demo||!accounts.length?'disabled':''}>Alle accounts hervatten</button>
+-        </div>
+-        <p class="profile-help">Pauzeer alle accounts vóór profieloverdracht en wacht op de bevestiging. De pauze geldt tot je hervat of de app opnieuw start.</p>
+-        <p class="profile-status" role="status" aria-live="polite" aria-atomic="true" data-profile-sync-all-status></p>
+       </section>
+@@ -144,3 +335,3 @@
+         <p class="profile-status" role="status" aria-live="polite" aria-atomic="true" data-profile-export-status></p>
+-        <p class="profile-help">Wacht tot de synchronisatie klaar is of pauzeer alle accounts. Alleen lokaal bewaarde mail en bijlagen gaan mee.</p>
++        <p class="profile-help">Wacht tot de synchronisatie klaar is of kies bij Instellingen → Accounts voor Alle accounts pauzeren. Alleen lokaal bewaarde mail en bijlagen gaan mee.</p>
+         ${typeof window.showSaveFilePicker!=='function'?'<p class="profile-help">Deze browser gebruikt een gewone download. Daarmee kan een profielbestand maximaal 256 MB zijn. Chrome met rechtstreekse bestandsopslag kan grotere profielen bewaren.</p>':''}
+@@ -158,3 +349,3 @@
+         <p class="profile-status" role="status" aria-live="polite" aria-atomic="true" data-profile-import-status></p>
+-        <p class="profile-help">Je huidige profiel blijft bewaard. Het geïmporteerde profiel wordt pas na een herstart geopend. Gebruik daarna het appwachtwoord uit dat profiel om in te loggen.</p>
++        <p class="profile-help">Pauzeer eerst alle accounts via Instellingen → Accounts. Je huidige profiel blijft bewaard. Het geïmporteerde profiel wordt pas na een herstart geopend. Gebruik daarna het appwachtwoord uit dat profiel om in te loggen.</p>
+       </section>
+@@ -169,4 +360,4 @@
+       $('[data-profile-mode]').checked=localOnly;
+-      $('[data-profile-mode-help]').textContent=localOnly?'Je leest bewaarde mail. Een lopende netwerkstap kan nog afronden. Zet de pauze uit om weer mail op te halen.':navigator.onLine===false?'Je apparaat meldt dat het offline is. Je kunt lokaal bewaarde mail lezen. Synchronisatie heeft internet nodig.':'';
+-      renderButtons();renderAutomatic();
++      $('[data-profile-mode-help]').textContent=localOnly?'Je leest bewaarde mail. Een lopende netwerkstap kan nog afronden. Zet Alleen lokaal werken uit om weer mail op te halen.':navigator.onLine===false?'Je apparaat meldt dat het offline is. Je kunt lokaal bewaarde mail lezen. Synchronisatie heeft internet nodig.':'';
++
+     }
+@@ -174,70 +365,3 @@
+       if(!alive())return;
+-      const running=['running','cancelling'].includes(sync?.state),pending=syncPending||allSyncPending;
+-      const blocked=localOnly||navigator.onLine===false||Boolean(sync?.automatic?.blocked);
+-      $('[data-profile-sync-start]').disabled=demo||!accountId||busy()||pending||running||blocked;
+-      $('[data-profile-sync-start]').textContent=sync?.automatic?.paused?'Synchronisatie hervatten':'Nu synchroniseren';
+-      $('[data-profile-sync-cancel]').disabled=demo||!accountId||busy()||pending||sync?.state==='cancelling'||(sync?.automatic?.paused===true&&!running);
+-      $('[data-profile-sync-refresh]').disabled=demo||!accountId||pending;
+-      $('[data-profile-sync-all-pause]').disabled=demo||!accounts.length||busy()||pending;
+-      $('[data-profile-sync-all-resume]').disabled=demo||!accounts.length||busy()||pending||blocked;
+       for(const fieldset of root.querySelectorAll('.profile-fields'))fieldset.disabled=demo||busy();
+-    }
+-    function renderAutomatic() {
+-      if(!alive())return;
+-      const automatic=sync?.automatic;let text='';
+-      if(!demo&&accountId&&sync){
+-        if(automatic?.paused)text='Automatische synchronisatie van dit account is gepauzeerd. Kies Synchronisatie hervatten om weer bij te werken.';
+-        else if(localOnly)text='Automatische synchronisatie wacht zolang de lokale modus aan staat.';
+-        else if(navigator.onLine===false||automatic?.blocked==='offline')text='Automatische synchronisatie wacht op internet.';
+-        else if(automatic?.blocked==='profile')text='Automatische synchronisatie wacht tot de huidige profielactie is afgerond.';
+-        else if(automatic?.queued)text='Dit account staat in de wachtrij voor synchronisatie.';
+-        else if(automatic?.enabled&&['running','cancelling'].includes(sync.state))text='Automatische synchronisatie werkt op de achtergrond.';
+-        else if(automatic?.enabled&&automatic.nextCheckAt)text=`Automatische synchronisatie staat aan. Volgende controle: ${dateLabel(automatic.nextCheckAt)}.`;
+-        else if(automatic?.enabled)text='Automatische synchronisatie staat aan.';
+-        else if(automatic)text='Automatische synchronisatie is niet actief.';
+-      }
+-      const element=$('[data-profile-sync-automatic]');if(element.textContent!==text)element.textContent=text;
+-    }
+-    function renderSync() {
+-      if(!alive())return;
+-      renderButtons();renderAutomatic();
+-      if(demo)return;
+-      const card=$('[data-profile-sync]');card.setAttribute('aria-busy',String(['running','cancelling'].includes(sync?.state)));
+-      if(!sync){
+-        $('[data-profile-sync-counts]').hidden=true;$('[data-profile-sync-counts]').textContent='';
+-        $('[data-profile-sync-date]').textContent='';$('[data-profile-sync-folder]').hidden=true;
+-        $('[data-profile-sync-explanation]').textContent='';$('[data-profile-sync-errors]').hidden=true;
+-        $('[data-profile-sync-errors]').textContent='';delete $('[data-profile-sync-state]').dataset.state;
+-      }
+-      if(!accountId){$('[data-profile-sync-state]').textContent='Nog geen account';$('[data-profile-sync-explanation]').textContent='Voeg een account toe om mail voor offline gebruik te bewaren.';return;}
+-      if(!sync){$('[data-profile-sync-state]').textContent='Status wordt geladen…';return;}
+-      const headersOnly=sync.strategy==='headers-first';
+-      const labels=headersOnly
+-        ? {idle:'Nog geen lokale headers',running:'Headers worden opgehaald',cancelling:'Synchronisatie wordt gestopt',complete:'Berichtenlijst bijgewerkt',partial:'Headers gedeeltelijk bijgewerkt',cancelled:'Synchronisatie gestopt',failed:'Synchronisatie niet voltooid',interrupted:'Vorige synchronisatie onderbroken'}
+-        : {idle:'Nog geen volledige lokale kopie',running:'Mail wordt lokaal bewaard',cancelling:'Synchronisatie wordt gestopt',complete:'Volledige lokale kopie bewaard',partial:'Gedeeltelijke lokale kopie bewaard',cancelled:'Synchronisatie gestopt',failed:'Synchronisatie niet voltooid',interrupted:'Vorige synchronisatie onderbroken'};
+-      const descriptions=headersOnly
+-        ? {idle:'De app haalt eerst de headers op. Berichtinhoud wordt pas gedownload wanneer je het bericht opent.',running:'Nieuwe headers verschijnen direct in de berichtenlijst. De overige mappen worden in batches verwerkt.',cancelling:'De lopende stap wordt afgerond. Opgehaalde headers blijven lokaal beschikbaar.',complete:'Offline lees je de berichten die je al hebt geopend.',partial:'Een deel van de headers is nog niet opgehaald. Bekijk de foutmeldingen en probeer opnieuw.',cancelled:'De opgehaalde headers blijven beschikbaar. Hervat om de resterende mappen te controleren.',failed:'De mailserver kon de headers niet volledig aanleveren. Je bestaande lokale mail blijft behouden.',interrupted:'De app is gesloten tijdens het ophalen. De volgende ronde vult de ontbrekende headers aan.'}
+-        : {idle:'Je lokale mailbox wordt automatisch opgebouwd zodra dit account aan de beurt is. Berichten verschijnen pas nadat de inhoud is opgeslagen.',running:'Je kunt blijven lezen. Wacht tot de synchronisatie klaar is voordat je op de volledige offline kopie rekent.',cancelling:'De lopende stap wordt afgerond. Wat al bewaard is, blijft beschikbaar.',complete:'Alle tijdens deze synchronisatie gevonden berichten en bijlagen zijn bewaard. Automatische synchronisatie houdt de kopie daarna bij zolang je online bent en niet hebt gepauzeerd.',partial:'Een deel is nog niet lokaal beschikbaar. Bekijk de melding hieronder. De app probeert later opnieuw; je kunt ook zelf Nu synchroniseren kiezen.',cancelled:'Wat al bewaard is, blijft beschikbaar. Hervat de synchronisatie om ontbrekende berichten en bijlagen op te halen.',failed:'De volledige lokale kopie kon niet worden gemaakt. Wat eerder bewaard is, blijft beschikbaar. Controleer de melding en de verbinding.',interrupted:'De app is gesloten voordat alles bewaard was. Automatische synchronisatie haalt de ontbrekende onderdelen op zodra dit account aan de beurt is.'};
+-      $('[data-profile-sync-state]').textContent=labels[sync.state]||'Status onbekend';
+-      $('[data-profile-sync-state]').dataset.state=sync.state||'idle';
+-      $('[data-profile-sync-date]').textContent=sync.finishedAt?`Laatste synchronisatie: ${dateLabel(sync.finishedAt)}`:sync.startedAt?`Gestart: ${dateLabel(sync.startedAt)}`:'';
+-      $('[data-profile-sync-explanation]').textContent=descriptions[sync.state]||'Vernieuw de status om te zien welke mail lokaal beschikbaar is.';
+-      const remaining=number(sync.foldersTotal)-number(sync.foldersDone);
+-      const interrupted=headersOnly&&sync.state==='partial'&&remaining>0;
+-      if(interrupted){
+-        $('[data-profile-sync-explanation]').textContent='De controle stopte voortijdig. '+(remaining===1?'1 map is':formatNumber(remaining)+' mappen zijn')+' nog niet volledig gecontroleerd. De getelde berichtkoppen horen bij het verwerkte deel. Kies Nu synchroniseren om het opnieuw te proberen.';
+-      }
+-      const counts=$('[data-profile-sync-counts]');counts.hidden=sync.state==='idle';
+-      counts.innerHTML=[['Mappen',sync.foldersDone,sync.foldersTotal],[headersOnly?'Headers verwerkt':'Berichten verwerkt',sync.messagesDone,sync.messagesTotal],['Bijlagen verwerkt',sync.attachmentsDone,sync.attachmentsTotal]].map(([label,done,total])=>`<div><dt>${label}</dt><dd>${formatNumber(done)} <span>van ${formatNumber(total)}</span></dd></div>`).join('')+[['Berichten hergebruikt',sync.messagesReused],['Bijlagen hergebruikt',sync.attachmentsReused]].map(([label,count])=>`<div><dt>${label}</dt><dd>${formatNumber(count)}</dd></div>`).join('');
+-      if(headersOnly&&sync.foldersUnchanged>0){
+-        $('[data-profile-sync-explanation]').textContent+=' '+(sync.foldersUnchanged===1?'1 map was':formatNumber(sync.foldersUnchanged)+' mappen waren')+' ongewijzigd. De opgeslagen berichtkoppen zijn hergebruikt.';
+-      }
+-      if(headersOnly&&sync.foldersWindowed>0){
+-        $('[data-profile-sync-explanation]').textContent+=' Oudere markeringen worden in delen gecontroleerd. Kies Nu synchroniseren om ze allemaal te controleren.';
+-      }
+-      const currentFolder=$('[data-profile-sync-folder]');currentFolder.hidden=!sync.currentFolder;currentFolder.textContent=sync.currentFolder?`Bezig met: ${sync.currentFolder}`:'';
+-      const errors=$('[data-profile-sync-errors]'),items=Array.isArray(sync.errors)?sync.errors:[],errorCount=Math.max(number(sync.errorCount),items.length);
+-      errors.hidden=!errorCount;
+-      const summary=headersOnly?formatNumber(errorCount)+(errorCount===1?' fout':' fouten')+' tijdens de controle.':formatNumber(errorCount)+(errorCount===1?' onderdeel kon':' onderdelen konden')+' niet volledig worden bewaard.';
+-      errors.innerHTML=errorCount?`<p><strong>${summary}</strong></p>${items.length?`<ul>${items.slice(0,5).map(item=>`<li>${escape(errorDetail(item))}</li>`).join('')}</ul>`:''}${errorCount>5?'<p>Er zijn meer meldingen. Werk de lokale kopie opnieuw bij nadat het probleem is opgelost.</p>':''}`:'';
+     }
+@@ -270,13 +394,2 @@
+     }
+-    async function refreshSync({announce=false}={}) {
+-      if(demo||!accountId||!alive()||syncPending||allSyncPending)return;
+-      const current=accountId,epoch=syncEpoch,request=++syncRequest;
+-      try{
+-        const response=await options.api(`/api/accounts/${encodeURIComponent(current)}/sync`);
+-        if(!alive()||accountId!==current||syncEpoch!==epoch||request!==syncRequest)return;
+-        const previousState=sync?.state;sync=response.sync;renderSync();
+-        if(announce)$('[data-profile-sync-status]').textContent='De status is bijgewerkt.';
+-        else if(previousState&&sync?.state!==previousState)$('[data-profile-sync-status]').textContent=$('[data-profile-sync-state]').textContent+'.';
+-      }catch(error){if(alive()&&accountId===current&&syncEpoch===epoch&&request===syncRequest)$('[data-profile-sync-status]').textContent=safeMessage(error,'De status kon niet worden geladen.');}
+-    }
+     async function refreshProfile() {
+@@ -287,32 +400,2 @@
+     }
+-    async function syncAction(cancel=false) {
+-      if(demo||!accountId||!alive()||busy()||syncPending||allSyncPending)return;
+-      if(!cancel&&(localOnly||navigator.onLine===false||sync?.automatic?.blocked||['running','cancelling'].includes(sync?.state)))return;
+-      if(cancel&&(sync?.state==='cancelling'||(sync?.automatic?.paused&&!['running','cancelling'].includes(sync?.state))))return;
+-      const current=accountId,epoch=syncEpoch;syncPending=true;syncRequest++;renderButtons();
+-      $('[data-profile-sync-status]').textContent=cancel?'Dit account wordt gepauzeerd…':sync?.automatic?.paused?'Synchronisatie hervatten…':'Synchronisatie aanvragen…';
+-      try{
+-        const response=await options.api(`/api/accounts/${encodeURIComponent(current)}/sync${cancel?'/cancel':''}`,'POST',{});
+-        if(!alive()||current!==accountId||epoch!==syncEpoch)return;
+-        sync=response.sync;renderSync();
+-        $('[data-profile-sync-status]').textContent=cancel?'Dit account is gepauzeerd. Je bewaarde mail blijft beschikbaar.':sync?.automatic?.queued?'Synchronisatie is aangevraagd. Dit account staat in de wachtrij.':'De lokale kopie wordt bijgewerkt.';
+-      }catch(error){if(alive()&&current===accountId)$('[data-profile-sync-status]').textContent=safeMessage(error);}
+-      finally{syncPending=false;renderButtons();}
+-    }
+-    async function syncAllAction(resume=false) {
+-      if(demo||!accounts.length||!alive()||busy()||syncPending||allSyncPending)return;
+-      if(resume&&(localOnly||navigator.onLine===false||sync?.automatic?.blocked))return;
+-      allSyncPending=true;syncRequest++;renderButtons();let updated=false;
+-      const status=$('[data-profile-sync-all-status]');
+-      status.textContent=resume?'Alle accounts worden hervat…':'Alle accounts worden gepauzeerd. Lopende netwerkstappen worden eerst afgerond…';
+-      try{
+-        const response=await options.api(`/api/sync/${resume?'resume':'pause'}`,'POST',{});
+-        if(response?.ok===false)throw new Error('De synchronisatie kon niet worden aangepast. Probeer opnieuw.');
+-        if(!alive())return;
+-        updated=true;
+-        status.textContent=resume?'Automatische synchronisatie is voor alle accounts hervat. Accounts kunnen op hun beurt wachten.':'Alle accounts zijn gepauzeerd. Je kunt nu een profiel exporteren, importeren of de app bijwerken.';
+-      }catch(error){if(alive())status.textContent=safeMessage(error);}
+-      finally{allSyncPending=false;renderButtons();}
+-      if(updated&&alive())await refreshSync();
+-    }
+     async function exportProfile(form) {
+@@ -322,3 +405,2 @@
+       if(passphrase!==confirmation){updateTransfer({kind:'export',phase:'error',message:'De twee wachtzinnen zijn niet gelijk. Controleer ze en probeer opnieuw.'});form.elements.confirmation.focus();return;}
+-      if(['running','cancelling'].includes(sync?.state)||syncPending||allSyncPending){updateTransfer({kind:'export',phase:'error',message:'Gebruik eerst Alle accounts pauzeren en wacht op de bevestiging voordat je het profiel exporteert.'});return;}
+       updateTransfer({kind:'export',phase:'running',message:'Kies waar je het beveiligde profielbestand wilt bewaren.'});
+@@ -355,3 +437,2 @@
+       if(invalid){updateTransfer({kind:'import',phase:'error',message:invalid});form.elements.passphrase.focus();return;}
+-      if(['running','cancelling'].includes(sync?.state)||syncPending||allSyncPending){updateTransfer({kind:'import',phase:'error',message:'Gebruik eerst Alle accounts pauzeren en wacht op de bevestiging voordat je een profiel importeert.'});return;}
+       updateTransfer({kind:'import',phase:'running',message:'Het profielbestand wordt gecontroleerd en in een nieuwe map gezet. Je huidige profiel blijft bewaard.'});
+@@ -393,3 +474,3 @@
+       try{
+-        await options.beforeExport?.();await options.api('/api/app/stop','POST',{});clearInterval(pollTimer);
++        await options.beforeExport?.();await options.api('/api/app/stop','POST',{});
+         updateTransfer({kind:'stop',phase:'running',message:'Het lokale programma wordt afgesloten. Wacht even voordat je de profielmap kopieert.'});
+@@ -405,3 +486,2 @@
+       if(event.target.matches('[data-profile-mode]'))setOfflineOnly(event.target.checked);
+-      if(event.target.matches('[data-profile-account]')){accountId=event.target.value;sync=null;syncEpoch++;$('[data-profile-sync-status]').textContent='';renderSync();refreshSync();}
+     }
+@@ -413,7 +493,2 @@
+       const button=event.target.closest('button');if(!button||!root.contains(button)||button.disabled)return;
+-      if(button.hasAttribute('data-profile-sync-start'))syncAction();
+-      if(button.hasAttribute('data-profile-sync-cancel'))syncAction(true);
+-      if(button.hasAttribute('data-profile-sync-refresh'))refreshSync({announce:true});
+-      if(button.hasAttribute('data-profile-sync-all-pause'))syncAllAction();
+-      if(button.hasAttribute('data-profile-sync-all-resume'))syncAllAction(true);
+       if(button.hasAttribute('data-profile-restart'))restart();
+@@ -425,5 +500,5 @@
+     observers.add(renderTransfer);renderMode();renderTransfer();
+-    if(!demo){refreshProfile();refreshSync();pollTimer=setInterval(()=>{if(alive()&&!document.hidden)refreshSync();},2000);}
++    if(!demo)refreshProfile();
+     function dispose() {
+-      if(disposed)return;disposed=true;clearInterval(pollTimer);syncEpoch++;
++      if(disposed)return;disposed=true;
+       root.removeEventListener('change',change);root.removeEventListener('submit',submit);root.removeEventListener('click',click);
+@@ -436,3 +511,3 @@
+   }
+-  window.MailProfile={mount,offlineOnly,setOfflineOnly};
++  window.MailProfile={mount,mountAccounts,offlineOnly,setOfflineOnly};
+ })();
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -44,3 +44,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.79' && ['/todo.css','/todo.js','/appearance.js','/app.js'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.79' && ['/todo.css','/todo.js','/appearance.js','/app.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+--- a/docs/ANDROID-APK.md
++++ b/docs/ANDROID-APK.md
+@@ -150,11 +150,13 @@
+ 
+-De app synchroniseert toegevoegde accounts automatisch op de achtergrond: beschikbare mappen, berichtregels, berichtinhoud en bijlagen. Ook accounts waarvan je de inbox niet opent, worden bijgewerkt. Geldige bestaande berichtinhoud en bijlagen worden hergebruikt.
+-
+-Open **Instellingen → Offline & verhuizen** om de voortgang van ieder account te bekijken. Wacht bij de eerste grote synchronisatie op **Volledige lokale kopie bewaard** voordat je op de volledige offline kopie rekent. Er kan extra tijd en opslagruimte nodig zijn. Een gedeeltelijke kopie wordt als zodanig gemeld.
+-
+-Je kunt een account pauzeren of hervatten. Met **Alle accounts pauzeren** laat je lopende netwerkstappen afronden en voorkom je dat er een nieuwe synchronisatie begint. Dat is nuttig voordat je een profiel exporteert, importeert of de app bijwerkt. Hervatten vraagt verbinding en wordt uitgeschakeld in de lokale mailmodus.
+-
+-Na synchronisatie kun je **Synchronisatie pauzeren (lokale modus)** inschakelen. Opgeslagen mail en bijlagen blijven dan leesbaar zonder internet, en je kunt concepten bewaren. Nieuwe mail ophalen en verzenden hebben internet nodig. Er is geen automatische verzendwachtrij; de app verstuurt niet later op eigen initiatief een opgeslagen concept.
++De app werkt automatisch de berichtkoppen van al je accounts bij. Open vóór offline gebruik de berichten en bijlagen die je nodig hebt terwijl je verbinding hebt.
++
++Ga naar **Instellingen → Accounts**. Bij ieder account zie je de status en het tijdstip. Klap **Synchronisatie** open voor de voortgang en eventuele fouten. Tik op **Status vernieuwen** om de stand op te vragen of op **Nu synchroniseren** om meteen nieuwe mail op te halen. Hier kun je ook één account pauzeren of hervatten.
++
++Onder de accountlijst staan **Alle accounts pauzeren** en **Alle accounts hervatten**. Wacht vóór profieloverdracht op de bevestiging dat alle accounts zijn gepauzeerd.
++
++Bij **Instellingen → Offline & verhuizen** kun je **Alleen lokaal werken** aanzetten. Opgeslagen mail en bijlagen blijven leesbaar en je kunt concepten bewaren. Verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
+ 
+ ### Wat gebeurt er als je de app sluit?
++
++Onder **Instellingen → Accounts** staat onder de accountlijst **Inbox bijwerken als de app gesloten is**. Deze optie staat standaard uit. Als je haar inschakelt, kan Android de nieuwste berichtkoppen per account ophalen met minstens 15 minuten tussen de controles. Batterijbesparing kan de controle uitstellen.
+ 
+--- a/docs/CHROMEBOOK-INSTALLATIE.md
++++ b/docs/CHROMEBOOK-INSTALLATIE.md
+@@ -120,8 +120,8 @@
+ 
+-1. Open **Instellingen → Offline & verhuizen**.
+-2. Selecteer een account en bekijk de voortgang van de synchronisatie.
+-3. Wacht op **Volledige lokale kopie bewaard**. Controleer eventuele meldingen wanneer onderdelen ontbreken.
+-4. Controleer dit voor ieder account dat je offline wilt lezen. Je kunt hier een synchronisatie stoppen en later weer laten doorgaan. Een handmatig gestopte synchronisatie blijft gepauzeerd tot je die hervat of de lokale app opnieuw start.
++1. Open **Instellingen → Accounts**. Bij ieder account zie je de status en het tijdstip van de synchronisatie.
++2. Klap **Synchronisatie** open voor de voortgang en eventuele fouten. Met **Status vernieuwen** lees je de status uit. Met **Nu synchroniseren** haal je meteen mail op.
++3. Bij **Berichtenlijst bijgewerkt** zijn de berichtkoppen beschikbaar. Open de berichten en bijlagen die je offline wilt lezen terwijl je nog verbinding hebt.
++4. Test de lokale kopie via **Instellingen → Offline & verhuizen → Alleen lokaal werken**.
+ 
+-Daarna kun je opgeslagen berichten en bijlagen lezen en concepten bewaren zonder internet, terwijl het lokale programma draait. Met **Synchronisatie pauzeren (lokale modus)** kun je deze werking controleren; deze stand houdt ook nieuwe synchronisatieverzoeken tegen. Een al lopende netwerkstap kan nog afronden. Nieuwe mail ophalen en mail verzenden vragen internet. Er is geen automatische verzendwachtrij; verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
++Zolang het lokale programma draait, kun je opgeslagen berichten en bijlagen lezen en concepten bewaren zonder internet. Voor nieuwe mail en verzenden heb je internet nodig. Verstuur een bewaard concept zelf wanneer je weer verbinding hebt.
+ 
+@@ -171,3 +171,3 @@
+ | Poort 3000 is al in gebruik | Sluit de andere lokale app of Webshade Mail-installatie voordat je deze start. |
+-| Een bericht of bijlage ontbreekt offline | Synchroniseer het account online volledig en controleer de status. |
++| Een bericht of bijlage ontbreekt offline | Open de mail of bijlage online. Controleer bij problemen **Instellingen → Accounts → Synchronisatie**. |
+ 
+--- a/docs/INSTALLATIE.md
++++ b/docs/INSTALLATIE.md
+@@ -139,5 +139,5 @@
+ 
+-Vanaf 0.5.1 worden alle toegevoegde Gmail- en IMAP-accounts automatisch op de achtergrond gesynchroniseerd, inclusief alle beschikbare selecteerbare mappen, berichtinhoud en bijlagen. Na een geslaagde ronde volgt normaal ongeveer iedere 15 minuten een controle zolang de app draait. Al bewaarde inhoud en bijlagen worden hergebruikt.
++De app controleert alle Gmail- en IMAP-accounts 15 minuten na de vorige ronde. Onder **Instellingen → Accounts** zie je per account de status en het tijdstip. Klap **Synchronisatie** open voor de voortgang en eventuele fouten. Met **Status vernieuwen** bekijk je de actuele stand. **Nu synchroniseren** haalt meteen mail op. Je kunt hier ook één account pauzeren of hervatten.
+ 
+-Open **Instellingen → Offline & verhuizen** om de status per account te bekijken. **Nu synchroniseren** start een extra ronde. Wacht vóór offline gebruik op **Volledige lokale kopie bewaard**. Bij een gedeeltelijke kopie ontbreken nog onderdelen; bekijk de fouten. De eerste synchronisatie van een grote mailbox kan tijd en opslagruimte vragen.
++Bij **Berichtenlijst bijgewerkt** zijn de berichtkoppen van deze ronde opgeslagen. Open de berichten en bijlagen die je offline nodig hebt terwijl je nog verbinding hebt. Test de lokale kopie via **Instellingen → Offline & verhuizen → Alleen lokaal werken**.
+ 
+@@ -149,3 +149,3 @@
+ 
+-Gebruik in **Offline & verhuizen** de knop **Lokale app afsluiten** en wacht op de bevestiging dat het programma is gestopt. Kies eerst **Alle accounts pauzeren** en wacht op de bevestiging; een lopende netwerkstap moet nog kunnen afronden. Startte je vanuit Terminal, dan kun je ook **Ctrl+C** gebruiken. Alleen de browsertab sluiten stopt het lokale programma niet.
++Ga naar **Instellingen → Accounts**. Kies onder de accountlijst **Alle accounts pauzeren** en wacht op de bevestiging. Ga vervolgens naar **Offline & verhuizen → Lokale app afsluiten**. Wacht tot het programma is gestopt. Startte je vanuit Terminal, dan kun je ook **Ctrl+C** gebruiken. Bij het sluiten van alleen de browsertab blijft het lokale programma draaien.
+ 
+--- a/docs/PROFIEL-EN-OFFLINE.md
++++ b/docs/PROFIEL-EN-OFFLINE.md
+@@ -33,17 +33,11 @@
+ 
+-Vanaf 0.6.4 toont de app ook met een werkende internetverbinding uitsluitend lokaal opgeslagen mail. Het openen van een account, map, bericht of opgeslagen bijlage start geen download bij de mailprovider. Zoeken doorzoekt de lokale gegevens. Synchronisatie haalt nieuwe mail op, bewaart de berichtinhoud eerst duurzaam en maakt het bericht daarna zichtbaar. Bij een nieuw account kan de lijst daarom aanvankelijk leeg zijn terwijl de eerste berichten worden opgeslagen.
++Webshade Mail haalt eerst de berichtkoppen op, te beginnen met de inbox. De app controleert elk Gmail- en IMAP-account automatisch 15 minuten na de vorige ronde. Dit geldt ook voor accounts waarvan je de inbox niet opent.
+ 
+-Vanaf 0.5.1 synchroniseert de app alle toegevoegde Gmail- en IMAP-accounts automatisch op de achtergrond. Ook accounts waarvan je de inbox niet opent, worden bijgehouden. De synchronisatie omvat alle beschikbare selecteerbare mappen, berichtinhoud en bijlagen; al geldige lokale inhoud en bijlagen worden hergebruikt.
++1. Zorg dat je verbinding hebt. Laat **Instellingen → Offline & verhuizen → Alleen lokaal werken** uitstaan.
++2. Open **Instellingen → Accounts**. Bij elk account staan de status en het tijdstip van de synchronisatie.
++3. Klap **Synchronisatie** open voor de voortgang en eventuele fouten. Kies **Status vernieuwen** om de stand op te vragen of **Nu synchroniseren** om meteen nieuwe mail op te halen.
++4. Wacht tot de berichtenlijst is bijgewerkt. Open de berichten en bijlagen die je offline wilt lezen terwijl je nog verbinding hebt.
++5. Zet bij **Offline & verhuizen** de optie **Alleen lokaal werken** aan en controleer of je die berichten en bijlagen kunt openen.
+ 
+-1. Zorg dat het apparaat internet heeft en Webshade Mail draait. Laat **Synchronisatie pauzeren (lokale modus)** uitstaan.
+-2. Open **Instellingen → Offline & verhuizen**.
+-3. Bekijk de voortgang van ieder account. Kies zo nodig **Nu synchroniseren** voor een extra controle.
+-4. Laat de eerste ronde afronden en controleer de status en eventuele fouten voordat je zonder verbinding op de kopie rekent.
+-5. Zet eventueel **Synchronisatie pauzeren (lokale modus)** aan om de offline kopie te controleren.
+-
+-Na een succesvolle ronde volgt normaal ongeveer iedere 15 minuten een controle zolang het programma draait. Bij een fout kan de volgende poging later volgen. Synchronisatie stopt niet wanneer je alleen van account wisselt. Met **Dit account pauzeren** of **Alle accounts pauzeren** houd je het achtergrondwerk tegen; wacht op de bevestiging. Gebruik **Synchronisatie hervatten** of **Alle accounts hervatten** om verder te gaan. Handmatig pauzeren geldt tot hervatten of een herstart van het lokale programma.
+-
+-De synchronisatie bewaart controlepunten per map. Daarmee kunnen volgende rondes nieuwe berichten, gewijzigde vlaggen en verwijderingen bijwerken zonder bestaande berichtinhoud opnieuw te downloaden. Bij een server met wijzigingsnummers worden vlaggen als wijzigingen opgevraagd; bij een server zonder deze ondersteuning blijft een compacte controle van berichtnummers en vlaggen nodig. Voor ontbrekende inhoud bewaart de app de bijlagen uit dezelfde maildownload. De voortgang onderscheidt verwerkte onderdelen van hergebruikte onderdelen; een oplopende teller betekent daarom niet dat alles opnieuw is gedownload.
+-
+-Een grote mailbox kost tijd en opslagruimte. Verbindings- of providerfouten, te grote berichten en onvoldoende schijfruimte kunnen verhinderen dat alles wordt bewaard. De complete inkomende berichtbron mag maximaal 35 MiB zijn; grotere berichten krijgen een foutmelding en maken de synchronisatie gedeeltelijk. De grens van 20 MiB aan gezamenlijke bijlagen geldt voor schrijven/verzenden, niet als afzonderlijke downloadgrens voor ontvangen bijlagen.
++Je kunt de synchronisatie bij één account pauzeren of hervatten. Onder de accountlijst staan **Alle accounts pauzeren** en **Alle accounts hervatten**. Wacht na het pauzeren op de bevestiging. Een lopende stap kan nog afronden. Handmatig pauzeren geldt tot je de synchronisatie hervat of het lokale programma opnieuw start.
+ 
+@@ -51,8 +45,8 @@
+ | --- | --- |
+-| Volledige lokale kopie bewaard | De tijdens deze synchronisatie gevonden berichten en bijlagen zijn bewaard. |
+-| Gedeeltelijke lokale kopie bewaard | Onderdelen ontbreken nog. Bekijk de melding en synchroniseer later opnieuw. |
+-| Synchronisatie gestopt of onderbroken | Wat al geschreven was, blijft beschikbaar; de rest kan ontbreken. |
+-| Nog geen volledige lokale kopie | De eerste synchronisatie moet de lokale mailbox nog opbouwen. Nieuwe berichtregels verschijnen nadat hun inhoud is opgeslagen. |
++| Berichtenlijst bijgewerkt | De gevonden berichtkoppen staan op je apparaat. Voor offline gebruik moet je de gewenste berichten en bijlagen eerst online openen. |
++| Headers gedeeltelijk bijgewerkt | Er ontbreken berichtkoppen. Bekijk de foutmeldingen en probeer het later opnieuw. |
++| Synchronisatie niet voltooid | De app kon de controle niet afronden. Eerder opgeslagen berichten blijven beschikbaar. |
++| Synchronisatie gestopt of onderbroken | De app bewaart de opgehaalde gegevens. Hervat de synchronisatie om verder te gaan. |
+ 
+-Nieuwe of gewijzigde mail na de laatste afgeronde controle hoort nog niet bij die lokale stand. De automatische volgende ronde werkt de kopie bij; controleer de status voordat je langere tijd zonder internet verdergaat. Er wordt niet gesynchroniseerd wanneer het lokale programma is afgesloten.
++Op Android staat onder de accountlijst ook **Inbox bijwerken als de app gesloten is**. Deze optie staat standaard uit. Als je haar inschakelt, kan Android periodiek de nieuwste berichtkoppen ophalen. Batterijbesparing kan de controle uitstellen.
+ 
+@@ -60,3 +54,3 @@
+ 
+-De mailweergave gebruikt altijd de lokale kopie. Met **Synchronisatie pauzeren (lokale modus)** pauzeer je bovendien het online mailwerk. De interface laat zien of synchronisatie bezig is, gepauzeerd is of een fout heeft. Een synchronisatiefout blokkeert het lezen van reeds opgeslagen mail niet.
++Met **Instellingen → Offline & verhuizen → Alleen lokaal werken** pauzeer je het online mailwerk. De bewaarde mail blijft beschikbaar. Kijk bij **Instellingen → Accounts** voor de status en eventuele foutmeldingen per account.
+ 
+@@ -86,3 +80,3 @@
+ 1. Rond je werk af en bewaar open concepten.
+-2. Kies **Alle accounts pauzeren**, wacht op de bevestiging en controleer wat al bewaard is. Bewaar open afspraken en laat verzendingen, meervoudige berichtacties, Google-agendasynchronisatie en andere profieloverdrachten afronden.
++2. Ga naar **Instellingen → Accounts**. Kies **Alle accounts pauzeren**, wacht op de bevestiging en controleer wat al bewaard is. Bewaar open afspraken en laat verzendingen, meervoudige berichtacties, Google-agendasynchronisatie en andere profieloverdrachten afronden.
+ 3. Open **Offline & verhuizen → Profiel exporteren**.
+@@ -114,7 +108,7 @@
+ 
+-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.7 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
++Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik het actuele installatiebestand voor dat apparaat.
+ 
+ 1. Neem het `.wmprofile`-bestand mee.
+-2. Open **Instellingen → Offline & verhuizen**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
+-3. Kies het bestand en voer de backupwachtzin in.
++2. Open **Instellingen → Accounts**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
++3. Ga naar **Offline & verhuizen → Profiel importeren**. Kies het bestand en voer de backupwachtzin in.
+ 4. Start de import en wacht op de controle.
+--- a/docs/WINDOWS-TESTEN.md
++++ b/docs/WINDOWS-TESTEN.md
+@@ -95,11 +95,9 @@
+ 
+-## 6. Een volledige lokale kopie maken
++## 6. Mail voorbereiden voor offline gebruik
+ 
+-Vanaf 0.5.1 synchroniseert de app alle toegevoegde Gmail- en IMAP-accounts automatisch, inclusief beschikbare selecteerbare mappen, berichtinhoud en bijlagen. Na een geslaagde ronde wordt normaal ongeveer iedere 15 minuten gecontroleerd zolang het lokale programma draait. Al bewaarde inhoud en bijlagen worden hergebruikt.
++Open **Instellingen → Accounts** en bekijk bij ieder account de status en het tijdstip. Klap **Synchronisatie** open. Controleer de voortgang en eventuele fouten. Met **Status vernieuwen** lees je de actuele stand uit. Kies **Nu synchroniseren** voor een extra ronde. De app controleert automatisch op nieuwe mail 15 minuten na de vorige ronde.
+ 
+-Open **Instellingen → Offline & verhuizen** en bekijk de status per account. Kies eventueel **Nu synchroniseren** voor een extra ronde. Laat de pc, verbinding en app aan totdat de eerste synchronisatie klaar is; een grote mailbox vraagt tijd en opslagruimte.
++Bij **Berichtenlijst bijgewerkt** zijn de berichtkoppen opgeslagen. Open online enkele berichten en bijlagen die je straks wilt lezen.
+ 
+-Controleer de status **Volledige lokale kopie bewaard**. Bij **Gedeeltelijke lokale kopie bewaard** ontbreken onderdelen; bekijk de melding en werk de kopie later opnieuw bij. De status noemt de mail die tijdens die synchronisatie gevonden is, niet toekomstige berichten.
+-
+-Zet **Synchronisatie pauzeren (lokale modus)** aan en probeer enkele berichten en bijlagen. Je kunt lokaal zoeken en concepten schrijven en bewaren. Verbreek desgewenst voor deze proef internet, terwijl Webshade Mail op de pc blijft draaien. Nieuwe mail en verzenden vereisen internet. Een concept wordt niet automatisch later verzonden.
++Zet **Instellingen → Offline & verhuizen → Alleen lokaal werken** aan. Controleer of je de eerder geopende berichten en bijlagen kunt lezen. Je kunt lokaal zoeken en concepten bewaren. Voor nieuwe mail en verzenden heb je internet nodig. Een bewaard concept verstuur je later zelf.
+ 
+@@ -123,3 +121,3 @@
+ 
+-Open **Offline & verhuizen**, kies **Alle accounts pauzeren**, wacht op de bevestiging en kies **Profiel exporteren**. Gebruik een eigen wachtzin van minimaal 12 tekens en bewaar het `.wmprofile`-bestand en de wachtzin zorgvuldig.
++Open **Instellingen → Accounts** en kies **Alle accounts pauzeren**. Wacht op de bevestiging en ga naar **Offline & verhuizen → Profiel exporteren**. Gebruik een eigen wachtzin van minimaal 12 tekens en bewaar het `.wmprofile`-bestand en de wachtzin zorgvuldig.
+ 
+@@ -146,3 +144,3 @@
+ | Je ziet voorbeeldmails | Je hebt de demo of een los bestand uit `dist` geopend. Gebruik de lokale Node-app. |
+-| Een offline bericht of bijlage ontbreekt | Controleer de synchronisatiestatus en werk het account online opnieuw bij. |
++| Een offline bericht of bijlage ontbreekt | Open de mail of bijlage online. Controleer bij problemen **Instellingen → Accounts → Synchronisatie**. |
+ | Een geïmporteerd profiel vraagt een ander appwachtwoord | Gebruik het oorspronkelijke appwachtwoord; de backupwachtzin opent alleen het exportbestand. |
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -851,3 +851,3 @@
+   assert.equal(indicator.hidden,true);assert.equal(indicator.innerHTML,'');assert.equal(indicator.title,'');
+-  assert.match(h.text('mail-sync-status'),/Offline & verhuizen/);
++  assert.match(h.text('mail-sync-status'),/Instellingen → Accounts/);
+   const listRequests=h.calls.filter(call=>call.path.endsWith('/messages')).length;
+--- a/test/profile-ui.test.mjs
++++ b/test/profile-ui.test.mjs
+@@ -46,3 +46,3 @@
+ }
+-function harness({response=()=>({sync:status()}),online=true,local=false,demo=false,accountList=accounts,beforeExport}={}){
++function harness({response=()=>({sync:status()}),online=true,local=false,demo=false,accountList=accounts,beforeExport,storageTab=false}={}){
+   const calls=[],timers=new Map(),modeChanges=[],storage=new Map();let timerId=0;
+@@ -55,3 +55,15 @@
+   context.window=context;vm.createContext(context);vm.runInContext(source,context);
+-  const {root,nodes}=rootElement();
++  const {root,nodes}=rootElement(),global=rootElement().root,panels=new Map();
++  if(!storageTab){
++    global.setAttribute('data-profile-sync-global','');
++    root.append(global);
++    // Each account row provides its own mount point, unrelated to the active mailbox.
++    for(const account of [...accountList].reverse()){
++      const panel=rootElement().root;
++      panel.setAttribute('data-profile-account-sync',account.id);
++      root.append(panel);panels.set(account.id,panel);
++    }
++    root.querySelector=selector=>selector==='[data-profile-sync-global]'?global:null;
++    root.querySelectorAll=selector=>selector==='[data-profile-account-sync]'?[...panels.values()]:[];
++  }
+   const api=async(path,method='GET',body)=>{
+@@ -61,8 +73,15 @@
+   };
+-  const dispose=context.MailProfile.mount(root,{demo,accounts:accountList,api,beforeExport,getActiveId:()=>accountList[0]?.id,onModeChange:value=>modeChanges.push(value)});
+-  const node=key=>nodes.get(`[data-profile-${key}]`);
+-  return {context,root,nodes,calls,timers,modeChanges,dispose,node,
+-    async click(key){root.dispatchEvent({type:'click',target:node(key)});await flush();},
++  const options={demo,accounts:accountList,api,beforeExport,getActiveId:()=>accountList[0]?.id,onModeChange:value=>modeChanges.push(value)};
++  const mount=()=>storageTab?context.MailProfile.mount(root,options):context.MailProfile.mountAccounts(root,options);
++  let dispose=mount();
++  const scope=(key,id=accountList[0]?.id)=>storageTab?root:key.startsWith('sync-all-')?global:panels.get(id);
++  const node=(key,id)=>scope(key,id).querySelector(`[data-profile-${key}]`);
++  return {context,root,nodes,calls,timers,modeChanges,panels,global,node,
++    dispose(){dispose();},
++    remount(){dispose=mount();},
++    async click(key,id){
++      const target=node(key,id);assert.ok(target,'Expected control: '+key);
++      scope(key,id).dispatchEvent({type:'click',target});await flush();
++    },
+     async poll(){for(const callback of [...timers.values()])callback();await flush();},
+-    async select(value){const target=node('account');target.value=value;root.dispatchEvent({type:'change',target});await flush();},
+     setOnline(value){context.navigator.onLine=value;context.dispatchEvent({type:value?'online':'offline'});},
+@@ -74,3 +93,3 @@
+   const h=harness({response:()=>({sync:current})});await flush();
+-  assert.match(h.root.innerHTML,/Alle Gmail- en IMAP-accounts/);
++  assert.equal(h.timers.size,1);
+   assert.equal(h.node('sync-state').textContent,'Mail wordt lokaal bewaard');
+@@ -87,3 +106,3 @@
+   assert.equal(h.node('sync-cancel').focusCount,1);
+-  current=status('complete',{finishedAt:'2026-12-08T14:00:00Z',automatic:{enabled:true,paused:false,queued:false,nextCheckAt:'2026-12-08T14:05:00Z'}});
++  current=status('complete',{finishedAt:'2026-12-08T14:00:00Z',automatic:{enabled:true,paused:false,queued:false,nextCheckAt:'2026-12-08T14:15:00Z'}});
+   await h.poll();assert.match(h.node('sync-automatic').textContent,/Volgende controle:/);
+@@ -105,3 +124,3 @@
+ test('a scheduled inactive account can be paused and explicitly resumed',async()=>{
+-  let current=status('complete',{automatic:{enabled:true,paused:false,queued:false,nextCheckAt:'2026-12-08T14:05:00Z'}});
++  let current=status('complete',{automatic:{enabled:true,paused:false,queued:false,nextCheckAt:'2026-12-08T14:15:00Z'}});
+   const h=harness({response:(path,method)=>{
+@@ -144,3 +163,3 @@
+     assert.equal(h.node('sync-all-resume').disabled,false);
+-    assert.deepEqual(h.modeChanges,[false],'Existing offline-mode callback is preserved');
++    assert.equal(h.node('sync-start','account-b').disabled,false);
+     h.dispose();
+@@ -149,10 +168,14 @@
+ 
+-test('global pause waits for confirmation, rejects stale GET data, and refreshes the selected account',async()=>{
+-  let releaseGet,releasePause,requests=0,paused=false;
++test('global pause waits for confirmation, rejects stale GET data, and refreshes all accounts',async()=>{
++  let releasePause,paused=false;
++  const requests=new Map(),pending=new Map();
+   const h=harness({response:(path,method)=>{
+     if(path==='/api/sync/pause')return new Promise(resolve=>{releasePause=()=>{paused=true;resolve({ok:true});};});
+-    if(method==='GET'&&++requests===2)return new Promise(resolve=>{releaseGet=resolve;});
++    assert.equal(method,'GET');
++    requests.set(path,(requests.get(path)||0)+1);
++    if(requests.get(path)===2)return new Promise(resolve=>pending.set(path,resolve));
+     return {sync:status('complete',{automatic:{enabled:true,paused,queued:false,nextCheckAt:null}})};
+   }});await flush();
+-  await h.poll();await h.click('sync-all-pause');
++  await h.poll();assert.equal(pending.size,2);
++  await h.click('sync-all-pause');
+   assert.equal(h.node('sync-all-pause').disabled,true);
+@@ -160,8 +183,13 @@
+   assert.doesNotMatch(h.node('sync-all-status').textContent,/zijn gepauzeerd/);
+-  releaseGet({sync:status('running')});await flush();
++  for(const {id} of accounts)assert.equal(h.node('sync-start',id).disabled,true);
++  pending.get('/api/accounts/account-a/sync')({sync:status('running')});await flush();
+   assert.equal(h.node('sync-state').textContent,'Volledige lokale kopie bewaard');
+-  await h.poll();assert.equal(requests,2,'Polling waits for the pause request to finish');
++  await h.poll();assert.deepEqual([...requests.values()],[2,2],'Polling waits for the pause request to finish');
+   releasePause();await flush();
+-  assert.equal(requests,3);
+-  assert.equal(h.node('sync-start').textContent,'Synchronisatie hervatten');
++  assert.deepEqual([...requests.values()],[3,3]);
++  pending.get('/api/accounts/account-b/sync')({sync:status('running')});await flush();
++  for(const {id} of accounts){
++    assert.equal(h.node('sync-start',id).textContent,'Synchronisatie hervatten');
++    assert.match(h.node('sync-automatic',id).textContent,/gepauzeerd/);
++  }
+   assert.match(h.node('sync-all-status').textContent,/Alle accounts zijn gepauzeerd/);
+@@ -183,3 +211,3 @@
+   assert.match(h.node('sync-all-status').textContent,/voor alle accounts hervat/);
+-  assert.match(h.node('sync-automatic').textContent,/wachtrij/);
++  for(const {id} of accounts)assert.match(h.node('sync-automatic',id).textContent,/wachtrij/);
+   assert.deepEqual(h.calls.filter(call=>call.method==='POST').map(call=>call.path),['/api/sync/resume','/api/sync/resume']);
+@@ -188,14 +216,131 @@
+ 
+-test('late account responses do not replace a newly selected account and demo controls stay inactive',async()=>{
++test('a late response for one account cannot overwrite the progress of another account',async()=>{
+   let finishOld;
+   const h=harness({response:path=>path.includes('/account-a/')?new Promise(resolve=>{finishOld=resolve;}):{sync:status('partial',{messagesDone:3})}});
+-  await flush();await h.select('account-b');
+-  assert.equal(h.node('sync-state').textContent,'Gedeeltelijke lokale kopie bewaard');
+-  finishOld({sync:status('running',{messagesDone:99})});await flush();
+-  assert.equal(h.node('sync-state').textContent,'Gedeeltelijke lokale kopie bewaard');
+-  assert.match(h.node('sync-counts').innerHTML,/3 <span>van 40/);
+-  h.dispose();
++  await flush();
++  assert.equal(h.node('sync-state','account-b').textContent,'Gedeeltelijke lokale kopie bewaard');
++  finishOld({sync:status('running',{messagesDone:29})});await flush();
++  assert.equal(h.node('sync-state','account-a').textContent,'Mail wordt lokaal bewaard');
++  assert.match(h.node('sync-counts','account-a').innerHTML,/29 <span>van 40/);
++  assert.equal(h.node('sync-state','account-b').textContent,'Gedeeltelijke lokale kopie bewaard');
++  assert.match(h.node('sync-counts','account-b').innerHTML,/3 <span>van 40/);
++  h.dispose();
++});
++
++test('each account has its own details and buttons, with one polling loop and no account picker',async()=>{
++  const h=harness({response:path=>({sync:path.includes('/account-a/')?
++    status('running',{strategy:'headers-first',currentFolder:'Privé',messagesDone:7,startedAt:'2026-12-08T11:00:00Z'}):
++    status('partial',{strategy:'headers-first',messagesDone:22,foldersDone:1,finishedAt:'2026-12-08T10:00:00Z',
++      automatic:{enabled:true,nextCheckAt:'2026-12-08T10:15:00Z'},errors:[{folder:'Werk',code:'MAIL_AUTH'}]})})});
++  await flush();
++  const paths=['/api/accounts/account-a/sync','/api/accounts/account-b/sync'];
++  assert.deepEqual(h.calls.map(c=>c.path).sort(),paths);
++  assert.equal(h.timers.size,1);
++  for(const {id} of accounts){
++    const panel=h.panels.get(id);
++    assert.doesNotMatch(panel.innerHTML,/<select\b|data-profile-account\b|data-profile-sync-all-|data-profile-export-form/);
++    for(const key of ['sync','sync-state','sync-date','sync-automatic','sync-counts','sync-folder','sync-errors','sync-explanation','sync-status','sync-start','sync-cancel','sync-refresh'])
++      assert.ok(h.node(key,id),id+' missing '+key);
++  }
++  assert.doesNotMatch(h.global.innerHTML,/<select\b|data-profile-sync-(?:state|counts|errors|start)\b/);
++  assert.match(h.node('sync-date','account-a').textContent,/Gestart/);
++  assert.match(h.node('sync-folder','account-a').textContent,/Privé/);
++  assert.equal(h.node('sync-errors','account-a').hidden,true);
++  assert.equal(h.node('sync-start','account-a').disabled,true);
++  assert.match(h.node('sync-date','account-b').textContent,/Laatste synchronisatie/);
++  assert.match(h.node('sync-automatic','account-b').textContent,/Volgende controle/);
++  assert.equal(h.node('sync-folder','account-b').hidden,true);
++  assert.match(h.node('sync-errors','account-b').innerHTML,/Werk.*MAIL_AUTH/);
++  assert.equal(h.node('sync-start','account-b').disabled,false);
++  h.context.document.hidden=true;await h.poll();assert.equal(h.calls.length,2);
++  h.context.document.hidden=false;await h.poll();
++  assert.deepEqual(h.calls.slice(2).map(c=>c.path).sort(),paths);
++  h.dispose();assert.equal(h.timers.size,0);
++  await h.poll();assert.equal(h.calls.length,4);
++});
++
++test('pause, refresh and resume on a non-active account stay scoped to that row',async()=>{
++  let paused=false,finishPoll,bReads=0;
++  const h=harness({response:(path,method)=>{
++    if(path.includes('/account-a/'))return {sync:status('running',{currentFolder:'INBOX'})};
++    if(method==='GET'&&++bReads===2)return new Promise(resolve=>{finishPoll=resolve;});
++    if(method==='POST')paused=path.endsWith('/cancel');
++    return {sync:status('complete',{automatic:{enabled:true,paused,queued:false,nextCheckAt:null}})};
++  }});await flush();await h.poll();
++  const reads=h.calls.length;
++  await h.click('sync-cancel','account-b');
++  finishPoll({sync:status('running',{currentFolder:'Oud'})});await flush();
++  assert.equal(h.node('sync-start','account-b').textContent,'Synchronisatie hervatten');
++  assert.equal(h.node('sync-cancel','account-b').disabled,true);
++  await h.click('sync-refresh','account-b');
++  assert.match(h.node('sync-status','account-b').textContent,/bijgewerkt/);
++  await h.click('sync-start','account-b');
++  assert.equal(h.node('sync-start','account-b').textContent,'Nu synchroniseren');
++  assert.equal(h.node('sync-state','account-a').textContent,'Mail wordt lokaal bewaard');
++  assert.match(h.node('sync-folder','account-a').textContent,/INBOX/);
++  assert.deepEqual(h.calls.slice(reads).map(c=>[c.method,c.path]),[
++    ['POST','/api/accounts/account-b/sync/cancel'],['GET','/api/accounts/account-b/sync'],['POST','/api/accounts/account-b/sync']]);
++  h.dispose();
++});
++
++test('a failed status request and its retry only affect that account',async()=>{
++  let fail=true;
++  const h=harness({response:path=>{
++    if(path.includes('/account-b/')&&fail)throw Error('Werk is tijdelijk niet bereikbaar.');
++    return {sync:status('complete')};
++  }});await flush();
++  assert.equal(h.node('sync-state','account-a').textContent,'Volledige lokale kopie bewaard');
++  assert.match(h.node('sync-status','account-b').textContent,/Werk is tijdelijk niet bereikbaar/);
++  assert.doesNotMatch(h.node('sync-status','account-a').textContent,/niet bereikbaar/);
++  assert.doesNotMatch(h.node('sync-all-status').textContent,/niet bereikbaar/);
++  fail=false;await h.click('sync-refresh','account-b');
++  assert.equal(h.node('sync-state','account-b').textContent,'Volledige lokale kopie bewaard');
++  assert.doesNotMatch(h.node('sync-status','account-b').textContent,/niet bereikbaar/);
++  assert.equal(h.calls.at(-1).path,'/api/accounts/account-b/sync');
++  h.dispose();
++});
++
++test('remounting the accounts panel disposes old listeners, polling and outstanding status reads',async()=>{
++  let late;
++  const h=harness({response:path=>{
++    if(path.includes('/account-b/')&&!late)return new Promise(resolve=>{late=resolve;});
++    return {sync:status('complete')};
++  }});await flush();
++  h.remount();await flush();
++  assert.equal(h.timers.size,1);
++  late({sync:status('failed')});await flush();
++  assert.equal(h.node('sync-state','account-b').textContent,'Volledige lokale kopie bewaard');
++  const before=h.calls.length;
++  await h.click('sync-refresh','account-b');
++  assert.equal(h.calls.length,before+1);
++  h.dispose();await h.click('sync-refresh','account-b');
++  assert.equal(h.calls.length,before+1);
++  assert.equal(h.timers.size,0);
++});
++
++test('Offline contains the offline switch and profile tools without sync panels, requests or polling',async()=>{
++  const h=harness({storageTab:true});await flush();
++  for(const key of ['mode','info','export-form','import-form','transfer'])assert.ok(h.node(key),key);
++  assert.doesNotMatch(h.root.innerHTML,/data-profile-(?:account|sync)\b|<select\b/);
++  assert.equal(h.timers.size,0);
++  const mode=h.node('mode');mode.checked=true;
++  h.root.dispatchEvent({type:'change',target:mode});await flush();
++  assert.equal(h.context.MailProfile.offlineOnly(),true);
++  assert.deepEqual(h.modeChanges,[true]);
++  h.setLocal(false);
++  assert.equal(mode.checked,false);
++  assert.deepEqual(h.modeChanges,[true,false]);
++  assert.deepEqual(h.calls.map(c=>c.path),['/api/profile']);
++  h.dispose();
++});
++
++test('demo controls stay inactive for every account and the collective controls',async()=>{
+   const demo=harness({demo:true});await flush();
+-  for(const key of ['sync-start','sync-cancel','sync-all-pause','sync-all-resume']){assert.equal(demo.node(key).disabled,true);await demo.click(key);}
+-  assert.equal(demo.calls.length,0);demo.dispose();
++  for(const {id} of accounts){
++    for(const key of ['sync-start','sync-cancel','sync-refresh']){
++      assert.equal(demo.node(key,id).disabled,true);await demo.click(key,id);
++    }
++  }
++  for(const key of ['sync-all-pause','sync-all-resume']){assert.equal(demo.node(key).disabled,true);await demo.click(key);}
++  assert.equal(demo.timers.size,0);assert.equal(demo.calls.length,0);demo.dispose();
+ });
+@@ -204,3 +349,3 @@
+   let chosen=0,aborted=0,created=0;
+-  const h=harness({beforeExport:async()=>{throw Error('Het open concept is nog niet bewaard.');}});await flush();
++  const h=harness({storageTab:true,beforeExport:async()=>{throw Error('Het open concept is nog niet bewaard.');}});await flush();
+   h.context.showSaveFilePicker=async()=>{chosen++;return {async abort(){aborted++;},async createWritable(){created++;throw Error('Must not create a stream.');}};};

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p out
+cd out
+curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.78/webshade-mail-0.6.78.zip -o source.zip
+echo '0bf23c19fb07bb61fabf7926c87248ba73fedb4f4fc0b00a15608a23d81a851b  source.zip' | shasum -a 256 -c -
+unzip -qo source.zip
+for arch in arm64 x64; do
+  src="node-v24.24.0-darwin-$arch"
+  curl -fsSL --retry 3 "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
+  digest=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+  if [[ $arch == x64 ]]; then digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272; fi
+  echo "$digest  $arch.tar.gz" | shasum -a 256 -c -
+  tar -xzf "$arch.tar.gz"
+  mv "$src" "$arch"
+done
+arch=$(uname -m)
+if [ "$arch" = x86_64 ]; then arch=x64; fi
+export PATH="$PWD/$arch/bin:$PATH"
+(cd webshade-mail && python3 ../../ci/update.py)
+node --test --test-concurrency=1 webshade-mail/test/sync-manager.test.mjs webshade-mail/test/list-navigation.test.mjs webshade-mail/test/profile-ui.test.mjs
+mkdir mail
+cp -R webshade-mail/{server,dist,package.json,package-lock.json} mail/
+cp ../apple/apple.mjs mail/
+cp arm64/LICENSE mail/Node-LICENSE.txt
+cd mail
+npm ci --omit=dev --ignore-scripts --no-fund --no-audit --no-bin-links
+cp ../../apple/test.mjs .
+node test.mjs
+rm test.mjs
+if find . -name '*.node' -o -type l | grep .; then echo 'Unexpected native dependency or symlink'; exit 1; fi
+
