@@ -1,0 +1,121 @@
+name: Webshade Mail 0.6.78 · Controle van de installatie en ondertekende APK
+on:
+  push:
+    branches: ['test/interval-0.6.78']
+    paths: ['publish/**','.github/workflows/verify-078.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          github-token: ${{ github.token }}
+          run-id: 49880337899
+      - name: Controleer de beveiliging en werk Defender zo nodig bij
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $status = Get-MpComputerStatus
+          $status | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if (!$status.AMServiceEnabled) { Start-Service -Name WinDefend }
+          if (!$status.RealTimeProtectionEnabled) { Set-MpPreference -DisableRealtimeMonitoring $false }
+          if ($status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1 -or !$status.AntivirusSignatureVersion) {
+            try { Update-MpSignature -UpdateSource MMPC -ErrorAction Stop }
+            catch { Update-MpSignature -ErrorAction Stop }
+          }
+          for ($i=0; $i -lt 24; $i++) {
+            $s = Get-MpComputerStatus
+            if ($s.AntivirusEnabled -and $s.RealTimeProtectionEnabled -and $s.AMServiceEnabled -and !$s.DefenderSignaturesOutOfDate -and $s.AntivirusSignatureAge -le 1 -and $s.AntivirusSignatureVersion) { break }
+            Start-Sleep -Seconds 5
+          }
+          $s | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if ($i -eq 24) { throw 'Geen actuele, actieve Defender op deze testrunner.' }
+      - name: Test met Defender, snelkoppelingen, systeemvak, profiel en upgrade van 0.6.77
+        shell: pwsh
+        env:
+          MSI_SHA256: 6c9de972bf043cd0ec72cc036459e8569721253a9a91b2757d78bd2a7d05148e
+          SOURCE_SHA256: 01578b516d9ba6dccc0f5b9df54976aca9b5856904458368861f09bcb4bd7811
+        run: |
+          $ErrorActionPreference='Stop'
+          $msi = 'Webshade-Mail-Setup-0.6.78-x64.msi'
+          $source = 'webshade-mail-0.6.78.zip'
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronbestand wijkt af'}
+          # Test in a normal user folder where Defender scans the installer.
+          $testDir = Join-Path $env:USERPROFILE ('Downloads\WebshadeQA-' + [guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          Copy-Item $msi, $source -Destination $testDir
+          Copy-Item -Recurse windows -Destination $testDir
+          Set-Location $testDir
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronkopie wijkt af'}
+          Expand-Archive -Path $source -DestinationPath .
+          .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $env:MSI_SHA256 -Report report.json
+          Get-Content report.json
+          .\windows\upgrade.ps1
+          Copy-Item report.json -Destination $env:GITHUB_WORKSPACE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-report
+          path: report.json
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          github-token: ${{ github.token }}
+          run-id: 49880337899
+          path: android
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          github-token: ${{ github.token }}
+          run-id: 49880337899
+          path: files
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+      - name: Controleer bouwversie, handtekening, testprofiel en gedeelde bestanden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49880337899" --jq .head_sha | grep -Fx 0ce7fcf9f5d43f70492460f68b6c4d84becfe569
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49880337899/jobs" | jq -e '[.jobs[]|select(.conclusion=="success")|.name] | contains(["checks","build","tray","android"])'
+          echo '11c3da9b13a9f042a0b02afda88635d0d6d7c29cdc8608a26db2c185e856ac25  files/Webshade-Mail-ChromeOS-0.6.78.zip
+          6c9de972bf043cd0ec72cc036459e8569721253a9a91b2757d78bd2a7d05148e  files/Webshade-Mail-Setup-0.6.78-x64.msi
+          01578b516d9ba6dccc0f5b9df54976aca9b5856904458368861f09bcb4bd7811  files/webshade-mail-0.6.78.zip' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/verify.py
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -F "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6081' versionName='0.6.78'" badging.txt
+          cd files
+          sha256sum *.msi *.apk *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-078
+          path: files/
+          retention-days: 7
+          if-no-files-found: error
