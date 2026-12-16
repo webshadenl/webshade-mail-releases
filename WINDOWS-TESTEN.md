@@ -1,6 +1,6 @@
 # Webshade Mail installeren en gebruiken op Windows
 
-Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.76. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
+Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.77. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
@@ -12,7 +12,7 @@ Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je
 
 De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
 
-Zie de [teststatus](TESTSTATUS-0.6.76.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.76) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+Zie de [teststatus](TESTSTATUS-0.6.77.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.77) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Installeer Node.js
 
@@ -20,7 +20,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.76](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.76/webshade-mail-0.6.76.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.77](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.77/webshade-mail-0.6.77.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
