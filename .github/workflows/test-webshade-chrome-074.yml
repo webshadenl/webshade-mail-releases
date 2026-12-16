@@ -1,0 +1,156 @@
+name: Test meldingsgeluiden in Chrome
+on:
+  push:
+    branches: ['test/geluid-chrome-0.6.74']
+permissions:
+  contents: write
+jobs:
+  Chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Controleer de SHA-256 van het bronpakket uit het concept
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" | jq -er '.[] | select(.draft and (.name|startswith("Webshade Mail 0.6.74 "))) | .assets[] | select(.name=="webshade-mail-0.6.74.zip") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H "Accept: application/octet-stream" > source.zip
+          echo '75c526288b03dc58c89bd0a1870ff4fc487d15bc5b30baa1be2b2e33e7130d75  source.zip' | sha256sum -c
+      - name: Open een leeg profiel in Chrome en test een hoorbare en een stille melding
+        run: |
+          set -eu
+          unzip -q source.zip
+          mv webshade-mail app
+          cp app/package.json installation.json
+          path=$(find "$RUNNER_TOOL_CACHE/node/" -type f -path '*/24.*/x64/bin/node' | head -1)
+          if [ -n "$path" ]; then export PATH="$(dirname "$path"):$PATH"; fi
+          node -v
+          (cd app && npm ci --ignore-scripts --no-audit --no-fund)
+          npm install --no-fund --ignore-scripts --no-audit --no-save playwright-core@1.58.2
+          export CHROME_BIN=$(command -v google-chrome)
+          google-chrome --version
+          cat > smoke.mjs <<'TEST'
+          import {createRequire} from 'node:module';
+          // Run against the installed package with a new, empty LOCALAPPDATA.
+          // Never take a profile path from an existing Windows user.
+          import {strict as assert} from 'node:assert';
+          import {once} from 'node:events';
+          import {createServer} from 'node:net';
+          import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs';
+          import {randomBytes} from 'node:crypto';
+          import {tmpdir} from 'node:os';
+          import {join,resolve} from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const dir=resolve(process.argv[2]);
+          const version=JSON.parse(readFileSync(join(dir,'installation.json'))).version;
+          const {startWindows,prepareDesktop}=await import(pathToFileURL(join(dir,'app/scripts/windows-start.mjs')));
+          const {msiRuntime}=await import(pathToFileURL(join(dir,'app/scripts/windows-msi.mjs')));
+          assert.equal(msiRuntime(),process.platform==='win32');
+          const scratch=mkdtempSync(join(tmpdir(),'Webshade test – één '));
+          process.env.LOCALAPPDATA=scratch;
+          const password=randomBytes(28).toString('hex');
+          const socket=createServer().listen(0,'127.0.0.1');
+          await once(socket,'listening');
+          const port=socket.address().port;
+          await new Promise(r=>socket.close(r));
+          let initialKey;
+          try{
+            for(const first of [true,false]){
+              let url;
+              const controller=new AbortController();
+              const env={...process.env};
+              const runtime={port,localAppData:scratch,env,signal:controller.signal,openBrowser:value=>{url=new URL(value);}};
+              const started=startWindows(['--open'],runtime);
+              const until=Date.now()+25000;
+              try{
+                while(!url && Date.now()<until)await Promise.race([delay(100),started.then(()=>{throw Error('Server stopped before startup');})]);
+                assert.ok(url);
+                const {paths,config}=prepareDesktop(runtime);
+                assert.equal(url.origin,config.origin);
+                const origin=url.origin;
+                const health=await fetch(origin+'/healthz').then(r=>r.json());
+                assert.equal(health.version,version);
+                assert.equal(health.desktopId,config.desktopId);
+                assert.equal(first,Boolean(url.hash));
+                assert.ok((await fetch(origin+'/soft-background.css')).ok);
+                assert.equal((await fetch(origin+'/')).status,200);
+                const headers={origin,'content-type':'application/json'};
+                const auth=await fetch(origin+(first?'/api/setup':'/api/login'),{method:'POST',headers,
+                  body:JSON.stringify(first?{token:url.hash.slice(7),password,name:'Testaccount'}:{password})});
+                assert.ok(auth.ok);
+                headers.cookie=auth.headers.get('set-cookie').split(';')[0];
+                headers['x-csrf-token']=(await auth.json()).csrfToken;
+                const request=async (path,body)=>{
+                  const response=await fetch(origin+'/api/'+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});
+                  assert.ok(response.ok,path);return response.json();
+                };
+                if(first){
+                  const {chromium}=createRequire(import.meta.url)('playwright-core');
+                  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
+                  try{
+                  const page=await browser.newPage({viewport:{width:384,height:800}});
+                  page.setDefaultTimeout(25000);
+                  await page.context().grantPermissions(["notifications"]);
+                  const [name,value]=headers.cookie.split('=');
+                  await page.context().addCookies([{name,value,url:origin}]);
+                  await page.addInitScript(()=>{window.played=[];const Orig=window.Audio;window.Audio=function(url){let a=new Orig(url);a.onplaying=()=>window.played.push(url);return a}});
+                  page.on('pageerror',e=>console.log(e.message.slice(0,95)));
+                  await page.goto(origin);
+                  await page.getByText('Jouw mail begint hier').first().waitFor({state:'visible'});console.log('controls',await page.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')??n.textContent).slice(0,20)));if(!await page.locator('[data-action=settings]:visible').count())await page.getByRole('button',{name:/Meer opties/}).click();await page.getByRole('button',{name: 'Instellingen'}).last().click();
+                  const pick=page.locator('.settings-picker');
+                  if(await pick.isVisible())await pick.selectOption('notifications');
+                  else await page.locator('[data-settings=notifications]').click();
+                  await page.selectOption('[name=mailSound]','dauw');
+                  await page.click('[data-listen=mail]');
+                  await page.waitForFunction(()=>played.length>0);
+                  await page.selectOption('[name=calendarSound]','linnen');
+                  await page.click('[data-listen=calendar]');
+                  await page.waitForFunction(()=>played.length>1);
+                  console.log('Afgespeeld',await page.evaluate(()=>played));
+                  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active);
+                  console.log('service worker ready');
+                  console.log(await page.evaluate(async()=>{let result={permission:window.Notification?.permission};try{await (await navigator.serviceWorker.ready).showNotification("QA",{body:"QA",silent:true,tag:"qa",renotify:true});result.ok=true;for(const n of await (await navigator.serviceWorker.ready).getNotifications())n.close()}catch(e){result.error=e.message}return result}));
+                  await page.click('[data-test-notice=mail]');
+                  await delay(1100);console.log(await page.evaluate(()=>[played,document.querySelector("[data-result]").textContent]));
+                  await page.waitForFunction(()=>played.length===3);
+                  assert.equal(await page.evaluate(()=>played.at(-1)), '/sounds/dauw.wav');
+                  await page.selectOption('[name=calendarSound]','silent');
+                  await page.click('[data-test-notice=calendar]');
+                  await page.waitForFunction(async()=>(await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='test-calendar'));
+                  const result=await page.evaluate(async()=>({played,notices:(await (await navigator.serviceWorker.ready).getNotifications()).map(n=>({tag:n.tag,silent:n.silent}))}));
+                  assert.equal(result.played.length,3);assert.ok(result.notices.length===2&&result.notices.every(n=>n.silent));
+                  console.log('Real service worker test passed',result);
+                  for(const width of [320,360,384,420,1024,1440]){
+                    await page.setViewportSize({width,height:800});
+                    const dims=await page.locator('.notice-sound').evaluateAll(nodes=>nodes.map(n=>[n.clientWidth,n.scrollWidth,n.querySelector('button').getBoundingClientRect().right]));
+                    console.log(width,dims);
+                    assert.equal(dims.length,2);
+                    assert.ok(dims.every(([w,s,r])=>s<=w+1&&r<=width&&w>0));
+                  }
+                  console.log('FULL APP UI PASS');
+                  }finally{await browser.close()}
+                  initialKey=readFileSync(paths.configuration);
+                  await request('notes',{title:'Proefnotitie',text:'Blijft bewaard'});
+                }else{
+                  assert.ok(initialKey.equals(readFileSync(paths.configuration)));
+                  assert.ok((await request('notes')).notes.some(n=>n.title==='Proefnotitie'));
+                }
+                if(msiRuntime()){
+                  assert.equal((await request('updates')).canInstall,true);
+                  const duplicate=await startWindows(['--open'],runtime);
+                  assert.equal(duplicate,0);
+                }
+                await request('app/stop',{});
+                assert.equal(await started,0);
+              }finally{controller.abort();await started.catch(()=>{});}
+            }
+            assert.ok(!existsSync(join(dir,'desktop-config.json')));
+            console.log('OK: setup, session, saved note, clean stop, restart, sign-in, same encrypted profile, version '+version);
+          }finally{rmSync(scratch,{recursive:true,force:true});}
+          
+          
+          
+          TEST
+          node smoke.mjs .
