@@ -168,7 +168,7 @@ def click_api(page, button, path, method="POST"):
 def test_settings(page, mock):
     if not page.locator('#app-navigation [data-action="settings"]').is_visible():
         page.locator('[data-action="menu"]:visible').first.click()
-    page.locator('#app-navigation [data-action="settings"]:visible').first.click()
+    page.locator('[data-action="settings"]:visible').first.click()
     modal = page.locator("#modal")
     expect(modal.locator("[data-profile-account-sync]")).to_have_count(2)
     expect(modal.locator("[data-profile-account]")).to_have_count(0)
