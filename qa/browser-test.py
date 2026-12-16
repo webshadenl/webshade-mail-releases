@@ -166,6 +166,18 @@ def click_api(page, button, path, method="POST"):
 
 
 def test_settings(page, mock):
+    phone = page.viewport_size["width"] < 500
+    if phone:
+        # Use the real settings UI with a simulated native background-sync preference.
+        page.evaluate("""() => {
+            window.MAIL_CONFIG.platform = 'android';
+            window.backgroundPreference = false;
+            window.WebshadeNative = {request: async (method, options) => {
+                if (method === 'app.setBackgroundSync') window.backgroundPreference = options.enabled;
+                else if (method !== 'app.backgroundSync') throw Error('Unexpected request');
+                return {enabled: window.backgroundPreference};
+            }};
+        }""")
     if not page.locator('#app-navigation [data-action="settings"]').is_visible():
         page.locator('[data-action="menu"]:visible').first.click()
     page.locator('[data-action="settings"]:visible').first.click()
@@ -174,6 +186,17 @@ def test_settings(page, mock):
     expect(modal.locator("[data-profile-account]")).to_have_count(0)
     all_controls = modal.locator("[data-profile-sync-global]")
     expect(all_controls).to_have_count(1)
+    background = modal.locator("#background-sync-enabled")
+    if phone:
+        expect(background).to_have_count(1)
+        expect(background).to_be_enabled()
+        expect(background).not_to_be_checked()
+        background.check()
+        expect(background).to_be_enabled()
+        assert page.evaluate("window.backgroundPreference") is True
+        print("Android background control OK with simulated native preference")
+    else:
+        expect(background).to_have_count(0)
     panels = {key: modal.locator(f'[data-profile-account-sync="{key}"] details[data-profile-sync]') for key in DATA}
     for key, card in panels.items():
         expect(card).to_have_count(1)
@@ -247,7 +270,18 @@ def test_settings(page, mock):
     expect(modal.locator("[data-profile-export-form]")).to_have_count(1)
     expect(modal.locator("[data-profile-account], [data-profile-account-sync], [data-profile-sync], "
                          "[data-profile-sync-global], [data-profile-sync-start], [data-profile-sync-all-pause]")).to_have_count(0)
-    print("Shared actions, small-screen layout and Offline & verhuizen OK")
+    expect(background).to_have_count(0)
+    expect(modal.locator("[data-profile-mode]")).to_be_visible()
+    if picker.is_visible():
+        picker.select_option("accounts")
+    else:
+        modal.locator('[data-settings="accounts"]').click()
+    expect(modal.locator("[data-profile-account-sync]")).to_have_count(2)
+    if phone:
+        expect(background).to_be_checked()
+    expect(panels["a"].locator("[data-profile-sync-state]")).to_have_text("Gepauzeerd")
+    expect(panels["b"].locator("[data-profile-sync-state]")).to_have_text("Gepauzeerd")
+    print("Shared actions, small-screen layout, Offline & verhuizen and re-opening Accounts OK")
 
 
 def main():
