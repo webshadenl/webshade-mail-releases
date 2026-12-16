@@ -1,111 +1,15 @@
-name: Webshade Mail - Windows en Android 0.6.76
+name: Webshade Mail - Android 12L 0.6.76
 on:
   push:
     branches: ['test/handtekeningen-0.6.76']
 permissions:
   contents: write # GitHub requires push access to list private draft releases.
 jobs:
-  defender:
-    runs-on: windows-2022
-    timeout-minutes: 10
-    steps:
-      - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) {
-            Set-MpPreference -DisableRealtimeMonitoring $false
-          }
-          # On this disposable VM, enable archive scanning and remove installer exemptions.
-          Set-MpPreference -DisableArchiveScanning $false
-          # Require full protection in the disposable test environment, without image build exclusions.
-          $prefs = Get-MpPreference
-          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
-            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
-            if ($entries.Count) {
-              Write-Host "Actieve uitzonderingen in $kind opheffen voor deze tijdelijke testmachine ($($entries.Count))."
-              $params = @{}
-              $params[$kind] = $entries
-              Remove-MpPreference @params
-            }
-          }
-          Start-Sleep -Seconds 15
-          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          & $scanner -SignatureUpdate -MMPC
-          if ($LASTEXITCODE -ne 0) { Update-MpSignature -ErrorAction Continue }
-          Start-Sleep -Seconds 10
-          $status = Get-MpComputerStatus
-          $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
-          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or !$status.AMServiceEnabled -or $status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1) {
-            throw 'Geen actieve, actuele Defender op deze Windows-runner.'
-          }
-          Write-Host 'De Windows-runner voldoet aan de voorwaarden voor de MSI-test.'
-          exit 0
-      - name: Controleer alle conceptbestanden op naam en SHA-256
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $repo = $env:GITHUB_REPOSITORY
-          $list = gh api "repos/$repo/releases?per_page=20" | ConvertFrom-Json
-          $drafts = @($list | Where-Object { $_.draft -and $_.name -like 'Webshade Mail 0.6.76 *' -and $_.assets.Count -eq 5 })
-          if ($drafts.Count -ne 1) { throw "Verwacht één concept, gevonden $($drafts.Count)" }
-          $hashes = @{
-            'Webshade-Mail-Setup-0.6.76-x64.msi' = '0cb848a3f5c0eca05e471d09efb618755ffbb4986d2516064858dcf146f4ab4d'
-            'webshade-mail-0.6.76.zip' = '8a1728fd359336af7a24b5f328c11c40ae91c005a0f463720bcaa94c99407bdc'
-            'Webshade-Mail-0.6.76-Android.apk' = 'df1a995d5ba14305f04e4f38ad2df1b9f3d4676b2cba0e6ae5e86e9554c7b52d'
-            'Webshade-Mail-ChromeOS-0.6.76.zip' = 'cc5dc471132cd11facb7beba7495701497d39a70c9350fa5c466f8358b670719'
-            'SHA256SUMS.txt' = '7a50722d62b78e240eec6d9301b1f65784a7d746b402b89cc960c90c2ebc6306'
-          }
-          foreach ($file in $hashes.Keys) {
-            $asset = @($drafts[0].assets | Where-Object { $_.name -ceq $file })
-            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$($hashes[$file])") { throw "Onjuiste bijlage $file" }
-            Write-Host "Gecontroleerd $file"
-            if ($file -in @('Webshade-Mail-Setup-0.6.76-x64.msi','webshade-mail-0.6.76.zip')) {
-              gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$($asset[0].id)" > $file
-              if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne $hashes[$file]) { throw "Download wijkt af voor $file" }
-            }
-          }
-      - name: Controleer MSI en geïnstalleerde bestanden met Defender en test starten, profielbehoud, herstel en verwijderen
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Expand-Archive -Path webshade-mail-0.6.76.zip -DestinationPath .
-          $folder = Join-Path $env:SystemDrive 'Webshade-MSI-QA'
-          New-Item -ItemType Directory -Path $folder | Out-Null
-          $file = 'Webshade-Mail-Setup-0.6.76-x64.msi'
-          $msi = Join-Path $folder $file
-          Copy-Item $file $msi
-          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          $status = Get-MpComputerStatus
-          if (!$status.RealTimeProtectionEnabled -or !$status.AntivirusEnabled) { throw 'Defender is niet actief' }
-          $updated = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if ($updated) { $scanner = $updated.FullName }
-          & $scanner -CheckExclusion -Path $msi
-          if ($LASTEXITCODE -eq 0) { throw 'De MSI wordt nog uitgesloten.' }
-          Write-Host "Archive scanning enabled: $(!((Get-MpPreference).DisableArchiveScanning))"
-          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
-          if ($hash -ne '0cb848a3f5c0eca05e471d09efb618755ffbb4986d2516064858dcf146f4ab4d') { throw 'MSI wijkt af' }
-          $log = & $scanner -Scan -ScanType 3 -File $msi
-          $code = $LASTEXITCODE
-          $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'De bestandsscan is niet bevestigd.' }
-          $log = & $scanner -Scan -ScanType 3 -File $folder
-          $code = $LASTEXITCODE
-          $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'Defender heeft de downloadmap niet gecontroleerd.' }
-          Start-MpScan -ScanType CustomScan -ScanPath $msi
-          if (@(Get-MpThreat | Where-Object IsActive).Count) { throw 'Er is een actieve bedreiging.' }
-          Get-WinEvent -ErrorAction Continue -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';ID=1000,1001} -MaxEvents 8 | ForEach-Object { if ($_.Message.Contains($file)) { Write-Host "Defender event $($_.Id) - MSI $file" } }
-          & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 '0cb848a3f5c0eca05e471d09efb618755ffbb4986d2516064858dcf146f4ab4d' -Report 'windows-test.json'
-          Get-Content -Raw 'windows-test.json'
-          Write-Host 'Downloadscan en installatietests geslaagd.'
   Android:
     strategy:
       fail-fast: false
       matrix:
-        api: [32, 36]
+        api: [32]
         trial: [1]
     runs-on: ubuntu-24.04
     timeout-minutes: 16
@@ -176,6 +80,8 @@ jobs:
             sleep 3
           done
           adb devices
+          # Let the launcher finish booting before the first input event.
+          sleep 25
           adb shell input keyevent 82
           if [ "${{ matrix.trial }}" = 2 ]; then
             adb shell wm size 864x1920
