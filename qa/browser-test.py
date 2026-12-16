@@ -33,6 +33,7 @@ for account in ACCOUNTS:
     FIXTURES[base + "/folders"] = dict(folders=[dict(path="INBOX", name="Inbox", specialUse="\\Inbox")])
     FIXTURES[base + "/mailbox-focus"] = dict(page=dict(unchanged=True))
     FIXTURES[base + "/drafts"] = dict(drafts=[])
+    FIXTURES[base + "/messages/1"] = dict(MAIL, text="Lokaal testbericht", attachments=[])
     FIXTURES[base + "/messages"] = dict(
         messages=[MAIL], hasMore=False, folder="INBOX", uidValidity="10",
         cache=dict(source="local", localOnly=True, offline=False, revision="r1", complete=True, pendingMessages=0),
@@ -116,9 +117,11 @@ SNAPSHOT = """() => {
 
 
 def test_list(page, mock):
-    page.goto(ORIGIN + "/")
+    with page.expect_response("**/api/accounts/a/mail-state", timeout=12000) as initial:
+        page.goto(ORIGIN + "/")
+    initial.value.finished()
     page.wait_for_selector('html[data-mail-ready="true"] #mail-items [data-message]', timeout=12000)
-    page.evaluate("document.fonts.ready")
+    page.evaluate("document.fonts.ready.then(() => true)")
     expect(page.locator("#mail-status-indicator")).to_be_hidden()
     clean = page.evaluate(SNAPSHOT)
     assert clean["mail"] and clean["box"] == [0, 0, 0, 0], clean
@@ -163,7 +166,9 @@ def click_api(page, button, path, method="POST"):
 
 
 def test_settings(page, mock):
-    page.locator('[data-action="settings"]:visible').first.click()
+    if not page.locator('#app-navigation [data-action="settings"]').is_visible():
+        page.locator('[data-action="menu"]:visible').first.click()
+    page.locator('#app-navigation [data-action="settings"]:visible').first.click()
     modal = page.locator("#modal")
     expect(modal.locator("[data-profile-account-sync]")).to_have_count(2)
     expect(modal.locator("[data-profile-account]")).to_have_count(0)
@@ -258,7 +263,7 @@ def main():
             print("Viewport", width, height)
             context = browser.new_context(
                 viewport=dict(width=width, height=height), is_mobile=width < 500, has_touch=width < 500,
-                service_workers="block", locale="nl-NL", timezone_id="UTC",
+                locale="nl-NL", timezone_id="UTC",
             )
             mock = MockMail()
             context.route("**/*", mock.route)
