@@ -1,0 +1,21 @@
+name: Webshade Mail 0.6.79 · Controle van de openbare Mac-downloads
+on:
+  push:
+    branches: ['test/status-0.6.79']
+    paths: ['.github/workflows/check-downloads-079.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Controleer de bestanden en controlesommen zonder GitHub-aanmelding
+        run: |
+          set -euo pipefail
+          base=https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79-macos-preview.1
+          for name in SHA256SUMS.txt Webshade-Mail-0.6.79-macOS-universal-preview.1.{dmg,zip}; do
+            curl -fsSL --retry 2 --retry-all-errors --connect-timeout 8 --max-time 70 --proto '=https' "$base/$name" -o "$name"
+          done
+          echo '66b71410d719a89cc7c48f133b325b7c5644752b8588b5c35b592f41f499f691  SHA256SUMS.txt' | sha256sum -c -
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq *.zip
