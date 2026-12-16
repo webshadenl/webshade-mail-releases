@@ -1,0 +1,52 @@
+name: Webshade Mail macOS preview
+on:
+  push:
+    branches: ['apple/preview-0.6.77']
+    paths: ['apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh','.github/workflows/apple-mac.yml']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Controleer lokale mailmotor, toegang en profiel na herstart
+        run: bash apple/prepare.sh
+      - name: Bouw universele DMG, koppel aan en test het startscherm in WebKit
+        run: bash apple/mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-preview
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-preview
+      - name: Publiceer alleen de geteste DMG als aparte pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256-macOS.txt
+          cat > notes.txt <<'END'
+          **Testversie voor macOS 14 of hoger, voor Apple Silicon en Intel.**
+
+          **Waarschuwing** — Deze app heeft alleen een lokale ad-hocondertekening. Een Developer ID van Webshade en Apple-notarisatie ontbreken. Gatekeeper kan de app blokkeren. Laat de beveiliging van macOS ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+
+          Open de DMG en sleep Webshade Mail naar Programma’s. De app bevat de mailmotor en opent in een eigen venster. Een apart installatieprogramma, Node.js of een eigen webserver is niet nodig. Het profiel staat in `~/Library/Application Support/Webshade Mail`. Met het rode kruis sluit je het venster. Klik op het Dock-icoon om het weer te openen. Met ⌘Q sluit je de hele app.
+
+          Test met een proefaccount. De opstarttest gebruikt een tijdelijk profiel op een Apple Silicon-runner. Intel is meegebouwd. Handmatige updates, geen ondersteuning voor de Windows- of Android-installatiebestanden. Native meldingen, OAuth en alle mailproviders zijn nog niet gevalideerd. Deze DMG is uitsluitend voor de Mac. Dit verandert de reguliere release niet.
+          END
+          gh release create v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Webshade Mail 0.6.77 voor macOS · testversie 1" --notes-file notes.txt Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg SHA256-macOS.txt
