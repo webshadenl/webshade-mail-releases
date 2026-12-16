@@ -39,7 +39,7 @@ done
 lipo -create WebshadeMail-arm64 WebshadeMail-x86_64 -output "$app/MacOS/WebshadeMail"
 lipo -create arm64/bin/node x64/bin/node -output "$app/Helpers/node"
 for f in "$app/MacOS/WebshadeMail" "$app/Helpers/node"; do
-  lipo -verify_arch arm64 x86_64 "$f"
+  lipo "$f" -verify_arch arm64 x86_64
 done
 codesign --force --sign - "$app/Helpers/node"
 codesign --force --sign - "image/Webshade Mail.app"

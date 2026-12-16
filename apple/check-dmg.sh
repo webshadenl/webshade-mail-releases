@@ -10,7 +10,7 @@ test "$(readlink mount/Applications)" = /Applications
 codesign --verify --strict --deep "mount/Webshade Mail.app"
 mounted="mount/Webshade Mail.app/Contents"
 for bin in "$mounted/Helpers/node" "$mounted/MacOS/WebshadeMail"; do
-  lipo -verify_arch x86_64 arm64 "$bin"
+  lipo "$bin" -verify_arch x86_64 arm64
 done
 "$mounted/Helpers/node" --version
 grep -Fq 'intervalMs=15*60*1000' "$mounted/Resources/mail/server/sync-manager.mjs"
