@@ -20,7 +20,7 @@ jobs:
           if ((Get-FileHash source.zip).Hash -ne '5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb') {throw 'Onbekend bronbestand'}
           Expand-Archive -Path source.zip -DestinationPath .
           Push-Location webshade-mail
-          python ..\windows\update.py
+          python -X utf8 ..\windows\update.py
           if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
           Pop-Location
           $dir='webshade-mail\packaging\windows'
