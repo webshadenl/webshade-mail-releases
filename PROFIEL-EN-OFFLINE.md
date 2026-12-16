@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.14 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.75 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -31,9 +31,9 @@ De zichtbaarheid via **Agenda → Agenda’s** wordt vanaf 0.6.14 per mailaccoun
 
 ## 2. Mail voorbereiden voor offline gebruik
 
-Vanaf 0.6.4 toont de app ook met een werkende internetverbinding uitsluitend lokaal opgeslagen mail. Het openen van een account, map, bericht of opgeslagen bijlage start geen download bij de mailprovider. Zoeken doorzoekt de lokale gegevens. Synchronisatie haalt nieuwe mail op, bewaart de berichtinhoud eerst duurzaam en maakt het bericht daarna zichtbaar. Bij een nieuw account kan de lijst daarom aanvankelijk leeg zijn terwijl de eerste berichten worden opgeslagen.
+Webshade controleert eerst de berichtkoppen, zoals afzender, onderwerp en datum. Zo kan een bericht al in je lijst staan terwijl de volledige tekst en bijlagen nog niet op je apparaat staan. Open belangrijke berichten en bijlagen met internetverbinding en controleer daarna in de lokale modus of ze beschikbaar zijn.
 
-Vanaf 0.5.1 synchroniseert de app alle toegevoegde Gmail- en IMAP-accounts automatisch op de achtergrond. Ook accounts waarvan je de inbox niet opent, worden bijgehouden. De synchronisatie omvat alle beschikbare selecteerbare mappen, berichtinhoud en bijlagen; al geldige lokale inhoud en bijlagen worden hergebruikt.
+De achtergrondcontrole werkt per account en per map. Webshade gebruikt opgeslagen berichtkoppen opnieuw als de map ongewijzigd is. De app kan dus veel berichtkoppen verwerken zonder ze allemaal opnieuw te downloaden.
 
 1. Zorg dat het apparaat internet heeft en Webshade Mail draait. Laat **Synchronisatie pauzeren (lokale modus)** uitstaan.
 2. Open **Instellingen → Offline & verhuizen**.
@@ -41,28 +41,35 @@ Vanaf 0.5.1 synchroniseert de app alle toegevoegde Gmail- en IMAP-accounts autom
 4. Laat de eerste ronde afronden en controleer de status en eventuele fouten voordat je zonder verbinding op de kopie rekent.
 5. Zet eventueel **Synchronisatie pauzeren (lokale modus)** aan om de offline kopie te controleren.
 
-Na een succesvolle ronde volgt normaal ongeveer iedere vijf minuten een controle zolang het programma draait. Bij een fout kan de volgende poging later volgen. Synchronisatie stopt niet wanneer je alleen van account wisselt. Met **Dit account pauzeren** of **Alle accounts pauzeren** houd je het achtergrondwerk tegen; wacht op de bevestiging. Gebruik **Synchronisatie hervatten** of **Alle accounts hervatten** om verder te gaan. Handmatig pauzeren geldt tot hervatten of een herstart van het lokale programma.
+Na een geslaagde ronde controleert Webshade de mappen normaal na vijf minuten opnieuw. Na een onderbreking kan de wachttijd bij opeenvolgende fouten oplopen van één naar twee, vier, acht en uiteindelijk vijftien minuten. Na een succesvolle controle gaat de app terug naar het normale schema. Je kunt tussendoor **Nu synchroniseren** kiezen.
 
-De synchronisatie bewaart controlepunten per map. Daarmee kunnen volgende rondes nieuwe berichten, gewijzigde vlaggen en verwijderingen bijwerken zonder bestaande berichtinhoud opnieuw te downloaden. Bij een server met wijzigingsnummers worden vlaggen als wijzigingen opgevraagd; bij een server zonder deze ondersteuning blijft een compacte controle van berichtnummers en vlaggen nodig. Voor ontbrekende inhoud bewaart de app de bijlagen uit dezelfde maildownload. De voortgang onderscheidt verwerkte onderdelen van hergebruikte onderdelen; een oplopende teller betekent daarom niet dat alles opnieuw is gedownload.
+### Wat betekent de rode melding?
 
-Een grote mailbox kost tijd en opslagruimte. Verbindings- of providerfouten, te grote berichten en onvoldoende schijfruimte kunnen verhinderen dat alles wordt bewaard. De complete inkomende berichtbron mag maximaal 35 MiB zijn; grotere berichten krijgen een foutmelding en maken de synchronisatie gedeeltelijk. De grens van 20 MiB aan gezamenlijke bijlagen geldt voor schrijven/verzenden, niet als afzonderlijke downloadgrens voor ontvangen bijlagen.
+**Headers gedeeltelijk bijgewerkt** betekent dat de controle nog niet volledig is gelukt. Kijk eerst bij **Mappen**. Eén fout kan de hele ronde onderbreken. De teller **Headers verwerkt** loopt alleen over de berichtkoppen die de app tot dat moment heeft geteld. Ook als die teller helemaal vol is, kunnen er dus nog mappen wachten. Een melding over één fout zegt op zichzelf niets over het aantal ontbrekende berichten.
+
+Vanaf 0.6.75 toont Webshade waar mogelijk de naam van de map, de oorzaak en de foutcode. Een eerdere melding kan nog zonder mapnaam zijn opgeslagen. Na de eerstvolgende controle zie je de nieuwe status.
+
+- Bij `MAIL_TIMEOUT` reageerde de mailserver niet op tijd. Controleer je verbinding en probeer het opnieuw.
+- Bij `MAIL_CONNECTION` ging er iets mis tijdens het contact met de mailserver. Herhaalt dit zich steeds bij dezelfde map, noteer dan de foutcode en het tijdstip.
+- Bij `OFFLINE_STORAGE_FULL` is er onvoldoende ruimte voor de lokale kopie. Maak schijfruimte vrij voordat je opnieuw synchroniseert.
+- Als je hulp vraagt, kun je privénamen en adressen weglaten. Vermeld hoeveel mappen zijn gecontroleerd en of de fout telkens bij dezelfde map optreedt.
 
 | Status | Betekenis |
 | --- | --- |
-| Volledige lokale kopie bewaard | De tijdens deze synchronisatie gevonden berichten en bijlagen zijn bewaard. |
-| Gedeeltelijke lokale kopie bewaard | Onderdelen ontbreken nog. Bekijk de melding en synchroniseer later opnieuw. |
-| Synchronisatie gestopt of onderbroken | Wat al geschreven was, blijft beschikbaar; de rest kan ontbreken. |
-| Nog geen volledige lokale kopie | De eerste synchronisatie moet de lokale mailbox nog opbouwen. Nieuwe berichtregels verschijnen nadat hun inhoud is opgeslagen. |
+| Berichtenlijst bijgewerkt | De controle van de berichtkoppen is afgerond. De inhoud van ongeopende berichten kan nog ontbreken. |
+| Headers gedeeltelijk bijgewerkt | De controle is niet volledig gelukt. Bekijk de foutdetails en probeer het opnieuw. |
+| Synchronisatie gestopt of onderbroken | Wat al is opgeslagen, blijft beschikbaar. Nieuwe wijzigingen kunnen nog ontbreken. |
+| Nog geen lokale headers | De eerste controle moet de berichtenlijst nog opbouwen. |
 
-Nieuwe of gewijzigde mail na de laatste afgeronde controle hoort nog niet bij die lokale stand. De automatische volgende ronde werkt de kopie bij; controleer de status voordat je langere tijd zonder internet verdergaat. Er wordt niet gesynchroniseerd wanneer het lokale programma is afgesloten.
+De Windows-versie met MSI blijft synchroniseren als je alleen het mailvenster sluit. Na **Afsluiten** via het pictogram bij de klok stopt ook de lokale app.
 
 ## 3. Werken zonder internet
 
-De mailweergave gebruikt altijd de lokale kopie. Met **Synchronisatie pauzeren (lokale modus)** pauzeer je bovendien het online mailwerk. De interface laat zien of synchronisatie bezig is, gepauzeerd is of een fout heeft. Een synchronisatiefout blokkeert het lezen van reeds opgeslagen mail niet.
+Zonder internet kun je de lokaal bewaarde mail blijven lezen. Met **Synchronisatie pauzeren (lokale modus)** pauzeer je bovendien het online mailwerk. De interface laat zien of synchronisatie bezig is, gepauzeerd is of een fout heeft. Een synchronisatiefout blokkeert het lezen van reeds opgeslagen mail niet.
 
 | Handeling | Zonder internet |
 | --- | --- |
-| Opgeslagen mappen en berichten bekijken | Ja, zolang de lokale app draait. |
+| Opgeslagen mappen en lokaal bewaarde berichten bekijken | Ja, zolang de lokale app draait. |
 | Een bijlage openen | Ja, als deze daadwerkelijk is opgeslagen. |
 | Zoeken en ongelezen- of sterfilters gebruiken | Ja, binnen de opgeslagen gegevens van het gekozen account. |
 | Een concept schrijven, bewerken en bewaren | Ja, in het lokale profiel. |

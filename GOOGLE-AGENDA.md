@@ -1,4 +1,4 @@
-# Google Agenda koppelen — Webshade Mail 0.6.74
+# Google Agenda koppelen — Webshade Mail 0.6.75
 
 De [afspraakherinneringen van Webshade Mail](CALENDAR.md#afspraakherinneringen) stel je lokaal in. Je eigen keuze verandert de meldingen op de servers van Google niet.
 
