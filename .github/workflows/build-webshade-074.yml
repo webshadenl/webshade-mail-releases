@@ -1,0 +1,192 @@
+name: Bouw de Android-interface van Webshade Mail 0.6.74
+on:
+  push:
+    branches: ['test/meldingsgeluiden-0.6.74']
+    paths: ['.github/workflows/build-webshade-074.yml']
+permissions:
+  contents: read
+jobs:
+  android-shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Controleer bron en bouw lokale meldingsgeluiden
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.73/webshade-mail-0.6.73.zip -o source.zip
+          echo '7177381418852299f54d35123fdbc4e9ccb0e56ec4ca67c6ff41603472d92ce4  source.zip' | sha256sum -c
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 <<'DIFF'
+          --- a/packaging/android/app/build.gradle
+          +++ b/packaging/android/app/build.gradle
+          @@ -119,2 +119,11 @@
+           android.sourceSets.main.res.srcDir(holidayRes)
+           tasks.named('preBuild').configure { dependsOn('generateHolidayDrawables') }
+          +
+          +// Use the very same local sounds for previews and native background alerts.
+          +def soundRes = layout.buildDirectory.dir('generated/soundRes')
+          +tasks.register('copyNotificationSounds', Sync) {
+          +    from(rootProject.file('../../dist/sounds')) { include '*.wav' }
+          +    into(soundRes.map { it.dir('raw') })
+          +}
+          +android.sourceSets.main.res.srcDir(soundRes)
+          +tasks.named('preBuild').configure { dependsOn('copyNotificationSounds') }
+          --- a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+          +++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+          @@ -4,4 +4,6 @@
+           import android.content.*;
+           import android.os.Build;
+          +import android.media.AudioAttributes;
+          +import android.net.Uri;
+           import org.json.*;
+           import java.util.*;
+          @@ -30,4 +32,34 @@
+                   manager(context).createNotificationChannel(new NotificationChannel(CALENDAR,"Afspraakherinneringen",NotificationManager.IMPORTANCE_HIGH));
+               }
+          +    private static String sound(String value) {
+          +        switch(value) {
+          +            case "dauw": case "zijde": case "luwte": case "linnen": case "silent": return value;
+          +            default: return "system";
+          +        }
+          +    }
+          +    private static String selection(SharedPreferences p,String key) {
+          +        return sound(p.getString(key,"system"));
+          +    }
+          +    // A channel's sound is persistent and user-controlled in Android. Keep the
+          +    // original IDs for system settings and reuse at most one per preset and kind.
+          +    private static String selectedChannel(Context context,String base) {
+          +        boolean mail=MAIL.equals(base);
+          +        String tone=selection(prefs(context),mail?"mailSound":"calendarSound");
+          +        if("system".equals(tone))return base;
+          +        String id=base+"."+tone;
+          +        NotificationManager nm=manager(context);
+          +        if(nm.getNotificationChannel(id)==null) {
+          +            boolean silent="silent".equals(tone);
+          +            String name=silent?"Stil":tone.substring(0,1).toUpperCase(Locale.ROOT)+tone.substring(1);
+          +            NotificationChannel channel=new NotificationChannel(id,(mail?"Nieuwe mail":"Afspraakherinneringen")+" · "+name,
+          +                silent?NotificationManager.IMPORTANCE_LOW:mail?NotificationManager.IMPORTANCE_DEFAULT:NotificationManager.IMPORTANCE_HIGH);
+          +            if(silent)channel.setSound(null,null);
+          +            else channel.setSound(Uri.parse("android.resource://"+context.getPackageName()+"/raw/"+tone),
+          +                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+          +                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+          +            nm.createNotificationChannel(channel);
+          +        }
+          +        return id;
+          +    }
+               private static boolean post(Context context,String channel,int id,String body) {
+                   if(!allowed(context))return false;
+          @@ -35,7 +67,9 @@
+                       channels(context);
+                       if(manager(context).getNotificationChannel(channel).getImportance()==NotificationManager.IMPORTANCE_NONE)return false;
+          +            String selected=selectedChannel(context,channel);
+          +            if(manager(context).getNotificationChannel(selected).getImportance()==NotificationManager.IMPORTANCE_NONE)return false;
+                       Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                       PendingIntent launch=PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+          -            Notification notice=new Notification.Builder(context,channel)
+          +            Notification notice=new Notification.Builder(context,selected)
+                           .setSmallIcon(R.drawable.ic_webshade_mono).setContentTitle("Webshade Mail")
+                           .setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(body)
+          @@ -49,4 +83,5 @@
+                   SharedPreferences p=prefs(context);
+                   return new JSONObject().put("mail",p.getBoolean("mail",false)).put("calendar",p.getBoolean("calendar",false))
+          +            .put("mailSound",selection(p,"mailSound")).put("calendarSound",selection(p,"calendarSound"))
+                       .put("lead",p.getInt("lead",15)).put("allowed",allowed(context));
+               }
+          @@ -64,4 +99,7 @@
+                   if(!Arrays.asList(0,5,10,15,30,60,120,1440).contains(lead))throw new JSONException("lead");
+                   SharedPreferences.Editor edit=p.edit().putBoolean("mail",mail).putBoolean("calendar",calendar).putInt("lead",lead);
+          +        for(String key:new String[]{"mailSound","calendarSound"}) {
+          +            if(input.has(key))edit.putString(key,sound(input.optString(key)));
+          +        }
+                   if(!mail||!p.getBoolean("mail",false)){edit.remove("cursor");manager(context).cancel(71);}
+                   if(!calendar||lead!=p.getInt("lead",15)){
+          DIFF
+          mkdir -p dist/sounds
+          cat > scripts/build-notification-sounds.py <<'SOUNDS'
+          """Render the four original Webshade soft keys. No samples or dependencies."""
+          from math import sin, cos, exp, tau, sqrt
+          from pathlib import Path
+          import struct
+          import wave
+          
+          RATE = 24000
+          OUT = Path(__file__).resolve().parents[1] / 'dist' / 'sounds'
+          # One chord, then (start in seconds, MIDI pitch, relative strength) for the melody.
+          SCORES = {
+              'dauw':   ((50, 57, 64),     [(0, 78, 1)]),
+              'zijde':  ((45, 52, 59, 61), [(0, 76, .9), (.245, 81, .84)]),
+              'luwte':  ((53, 57, 64, 67), [(0, 81, .82), (.215, 79, .76), (.50, 72, .89)]),
+              'linnen': ((48, 55, 62, 64), [(0, 72, .96), (.18, 76, .79), (.385, 81, .72), (.68, 79, .8)]),
+          }
+          
+          
+          def render(chord, melody):
+              count = round((melody[-1][0] + 1.48) * RATE)
+              dry = [0.] * count
+          
+              def strike(onset, pitch, velocity, pad=False):
+                  hz = 440 * 2 ** ((pitch - 69) / 12)
+                  attack = .086 if pad else .017
+                  # A soft stereo-like shimmer folded into mono for phone speakers.
+                  modes = ([(1, .7, .48), (.996, .29, .41), (2, .22, .29), (3, .054, .16)]
+                           if pad else [(1, .78, .246), (1.0021, .22, .30), (2.002, .13, .146),
+                                        (3.006, .047, .097), (4.11, .018, .057), (5.27, .01, .048)])
+                  start = round((.012 + onset) * RATE)
+                  for i in range(start, count):
+                      t = (i-start) / RATE
+                      env = .5 - .5 * cos(tau * .5 * min(1., t/attack))
+                      phase = tau * hz * (t + .000043 * (1.-exp(-t/.021)))
+                      dry[i] += velocity * env * sum(gain * sin(phase * ratio) * exp(-t / decay)
+                                                     for ratio, gain, decay in modes)
+          
+              for i, pitch in enumerate(chord):
+                  strike(i * .003, pitch, .23 if i == 0 else .19, True)
+              for note in melody:
+                  strike(*note)
+              # Diffuse, short reflections. Taper the release to digital silence.
+              wet = dry[:]
+              for ms, gain in [(31, .067), (43, -.047), (59, .04), (83, .052), (107, -.035), (137, .031)]:
+                  delay = round(ms * RATE / 1000)
+                  for i in range(delay, count):
+                      wet[i] += wet[i-delay] * gain
+              for i in range(count):
+                  wet[i] *= .5 - .5 * cos(tau * .5 * min(1., (count-1-i)/(.35*RATE)))
+              gain = min(.29 / max(map(abs, wet)), .059 / sqrt(sum(a*a for a in wet)/count))
+              return struct.pack('<%dh' % count, *(round(a * gain * 32767) for a in wet))
+          
+          
+          if __name__ == '__main__':
+              OUT.mkdir(exist_ok=True)
+              for name, score in SCORES.items():
+                  with wave.open(str(OUT / (name + '.wav')), 'wb') as out:
+                      out.setparams((1, 2, RATE, 0, 'NONE', 'not compressed'))
+                      out.writeframes(render(*score))
+          SOUNDS
+          python3 scripts/build-notification-sounds.py
+          sha256sum -c <<'EXPECTED'
+          c0642e995cc705f553ff5a96e725c2a2433eb89be5849e8da2ab627f67f27eef  packaging/android/app/build.gradle
+          99fc771f8d24b3a8295a341ef549e3544e8e042cd2950b404d06c706360645c6  packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+          049fbeb9ea674cb52fc3b70dd592183f925ae992c64ac30f5cfed7b4706a9866  dist/sounds/dauw.wav
+          9273377fc0855b226b55919fb609673c44122c087fb3917538b4fb4316f1782c  dist/sounds/linnen.wav
+          0763c90ef2cdd30be02958ef10fcfd49dc983b3fc845e5ceb1beddf2267a4a60  dist/sounds/luwte.wav
+          70497a378c28b55b8e107d52af166274482c8c383ed279613a4cddd2830be21e  dist/sounds/zijde.wav
+          EXPECTED
+      - name: Compileer de ongetekende interface zonder privébestanden, programma en runtimes
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          digest=$(curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+          echo "$digest  gradle.zip" | sha256sum -c
+          unzip -q gradle.zip
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar" && test -f "$ANDROID_HOME/build-tools/36.0.0/aapt" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.74 :app:assembleRelease
+          cp webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk interface-unsigned.apk
+          sha256sum interface-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-interface-074
+          path: interface-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
