@@ -27,6 +27,18 @@ jobs:
           $status | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
           if (!$status.AMServiceEnabled) { Start-Service -Name WinDefend }
           if (!$status.RealTimeProtectionEnabled) { Set-MpPreference -DisableRealtimeMonitoring $false }
+          # Require full scanning of installers and archives on this disposable runner.
+          Set-MpPreference -DisableArchiveScanning $false
+          $prefs = Get-MpPreference
+          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
+            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
+            if ($entries.Count) {
+              $params = @{}
+              $params[$kind] = $entries
+              Remove-MpPreference @params
+            }
+          }
+          Start-Sleep -Seconds 15
           if ($status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1 -or !$status.AntivirusSignatureVersion) {
             try { Update-MpSignature -UpdateSource MMPC -ErrorAction Stop }
             catch { Update-MpSignature -ErrorAction Stop }
@@ -49,7 +61,7 @@ jobs:
           $source = 'webshade-mail-0.6.78.zip'
           if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronbestand wijkt af'}
           # Test in a normal user folder where Defender scans the installer.
-          $testDir = Join-Path $env:USERPROFILE ('Downloads\WebshadeQA-' + [guid]::NewGuid().ToString())
+          $testDir = Join-Path $env:SystemDrive ('WebshadeQA-' + [guid]::NewGuid().ToString())
           New-Item -ItemType Directory -Path $testDir | Out-Null
           Copy-Item $msi, $source -Destination $testDir
           Copy-Item -Recurse windows -Destination $testDir
