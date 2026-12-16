@@ -1,0 +1,65 @@
+name: Controleer de gepubliceerde Mac-app en het updatekanaal
+on:
+  push:
+    branches: ['apple/preview-0.6.77']
+    paths: ['.github/workflows/apple-verify.yml']
+permissions:
+  contents: read
+jobs:
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Controleer beide Mac-downloads en de vorige Windows- en Android-updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY"
+          echo '24c339b95444c12a9f63d3d4e9953ecde9760d6fb88dafd704d27316211ae5e1  SHA256SUMS.txt' | sha256sum -c -
+          sha256sum -c SHA256SUMS.txt
+          gh release download v0.6.77 --repo "$GITHUB_REPOSITORY" -p webshade-mail-0.6.77.zip
+          echo '5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb  webshade-mail-0.6.77.zip' | sha256sum -c -
+          unzip -q webshade-mail-0.6.77.zip
+          cd webshade-mail
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > latest.json
+          unset GH_TOKEN
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {validateRelease,readUpdateSource,compareVersions} from './server/updates.mjs';
+          const latest=JSON.parse(readFileSync('latest.json'));
+          const {repository}=readUpdateSource();
+          for(const target of ['android','windows']){
+            const m=validateRelease(latest,repository,target);
+            assert.equal(m.version,'0.6.78');
+            assert.ok(compareVersions(m.version,'0.6.77')>0);
+            console.log(target,m.fileName,m.sha256);
+          }
+          JS
+  silicon:
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Download de DMG en de ZIP en controleer de handtekening en het aanmeldscherm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          mkdir out && cd out
+          gh release download v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY"
+          unset GH_TOKEN
+          echo '24c339b95444c12a9f63d3d4e9953ecde9760d6fb88dafd704d27316211ae5e1  SHA256SUMS.txt' | shasum -a 256 -c -
+          shasum -a 256 -c SHA256SUMS.txt
+          bash ../apple/check-dmg.sh Webshade-Mail-*.dmg
+          grep -F '.zip' SHA256SUMS.txt > SHA256-macOS-zip.txt
+          cd ..
+          bash apple/check-zip.sh

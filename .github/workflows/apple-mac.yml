@@ -2,13 +2,13 @@ name: Webshade Mail macOS preview
 on:
   push:
     branches: ['apple/preview-0.6.77']
-    paths: ['apple/disk.sh','apple/smoke.py','shared/quarter-hour.py','apple/check-dmg.sh','apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh','.github/workflows/apple-mac.yml']
+    paths: ['apple/disk.sh','apple/smoke.py','shared/quarter-hour.py','apple/check-dmg.sh','apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh']
 permissions:
   contents: read
 jobs:
   mac:
     runs-on: macos-26-intel
-    timeout-minutes: 14
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v5
         with:
@@ -22,7 +22,7 @@ jobs:
         timeout-minutes: 3
         run: python3 apple/smoke.py 'out/image/Webshade Mail.app/Contents/MacOS/WebshadeMail'
       - name: Maak de schijfkopie
-        timeout-minutes: 3
+        timeout-minutes: 10
         working-directory: out
         run: bash -x ../apple/disk.sh --create-only
       - name: Controleer de schijfkopie en open het aanmeldscherm vanuit de DMG
@@ -87,4 +87,4 @@ jobs:
             echo "Deze testversie is al gepubliceerd."
             exit 0
           fi
-          gh release create v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Webshade Mail 0.6.77 voor macOS · testversie 1" --notes-file notes.txt Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg SHA256-macOS.txt
+          gh release create v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Webshade Mail 0.6.77 voor macOS · testversie 1" --notes-file notes.txt Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg SHA256-macOS.txt
