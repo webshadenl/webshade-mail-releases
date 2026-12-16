@@ -1,12 +1,16 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.79](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79) · [Wijzigingen](RELEASE-NOTES-0.6.79.md) · [Testresultaten](TESTSTATUS-0.6.79.md)
+[Download Webshade Mail 0.6.80](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.80) · [Wijzigingen](RELEASE-NOTES-0.6.80.md) · [Testresultaten](TESTSTATUS-0.6.80.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
-## Nieuw in 0.6.79
+## Nieuw in 0.6.80
 
-Een synchronisatiefout geeft geen uitroepteken meer boven de berichtenlijst. Open **Instellingen → Accounts** om de status en het tijdstip direct bij elk mailadres te zien. Klap **Synchronisatie** open voor de volgende controle, de voortgang per map en eventuele fouten. Je kunt één account pauzeren of hervatten. Onder de accountlijst staan de knoppen voor alle accounts tegelijk.
+Het omcirkelde **i’tje naast de accountnaam** onder de maptitel is verwijderd. De ruimte naast de naam blijft vrij als de app de lijst opbouwt, een account op synchronisatie wacht of de inhoud van berichten pas bij openen wordt opgehaald. Het draaiende pijltje en het pauzesymbool blijven zichtbaar.
+
+## Synchronisatie per account
+
+Open **Instellingen → Accounts** om de status en het tijdstip direct bij elk mailadres te zien. Klap **Synchronisatie** open voor de volgende controle, de voortgang per map en eventuele fouten. Je kunt één account pauzeren of hervatten. Onder de accountlijst staan de knoppen voor alle accounts tegelijk.
 
 Met **Status vernieuwen** bekijk je de huidige stand. Met **Nu synchroniseren** haal je meteen mail op voor dat account. De automatische controle blijft ingesteld op 15 minuten na de laatste ronde. Ook na een herstart telt de verstreken tijd mee.
 
@@ -75,23 +79,23 @@ De keuze staat standaard uit en geldt voor alle agenda’s in je lokale profiel.
 
 ## Installatiebestanden
 
-Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79). Gebruik voor een handmatige installatie het pakket uit de tabel.
+Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.80). Gebruik voor een handmatige installatie het pakket uit de tabel.
 
 | Apparaat | Bestand | Uitleg |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.79-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/Webshade-Mail-Setup-0.6.79-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.79-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/Webshade-Mail-0.6.79-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.79.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/Webshade-Mail-ChromeOS-0.6.79.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.79.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.79/webshade-mail-0.6.79.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
+| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.80-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/Webshade-Mail-Setup-0.6.80-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.80-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/Webshade-Mail-0.6.80-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.80.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/Webshade-Mail-ChromeOS-0.6.80.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.80.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/webshade-mail-0.6.80.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
 
 > [!WARNING]
-> **Windows 0.6.79 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.80 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De nieuwe MSI bevat het installatiehulpprogramma uit 0.6.67 niet. De eerste overstap van EXE naar MSI gaat handmatig. Zie [Windows installeren](WINDOWS-INSTALLER.md).
 
 ## Mac met Intel of Apple Silicon
 
-De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.79-macos-preview.1) toont dezelfde synchronisatiegegevens per account en controleert de mail per kwartier. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.80-macos-preview.1) bevat dezelfde wijziging in de berichtenlijst en controleert de mail per kwartier. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
 
 ## Bijwerken en je profiel bewaren
 

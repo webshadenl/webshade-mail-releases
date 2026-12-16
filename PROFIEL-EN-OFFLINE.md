@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.79 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.80 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -49,7 +49,7 @@ Op Android staat onder de lijst ook **Inbox bijwerken als de app gesloten is**. 
 
 ### Wat betekent de rode melding?
 
-Boven de berichtenlijst verschijnt geen uitroepteken meer als de synchronisatie mislukt. Open **Instellingen → Accounts** en klap **Synchronisatie** bij het betreffende account open voor de meldingen.
+Naast de accountnaam zie je een draaiend pijltje tijdens het ophalen en een pauzesymbool als de synchronisatie is gepauzeerd. Een informatie- of foutmelding verschijnt daar niet als pictogram. Open **Instellingen → Accounts** en klap **Synchronisatie** bij het betreffende account open voor de meldingen.
 
 **Headers gedeeltelijk bijgewerkt** betekent dat de controle nog niet volledig is gelukt. Kijk eerst bij **Mappen**. Eén fout kan de hele ronde onderbreken. De teller **Headers verwerkt** loopt alleen over de berichtkoppen die de app tot dat moment heeft geteld. Ook als die teller helemaal vol is, kunnen er dus nog mappen wachten. Een melding over één fout zegt op zichzelf niets over het aantal ontbrekende berichten.
 
@@ -125,7 +125,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.79 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.80 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Zijn er al accounts ingesteld? Open dan **Instellingen → Accounts**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
