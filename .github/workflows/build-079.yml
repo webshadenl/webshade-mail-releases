@@ -148,7 +148,7 @@ jobs:
       source: ${{ steps.package.outputs.source }}
     needs: tray
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container: mirror.gcr.io/library/debian:trixie
     timeout-minutes: 12
     steps:
       - run: apt-get update -qq && apt-get install -y --no-install-recommends git python3 curl unzip ca-certificates msitools wixl xz-utils
