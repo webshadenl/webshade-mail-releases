@@ -1,0 +1,97 @@
+name: Publiceer en verifieer Webshade Mail 0.6.80
+on:
+  push:
+    branches: ['test/indicator-0.6.80']
+    paths: ['publish/**', '.github/workflows/release-080.yml']
+concurrency: webshade-stable-080
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BUILD_RUN: '49902457189'
+      BUILD_SHA: 'f1a060e99f9a9ab51e1404650f34c1f23524cddd'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw en Windows-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN"
+          gh api "$run" | jq -e --arg sha "$BUILD_SHA" '
+            .head_sha == $sha and .conclusion == "success" and
+            .head_branch == "test/indicator-0.6.80" and .event == "push" and
+            .path == ".github/workflows/build-080.yml"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49902457133" | jq -e '.head_sha=="f1a060e99f9a9ab51e1404650f34c1f23524cddd" and .conclusion=="success" and .head_branch=="test/indicator-0.6.80" and .path==".github/workflows/browser-080.yml"'
+          gh api "$run/jobs" | jq -e '[.jobs[] | select(.conclusion == "success") | .name] | contains(["checks","build","tray","android","test"])'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.79
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: android
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: files
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: windows-test
+      - name: Controleer de pakketten, accountgegevens en Android-handtekening
+        run: |
+          set -euo pipefail
+          echo '420c99b099bc111cd3fcd7dd66e087d81041a69f601ff8851dae214b883a5672  files/Webshade-Mail-ChromeOS-0.6.80.zip
+          548927e7c58350575420383ae8e02f7babfce49c55e238ea13374bd1727fa8fd  files/Webshade-Mail-Setup-0.6.80-x64.msi
+          51f12b388e8807a2e3c9366815b9b4f797d5d6ac73dff132846602d24b91d6d7  files/webshade-mail-0.6.80.zip' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/verify.py
+          echo "12cffd73ee40d76cdaa5e11d955c5aab4e6218ef8cad6c80a2f48d1064d0be74  files/Webshade-Mail-0.6.80-Android.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          grep -E '^Verified using v2 scheme .*: true$' certificate.txt
+          grep -E '^Verified using v3 scheme .*: true$' certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6083' versionName='0.6.80'" badging.txt
+          cd files
+          sha256sum *.msi *.apk *.zip | tee SHA256SUMS.txt
+      - name: Geef de gecontroleerde bestanden vrij op het stabiele kanaal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd files
+          sha256sum -c SHA256SUMS.txt
+          cd ..
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.79
+          gh release create v0.6.80 --repo "$GITHUB_REPOSITORY" --target main --latest --title "Webshade Mail 0.6.80 — Geen informatie-icoon meer naast de accountnaam" --notes-file RELEASE-NOTES-0.6.80.md files/*.apk files/*.msi files/*.zip files/SHA256SUMS.txt
+      - name: Download de vrijgegeven bestanden en vergelijk de SHA-256-waarden
+        run: |
+          set -euo pipefail
+          mkdir confirm
+          cd confirm
+          for file in ../files/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.80/$name" -o "$name"
+            cmp "$name" "$file"
+          done
+          sha256sum -c SHA256SUMS.txt
