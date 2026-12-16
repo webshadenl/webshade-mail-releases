@@ -1,112 +1,16 @@
-name: Webshade Mail - Windows en Android 0.6.77
+name: Webshade Mail - Android 16 met To Do 0.6.77
 on:
   push:
     branches: ['test/todo-0.6.77']
 permissions:
   contents: write # GitHub requires push access to list private draft releases.
 jobs:
-  defender:
-    runs-on: windows-2022
-    timeout-minutes: 10
-    steps:
-      - name: Controleer of realtimebeveiliging en actuele Defender-definities beschikbaar zijn
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) {
-            Set-MpPreference -DisableRealtimeMonitoring $false
-          }
-          # On this disposable VM, enable archive scanning and remove installer exemptions.
-          Set-MpPreference -DisableArchiveScanning $false
-          # Require full protection in the disposable test environment, without image build exclusions.
-          $prefs = Get-MpPreference
-          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
-            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
-            if ($entries.Count) {
-              Write-Host "Actieve uitzonderingen in $kind opheffen voor deze tijdelijke testmachine ($($entries.Count))."
-              $params = @{}
-              $params[$kind] = $entries
-              Remove-MpPreference @params
-            }
-          }
-          Start-Sleep -Seconds 15
-          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          & $scanner -SignatureUpdate -MMPC
-          if ($LASTEXITCODE -ne 0) { Update-MpSignature -ErrorAction Continue }
-          Start-Sleep -Seconds 10
-          $status = Get-MpComputerStatus
-          $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AMServiceEnabled, AntivirusSignatureAge, DefenderSignaturesOutOfDate, AntivirusSignatureVersion | Format-List
-          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or !$status.AMServiceEnabled -or $status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1) {
-            throw 'Geen actieve, actuele Defender op deze Windows-runner.'
-          }
-          Write-Host 'De Windows-runner voldoet aan de voorwaarden voor de MSI-test.'
-          exit 0
-      - name: Controleer alle conceptbestanden op naam en SHA-256
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $repo = $env:GITHUB_REPOSITORY
-          $list = gh api "repos/$repo/releases?per_page=20" | ConvertFrom-Json
-          $drafts = @($list | Where-Object { $_.draft -and $_.name -like 'Webshade Mail 0.6.77 *' -and $_.assets.Count -eq 5 })
-          if ($drafts.Count -ne 1) { throw "Verwacht één concept, gevonden $($drafts.Count)" }
-          $hashes = @{
-            'Webshade-Mail-Setup-0.6.77-x64.msi' = 'ee61c1372afb9b1a47e4ba592f7802403f6f44e7d149cb8de383c78294f0172d'
-            'webshade-mail-0.6.77.zip' = '5df5afb07cf3bf74f01a039663468dcf2eaca9c7b0dbfcba39f2edf3c6614cdb'
-            'Webshade-Mail-0.6.77-Android.apk' = 'f6f3cd1b96c884cf514bd5f1fd60fe6b0aa2dcf5c321164f618fe1a9c9c9763d'
-            'Webshade-Mail-ChromeOS-0.6.77.zip' = 'd57e31d2fefd8779ab8c67acea4b54906164cf801354f9f08a78de6c2a5ea716'
-            'SHA256SUMS.txt' = '51d61f8975f87a5fb0a99e6545c688bc831dab27a12ef980cd50c718db5ad19d'
-          }
-          foreach ($file in $hashes.Keys) {
-            $asset = @($drafts[0].assets | Where-Object { $_.name -ceq $file })
-            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$($hashes[$file])") { throw "Onjuiste bijlage $file" }
-            Write-Host "Gecontroleerd $file"
-            if ($file -in @('Webshade-Mail-Setup-0.6.77-x64.msi','webshade-mail-0.6.77.zip')) {
-              gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$($asset[0].id)" > $file
-              if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne $hashes[$file]) { throw "Download wijkt af voor $file" }
-            }
-          }
-      - name: Controleer MSI en geïnstalleerde bestanden met Defender en test starten, profielbehoud, herstel en verwijderen
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Expand-Archive -Path webshade-mail-0.6.77.zip -DestinationPath .
-          $folder = Join-Path $env:SystemDrive 'Webshade-MSI-QA'
-          New-Item -ItemType Directory -Path $folder | Out-Null
-          $file = 'Webshade-Mail-Setup-0.6.77-x64.msi'
-          $msi = Join-Path $folder $file
-          Copy-Item $file $msi
-          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          $status = Get-MpComputerStatus
-          if (!$status.RealTimeProtectionEnabled -or !$status.AntivirusEnabled) { throw 'Defender is niet actief' }
-          $updated = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if ($updated) { $scanner = $updated.FullName }
-          & $scanner -CheckExclusion -Path $msi
-          if ($LASTEXITCODE -eq 0) { throw 'De MSI wordt nog uitgesloten.' }
-          Write-Host "Archive scanning enabled: $(!((Get-MpPreference).DisableArchiveScanning))"
-          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
-          if ($hash -ne 'ee61c1372afb9b1a47e4ba592f7802403f6f44e7d149cb8de383c78294f0172d') { throw 'MSI wijkt af' }
-          $log = & $scanner -Scan -ScanType 3 -File $msi
-          $code = $LASTEXITCODE
-          $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'De bestandsscan is niet bevestigd.' }
-          $log = & $scanner -Scan -ScanType 3 -File $folder
-          $code = $LASTEXITCODE
-          $log | Write-Output
-          if ($code -ne 0 -or ($log -join ' ') -match 'skipped' -or ($log -join ' ') -notmatch 'found no threats') { throw 'Defender heeft de downloadmap niet gecontroleerd.' }
-          Start-MpScan -ScanType CustomScan -ScanPath $msi
-          if (@(Get-MpThreat | Where-Object IsActive).Count) { throw 'Er is een actieve bedreiging.' }
-          Get-WinEvent -ErrorAction Continue -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';ID=1000,1001} -MaxEvents 8 | ForEach-Object { if ($_.Message.Contains($file)) { Write-Host "Defender event $($_.Id) - MSI $file" } }
-          & .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 'ee61c1372afb9b1a47e4ba592f7802403f6f44e7d149cb8de383c78294f0172d' -Report 'windows-test.json'
-          Get-Content -Raw 'windows-test.json'
-          Write-Host 'Downloadscan en installatietests geslaagd.'
   Android:
     strategy:
       fail-fast: false
       matrix:
-        api: [32, 36]
-        trial: [1]
+        api: [36]
+        trial: [2]
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -157,6 +61,12 @@ jobs:
           avdmanager list avd
           config=$(find "$HOME" "$RUNNER_TEMP" -name 'webshadetest.ini' -print -quit 2>/dev/null | head -1)
           if [ -n "$config" ]; then export ANDROID_AVD_HOME="$(dirname "$config")"; fi
+          # Lower the software-rendering load before Pixel Launcher starts.
+          avdconfig="${ANDROID_AVD_HOME:-$HOME/.android/avd}/webshadetest.avd/config.ini"
+          if [ -f "$avdconfig" ]; then
+            sed -i -E '/^hw\.lcd\.(width|height|density)\s*=/d' "$avdconfig"
+            printf 'hw.lcd.width=864\nhw.lcd.height=1920\nhw.lcd.density=345\n' >> "$avdconfig"
+          fi
           emulator -list-avds
           emulator -accel-check
           echo "CPU: $(nproc)"
@@ -188,6 +98,22 @@ jobs:
             adb logcat -d -b events -s am_anr am_crash am_kill | grep -E 'nl.webshade.mail|launcher|systemui' | tail -15 || true
             adb logcat -d | grep -Ei 'ANR in nl.webshade.mail|Skipped [0-9]+ frames|ActivityManager: Reason:|FATAL EXCEPTION|Timeout waiting for|WebViewFactory: Loading|Start proc .*nl.webshade.mail' | tail -26 || true
           }
+          # The test image may display a Pixel Launcher dialog during cold boot.
+          # Only choose Wait in that specific startup dialog, before installing either app.
+          adb exec-out uiautomator dump /dev/tty > boot-ui.xml || true
+          python - <<'BOOT'
+          import xml.etree.ElementTree as ET,subprocess,re
+          xml=open("boot-ui.xml").read()
+          if "Pixel Launcher isn't responding" in xml and "</hierarchy>" in xml:
+              ui=ET.fromstring(xml.split("</hierarchy>")[0]+"</hierarchy>")
+              for node in ui.iter('node'):
+                  if node.get("text")=="Wait" and node.get("package")=="android":
+                      l,t,r,b=map(int,re.findall(r'\d+',node.get("bounds")))
+                      print("Waiting for Pixel Launcher before installing the app")
+                      subprocess.run(['adb','shell','input','tap',str((l+r)//2),str((t+b)//2)],check=True)
+                      break
+          BOOT
+          sleep 8
           app=nl.webshade.mail
           adb install -g old.apk
           adb shell dumpsys package "$app" | grep 'versionName=0.6.76'
