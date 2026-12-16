@@ -2,7 +2,7 @@ name: Webshade Mail macOS preview
 on:
   push:
     branches: ['apple/preview-0.6.77']
-    paths: ['shared/quarter-hour.py','apple/check-dmg.sh','apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh','.github/workflows/apple-mac.yml']
+    paths: ['apple/disk.sh','apple/smoke.py','shared/quarter-hour.py','apple/check-dmg.sh','apple/Mac.swift','apple/MailView.swift','apple/Dialogs.swift','apple/apple.mjs','apple/test.mjs','apple/prepare.sh','apple/mac.sh','.github/workflows/apple-mac.yml']
 permissions:
   contents: read
 jobs:
@@ -15,8 +15,22 @@ jobs:
           persist-credentials: false
       - name: Controleer lokale mailmotor, toegang en profiel na herstart
         run: bash apple/prepare.sh
-      - name: Bouw universele DMG, koppel aan en test het startscherm in WebKit
-        run: bash apple/mac.sh
+      - name: Compileer de app en controleer de handtekeningen op beide architecturen
+        timeout-minutes: 5
+        run: bash -x apple/mac.sh --app-only
+      - name: Test de app met een leeg proefprofiel
+        timeout-minutes: 3
+        run: python3 apple/smoke.py 'out/image/Webshade Mail.app/Contents/MacOS/WebshadeMail'
+      - name: Maak de schijfkopie
+        timeout-minutes: 3
+        working-directory: out
+        run: bash -x ../apple/disk.sh --create-only
+      - name: Controleer de schijfkopie en open het aanmeldscherm vanuit de DMG
+        timeout-minutes: 3
+        working-directory: out
+        run: |
+          bash -x ../apple/check-dmg.sh Webshade-Mail-*.dmg
+          shasum -a 256 Webshade-Mail-*.dmg | tee SHA256-macOS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: mac-preview
@@ -69,4 +83,8 @@ jobs:
 
           De opstarttest opent het eerste aanmeldscherm vanuit de DMG op een Intel-Mac met een tijdelijk profiel. De app en de ingebouwde mailmotor bevatten ook een Apple Silicon-versie. Gebruik een IMAP-proefaccount. Browseraanmelding via OAuth en native meldingen zijn nog niet gevalideerd. Werk deze proefversie handmatig bij. Deze DMG is uitsluitend voor de Mac. De reguliere release blijft beschikbaar.
           END
+          if gh release view v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Deze testversie is al gepubliceerd."
+            exit 0
+          fi
           gh release create v0.6.77-macos-preview.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Webshade Mail 0.6.77 voor macOS · testversie 1" --notes-file notes.txt Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg SHA256-macOS.txt

@@ -44,7 +44,5 @@ done
 codesign --force --sign - "$app/Helpers/node"
 codesign --force --sign - "image/Webshade Mail.app"
 codesign --verify --strict --deep --verbose=2 "image/Webshade Mail.app"
-dmg=Webshade-Mail-0.6.77-macOS-universal-preview.1.dmg
-hdiutil create -quiet -volname 'Webshade Mail' -srcfolder image -fs HFS+ -format UDZO "$dmg"
-bash ../apple/check-dmg.sh "$dmg"
-shasum -a 256 "$dmg" | tee SHA256-macOS.txt
+if [[ "${1:-}" = --app-only ]]; then exit 0; fi
+bash ../apple/disk.sh
