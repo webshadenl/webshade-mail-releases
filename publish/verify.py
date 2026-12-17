@@ -1,0 +1,115 @@
+"""Reassemble the public APK signing block and compare all four release packages."""
+import base64
+import json
+import re
+import struct
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZipFile
+
+VERSION = '0.6.83'
+FONT_FILES = ('dist/local-fonts.js', 'dist/local-fonts.css', 'server/local-fonts.mjs')
+directory = Path('files')
+apk = directory / f'Webshade-Mail-{VERSION}-Android.apk'
+msi = directory / f'Webshade-Mail-Setup-{VERSION}-x64.msi'
+source = directory / f'webshade-mail-{VERSION}.zip'
+chrome = directory / f'Webshade-Mail-ChromeOS-{VERSION}.zip'
+
+
+def check(ok, label):
+    if not ok:
+        raise ValueError(f'Controle mislukt voor {label}')
+
+
+def signed_apk():
+    proof = json.loads(Path('publish/android.json').read_text())
+    raw = Path('android/unsigned.apk').read_bytes()
+    check(sha256(raw).hexdigest() == proof['unsigned'], 'de ongetekende APK')
+    check(Path('android/previous-cert.sha256').read_text().strip() == proof['cert'], 'het vorige certificaat')
+    block = base64.b64decode(proof['block'], validate=True)
+    check(len(block) <= 65536 and block.endswith(b'APK Sig Block 42'), 'het APK-handtekeningblok')
+    eocd = raw.rindex(b'PK\x05\x06')
+    offset = struct.unpack_from('<I', raw, eocd + 16)[0]
+    check(raw[offset:offset+4] == b'PK\x01\x02', 'de centrale ZIP-index')
+    signed = raw[:offset] + block + raw[offset:eocd+16] + struct.pack('<I', offset + len(block)) + raw[eocd+20:]
+    check(sha256(signed).hexdigest() == proof['signed'], 'de getekende APK')
+    apk.write_bytes(signed)
+
+
+def windows_report():
+    report = json.loads(Path('windows-test/report.json').read_text(encoding='utf-8-sig'))
+    check(report.get('sha256') == sha256(msi.read_bytes()).hexdigest(), 'de geteste MSI')
+    check(report.get('platform') == 'win32-x64' and report.get('version') == VERSION, 'de geteste Windows-versie')
+    check(report.get('signature') in ['Valid', 'NotSigned'] and report.get('defender'), 'de Defender-controle')
+    for key in ('installation', 'repair', 'uninstallation', 'profile', 'restart', 'scan', 'shortcuts'):
+        check(report.get(key) is True, 'de Windows-test ' + key)
+
+
+def features(app):
+    check(json.loads(app.read('package.json'))['version'] == VERSION, 'de pakketversie')
+    check(b'intervalMs=15*60*1000' in app.read('server/sync-manager.mjs'), 'de kwartiercontrole')
+    check(b'todo-grip' in app.read('dist/todo.js'), 'de greep van To Do')
+    ui = app.read('dist/app.js')
+    html = app.read('dist/index.html')
+    for path in FONT_FILES:
+        check(app.read(path).strip(), 'lettertypen in ' + path)
+        if path.startswith('dist/'):
+            check(Path(path).name.encode() in html, 'het laden van ' + path)
+    check(b'local-fonts.mjs' in app.read('server/index.mjs'), 'de lokale lettertypebron')
+    check(app.read('dist/rich-format.js').strip(), 'het programma voor berichtopmaak')
+    check(b'rich-format.js' in html, 'het laden van de opmaakbalk')
+    check(b'rich-format.css' in html and b'#compose-palette' in app.read('dist/rich-format.css'), 'het kleurenpalet')
+    check(b'grid-auto-rows' in app.read('dist/appearance-layout.css'), 'de rijen voor ontvangers en onderwerp')
+    menu = app.read('dist/message-menu.js')
+    check(b'selectOnHold' in ui and b'selectOnHold' in menu, 'berichten selecteren door lang indrukken')
+    check(b'contextmenu' in menu, 'het contextmenu op de desktop')
+    profile = app.read('dist/profile-ui.js')
+    start = ui.index(b'function renderMailSyncStatus(')
+    status = ui[start:ui.index(b'function pollMailState(', start)]
+    compact = re.sub(rb'\s+', b'', status).replace(b'"', b"'")
+    check(b"['paused','busy']" in compact, 'uitsluitend pauze en activiteit als statusicoon')
+    check(b"waiting:'info'" not in compact and b"'info'" not in compact, 'het verborgen informatie-icoon')
+    check(b"warning:'spam'" not in compact and b"'spam'" not in compact, 'het verborgen waarschuwingsicoon')
+    check(b'#mail-sync-status' in status and b'#mail-status-indicator' in status, 'de aparte tekst voor schermlezers')
+    for key in [b'data-profile-account-sync', b'data-profile-sync-global', b'mountAccounts']:
+        check(key in ui and key in profile, key.decode())
+    check(re.search(rb'<details\b[^>]*\bdata-profile-sync(?=[\s=>])', profile), 'het uitklapbare synchronisatiepaneel')
+    for field in ('state', 'date', 'automatic', 'folder', 'counts', 'errors', 'start', 'cancel', 'refresh'):
+        check(('data-profile-sync-' + field).encode() in profile, 'de accountgegevens ' + field)
+    check(not re.search(rb'<select\b[^>]*\bdata-profile-account(?=[\s=>])', profile), 'de verwijderde accountkeuzelijst')
+
+
+def compare_files():
+    check(set(directory.iterdir()) == {source, chrome, apk, msi}, 'de vier installatiebestanden')
+    with ZipFile(source) as s, ZipFile(chrome) as c, ZipFile(apk) as a:
+        for archive in (s, c, a):
+            check(archive.testzip() is None, archive.filename)
+        check('webshade-mail/dist/rich-format.js' in s.namelist(), 'de opmaakbalk in het bronpakket')
+        for path in FONT_FILES:
+            check('webshade-mail/' + path in s.namelist(), 'lettertypen in het bronpakket ' + path)
+        program = a.read('assets/program.zip')
+        meta = json.loads(a.read('assets/program-manifest.json'))
+        check(sha256(program).hexdigest() == meta['sha256'] and meta['version'] == VERSION, 'de Android-app')
+        notes = Path(f'RELEASE-NOTES-{VERSION}.md')
+        check(s.read(f'webshade-mail/docs/{notes.name}') == notes.read_bytes(), 'de uitgavenotities')
+        with ZipFile(BytesIO(program)) as app:
+            check(app.testzip() is None, 'het Android-programma')
+            root = next(Path('windows-extracted').rglob('installation.json')).parent / 'app'
+            shared = 0
+            for path in s.namelist():
+                rel = path.removeprefix('webshade-mail/')
+                value = s.read(path)
+                check(value == c.read(path), 'ChromeOS ' + rel)
+                if rel.startswith(('dist/', 'server/')) or rel in ('package.json', 'package-lock.json', 'updates.json'):
+                    check(value == app.read(rel) == (root / rel).read_bytes(), rel)
+                    shared += 1
+            check(shared > 140, 'het aantal gedeelde bestanden')
+            features(app)
+            print(f'{shared} gemeenschappelijke bestanden stemmen in alle vier pakketten overeen.')
+
+
+if __name__ == '__main__':
+    signed_apk()
+    windows_report()
+    compare_files()
