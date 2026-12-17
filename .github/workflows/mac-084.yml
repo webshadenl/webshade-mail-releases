@@ -1,0 +1,141 @@
+name: Webshade Mail 0.6.84 · macOS voor Intel en Apple Silicon
+on:
+  push:
+    branches: ['test/compose-0.6.84']
+    paths: ['apple/**','.github/workflows/mac-084.yml']
+permissions:
+  contents: read
+concurrency:
+  group: webshade-mac-preview-084
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 18
+    outputs:
+      zip_sha: ${{ steps.bundle.outputs.zip_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de standaardopmaak, berichtselectie en het profiel na herstart
+        run: |
+          test "$(uname -m)" = x86_64
+          bash apple/prepare.sh
+      - name: Compileer de app en controleer de handtekeningen voor Intel en Apple Silicon
+        timeout-minutes: 6
+        run: bash apple/mac.sh --app-only
+      - name: Test de ZIP met opmaakinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit
+        id: bundle
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          zip=Webshade-Mail-0.6.84-macOS-universal-preview.1.zip
+          ditto -c -k --sequesterRsrc --keepParent 'image/Webshade Mail.app' "$zip"
+          shasum -a 256 "$zip" | tee SHA256-macOS-zip.txt
+          cd ..
+          bash apple/check-zip.sh
+          echo "zip_sha=$(cut -d' ' -f1 out/SHA256-macOS-zip.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-zip
+          path: |
+            out/Webshade-Mail-*.zip
+            out/SHA256-macOS-zip.txt
+          if-no-files-found: error
+          retention-days: 7
+  disk:
+    needs: mac
+    runs-on: macos-26-intel
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: out
+      - name: Controleer de ZIP en bereid de app voor op een tweede Mac
+        env:
+          ZIP_SHA: ${{ needs.mac.outputs.zip_sha }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          bash apple/prepare.sh --source-only
+          cd out
+          zip=Webshade-Mail-0.6.84-macOS-universal-preview.1.zip
+          echo "$ZIP_SHA  $zip" | shasum -a 256 -c -
+          shasum -a 256 -c SHA256-macOS-zip.txt
+          mkdir image
+          ditto -x -k "$zip" image
+          ln -s /Applications image/Applications
+          codesign --verify --strict --deep "image/Webshade Mail.app"
+      - name: Maak de schijfkopie van dezelfde app
+        timeout-minutes: 13
+        working-directory: out
+        run: bash ../apple/disk.sh --create-only
+      - name: Controleer de schijfkopie en open het aanmeldscherm vanuit de DMG
+        timeout-minutes: 4
+        working-directory: out
+        run: |
+          set -euo pipefail
+          bash ../apple/check-dmg.sh Webshade-Mail-*.dmg
+          shasum -a 256 Webshade-Mail-*.dmg | tee SHA256-macOS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: [mac, disk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+      - name: Publiceer de geteste DMG en ZIP als aparte Mac-testversie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.6.84-macos-preview.1
+          shasum -a 256 -c SHA256-macOS.txt
+          shasum -a 256 -c SHA256-macOS-zip.txt
+          shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
+          cat > notes.txt <<'NOTES'
+          **Webshade Mail 0.6.84 voor macOS 14 of hoger • Intel en Apple Silicon**
+
+          Kies in **Instellingen → Opstellen** het lettertype, de grootte en de tekstkleur voor nieuwe berichten en apart voor antwoorden en doorgestuurde berichten. In het voorbeeld zie je meteen hoe je tekst eruitziet.
+
+          Je kunt één standaard gebruiken voor al je accounts en per e-mailaccount een andere opmaak kiezen. Zo kun je bijvoorbeeld zakelijke en persoonlijke mail elk een eigen stijl geven.
+
+          Als de ontvanger een gekozen lettertype mist, kan diens mailprogramma een vervangend lettertype tonen.
+
+          **Waarschuwing** — De app heeft een lokale ad-hocondertekening. Een Developer ID van Webshade en Apple-notarisatie ontbreken. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+
+          Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Beide bestanden bevatten dezelfde app. Sluit een eerdere versie eerst af met ⌘Q. Je profiel staat in `~/Library/Application Support/Webshade Mail`.
+
+          Op een Intel-Mac zijn het aanmeldscherm en de lokale lettertypen met een tijdelijk profiel vanuit beide pakketten gecontroleerd. De app en de ingebouwde mailmotor bevatten ook een Apple Silicon-versie. Opstarten op Apple Silicon, browseraanmelding via OAuth en native meldingen zijn nog niet getest. Gebruik een IMAP-proefaccount en werk deze testversie handmatig bij.
+          NOTES
+          printf '\n[Broncode van de Mac-app](https://github.com/%s/tree/%s/apple)\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> notes.txt
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Webshade Mail 0.6.84 voor macOS · testversie 1" --notes-file notes.txt *.zip *.dmg SHA256SUMS.txt
+          mkdir confirm
+          cd confirm
+          for name in ../*.zip ../*.dmg ../SHA256SUMS.txt; do
+            file=$(basename "$name")
+            curl -fsSL --connect-timeout 10 --max-time 60 --retry 4 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" -o "$file"
+            cmp "$name" "$file"
+          done
+          shasum -a 256 -c SHA256SUMS.txt
