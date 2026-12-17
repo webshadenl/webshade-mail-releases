@@ -1,0 +1,681 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -70,2 +70,3 @@
+   let nextPage=null;
++  let composeFormat,formatPage;
+   let searchTimer,refreshTimer,disposeConnections,disposeReaderSpeech,disposeSettingsSpeech,disposeProfile,disposeUpdates,updateController,prefTimer,prefSaving=null,prefDirty=false,prefsHydrating=false,prefsReady=false,prefGeneration=0;
+@@ -806,3 +807,16 @@
+   }
+-  function preferenceSnapshot(){return {appearance:window.MailAppearance?.preferences()||{},writing:window.MailWriting?.preferences()||{},personalWords:window.MailWriting?.personalWords()||[],speech:window.MailReadAloud?.preferences()||{},activeAccountId:S.accountId||'',allowExternalImages,messageLayout,mailSwipe,hiddenMenuActions,markerColors:{...markerColors},offlineOnly:window.MailProfile?.offlineOnly()===true,calendarWeekNumbers,calendarViews:Object.fromEntries(Object.entries(calendarViews).filter(([id,view])=>S.accounts.some(a=>a.id===id)&&validCalendarView(view))),calendarVisibility:Object.fromEntries(Object.entries(calendarVisibility).filter(([id])=>S.accounts.some(a=>a.id===id)).map(([id,value])=>[id,normalizedCalendarVisibility(value)])),folderSections:Object.fromEntries(Object.entries(folderSections).filter(([id])=>S.accounts.some(a=>a.id===id)))};}
++  async function saveComposeFormat(next){
++    const session=S.session,generation=prefGeneration;
++    if(!DEMO&&(!prefsReady||prefsHydrating||!session?.authenticated))throw Error('Het profiel is nog niet beschikbaar.');
++    const previous=composeFormat;
++    composeFormat=next;
++    try{
++      schedulePreferences();await flushPreferences();
++      if(session!==S.session||generation!==prefGeneration)throw Error('Het profiel is gewijzigd.');
++    }catch(error){
++      if(session===S.session&&generation===prefGeneration)composeFormat=previous;
++      throw error;
++    }
++  }
++  function preferenceSnapshot(){return {composeFormat:composeFormat&&window.MailComposeFormat?.normalize(composeFormat,S.accounts),appearance:window.MailAppearance?.preferences()||{},writing:window.MailWriting?.preferences()||{},personalWords:window.MailWriting?.personalWords()||[],speech:window.MailReadAloud?.preferences()||{},activeAccountId:S.accountId||'',allowExternalImages,messageLayout,mailSwipe,hiddenMenuActions,markerColors:{...markerColors},offlineOnly:window.MailProfile?.offlineOnly()===true,calendarWeekNumbers,calendarViews:Object.fromEntries(Object.entries(calendarViews).filter(([id,view])=>S.accounts.some(a=>a.id===id)&&validCalendarView(view))),calendarVisibility:Object.fromEntries(Object.entries(calendarVisibility).filter(([id])=>S.accounts.some(a=>a.id===id)).map(([id,value])=>[id,normalizedCalendarVisibility(value)])),folderSections:Object.fromEntries(Object.entries(folderSections).filter(([id])=>S.accounts.some(a=>a.id===id)))};}
+   function schedulePreferences(){if(DEMO||prefsHydrating||!prefsReady||!S.session?.authenticated)return;prefDirty=true;clearTimeout(prefTimer);prefTimer=setTimeout(()=>flushPreferences().catch(()=>toast('Je voorkeuren konden nog niet in het lokale profiel worden bewaard.',true)),700);}
+@@ -828,2 +842,3 @@
+       if(session!==S.session||generation!==prefGeneration||!S.session?.authenticated)return;
++      composeFormat=p?.composeFormat;
+       messageLayout=p?.messageLayout==='original'?'original':'readable';
+@@ -1253,3 +1268,3 @@
+     if(!DEMO)window.MailNotifications?.stop();
+-    calendarViews={};calendarWeekNumbers=false;calendarVisibility={};folderSections={};if(!DEMO){applySwipe();hiddenMenuActions=[];applyMarkerDefaults();}prefGeneration++;clearTimeout(prefTimer);prefDirty=false;prefSaving=null;
++    composeFormat=undefined;calendarViews={};calendarWeekNumbers=false;calendarVisibility={};folderSections={};if(!DEMO){applySwipe();hiddenMenuActions=[];applyMarkerDefaults();}prefGeneration++;clearTimeout(prefTimer);prefDirty=false;prefSaving=null;
+     clearMailMemory();stopUpdates();prefsReady=false;prefsHydrating=false;
+@@ -2261,4 +2276,4 @@
+   /* Settings and account management */
+-  function modal(title,body,foot='',subtitle=''){window.MailSettingsHelp?.hide();disposeSettingsSpeech?.();disposeSettingsSpeech=null;disposeProfile?.();disposeProfile=null;disposeConnections?.();disposeConnections=null;disposeUpdates?.();disposeUpdates=null;const d=$('#modal');d.innerHTML=`<div class="modal-head"><div><h2 id="modal-title">${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>${iconBtn('close-modal','close','Sluiten')}</div>${body}${foot?`<div class="modal-foot">${foot}</div>`:''}`;if(!d.open)d.showModal();updateAppNavigation();}
+-  function closeModal(){if(updateBusy()||S.signature?.saving)return false;if(S.signature?.dirty&&!confirm('Niet-opgeslagen handtekeningen verlaten?'))return false;const d=$('#modal');if(d.open)d.close();S.signature=null;updateAppNavigation();return true;}
++  function modal(title,body,foot='',subtitle=''){formatPage?.dispose();formatPage=null;window.MailSettingsHelp?.hide();disposeSettingsSpeech?.();disposeSettingsSpeech=null;disposeProfile?.();disposeProfile=null;disposeConnections?.();disposeConnections=null;disposeUpdates?.();disposeUpdates=null;const d=$('#modal');d.innerHTML=`<div class="modal-head"><div><h2 id="modal-title">${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>${iconBtn('close-modal','close','Sluiten')}</div>${body}${foot?`<div class="modal-foot">${foot}</div>`:''}`;if(!d.open)d.showModal();updateAppNavigation();}
++  function closeModal(){if(updateBusy()||S.signature?.saving||(formatPage&&!formatPage.leave()))return false;if(S.signature?.dirty&&!confirm('Niet-opgeslagen handtekeningen verlaten?'))return false;const d=$('#modal');if(d.open)d.close();S.signature=null;updateAppNavigation();return true;}
+   function searchBounds(fields){
+@@ -2356,5 +2371,5 @@
+     setMobileNav(false);cancelAccountDiscovery();S.accountForm=null;
+-    if(updateBusy()||S.signature?.saving)return;
++    if(updateBusy()||S.signature?.saving||(formatPage&&!formatPage.leave()))return;
+     if(S.signature?.dirty&&!confirm('Niet-opgeslagen handtekeningen verlaten?'))return;S.signature=null;
+-    const parts=[['accounts','Accounts'],...(!DEMO?[[ 'connections','Koppelingen'],['notifications','Meldingen']]:[]),['appearance','Weergave'],['signatures','Handtekeningen'],['readability','Leesbaarheid & typen'],['storage','Offline & verhuizen'],['updates','Updates'],['app','De app']];
++    const parts=[['accounts','Accounts'],...(!DEMO?[[ 'connections','Koppelingen'],['notifications','Meldingen']]:[]),['appearance','Weergave'],['compose','Opstellen'],['signatures','Handtekeningen'],['readability','Leesbaarheid & typen'],['storage','Offline & verhuizen'],['updates','Updates'],['app','De app']];
+     const tabs=`<nav class="settings-tabs" aria-label="Instellingen">
+@@ -2365,3 +2380,3 @@
+     if(tab==='accounts')body=`<div class="modal-body" id="account-settings"><div class="setting-row"><h3>Mailaccounts</h3><span data-setting-help="mailaccounts">Elk account heeft een eigen inbox, mappen, agenda en handtekeningen.</span></div>${S.accounts.length>1?'<button type="button" class="btn" data-action="account-order" style="margin-bottom:18px">Accountvolgorde wijzigen</button>':''}${S.accounts.map(a=>`
+-      <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts">${signatureShortcut(a,'action-link')}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
++      <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts"><button type="button" class="action-link" data-format-account="${esc(a.id)}" aria-label="Opstellen voor ${esc(a.email)}">${icon('edit')}Opstellen</button>${signatureShortcut(a,'action-link')}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
+       <div class="mail-profile account-sync" data-profile-account-sync="${esc(a.id)}"></div></section>`).join('')}
+@@ -2403,2 +2418,3 @@
+         <p>Maak een map via het plusje naast Mappen. Voor meer opties klik je met de rechtermuisknop, houd je een map ingedrukt of kies je de drie puntjes.</p>
++        <p>Kies bij <b>Opstellen</b> een standaardlettertype, grootte en kleur voor alle accounts of per afzender. Je kunt verschillende keuzes maken voor nieuwe berichten en voor antwoorden en doorsturen.</p>
+         <p>Bij het opstellen kun je boven de berichttekst het lettertype, de grootte, de tekstkleur en de markeerkleur kiezen. Selecteer tekst om die te wijzigen of kies de opmaak voordat je typt. Op je telefoon staan extra knoppen onder Meer opmaak (⋯).</p>
+@@ -2416,2 +2432,10 @@
+     </div>`;
++    if(tab==='compose'){
++      modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
++        '<span id="format-status" role="status"></span><button type="button" class="btn primary" id="format-save" disabled>Opslaan</button>');
++      formatPage=window.MailComposeFormat.mount($('#compose-format-settings'),{
++        value:composeFormat,accounts:S.accounts,accountId:signatureAccountId,api,save:saveComposeFormat,demo:DEMO
++      });
++      return;
++    }
+     if(tab==='signatures'){
+@@ -2574,2 +2598,3 @@
+     if(!d.open)d.showModal();
++    window.MailComposeFormat?.prepare($('#compose-editor'),composeFormat,c.accountId,mode,draft);
+     window.MailRichFormat?.attach($('#compose-editor'),icon,toast,api);
+@@ -2602,4 +2627,4 @@
+   function updateComposeSignature(){const c=S.compose;if(!c)return;const a=S.accounts.find(a=>a.id===c.accountId),sig=a?.signatures?.find(s=>s.id===c.signatureId);setFrame('#compose-signature-frame',sig?.html||'',true);$('#compose-signature-frame').hidden=!sig;}
+-  function collectCompose(){const c=S.compose;if(!c)return null;c.to=$('#compose-to').value.trim();c.cc=$('#compose-cc').value.trim();c.bcc=$('#compose-bcc').value.trim();c.subject=$('#compose-subject').value.trim();c.html=safeHtml($('#compose-editor').innerHTML);c.signatureId=$('#compose-signature').value;return c;}
+-  function draftPayload(c){return {to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html:c.html,signatureId:c.signatureId,attachments:c.attachments,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,quoteHtml:c.quoteHtml||undefined,requestId:c.requestId,unknown:c.unknown===true};}
++  function collectCompose(){const c=S.compose;if(!c)return null;c.to=$('#compose-to').value.trim();c.cc=$('#compose-cc').value.trim();c.bcc=$('#compose-bcc').value.trim();c.subject=$('#compose-subject').value.trim();const editor=$('#compose-editor'),html=safeHtml(editor.innerHTML);Object.assign(c,window.MailComposeFormat?.collect(editor,html)||{html});c.signatureId=$('#compose-signature').value;return c;}
++  function draftPayload(c){return {formatWrapped:c.formatWrapped||undefined,to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html:c.html,signatureId:c.signatureId,attachments:c.attachments,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,quoteHtml:c.quoteHtml||undefined,requestId:c.requestId,unknown:c.unknown===true};}
+   function lockCompose(message){
+@@ -2709,2 +2734,3 @@
+     if(btn.dataset.download!==undefined){await downloadAttachment(btn.dataset.download);return;}
++    if(btn.dataset.formatAccount){settings('compose',btn.dataset.formatAccount);$('#format-account')?.focus({preventScroll:true});return;}
+     if(btn.dataset.settings){
+@@ -2922,3 +2948,3 @@
+     if(dialog){
+-      const fonts=$('#compose-font[aria-expanded="true"]',dialog);
++      const fonts=$('#compose-font[aria-expanded="true"],[data-format-font][aria-expanded="true"]',dialog);
+       if(fonts){fonts.click();return true;}
+@@ -3018,3 +3044,3 @@
+   $('#compose').addEventListener('close',event=>{if(!event.target.open){window.MailWriting?.detach();event.target.replaceChildren?.();}});
+-  $('#modal').addEventListener('close',()=>{updateAppNavigation();cancelAccountDiscovery();S.accountForm=null;disposeSettingsSpeech?.();disposeSettingsSpeech=null;disposeProfile?.();disposeProfile=null;disposeConnections?.();disposeConnections=null;disposeUpdates?.();disposeUpdates=null;});
++  $('#modal').addEventListener('close',()=>{if(!$('#modal').open){formatPage?.dispose();formatPage=null;}updateAppNavigation();cancelAccountDiscovery();S.accountForm=null;disposeSettingsSpeech?.();disposeSettingsSpeech=null;disposeProfile?.();disposeProfile=null;disposeConnections?.();disposeConnections=null;disposeUpdates?.();disposeUpdates=null;});
+   window.addEventListener('mail-readability-change',refreshReadingFrames);
+@@ -3024,4 +3050,4 @@
+   $('#compose').addEventListener('cancel',event=>{event.preventDefault();saveDraft(true);});
+-  $('#modal').addEventListener('cancel',event=>{if(updateBusy()||S.signature?.saving){event.preventDefault();return;}if(S.signature?.dirty&&!confirm('Niet-opgeslagen handtekeningen verlaten?'))event.preventDefault();else S.signature=null;});
+-  window.addEventListener('beforeunload',event=>{if(S.compose?.dirty||S.compose?.sending||S.signature?.dirty){event.preventDefault();event.returnValue='';}});
++  $('#modal').addEventListener('cancel',event=>{if(updateBusy()||S.signature?.saving||(formatPage&&!formatPage.leave())){event.preventDefault();return;}if(S.signature?.dirty&&!confirm('Niet-opgeslagen handtekeningen verlaten?'))event.preventDefault();else S.signature=null;});
++  window.addEventListener('beforeunload',event=>{if(S.compose?.dirty||S.compose?.sending||S.signature?.dirty||formatPage?.dirty()){event.preventDefault();event.returnValue='';}});
+   for(const mode of installDisplayModes)mode.addEventListener?.('change',updateInstallVisibility);
+--- /dev/null
++++ b/dist/compose-format.css
+@@ -0,0 +1,88 @@
++#compose-format-settings { container-type:inline-size; color:var(--ink,#243b59); }
++#compose-format-settings .format-target,
++#compose-format-settings .format-controls > * {
++  display:flex; flex-direction:column; gap:.3rem; min-width:0;
++  font-size:max(.875rem,var(--mail-secondary-size,14px)); font-weight:600;
++}
++#compose-format-settings .format-target { flex-direction:row; align-items:center; gap:1rem; }
++#compose-format-settings .format-target select { flex:1 1 0; width:0; }
++#compose-format-settings .format-note {
++  margin:.45rem 0 1rem; color:var(--muted); line-height:1.45;
++  font-size:max(.875rem,var(--mail-secondary-size,14px));
++}
++#compose-format-settings fieldset {
++  min-inline-size:0; margin:0; padding:.7rem 1rem 1rem;
++  border:1px solid var(--line,#d6dfec); border-radius:.8rem;
++}
++#compose-format-settings fieldset + fieldset {margin-top:1rem;}
++#compose-format-settings legend {
++  max-inline-size:100%; padding:0 .35rem; margin-inline-start:-.35rem;
++  color:var(--ink,#243b59); font-size:1.05rem; font-weight:700; line-height:1.4;
++}
++#compose-format-settings .format-switch:not([hidden]) {
++  display:flex; align-items:center; gap:.55rem; margin:0 0 .65rem;
++  line-height:1.4; font-weight:500; cursor:pointer;
++}
++#compose-format-settings [data-format-own] {
++  flex:none; margin:0; width:1.2rem; height:1.2rem; accent-color:var(--blue,#185fc4);
++}
++#compose-format-settings .format-controls {
++  display:grid; grid-template-columns:minmax(0,1fr) 8.3rem 10.1rem; gap:.8rem;
++}
++#compose-format-settings :is(select,[data-format-font],[data-format-color],[data-format-auto]){
++  color:inherit; font:inherit; font-weight:400; margin:0; padding:.4rem .6rem;
++  width:100%; max-width:100%; min-width:0; min-height:2.55rem; border-radius:.5rem;
++  border:1px solid var(--ui-control-border,#c1cde0); background-color:var(--surface,#fff); cursor:pointer;
++}
++#compose-format-settings [data-format-font] {
++  display:flex; gap:.5rem; justify-content:space-between; align-items:center;
++}
++#compose-format-settings [data-format-font] span,
++#compose-format-settings select { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
++#compose-format-settings [data-format-font]::after {
++  content:""; flex:none; width:.4rem; height:.4rem; margin:-.15rem .1rem 0 0;
++  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
++}
++#compose-format-settings [data-format-font][aria-expanded=true]{border-color:var(--blue,#185fc4);}
++#compose-format-settings .format-ink > div { display:flex; align-items:stretch; gap:.35rem; min-width:0; }
++#compose-format-settings [data-format-color] { flex:0 0 2.65rem; height:2.55rem; padding:.2rem; }
++#compose-format-settings [data-format-color]::-webkit-color-swatch-wrapper { padding:0; }
++#compose-format-settings [data-format-color]::-webkit-color-swatch { border:1px solid var(--line); border-radius:.3rem; }
++#compose-format-settings [data-format-auto] { flex:1; padding-inline:.25rem; font-size:.86rem; overflow-wrap:anywhere; }
++#compose-format-settings .format-controls :disabled {cursor:default; opacity:.72; background-color:var(--soft,#f5f8fc);}
++#compose-format-settings .format-sample {
++  display:flex; gap:.4rem 1rem; align-items:baseline; flex-wrap:wrap;
++  padding:.55rem .8rem; margin-top:.85rem; background:#fff; border:1px solid var(--line,#d6dfec);
++  border-radius:.5rem; color:#172b4d;
++}
++#compose-format-settings .format-sample > span {color:#50627a; font-size:.82rem; font-weight:600;}
++#compose-format-settings [data-format-preview] {
++  flex:1 1 13rem; min-width:0; line-height:1.45; color:#172b4d;
++  font-size:var(--mail-reading-size,18px); overflow-wrap:anywhere;
++}
++#compose-format-settings #format-font-panel:not([hidden]) { margin-top:.65rem; }
++#compose-format-settings #format-font-options { max-height:min(28dvh,13.7rem); }
++#modal:has(#compose-format-settings) .modal-foot { display:flex; flex-wrap:nowrap; align-items:center; gap:.75rem; }
++#format-save { flex:none; }
++#format-status { flex:1; min-width:0; font-size:.9rem; color:var(--muted); overflow-wrap:anywhere; }
++/* Reading preferences are view-only, including on the editable element itself. */
++html[data-high-contrast="true"] #compose #compose-editor:not(.rich-paper){color:var(--ink,#111827) !important;}
++html:is([data-text-size="large"],[data-text-size="xlarge"]) #compose #compose-editor:not(.rich-paper) {
++  font-size:var(--mail-reading-size) !important;
++}
++@container (max-width:34rem) {
++  #compose-format-settings .format-target { align-items:stretch; flex-direction:column; gap:.3rem; }
++  #compose-format-settings .format-target select { flex:auto; width:100%; }
++  #compose-format-settings fieldset { padding:.65rem .65rem .8rem; }
++  #compose-format-settings .format-controls { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:.6rem; }
++  #compose-format-settings .format-family { grid-column:1 / -1; }
++  #compose-format-settings .format-sample { display:block; padding:.5rem .65rem; }
++  #compose-format-settings .format-sample > span { display:block; margin-bottom:.2rem; }
++  #compose-format-settings :is(select,[data-format-font],[data-format-color],[data-format-auto]){min-height:44px;}
++}
++@container (max-width:18rem) {
++  #compose-format-settings .format-controls { grid-template-columns:minmax(0,1fr); }
++}
++@media (max-height:490px) {
++  #modal:has(#compose-format-settings) .modal-foot {padding-block:.3rem;}
++}
+--- /dev/null
++++ b/dist/compose-format.js
+@@ -0,0 +1,176 @@
++/* The format in a draft belongs to that message. Resolve the profile defaults
++   only when creating a message, never when reopening one. */
++window.MailComposeFormat=(()=>{
++  'use strict';
++  const kinds=['new','reply'];
++  const has=(obj,key)=>Object.prototype.hasOwnProperty.call(obj||{},key);
++  function clean(input){
++    return {
++      font:window.MailLocalFonts.clean(input?.font),
++      size:window.MailRichFormat.sizes.includes(input?.size)?input.size:0,
++      color:/^#[0-9a-f]{6}$/i.test(input?.color||'')?input.color.toLowerCase():''
++    };
++  }
++  function normalize(value,accounts){
++    const defaults={new:clean(value?.defaults?.new),reply:clean(value?.defaults?.reply)};
++    const custom={};
++    for(const {id} of accounts){
++      if(!id||['__proto__','constructor','prototype'].includes(id)||!has(value?.accounts,id))continue;
++      const group=value.accounts[id];
++      for(const kind of kinds)if(has(group,kind))(custom[id]??={})[kind]=clean(group[kind]);
++    }
++    return {defaults,accounts:custom};
++  }
++  function resolve(value,id,mode){
++    const kind=mode==='new'?'new':'reply';
++    const group=has(value?.accounts,id)?value.accounts[id]:null;
++    return clean(group?.[kind]??value?.defaults?.[kind]);
++  }
++  function paint(node,format){
++    node.style.fontFamily=format.font?'"'+format.font+'"':'';
++    node.style.fontSize=format.size?format.size+'px':'';
++    node.style.color=format.color;
++  }
++  function prepare(editor,value,id,mode,draft){
++    if(!draft){
++      paint(editor,resolve(value,id,mode));
++      return;
++    }
++    if(draft.formatWrapped!==true||editor.childNodes.length!==1)return;
++    const div=editor.firstElementChild;
++    if(div?.tagName!=='DIV'||!div.hasAttribute('style'))return;
++    // The editor already contains sanitized HTML. Lift only the three
++    // supported styles, so opening and saving cannot nest more wrappers.
++    if(Array.from(div.style).some(name=>!['font-family','font-size','color'].includes(name)))return;
++    editor.style.fontFamily=div.style.fontFamily;
++    editor.style.fontSize=div.style.fontSize;
++    editor.style.color=div.style.color;
++    div.replaceWith(...div.childNodes);
++  }
++  function collect(editor,html){
++    // Use only explicitly chosen styles. Never export the theme, reading
++    // size, high-contrast palette or any text from the formatting controls.
++    const wrap=document.createElement('div');
++    for(const prop of ['fontFamily','fontSize','color'])wrap.style[prop]=editor.style[prop];
++    if(!wrap.style.length)return {html,formatWrapped:false};
++    const template=document.createElement('template');
++    template.innerHTML=html;
++    wrap.append(template.content);
++    return {html:wrap.outerHTML,formatWrapped:true};
++  }
++  function section(kind,title){
++    return '<fieldset id="format-'+kind+'" data-kind="'+kind+'"><legend>'+title+'</legend>'+
++      '<label class="format-switch" hidden><input type="checkbox" data-format-own>Eigen opmaak voor dit account</label>'+
++      '<div class="format-controls">'+
++      '<div class="format-family"><span>Lettertype</span><button type="button" data-format-font aria-expanded="false" aria-controls="format-font-panel"><span>Standaard</span></button></div>'+
++      '<label>Grootte<select data-format-size aria-label="Lettergrootte"><option value="0">Standaard</option>'+
++      window.MailRichFormat.sizes.map(n=>'<option value="'+n+'">'+n+' px</option>').join('')+'</select></label>'+
++      '<div class="format-ink"><span>Tekstkleur</span><div><input type="color" data-format-color aria-label="Tekstkleur kiezen">'+
++      '<button type="button" data-format-auto aria-label="Automatische tekstkleur herstellen">Automatisch</button></div></div></div>'+
++      '<div class="format-sample"><span>Voorbeeld</span><div data-format-preview>Bedankt voor je bericht.</div></div></fieldset>';
++  }
++  function mount(root,{value,accounts,accountId,api,save,demo}){
++    const controller=new AbortController(),signal=controller.signal;
++    const on=(target,type,fn)=>target.addEventListener(type,fn,{signal});
++    root.innerHTML='<label class="format-target">Opmaak voor<select id="format-account"></select></label>'+
++      '<p class="format-note"></p>'+section('new','Nieuwe berichten')+section('reply','Antwoorden en doorsturen');
++    const dialog=root.closest('dialog'),account=root.querySelector('#format-account');
++    const submit=dialog.querySelector('#format-save'),status=dialog.querySelector('#format-status');
++    const fields=kinds.map(kind=>root.querySelector('#format-'+kind));
++    const buttons=fields.map(field=>field.querySelector('[data-format-font]'));
++    account.add(new Option('Alle accounts',''));
++    for(const a of accounts)account.add(new Option(a.label&&a.email&&a.label!==a.email?a.label+' · '+a.email:a.email||a.label||a.name,a.id));
++    if(accounts.some(a=>a.id===accountId))account.value=accountId;
++    const model=normalize(value,accounts);
++    const snapshot=()=>JSON.stringify(normalize(model,accounts));
++    let stored=snapshot(),saving=false;
++    const dirty=()=>snapshot()!==stored;
++    const own=kind=>!account.value||has(model.accounts[account.value],kind);
++    const active=kind=>account.value&&own(kind)?model.accounts[account.value][kind]:model.defaults[kind];
++    const changed=()=>{
++      const unsaved=dirty();
++      submit.disabled=saving||!unsaved;
++      status.textContent=unsaved?'Niet opgeslagen':'';
++    };
++    function render(field){
++      const kind=field.dataset.kind,custom=own(kind),style=active(kind);
++      const q=attr=>field.querySelector('[data-format-'+attr+']');
++      const toggle=q('own');
++      toggle.parentElement.hidden=!account.value;
++      toggle.checked=!!account.value&&custom;
++      for(const control of field.querySelectorAll('.format-controls button,.format-controls select,.format-controls input'))control.disabled=!custom;
++      const button=q('font'),label=style.font||'Standaard';
++      button.querySelector('span').textContent=label;
++      button.title=label;
++      button.setAttribute('aria-label','Lettertype · '+label);
++      q('size').value=String(style.size);
++      q('color').value=style.color||'#172b4d';
++      q('color').title=style.color||'Automatisch';
++      q('auto').textContent=style.color?'Herstel':'Automatisch';
++      q('auto').disabled=!custom||!style.color;
++      field.classList.toggle('following',!custom);
++      paint(q('preview'),style);
++    }
++    function renderAll(){
++      root.querySelector('.format-note').textContent=account.value?
++        'Zonder eigen opmaak volgt dit account de instellingen van Alle accounts.':
++        'Deze opmaak geldt voor alle accounts, tenzij je voor een account een eigen opmaak kiest.';
++      fields.forEach(render);changed();
++    }
++    function update(field,key,value){
++      if(saving||!own(field.dataset.kind))return;
++      active(field.dataset.kind)[key]=value;
++      render(field);changed();
++    }
++    const chooser=window.MailLocalFonts.attach({
++      bar:root,button:buttons[0],buttons,prefix:'format',defaults:window.MailRichFormat.fonts,on,signal,api,
++      beforeOpen(button,panel){
++        const field=button.closest('fieldset');
++        field.querySelector('.format-controls').after(panel);
++        return active(field.dataset.kind).font;
++      },
++      pick(name,button){
++        update(button.closest('fieldset'),'font',name);
++        button.focus({preventScroll:true});
++      }
++    });
++    on(account,'change',()=>{chooser.close();renderAll();});
++    for(const field of fields){
++      const kind=field.dataset.kind,q=attr=>field.querySelector('[data-format-'+attr+']');
++      on(q('own'),'change',e=>{
++        if(!account.value||saving)return;
++        chooser.close();
++        if(e.target.checked)(model.accounts[account.value]??={})[kind]={...model.defaults[kind]};
++        else if(model.accounts[account.value])delete model.accounts[account.value][kind];
++        render(field);changed();
++      });
++      on(q('size'),'change',e=>update(field,'size',Number(e.target.value)));
++      for(const event of ['input','change'])on(q('color'),event,e=>update(field,'color',e.target.value));
++      on(q('auto'),'click',()=>update(field,'color',''));
++    }
++    on(submit,'click',async()=>{
++      if(saving||!dirty())return;
++      chooser.close();saving=true;submit.disabled=true;root.inert=true;
++      status.textContent='Opslaan…';
++      const next=normalize(model,accounts);
++      try{
++        await save(next);
++        if(signal.aborted)return;
++        stored=JSON.stringify(next);
++        status.textContent=demo?'Bewaard voor deze demo':'Opgeslagen';
++      }catch{
++        if(!signal.aborted)status.textContent='Opslaan mislukt. Probeer opnieuw.';
++      }finally{
++        saving=false;root.inert=false;
++        if(!signal.aborted)submit.disabled=!dirty();
++      }
++    });
++    renderAll();
++    return {
++      dirty,
++      leave:()=>!saving&&(!dirty()||confirm('Niet-opgeslagen wijzigingen aan de opmaak verlaten?')),
++      dispose:()=>controller.abort()
++    };
++  }
++  return {resolve,normalize,prepare,collect,mount};
++})();
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -37,2 +37,3 @@
+   <link rel="stylesheet" href="/local-fonts.css?ui=0.6.83">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.83">
+   <link rel="stylesheet" href="/todo.css?ui=0.6.83">
+@@ -150,2 +151,3 @@
+   <script src="/rich-format.js?ui=0.6.83"></script>
++  <script src="/compose-format.js?ui=0.6.83"></script>
+   <script src="/app.js?ui=0.6.83"></script>
+--- a/dist/local-fonts.css
++++ b/dist/local-fonts.css
+@@ -14,3 +14,3 @@
+ #compose-font[aria-expanded=true]::after { transform:rotate(225deg); margin-top:.15rem; }
+-#compose #compose-font-panel:not([hidden]) {
++:is(#compose,#modal) :is(#compose-font-panel,#format-font-panel):not([hidden]) {
+   flex:1 0 100%; min-width:0; display:grid; grid-template-columns:minmax(0,1fr);
+@@ -18,4 +18,4 @@
+ }
+-#compose-font-panel .font-tools {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem;}
+-#compose #compose-font-search {
++:is(#compose-font-panel,#format-font-panel) .font-tools {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem;}
++:is(#compose,#modal) :is(#compose-font-search,#format-font-search) {
+   flex:1 1 5rem; min-width:0; width:0; margin:0; padding:.45rem .7rem;
+@@ -24,3 +24,3 @@
+ }
+-#compose #compose-font-panel button:not([hidden]) {
++:is(#compose,#modal) :is(#compose-font-panel,#format-font-panel) button:not([hidden]) {
+   flex:none; max-inline-size:100%; min-inline-size:0; min-height:2.25rem;
+@@ -31,5 +31,5 @@
+ }
+-#compose #compose-font-panel .font-close:not([hidden]) {font-size:1.35rem; line-height:1;}
+-#compose-font-panel small { flex:1 1 9rem; min-width:0; padding:.15rem .4rem; font-size:.82rem; }
+-#compose-font-options {
++:is(#compose,#modal) :is(#compose-font-panel,#format-font-panel) .font-close:not([hidden]) {font-size:1.35rem; line-height:1;}
++:is(#compose-font-panel,#format-font-panel) small { flex:1 1 9rem; min-width:0; padding:.15rem .4rem; font-size:.82rem; }
++:is(#compose-font-options,#format-font-options) {
+   background:var(--surface,#fff); border:1px solid var(--line,#d6dfec); border-radius:.5rem;
+@@ -38,5 +38,5 @@
+ }
+-#compose-font-options:empty {display:none;}
+-#compose-font-options strong {display:block; padding:.55rem .75rem .3rem; font-size:.82rem;}
+-#compose #compose-font-options [role=option] {
++:is(#compose-font-options,#format-font-options):empty {display:none;}
++:is(#compose-font-options,#format-font-options) strong {display:block; padding:.55rem .75rem .3rem; font-size:.82rem;}
++:is(#compose,#modal) :is(#compose-font-options,#format-font-options) [role=option] {
+   display:flex; gap:.5rem; align-items:center; justify-content:space-between;
+@@ -45,7 +45,7 @@
+ }
+-#compose-font-options [role=option] span {flex:none; font-size:1.25rem; max-width:32%; overflow:hidden;}
+-#compose-font-options [role=option] span::after {content:"Aa";}
+-#compose #compose-font-options [aria-selected=true] {border-inline-start-color:currentColor; font-weight:700;}
+-#compose #compose-font-options [role=option]:hover {background:var(--soft,#f5f8fc);}
+-#compose #compose-font-options [role=option].font-active {
++:is(#compose-font-options,#format-font-options) [role=option] span {flex:none; font-size:1.25rem; max-width:32%; overflow:hidden;}
++:is(#compose-font-options,#format-font-options) [role=option] span::after {content:"Aa";}
++:is(#compose,#modal) :is(#compose-font-options,#format-font-options) [aria-selected=true] {border-inline-start-color:currentColor; font-weight:700;}
++:is(#compose,#modal) :is(#compose-font-options,#format-font-options) [role=option]:hover {background:var(--soft,#f5f8fc);}
++:is(#compose,#modal) :is(#compose-font-options,#format-font-options) [role=option].font-active {
+   background:var(--soft,#f5f8fc); outline:2px solid var(--blue,#185fc4); outline-offset:-2px; border-radius:.3rem;
+@@ -53,4 +53,4 @@
+ @media (max-width:680px){
+-  #compose .rich-format #compose-font, #compose #compose-font-panel button:not([hidden]),
+-  #compose #compose-font-search, #compose #compose-font-options [role=option] {min-height:40px;}
++  #compose .rich-format #compose-font, :is(#compose,#modal) :is(#compose-font-panel,#format-font-panel) button:not([hidden]),
++  :is(#compose,#modal) :is(#compose-font-search,#format-font-search), :is(#compose,#modal) :is(#compose-font-options,#format-font-options) [role=option] {min-height:40px;}
+   #compose .rich-format #compose-font { padding-inline:.35rem; }
+--- a/dist/local-fonts.js
++++ b/dist/local-fonts.js
+@@ -34,7 +34,8 @@
+   let browserNames=[];
+-  function attach({bar,button,defaults,on,signal,api,pick,beforeOpen}){
+-    bar.insertAdjacentHTML('beforeend',panelHtml);
+-    const panel=bar.querySelector('#compose-font-panel'),dialog=bar.closest('dialog');
++  function attach({bar,button,defaults,on,signal,api,pick,beforeOpen,buttons=[button],prefix='compose'}){
++    const settings=prefix==='format';
++    bar.insertAdjacentHTML('beforeend',panelHtml.replaceAll('compose-font-',prefix+'-font-'));
++    const panel=bar.querySelector('#'+prefix+'-font-panel'),dialog=bar.closest('dialog');
+     const search=panel.querySelector('input'),status=panel.querySelector('small');
+-    const access=panel.querySelector('#compose-font-access'),options=panel.querySelector('[role=listbox]');
++    const access=panel.querySelector('#'+prefix+'-font-access'),options=panel.querySelector('[role=listbox]');
+     const nativeAndroid=window.WebshadeNative?.platform==='android';
+@@ -84,3 +85,3 @@
+           if(needle&&searchKey(name)===needle)exact=rows.length;
+-          row.id='font-choice-'+rows.length;
++          row.id=prefix+'-font-choice-'+rows.length;
+           row.setAttribute('role','option');row.setAttribute('aria-selected',String(chosen));
+@@ -133,4 +134,8 @@
+     }
+-    function open(){
+-      beforeOpen();panel.hidden=false;button.setAttribute('aria-expanded','true');
++    function open(trigger){
++      if(!panel.hidden)close();
++      button=trigger;
++      const name=beforeOpen(button,panel);
++      if(settings)current=clean(name);
++      panel.hidden=false;button.setAttribute('aria-expanded','true');
+       search.value='';message='';
+@@ -141,6 +146,14 @@
+       const name=clean(row.textContent);
+-      if(name){close();pick(name);}
++      if(name){close();pick(name,button);}
+     }
+-    on(button,'click',()=>panel.hidden?open():close(true));
+-    on(button,'keydown',e=>{if(e.key==='ArrowDown'&&panel.hidden){e.preventDefault();open();}});
++    for(const trigger of buttons){
++      on(trigger,'click',()=>panel.hidden||button!==trigger?open(trigger):close(true));
++      on(trigger,'keydown',e=>{if(e.key==='ArrowDown'&&panel.hidden){e.preventDefault();open(trigger);}});
++    }
++    if(settings){
++      const reset=document.createElement('button');
++      reset.type='button';reset.textContent='Standaardlettertype';
++      access.before(reset);
++      on(reset,'click',()=>{close();pick('',button);});
++    }
+     on(panel.querySelector('.font-close'),'click',()=>close(true));
+@@ -161,4 +174,9 @@
+     const outside=e=>{if(!panel.hidden&&!button.contains(e.target)&&!panel.contains(e.target))close();};
+-    on(dialog,'pointerdown',outside);on(dialog,'focusin',outside);
+-    return {display};
++    if(settings){
++      on(dialog,'click',outside);
++      on(dialog,'focusin',e=>{if(e.target.matches(':focus-visible')&&!buttons.includes(e.target))outside(e);});
++    }else{
++      on(dialog,'pointerdown',outside);on(dialog,'focusin',outside);
++    }
++    return {display,close};
+   }
+--- a/dist/rich-format.js
++++ b/dist/rich-format.js
+@@ -221,2 +221,5 @@
+     });
++    if(editor.style.fontFamily)chooser.display(editor.style.fontFamily.replace(/^(["'])(.*)\1$/,'$2'));
++    if(editor.style.fontSize)size.value=String(parseFloat(editor.style.fontSize));
++    if(editor.style.color)swatch(color,hex(editor.style.color));
+     on(size,'change',()=>{if(sizes.includes(+size.value))format('fontSize',+size.value);});
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -2,3 +2,3 @@
+ const SHELL = [
+-  '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
++  '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+   '/sounds/dauw.wav', '/sounds/zijde.wav', '/sounds/luwte.wav', '/sounds/linnen.wav',
+@@ -45,3 +45,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.83' && ['/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.83' && ['/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -307,3 +307,3 @@
+     if(actions.pending(req.params.id).length)throw fail('Synchroniseer de openstaande berichtacties voordat je het account verwijdert.',409,'MAIL_ACTIONS_PENDING');
+-    store.update(data => {if(data.folderSettings)delete data.folderSettings[req.params.id];if(data.actionIssues)delete data.actionIssues[req.params.id];data.accounts=data.accounts.filter(a=>a.id!==req.params.id);delete data.drafts[req.params.id];if(data.recentRecipients)delete data.recentRecipients[req.params.id];if(data.calendarEvents)delete data.calendarEvents[req.params.id];if(data.googleCalendars)delete data.googleCalendars[req.params.id];if(data.googleMeet)delete data.googleMeet[req.params.id];for(const job of Object.values(data.calendarOutbox||{}))if(job.accountId===req.params.id)delete data.calendarOutbox[job.id];if(data.preferences?.calendarViews)delete data.preferences.calendarViews[req.params.id];if(data.preferences?.calendarVisibility)delete data.preferences.calendarVisibility[req.params.id];if(data.preferences?.folderSections)delete data.preferences.folderSections[req.params.id];});
++    store.update(data => {if(data.folderSettings)delete data.folderSettings[req.params.id];if(data.actionIssues)delete data.actionIssues[req.params.id];data.accounts=data.accounts.filter(a=>a.id!==req.params.id);delete data.drafts[req.params.id];if(data.recentRecipients)delete data.recentRecipients[req.params.id];if(data.calendarEvents)delete data.calendarEvents[req.params.id];if(data.googleCalendars)delete data.googleCalendars[req.params.id];if(data.googleMeet)delete data.googleMeet[req.params.id];for(const job of Object.values(data.calendarOutbox||{}))if(job.accountId===req.params.id)delete data.calendarOutbox[job.id];if(data.preferences?.calendarViews)delete data.preferences.calendarViews[req.params.id];if(data.preferences?.calendarVisibility)delete data.preferences.calendarVisibility[req.params.id];if(data.preferences?.folderSections)delete data.preferences.folderSections[req.params.id];if(data.preferences?.composeFormat?.accounts)delete data.preferences.composeFormat.accounts[req.params.id];});
+     await syncManager.accountChanged(req.params.id);
+@@ -628,2 +628,3 @@
+     const draft={id,accountId:req.params.id,requestId,unknown:req.body.unknown===true,to:cleanText(req.body.to,10000),cc:cleanText(req.body.cc,10000),bcc:cleanText(req.body.bcc,10000),subject:cleanText(req.body.subject,1000),html:cleanHtml(req.body.html,{outgoing:true}),signatureId:cleanText(req.body.signatureId,80),attachments:validateAttachments(req.body.attachments),inReplyTo:headerId(req.body.inReplyTo),references:headerId(req.body.references),quoteHtml:cleanHtml(req.body.quoteHtml ?? req.body.sourceMessage),updatedAt:new Date().toISOString()};
++    if(req.body.formatWrapped===true)draft.formatWrapped=true;
+     enforceDraftBudget(store.data.drafts,req.params.id,draft);
+--- a/server/profile-runtime.mjs
++++ b/server/profile-runtime.mjs
+@@ -52,2 +52,3 @@
+   if(input.appearance!==undefined)result.appearance=portableAppearance(input.appearance);
++  if(input.composeFormat!==undefined)result.composeFormat=portableComposeFormat(input.composeFormat);
+   if(input.messageLayout!==undefined){
+@@ -73,2 +74,48 @@
+   return result;
++}
++
++// Keep only the chosen family, size and colour. Installed fonts are device
++// specific and should not be required when moving a profile to a new device.
++function portableComposeFormat(input) {
++  const invalid=()=>fail('Controleer het lettertype, de grootte en de tekstkleur bij Opstellen.',400,'COMPOSE_FORMAT_INVALID');
++  const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
++  function style(value={}) {
++    if(!record(value))throw invalid();
++    const {font='',size=0,color=''}=value;
++    if(typeof font!=='string'||font.length>160)throw invalid();
++    const name=font.trim().normalize('NFC');
++    if(font!==''&&(!/^[\p{L}\p{N}\p{M}\p{Zs}.'’+_&()!\-]+$/u.test(name)||
++      !/[\p{L}\p{N}]/u.test(name)||/^\.|(?:url|var|env|expression)\s*\(/i.test(name)))throw invalid();
++    if(![0,10,12,14,16,18,20,22,24,28,32,36,40,48].includes(size))throw invalid();
++    if(typeof color!=='string'||(color!==''&&!/^#[a-f0-9]{6}$/i.test(color)))throw invalid();
++    return {font:name,size,color:color.toLowerCase()};
++  }
++  if(!record(input))throw invalid();
++  const {defaults={},accounts={}}=input;
++  if(!record(defaults)||!record(accounts)||Object.keys(accounts).length>500)throw invalid();
++  const result={defaults:{new:style(defaults.new),reply:style(defaults.reply)},accounts:{}};
++  // Missing per-account groups follow the global choice. An explicitly
++  // empty style overrides that choice with the editor's original defaults.
++  for(const [id,groups] of Object.entries(accounts)) {
++    if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||['__proto__','constructor','prototype'].includes(id)||!record(groups))throw invalid();
++    const overrides={};
++    for(const key of ['new','reply'])if(groups[key]!==undefined)overrides[key]=style(groups[key]);
++    if(Object.keys(overrides).length)result.accounts[id]=overrides;
++  }
++  return result;
++}
++
++function storedComposeFormat(data) {
++  const input=data.preferences?.composeFormat;
++  if(input===undefined)return;
++  // Imported profiles can originate from a different client. Do not serve
++  // malformed styles or prevent the user from saving other settings.
++  try{return portableComposeFormat(input);}
++  catch(error){if(error.code!=='COMPOSE_FORMAT_INVALID')throw error;}
++}
++
++function knownComposeFormat(format,accounts) {
++  const ids=new Set(accounts.map(account=>account.id));
++  for(const id of Object.keys(format.accounts))if(!ids.has(id))delete format.accounts[id];
++  return format;
+ }
+@@ -175,3 +222,8 @@
+   };
+-  app.get('/api/preferences',(_req,res)=>res.json({preferences:store.data.preferences || null}));
++  app.get('/api/preferences',(_req,res)=>{
++    const data=store.data;
++    if(data.preferences?.composeFormat===undefined)return res.json({preferences:data.preferences||null});
++    const format=storedComposeFormat(data);
++    res.json({preferences:{...data.preferences,composeFormat:format&&knownComposeFormat(format,data.accounts)}});
++  });
+   app.put('/api/preferences',async(req,res)=>{
+@@ -182,2 +234,4 @@
+     if(appearance!==undefined)preferences.appearance=portableAppearance(appearance);
++    const format=preferences.composeFormat??storedComposeFormat(store.data);
++    if(format)preferences.composeFormat=knownComposeFormat(format,store.data.accounts);
+     const messageLayout=preferences.messageLayout??store.data.preferences?.messageLayout;
+--- a/test/profile-api.test.mjs
++++ b/test/profile-api.test.mjs
+@@ -192,2 +192,64 @@
+ 
++test('composer defaults and independent per-sender overrides are portable, optional and removed with the right account',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add(),b=await f.add('tweede@example.test');
++  const save=body=>f.request('/api/preferences',{method:'PUT',body,headers:offlineHeaders});
++  const read=async()=> (await f.request('/api/preferences')).data.preferences.composeFormat;
++  assert.equal('composeFormat' in (await save({writing:{textSize:'large'}})).data.preferences,false);
++  const blank={font:'',size:0,color:''};
++  const defaults={new:{font:'Café Édition',size:14,color:'#1d4ed8'},reply:{font:'東京書体',size:18,color:'#006650'}};
++  const custom={font:'Rock & Roll',size:22,color:'#550012'};
++  const expected={defaults,accounts:{[a.id]:{new:custom},[b.id]:{reply:blank}}};
++  const saved=await save({composeFormat:{
++    defaults:{new:{...defaults.new,font:'  Cafe\u0301 Édition ',color:'#1D4ED8',extra:'ignore'},reply:defaults.reply},
++    accounts:{[a.id]:{new:custom,unknown:custom},[b.id]:{reply:{}},missing:{new:custom}},
++    inventory:['private system font']
++  }});
++  assert.equal(saved.status,200);assert.deepEqual(saved.data.preferences.composeFormat,expected);
++  assert.deepEqual(await read(),expected);
++  assert.deepEqual(new EncryptedStore(f.config.dataFile,f.key).data.preferences.composeFormat,expected);
++  assert.ok(!(await readFile(f.config.dataFile)).includes(Buffer.from(custom.font)));
++  assert.deepEqual((await save({personalWords:['Bewaren']})).data.preferences.composeFormat,expected);
++  const both={defaults,accounts:{[a.id]:{new:custom,reply:custom},[b.id]:{reply:blank}}};
++  assert.deepEqual((await save({composeFormat:both})).data.preferences.composeFormat,both);
++  assert.deepEqual((await save({composeFormat:expected})).data.preferences.composeFormat,expected,'deleting a single override restores inheritance');
++  assert.equal((await f.request('/api/accounts/'+a.id,{method:'DELETE'})).status,200);
++  const remaining={defaults,accounts:{[b.id]:{reply:blank}}};
++  assert.deepEqual(new EncryptedStore(f.config.dataFile,f.key).data.preferences.composeFormat,remaining);
++  assert.deepEqual((await save({composeFormat:expected})).data.preferences.composeFormat,remaining,'a stale client cannot reintroduce a deleted account');
++  assert.deepEqual((await save({composeFormat:{}})).data.preferences.composeFormat,{defaults:{new:blank,reply:blank},accounts:{}});
++});
++
++test('invalid composer options cannot inject CSS or replace a stored choice',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add();
++  const save=composeFormat=>f.request('/api/preferences',{method:'PUT',body:{composeFormat}});
++  const current=(await save({defaults:{new:{font:"O'Connor",size:48,color:'#000000'}}})).data.preferences.composeFormat;
++  const invalidStyles=[null,[],1,'Arial',{font:null},{font:[]},{font:'A'.repeat(161)},{font:'.hidden'},
++    {font:'Arial, serif'},{font:'"A"'},{font:'var(--danger)'},{font:'url(x)'},{font:'A; color:red'},
++    {font:'A\nB'},{font:'<img>'},{font:' '},{font:'&!'},{color:[]},{color:null},{color:'#fff'},{color:'red'},{color:'#ffaa00;color:red'},
++    {size:null},{size:'14'},{size:-10},{size:11},{size:50},{size:10.1}];
++  for(const value of [null,[],false,{defaults:null},{defaults:[]},{accounts:[]},{accounts:null},
++    {accounts:{missing:null}},{accounts:{'invalid id':{}}},{accounts:JSON.parse('{"__proto__":{}}')},
++    {accounts:{constructor:{}}},{accounts:Object.fromEntries(Array.from({length:501},(_,i)=>['a'+i,{}]))},
++    ...invalidStyles.map(style=>({defaults:{new:style}})),...invalidStyles.map(style=>({accounts:{[a.id]:{reply:style}}}))]){
++    const invalid=await save(value);
++    assert.equal(invalid.status,400,JSON.stringify(value));assert.equal(invalid.data.code,'COMPOSE_FORMAT_INVALID');
++    assert.deepEqual(f.store.data.preferences.composeFormat,current);
++  }
++  f.store.update(data=>{data.preferences.composeFormat={defaults:{new:{font:'url(bad)'}}};});
++  assert.equal('composeFormat' in (await f.request('/api/preferences')).data.preferences,false,'ignore malformed styles from another client');
++  assert.equal((await f.request('/api/preferences',{method:'PUT',body:{personalWords:['Veilig']}})).status,200);
++});
++
++test('drafts mark only explicitly wrapped text and still sanitize its HTML independently of the quote',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add();
++  const url='/api/accounts/'+a.id+'/drafts';
++  const html='<div style="font-family:&quot;Rock &amp; Roll&quot;;font-size:14px;color:#123456">Nieuws</div>';
++  const save=formatWrapped=>f.request(url+'/opmaak',{method:'PUT',body:{html:html+'<script>bad()</script>',formatWrapped,quoteHtml:'<blockquote>Origineel</blockquote>'}});
++  const saved=await save(true);
++  assert.equal(saved.status,200);assert.equal(saved.data.draft.formatWrapped,true);
++  const [draft]=(await f.request(url)).data.drafts;
++  assert.equal(draft.formatWrapped,true);assert.equal(draft.html,html);assert.equal(draft.quoteHtml,'<blockquote>Origineel</blockquote>');
++  for(const flag of [undefined,false,'true',1])assert.equal('formatWrapped' in (await save(flag)).data.draft,false);
++});
++
+ test('calendar visibility is local, account-scoped, bounded and preserved for older clients',async t=>{
+@@ -262,3 +324,5 @@
+   const calendarVisibility={[account.id]:{hidden:['local','google:private@example.test']}};
+-  await source.request('/api/preferences',{method:'PUT',body:{writing:{textSize:'xlarge',highContrast:true},speech:{rate:0.8},personalWords:['Verhuiswoord'],activeAccountId:account.id,messageLayout:'original',calendarWeekNumbers:true,calendarViews:{[account.id]:'workweek'},calendarVisibility,folderSections:{[account.id]:{standard:false,server:true}},appearance}});
++  const composeFormat={defaults:{new:{font:'Arial',size:16,color:'#005577'},reply:{font:'Georgia',size:12,color:''}},
++    accounts:{[account.id]:{reply:{font:'Café Édition',size:20,color:'#461344'}}}};
++  await source.request('/api/preferences',{method:'PUT',body:{writing:{textSize:'xlarge',highContrast:true},speech:{rate:0.8},personalWords:['Verhuiswoord'],activeAccountId:account.id,messageLayout:'original',calendarWeekNumbers:true,calendarViews:{[account.id]:'workweek'},calendarVisibility,folderSections:{[account.id]:{standard:false,server:true}},appearance,composeFormat}});
+   await source.request(`/api/accounts/${account.id}/drafts/move-draft`,{method:'PUT',body:{subject:'Mee naar nieuw apparaat',html:'<p>Bewaar dit concept.</p>',requestId:'move-request'}});
+@@ -290,2 +354,3 @@
+   assert.deepEqual(selectedStore.data.preferences.appearance,appearance);
++  assert.deepEqual(selectedStore.data.preferences.composeFormat,composeFormat);
+   const restarted=await target.serve(selectedConfig,selectedStore);
+@@ -300,2 +365,3 @@
+   assert.deepEqual((await restarted.request('/api/preferences')).data.preferences.appearance,appearance,'display choices survive encrypted export/import and a newly started app');
++  assert.deepEqual((await restarted.request('/api/preferences')).data.preferences.composeFormat,composeFormat,'composer defaults and overrides survive an encrypted move');
+   const networkCalls=target.mail.calls.length;
