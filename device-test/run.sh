@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export JAVA_HOME="$JAVA_HOME_17_X64"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+image='system-images;android-34;google_apis;x86_64'
+tools="$ANDROID_HOME/build-tools/36.0.0"
+lib="$ANDROID_HOME/platforms/android-36/android.jar"
+src=webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeFonts.java
+out=$(mktemp -d)
+sdkmanager "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$image"
+avdmanager create avd --name fontcheck --package "$image" --force <<<no
+accel=off
+if [[ -c /dev/kvm ]]; then
+    sudo chgrp "$(id -gn)" /dev/kvm
+    sudo chmod g+rw /dev/kvm
+    accel=on
+fi
+export ANDROID_SERIAL=emulator-5554
+"$ANDROID_HOME/emulator/emulator" -avd fontcheck -port 5554 -accel "$accel" -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 2048 >"$out/emulator.log" 2>&1 &
+emu=$!
+trap 'kill "$emu" 2>/dev/null || true' EXIT
+
+mkdir "$out/classes"
+javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$lib" -d "$out/classes" "$src" device-test/FontProbe.java
+jar cf "$out/classes.jar" -C "$out/classes" .
+"$tools/d8" --lib "$lib" --min-api 26 --output "$out" "$out/classes.jar"
+"$tools/aapt2" link -I "$lib" --manifest device-test/AndroidManifest.xml -o "$out/check.apk"
+(cd "$out" && zip -q check.apk classes.dex)
+"$tools/zipalign" -f 4 "$out/check.apk" "$out/aligned.apk"
+keytool -genkeypair -keystore "$out/test.jks" -storepass android -keypass android -alias test -keyalg RSA -validity 2 -dname CN=FontProbe
+"$tools/apksigner" sign --ks "$out/test.jks" --ks-pass pass:android --out "$out/test.apk" "$out/aligned.apk"
+
+if ! timeout 540 bash -c 'adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 3; done'; then
+    tail -n 60 "$out/emulator.log"
+    exit 1
+fi
+adb shell input keyevent 82
+adb install "$out/test.apk"
+adb logcat -c
+adb shell am start -W -n nl.webshade.fontcheck/nl.webshade.mail.FontProbe
+for attempt in {1..60}; do
+    result=$(adb logcat -d -s WebshadeFontTest:I AndroidRuntime:E)
+    if [[ "$result" == *"PASS families="* ]]; then echo "$result"; exit 0; fi
+    if [[ "$result" == *"FAIL "* || "$result" == *"FATAL EXCEPTION"* ]]; then break; fi
+    sleep 1
+done
+echo "$result"
+exit 1

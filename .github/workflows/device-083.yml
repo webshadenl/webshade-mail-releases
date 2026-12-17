@@ -1,0 +1,19 @@
+name: Webshade Mail 0.6.83 · Android-lettertypen in WebView
+on:
+  push:
+    branches: ['test/fonts-0.6.83']
+    paths: ['device-test/**', '.github/workflows/device-083.yml']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Broncode voorbereiden
+        run: bash ci/prepare.sh
+      - name: Controleer systeemlettertypen in een afzonderlijke Android-app
+        run: bash device-test/run.sh
