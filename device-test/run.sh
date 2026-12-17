@@ -2,7 +2,7 @@
 set -euo pipefail
 export JAVA_HOME="$JAVA_HOME_17_X64"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-image='system-images;android-34;google_apis;x86_64'
+image='system-images;android-33;google_apis;x86_64'
 tools="$ANDROID_HOME/build-tools/36.0.0"
 lib="$ANDROID_HOME/platforms/android-36/android.jar"
 src=webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeFonts.java
@@ -16,7 +16,9 @@ if [[ -c /dev/kvm ]]; then
     accel=on
 fi
 export ANDROID_SERIAL=emulator-5554
-"$ANDROID_HOME/emulator/emulator" -avd fontcheck -port 5554 -accel "$accel" -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 2048 >"$out/emulator.log" 2>&1 &
+adb start-server
+"$ANDROID_HOME/emulator/emulator" -accel-check || true
+"$ANDROID_HOME/emulator/emulator" -avd fontcheck -port 5554 -accel "$accel" -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -cores 2 -memory 2048 >"$out/emulator.log" 2>&1 &
 emu=$!
 trap 'kill "$emu" 2>/dev/null || true' EXIT
 
@@ -30,8 +32,15 @@ jar cf "$out/classes.jar" -C "$out/classes" .
 keytool -genkeypair -keystore "$out/test.jks" -storepass android -keypass android -alias test -keyalg RSA -validity 2 -dname CN=FontProbe
 "$tools/apksigner" sign --ks "$out/test.jks" --ks-pass pass:android --out "$out/test.apk" "$out/aligned.apk"
 
-if ! timeout 540 bash -c 'adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 3; done'; then
+booted=0
+for attempt in {1..75}; do
+    if ! kill -0 "$emu" 2>/dev/null; then break; fi
+    if [[ $(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true) == 1 ]]; then booted=1; break; fi
+    sleep 3
+done
+if [[ $booted != 1 ]]; then
     tail -n 60 "$out/emulator.log"
+    adb devices
     exit 1
 fi
 adb shell input keyevent 82
