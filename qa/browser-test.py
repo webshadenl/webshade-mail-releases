@@ -69,6 +69,7 @@ class MockMail:
         self.sent = []
         self.composing = False
         self.profiles = False
+        self.reject_format = None
         self.preferences = {}
         self.local_fonts = {"platform": "", "families": []}
 
@@ -107,6 +108,9 @@ class MockMail:
                                                       replySignatureId='main') for acc in ACCOUNTS]})
             if path == '/api/preferences':
                 if request.method=='PUT':
+                    if self.reject_format is not None and request.post_data_json.get('composeFormat')==self.reject_format:
+                        self.reject_format=None
+                        return route.fulfill(status=503,json={'error':'Gesimuleerde opslagfout'})
                     self.preferences.update(request.post_data_json)
                 return route.fulfill(json={'preferences':{
                     "appearance":{"version":1,"textSize":"normal","highContrast":False,"theme":"light"},
@@ -1331,6 +1335,145 @@ def test_compose_profiles(page,mock):
     print('Second account uses general new-message style and separate reply style',width)
 
 
+
+def check_format_width(page):
+    check_width(page)
+    overflow=page.evaluate("""()=>{
+        const nodes=document.querySelectorAll('#compose-format-settings, #compose-format-settings fieldset, '+
+          '#compose-format-settings .format-controls, #compose-format-settings .format-sample, '+
+          '#compose-format-settings [data-format-preview], #format-font-panel, #format-font-options, '+
+          '#modal .modal-foot, #format-status, #format-save');
+        return [...nodes].filter(node=>{
+            const box=node.getBoundingClientRect();
+            return node.clientWidth>0 && (node.scrollWidth>node.clientWidth+1 ||
+              box.left < -1 || box.right>innerWidth+1);
+        }).map(node=>[node.id||node.className,node.clientWidth,node.scrollWidth]);
+    }""")
+    assert not overflow,overflow
+
+
+def account_shortcut(page):
+    if not page.locator('#app-navigation [data-action="settings"]').is_visible():
+        page.locator('[data-action="menu"]:visible').first.click()
+    page.locator('[data-action="settings"]:visible').first.click()
+    link=page.locator('#modal .account-entry[aria-label="b@example.test"] [data-format-account="b"]')
+    expect(link).to_be_visible()
+    activate_font_control(page,link)
+    expect(page.locator('#format-account')).to_have_value('b')
+    expect(page.locator('#format-account')).to_be_focused()
+    expect(page.locator('#format-new [data-format-own]')).to_be_checked()
+    expect(page.locator('#format-reply [data-format-own]')).not_to_be_checked()
+    expect(page.locator('#format-save')).to_be_disabled()
+    check_sample(page,'reply',GENERAL_REPLY)
+    check_format_width(page)
+
+
+def test_profile_recovery(page,mock):
+    width=page.viewport_size['width']
+    mobile=width<500
+    mock.composing=mock.profiles=True
+    mock.local_fonts=dict(platform='win32',families=LOCAL_FONTS)
+    defaults=dict(new=GENERAL_NEW,reply=GENERAL_REPLY)
+    original=dict(defaults=defaults,accounts={'b':{'new':PERSONAL_NEW}})
+    mock.preferences=dict(composeFormat=original)
+    if mobile:
+        mock.preferences['appearance']=dict(version=1,textSize='xlarge',theme='dark',highContrast=False)
+    open_list(page)
+    if mobile:
+        expect(page.locator('html')).to_have_attribute('data-ui-size','xlarge')
+        expect(page.locator('html')).to_have_attribute('data-ui-theme','dark')
+    account_shortcut(page)
+    field=page.locator('#format-new')
+    check_sample(page,'new',PERSONAL_NEW)
+    size=field.locator('[data-format-size]')
+    button=field.locator('[data-format-font]')
+    save=page.locator('#format-save')
+    status=page.locator('#format-status')
+    size.select_option('48')
+    check_sample(page,'new',dict(PERSONAL_NEW,size=48))
+    check_format_width(page)
+    expect(save).to_be_enabled()
+    prompts=[]
+    def answer(dialog):
+        prompts.append((dialog.type,dialog.message))
+        if len(prompts)==1:
+            dialog.dismiss()
+        else:
+            dialog.accept()
+    page.once('dialog',answer)
+    picker=page.locator('#modal .settings-picker')
+    if picker.is_visible():
+        picker.select_option('accounts')
+        expect(picker).to_have_value('compose')
+    else:
+        page.locator('#modal [data-settings="accounts"]').click()
+    expect(page.locator('#format-account')).to_have_value('b')
+    expect(size).to_have_value('48')
+    expect(save).to_be_enabled()
+    assert len(prompts)==1 and prompts[0][0]=='confirm' and 'opmaak' in prompts[0][1].lower(),prompts
+    page.once('dialog',answer)
+    page.locator('#modal [data-action="close-modal"]').first.click()
+    expect(page.locator('#modal')).to_be_hidden()
+    assert len(prompts)==2 and prompts[1]==prompts[0],prompts
+    assert mock.preferences['composeFormat']==original
+    account_shortcut(page)
+    check_sample(page,'new',PERSONAL_NEW)
+    print('Account shortcut, cancelled navigation and confirmed discard OK',width)
+
+    # Reject only the intended save; background preferences can also use this URL.
+    changed=dict(defaults=defaults,accounts={'b':{'new':BUSINESS_REPLY}})
+    set_group(page,'new',BUSINESS_REPLY)
+    mock.reject_format=changed
+    def save_request(expected):
+        with page.expect_response(lambda r:r.url.endswith('/api/preferences') and
+                                  r.request.method=='PUT' and
+                                  r.request.post_data_json.get('composeFormat')==expected) as receipt:
+            save.click()
+        receipt.value.body()
+        return receipt.value.status
+
+    assert save_request(changed)==503
+    expect(status).to_contain_text('Opslaan mislukt')
+    expect(save).to_be_enabled()
+    check_sample(page,'new',BUSINESS_REPLY)
+    assert mock.preferences['composeFormat']==original
+    check_format_width(page)
+    assert save_request(changed)==200
+    expect(status).to_have_text('Opgeslagen')
+    expect(save).to_be_disabled()
+    assert mock.preferences['composeFormat']==changed
+    open_list(page)
+    account_shortcut(page)
+    check_sample(page,'new',BUSINESS_REPLY)
+    print('Failed PUT retained edited preview; retry and reload OK',width)
+
+    activate_font_control(page,button)
+    panel=page.locator('#format-font-panel')
+    expect(panel).to_be_visible()
+    expect(panel.locator('[role=option]').filter(has_text='Aptos Display')).to_have_count(1)
+    check_format_width(page)
+    page.screenshot(path=f'proof/compose-picker-{width}.png',animations='disabled')
+    activate_font_control(page,panel.get_by_role('button',name='Standaardlettertype',exact=True))
+    expect(panel).to_be_hidden()
+    expect(button).to_have_text('Standaard')
+    size.select_option('0')
+    field.locator('[data-format-auto]').click()
+    reset=dict(defaults=defaults,accounts={'b':{'new':dict(font='',size=0,color='')}})
+    assert save_request(reset)==200
+    expect(status).to_have_text('Opgeslagen')
+    open_list(page)
+    account_shortcut(page)
+    expect(button).to_have_text('Standaard')
+    expect(size).to_have_value('0')
+    expect(field.locator('[data-format-auto]')).to_be_disabled()
+    assert field.locator('[data-format-preview]').evaluate(
+        "el => !el.style.fontFamily && !el.style.fontSize && !el.style.color")
+    expect(page.locator('#format-reply [data-format-size]')).to_be_disabled()
+    check_format_width(page)
+    print('Explicit reset of font, size and color persisted separately from inherited reply style',width,
+          'dark xlarge' if mobile else 'desktop')
+
+
 def main():
     assert (DIST / "app.js").is_file(), DIST
     failed = False
@@ -1341,6 +1484,7 @@ def main():
             args=["--disable-background-networking", "--disable-component-update", "--no-default-browser-check", "--no-first-run"],
         )
         cases = [
+            ("recovery", 1440), ("recovery", 360),
             ("profiles", 1440), ("profiles", 390),
             ("windows", 1440), ("mac", 1280), ("android", 390),
             ("allow", 1366), ("deny", 390), ("unsupported", 1280), ("chrome", 1366),
@@ -1360,7 +1504,9 @@ def main():
             js_errors = []
             page.on("pageerror", lambda e: js_errors.append(str(e)))
             try:
-                if case == "profiles":
+                if case == "recovery":
+                    test_profile_recovery(page,mock)
+                elif case == "profiles":
                     test_compose_profiles(page,mock)
                 elif case != "regression":
                     test_fonts(page, mock, case)
