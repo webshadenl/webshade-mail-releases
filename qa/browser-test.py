@@ -527,7 +527,12 @@ def test_android_back(page, mock):
     page.wait_for_timeout(450)
     page.screenshot(path='proof/android-selection.png', animations='disabled')
     page.evaluate("hostPort.postMessage(JSON.stringify({event:'app.back',detail:{sequence:1}}))")
-    page.wait_for_function('backReplies.length===1')
+    # Wait using the existing DOM and the host's reply. Keep the app's CSP intact.
+    expect(page.locator('[data-action="phone-select-end"]')).to_be_hidden()
+    for _ in range(40):
+        if page.evaluate('backReplies.length'):
+            break
+        page.wait_for_timeout(25)
     assert page.evaluate('backReplies') == [dict(sequence=1,handled=True)]
     expect(page.locator('input[data-select-message]:checked')).to_have_count(0)
     expect(page.locator('[data-action="phone-select-end"]')).to_be_hidden()
