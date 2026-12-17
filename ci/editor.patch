@@ -1,0 +1,225 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -1054,3 +1054,3 @@
+       for(const attr of [...el.attributes])if(attr.name!=='style'&&!attrs[el.tagName]?.has(attr.name))el.removeAttribute(attr.name);
+-      if(el.hasAttribute('style')){const clean=[];for(const prop of Array.from(el.style)){const value=el.style.getPropertyValue(prop);if(css.has(prop)&&!/(url\s*\(|expression|@import|javascript|behavior|binding|var\s*\()/i.test(value))clean.push(prop+':'+value);}if(clean.length)el.setAttribute('style',clean.join(';'));else el.removeAttribute('style');}
++      if(el.hasAttribute('style')){const clean=[];for(const prop of Array.from(el.style)){const value=el.style.getPropertyValue(prop);if(prop==='text-decoration-line'&&/^(?:underline|line-through)(?: (?:underline|line-through))?$/.test(value))clean.push('text-decoration:'+value);else if(css.has(prop)&&!/(url\s*\(|expression|@import|javascript|behavior|binding|var\s*\()/i.test(value))clean.push(prop+':'+value);}if(clean.length)el.setAttribute('style',clean.join(';'));else el.removeAttribute('style');}
+       for(const key of ['href','src'])if(el.hasAttribute(key)){
+@@ -2403,2 +2403,3 @@
+         <p>Maak een map via het plusje naast Mappen. Voor meer opties klik je met de rechtermuisknop, houd je een map ingedrukt of kies je de drie puntjes.</p>
++        <p>Bij het opstellen kun je boven de berichttekst het lettertype, de grootte, de tekstkleur en de markeerkleur kiezen. Selecteer tekst om die te wijzigen of kies de opmaak voordat je typt. Op je telefoon staan extra knoppen onder Meer opmaak (⋯).</p>
+         <p>Houd op je telefoon een bericht in de lijst even ingedrukt om het te selecteren. Tik op andere berichten om ze aan of uit te vinken. Tik op Klaar om de selectiestand te verlaten.</p>
+@@ -2571,4 +2572,5 @@
+     S.compose=c;
+-    const d=$('#compose');d.classList.remove('compose-maximized');d.innerHTML=`<div class="modal-head"><div><h2 id="compose-title">${mode==='reply'||mode==='reply-all'?'Beantwoorden':mode==='forward'?'Doorsturen':draft?'Concept bewerken':'Nieuw bericht'}</h2></div><div class="compose-heading-actions">${iconBtn('expand-compose','expand','Opstelvenster maximaliseren','compose-expand')}${iconBtn('close-compose','close','Sluiten en concept bewaren')}</div></div><form id="compose-form"><div class="compose-scroll">${DEMO?'<div class="compose-info">Demomodus: er wordt geen echte e-mail verstuurd.</div>':''}<div id="compose-busy" class="note" role="status" aria-live="polite" hidden></div><div class="compose-fields"><div class="compose-field"><label>Van</label><span class="from-chip" style="${colorStyle(a)}"><span class="color-dot"></span>${esc(a.name)} &lt;${esc(a.email)}&gt;</span></div><div class="compose-field"><label for="compose-to">Aan</label><input id="compose-to" list="compose-recent-to" name="to" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.to)}" placeholder="naam@voorbeeld.nl" autocomplete="off" required><button type="button" class="cc-toggle" data-action="toggle-cc">Cc / Bcc</button></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-cc">Cc</label><input id="compose-cc" list="compose-recent-cc" name="cc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.cc)}" autocomplete="off"></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-bcc">Bcc</label><input id="compose-bcc" list="compose-recent-bcc" name="bcc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.bcc)}" autocomplete="off"></div><div class="compose-field"><label for="compose-subject">Onderwerp</label><input id="compose-subject" name="subject" lang="nl-NL" spellcheck="false" autocorrect="off" value="${esc(c.subject)}" placeholder="Onderwerp van je bericht"></div></div><section id="writing-assist" class="writing-assist" aria-label="Nederlandse spellinghulp"></section><div class="compose-body"><div id="compose-editor" class="rich-editor" contenteditable="true" lang="nl-NL" spellcheck="false" autocorrect="off" role="textbox" aria-label="Berichttekst" aria-multiline="true" data-placeholder="Schrijf je bericht…">${safeHtml(c.html)}</div><details class="compose-signature"><summary>Handtekening</summary><label class="hidden" for="compose-signature">Handtekening</label><select id="compose-signature"><option value="">Geen handtekening</option>${(a.signatures||[]).map(s=>`<option value="${esc(s.id)}" ${s.id===c.signatureId?'selected':''}>Handtekening: ${esc(s.name)}</option>`).join('')}</select><iframe id="compose-signature-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Geselecteerde handtekening"></iframe></details>${c.quoteHtml?'<details class="quoted-details"><summary class="help-subtle">Oorspronkelijk bericht</summary><iframe id="compose-quote-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Oorspronkelijk bericht" style="width:100%;border:0;height:200px"></iframe></details>':''}${mode==='forward'&&!forward&&m?.attachments?.length?'<div class="note">Bijlagen uit het oorspronkelijke bericht worden niet automatisch meegestuurd. Download de gewenste bijlagen en voeg ze hieronder toe.</div>':''}</div><div class="compose-attachments" id="compose-attachments"></div></div><div id="compose-edit-status" role="status" class="compose-feedback"></div><div id="compose-error" role="alert" class="form-error compose-feedback"></div><div id="compose-send-state" class="compose-feedback"></div><div class="compose-bottom"><div class="compose-controls" data-editor="compose-editor"><button type="button" class="btn-icon" data-format="bold" title="Vet" aria-label="Vet">${icon('bold')}</button><button type="button" class="btn-icon" data-format="italic" title="Cursief" aria-label="Cursief">${icon('italic')}</button><button type="button" class="btn-icon" data-format="createLink" title="Link invoegen" aria-label="Link invoegen">${icon('link')}</button><span class="tool-divider"></span><button type="button" class="btn-icon" data-action="add-attachment" title="Bijlage toevoegen" aria-label="Bijlage toevoegen">${icon('paperclip')}</button><input id="attachment-input" class="attachment-upload" type="file" multiple><button type="button" class="btn-icon" data-action="save-draft" title="Concept opslaan" aria-label="Concept opslaan">${icon('save')}</button><button type="button" class="btn-icon danger" data-action="discard-compose" title="Concept verwijderen" aria-label="Concept verwijderen">${icon('trash')}</button></div><div class="compose-submit"><span class="autosave" id="draft-status">${draft?'Concept geopend':'Nieuw bericht'}</span><button class="btn primary" id="send-button" type="submit">${icon('send')}${DEMO?'Verzenden (demo)':'Verzenden'}</button></div></div></form>`;
++    const d=$('#compose');d.classList.remove('compose-maximized');d.innerHTML=`<div class="modal-head"><div><h2 id="compose-title">${mode==='reply'||mode==='reply-all'?'Beantwoorden':mode==='forward'?'Doorsturen':draft?'Concept bewerken':'Nieuw bericht'}</h2></div><div class="compose-heading-actions">${iconBtn('expand-compose','expand','Opstelvenster maximaliseren','compose-expand')}${iconBtn('close-compose','close','Sluiten en concept bewaren')}</div></div><form id="compose-form"><div class="compose-scroll">${DEMO?'<div class="compose-info">Demomodus: er wordt geen echte e-mail verstuurd.</div>':''}<div id="compose-busy" class="note" role="status" aria-live="polite" hidden></div><div class="compose-fields"><div class="compose-field"><label>Van</label><span class="from-chip" style="${colorStyle(a)}"><span class="color-dot"></span>${esc(a.name)} &lt;${esc(a.email)}&gt;</span></div><div class="compose-field"><label for="compose-to">Aan</label><input id="compose-to" list="compose-recent-to" name="to" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.to)}" placeholder="naam@voorbeeld.nl" autocomplete="off" required><button type="button" class="cc-toggle" data-action="toggle-cc">Cc / Bcc</button></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-cc">Cc</label><input id="compose-cc" list="compose-recent-cc" name="cc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.cc)}" autocomplete="off"></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-bcc">Bcc</label><input id="compose-bcc" list="compose-recent-bcc" name="bcc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.bcc)}" autocomplete="off"></div><div class="compose-field"><label for="compose-subject">Onderwerp</label><input id="compose-subject" name="subject" lang="nl-NL" spellcheck="false" autocorrect="off" value="${esc(c.subject)}" placeholder="Onderwerp van je bericht"></div></div><section id="writing-assist" class="writing-assist" aria-label="Nederlandse spellinghulp"></section><div class="compose-body"><div id="compose-editor" class="rich-editor" contenteditable="true" lang="nl-NL" spellcheck="false" autocorrect="off" role="textbox" aria-label="Berichttekst" aria-multiline="true" data-placeholder="Schrijf je bericht…">${safeHtml(c.html)}</div><details class="compose-signature"><summary>Handtekening</summary><label class="hidden" for="compose-signature">Handtekening</label><select id="compose-signature"><option value="">Geen handtekening</option>${(a.signatures||[]).map(s=>`<option value="${esc(s.id)}" ${s.id===c.signatureId?'selected':''}>Handtekening: ${esc(s.name)}</option>`).join('')}</select><iframe id="compose-signature-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Geselecteerde handtekening"></iframe></details>${c.quoteHtml?'<details class="quoted-details"><summary class="help-subtle">Oorspronkelijk bericht</summary><iframe id="compose-quote-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Oorspronkelijk bericht" style="width:100%;border:0;height:200px"></iframe></details>':''}${mode==='forward'&&!forward&&m?.attachments?.length?'<div class="note">Bijlagen uit het oorspronkelijke bericht worden niet automatisch meegestuurd. Download de gewenste bijlagen en voeg ze hieronder toe.</div>':''}</div><div class="compose-attachments" id="compose-attachments"></div></div><div id="compose-edit-status" role="status" class="compose-feedback"></div><div id="compose-error" role="alert" class="form-error compose-feedback"></div><div id="compose-send-state" class="compose-feedback"></div><div class="compose-bottom"><div class="compose-controls"><button type="button" class="btn-icon" data-action="add-attachment" title="Bijlage toevoegen" aria-label="Bijlage toevoegen">${icon('paperclip')}</button><input id="attachment-input" class="attachment-upload" type="file" multiple><button type="button" class="btn-icon" data-action="save-draft" title="Concept opslaan" aria-label="Concept opslaan">${icon('save')}</button><button type="button" class="btn-icon danger" data-action="discard-compose" title="Concept verwijderen" aria-label="Concept verwijderen">${icon('trash')}</button></div><div class="compose-submit"><span class="autosave" id="draft-status">${draft?'Concept geopend':'Nieuw bericht'}</span><button class="btn primary" id="send-button" type="submit">${icon('send')}${DEMO?'Verzenden (demo)':'Verzenden'}</button></div></div></form>`;
+     if(!d.open)d.showModal();
++    window.MailRichFormat?.attach($('#compose-editor'),icon,toast);
+     void suggestRecentRecipients(c,d);
+@@ -2872,3 +2874,3 @@
+       if(!event.isComposing)searchTimer=setTimeout(()=>loadMessages(),S.query.trim()?135:0);}
+-    if(event.target.closest('#compose')&&!event.target.closest('#writing-assist')){if(S.compose){S.compose.dirty=true;$('#draft-status').textContent='Niet opgeslagen';}}
++    if(event.target.closest('#compose')&&!event.target.closest('#writing-assist,.rich-format')){if(S.compose){S.compose.dirty=true;$('#draft-status').textContent='Niet opgeslagen';}}
+     if(event.target.id!=='signature-account'&&event.target.closest('#signature-settings')&&S.signature)S.signature.dirty=true;
+@@ -3013,3 +3015,3 @@
+   });
+-  $('#compose').addEventListener('close',()=>window.MailWriting?.detach());
++  $('#compose').addEventListener('close',event=>{if(!event.target.open){window.MailWriting?.detach();event.target.replaceChildren?.();}});
+   $('#modal').addEventListener('close',()=>{updateAppNavigation();cancelAccountDiscovery();S.accountForm=null;disposeSettingsSpeech?.();disposeSettingsSpeech=null;disposeProfile?.();disposeProfile=null;disposeConnections?.();disposeConnections=null;disposeUpdates?.();disposeUpdates=null;});
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -13,3 +13,3 @@
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.81">
+   <link rel="stylesheet" href="/read-aloud.css">
+@@ -26,6 +26,6 @@
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.81">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.81">
+   <link rel="stylesheet" href="/settings-help.css">
+@@ -35,2 +35,3 @@
+   <title>Webshade Mail</title>
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.81">
+   <link rel="stylesheet" href="/todo.css?ui=0.6.81">
+@@ -146,2 +147,3 @@
+   <script src="/newsletters.js"></script>
++  <script src="/rich-format.js?ui=0.6.81"></script>
+   <script src="/app.js?ui=0.6.81"></script>
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -2,2 +2,3 @@
+ const SHELL = [
++  '/rich-format.css', '/rich-format.js',
+   '/sounds/dauw.wav', '/sounds/zijde.wav', '/sounds/luwte.wav', '/sounds/linnen.wav',
+@@ -44,3 +45,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.81' && ['/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.81' && ['/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+--- a/dist/accessibility.css
++++ b/dist/accessibility.css
+@@ -175,4 +175,4 @@
+    view-only rules do not change the HTML saved with the message. */
+-html[data-text-size="large"] :is(#compose, #modal) .rich-editor *,
+-html[data-text-size="xlarge"] :is(#compose, #modal) .rich-editor * {
++html[data-text-size="large"] :is(#compose, #modal) .rich-editor:not(.rich-paper) *,
++html[data-text-size="xlarge"] :is(#compose, #modal) .rich-editor:not(.rich-paper) * {
+   font-size: inherit !important;
+@@ -504,3 +504,3 @@
+ 
+-html[data-high-contrast="true"] :is(#compose, #modal) .rich-editor * {
++html[data-high-contrast="true"] :is(#compose, #modal) .rich-editor:not(.rich-paper) * {
+   color: inherit !important;
+@@ -509,3 +509,3 @@
+ 
+-html[data-high-contrast="true"] :is(#compose, #modal) .rich-editor a {
++html[data-high-contrast="true"] :is(#compose, #modal) .rich-editor:not(.rich-paper) a {
+   color: #123b83 !important;
+--- a/dist/appearance-theme.css
++++ b/dist/appearance-theme.css
+@@ -222,6 +222,6 @@
+ html[data-ui-theme] :is(.compose-signature select,.writing-context,.mail-profile code) { color: var(--ink); background-color: var(--soft); border-color: var(--line); }
+-html[data-ui-theme="dark"] :is(#compose,#modal) .rich-editor *,
+-html[data-ui-theme][data-high-contrast="true"] :is(#compose,#modal) .rich-editor * { color: inherit !important; background-color: transparent !important; }
+-html[data-ui-theme="dark"] :is(#compose,#modal) .rich-editor a,
+-html[data-ui-theme][data-high-contrast="true"] :is(#compose,#modal) .rich-editor a { color: var(--ui-accent-ink) !important; }
++html[data-ui-theme="dark"] :is(#compose,#modal) .rich-editor:not(.rich-paper) *,
++html[data-ui-theme][data-high-contrast="true"] :is(#compose,#modal) .rich-editor:not(.rich-paper) * { color: inherit !important; background-color: transparent !important; }
++html[data-ui-theme="dark"] :is(#compose,#modal) .rich-editor:not(.rich-paper) a,
++html[data-ui-theme][data-high-contrast="true"] :is(#compose,#modal) .rich-editor:not(.rich-paper) a { color: var(--ui-accent-ink) !important; }
+ html[data-ui-theme] :is(.writing-assist .writing-help,.writing-assist .help-subtle,.mail-profile .profile-help,.mail-profile .profile-counts dd span,.mail-updates .update-help) { color: var(--muted); }
+--- a/dist/appearance-layout.css
++++ b/dist/appearance-layout.css
+@@ -397,3 +397,3 @@
+   max-block-size: none;
+-  overflow: hidden;
++  overflow: auto;
+   scrollbar-gutter: auto;
+@@ -410,3 +410,5 @@
+ .compose-scroll { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; min-inline-size: 0; }
+-.compose-scroll { overflow: auto; overscroll-behavior: contain; }
++/* If the on-screen keyboard leaves very little height, keep enough scroll
++   space for a complete row and let the dialog itself scroll as a fallback. */
++.compose-scroll { overflow: auto; overscroll-behavior: contain; min-block-size: 7rem; }
+ .compose-scroll > :not(.compose-body) { flex-shrink: 0; }
+@@ -418,3 +420,30 @@
+ }
+-#compose .compose-field input { min-inline-size: 0; }
++/* Reserving an intrinsic row per visible field keeps the recipient, Cc,
++   Bcc and subject apart when a dialog is resized or a suggestion appears.
++   The label column must accommodate the full word "Onderwerp". */
++#compose .compose-fields {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr);
++  grid-auto-rows: minmax(var(--ui-control-height, 44px), max-content);
++  min-inline-size: 0;
++  flex: none;
++}
++#compose .compose-field:not([hidden]) {
++  display: grid;
++  grid-template-columns: minmax(max-content, 5.75em) minmax(0, 1fr);
++  grid-auto-flow: column;
++  grid-auto-columns: max-content;
++  align-items: center;
++  gap: .25rem .5rem;
++  min-inline-size: 0;
++}
++#compose .compose-field label { min-width: 0; width: auto; padding-top: 0; }
++#compose .compose-field .from-chip { min-width: 0; }
++#compose .compose-field input {
++  width: 100%;
++  min-width: 0;
++  min-height: var(--ui-control-height, 44px);
++  line-height: 1.4;
++  background-color: var(--surface, #fff);
++}
+ #compose .compose-bottom {
+@@ -444,15 +473,2 @@
+ #compose #writing-assist { padding-block: .25rem; }
+-@media (max-width: 680px) {
+-  #compose .compose-field:not([hidden]) {
+-    display: grid;
+-    grid-template-columns: minmax(4rem, 23%) minmax(0, 1fr);
+-    gap: .25rem .5rem;
+-    align-items: center;
+-  }
+-  #compose .compose-field:has(.cc-toggle) {
+-    grid-template-columns: minmax(4rem, 23%) minmax(0, 1fr) auto;
+-  }
+-  #compose .compose-field label { min-width: 0; width: auto; padding-top: 0; }
+-  #compose .compose-field input { min-width: 0; width: 100%; }
+-}
+ ::highlight(mail-spelling) {
+--- a/server/security.mjs
++++ b/server/security.mjs
+@@ -88,3 +88,3 @@
+         'font-style': [/^(?:normal|italic)$/],
+-        'text-decoration': [/^(?:none|underline|line-through)$/],
++        'text-decoration': [/^(?:none|underline(?:\s+line-through)?|line-through(?:\s+underline)?)$/],
+         'text-align': [/^(?:left|right|center|justify)$/],
+@@ -96,2 +96,4 @@
+     transformTags: {
++      // Some editing engines use <strike> but the mail renderer accepts <s>.
++      strike: 's',
+       a: (tagName, attrs) => ({ tagName, attribs: { ...attrs, target: '_blank', rel: 'noopener noreferrer' } }),
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -718 +718,53 @@
+ });
++
++test('editor formatting and existing HTML signatures survive repeated filtering',async()=>{
++  const {cleanHtml}=await import('../server/security.mjs');
++  const clean=html=>cleanHtml(html,{outgoing:true});
++  for(const family of ['Arial','Verdana','Georgia','Tahoma','Trebuchet MS','Times New Roman','Courier New','Calibri','Helvetica','sans-serif','monospace','serif']){
++    for(const size of [10,16,24,48]){
++      const html='<span style="font-family:'+family+';font-size:'+size+'px;color:#0c3366;background-color:rgb(255, 242, 0)">Tekst</span>';
++      assert.equal(clean(clean(html)),html);
++    }
++  }
++  const signature='<span style="font-family:Open Sans, Helvetica, sans-serif;font-size:10.5pt;color:navy;background-color:rgba(40, 50, 60, 0.1)">Groet</span>';
++  assert.equal(clean(clean(signature)),signature);
++  assert.equal(cleanHtml(signature),signature);
++  const old='<font face="Garamond" color="purple" size="4"><strike>oud</strike></font>';
++  assert.equal(clean(old),old.replaceAll('strike','s'));
++});
++
++test('editor style filtering discards unsupported formatting and retains the text and adjacent safe styles',async()=>{
++  const {cleanHtml}=await import('../server/security.mjs');
++  for(const bad of ['font-size:calc(10px + 12px)','font-family:Arial, var(--family)','color:#abcdefg',
++    'background-color:url(https://example.test)','background-image:url(https://example.test)','position:fixed','text-decoration:blink']){
++    const html='<span onclick="hidden()" style="'+bad+';font-style:italic">tekst</span>';
++    assert.equal(cleanHtml(html,{outgoing:true}),'<span style="font-style:italic">tekst</span>',bad);
++  }
++});
++
++test('rich draft and signature survive API save, reopen, send preparation and a local MIME round trip',async t=>{
++  const {prepareOutgoing}=await import('../server/mail.mjs');
++  const {default:MailComposer}=await import('nodemailer/lib/mail-composer/index.js');
++  const {simpleParser}=await import('mailparser');
++  const f=await fixture(t);await f.setup();
++  const signature='<span style="font-family:&quot;Courier New&quot;, monospace;font-size:12px;color:#1847ac">Groeten</span>';
++  const account=await f.add('sender@example.com',{signatures:[{id:'default',name:'Zakelijk',html:signature}]});
++  const base='/api/accounts/'+account.id;
++  const html='<div style="text-align:right"><span style="font-family:&quot;Times New Roman&quot;, serif;font-size:28px;color:rgb(18, 52, 86);background-color:#ffffcc;text-decoration:underline line-through">Café</span></div>'+
++    '<ol><li><b>Één</b></li><li><s>Twee</s></li></ol><ul><li style="text-decoration:line-through underline">Drie</li></ul>';
++  const body={requestId:'rich-draft',to:'reader@example.com',subject:'Nieuws',html,signatureId:'default'};
++  const saved=await f.request(base+'/drafts/rich',{method:'PUT',body});
++  assert.equal(saved.status,200);
++  const draft=(await f.request(base+'/drafts')).data.drafts[0];
++  assert.equal(draft.html,html);
++  const signatures=(await f.request('/api/accounts')).data.accounts[0].signatures;
++  assert.equal(signatures.find(s=>s.id===draft.signatureId).html,signature);
++  const wireHtml=draft.html+'<br>'+signature;
++  const sent=await f.request(base+'/send',{method:'POST',body:{...body,html:wireHtml,text:'Café\nÉén\nTwee\nDrie\nGroeten'}});
++  assert.equal(sent.status,200);
++  const call=f.calls.find(c=>c.kind==='send');
++  const message=prepareOutgoing(call.account,call.payload);
++  const parsed=await simpleParser(await new MailComposer(message).compile().build());
++  assert.equal(parsed.html.trim(),html+'<br />'+signature);
++  assert.match(parsed.text,/Café\s+Één\s+Twee\s+Drie\s+Groeten/);
++});

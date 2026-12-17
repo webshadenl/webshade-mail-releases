@@ -1,0 +1,72 @@
+/* The scrolling area owns both the formatting controls and the paper. */
+#compose .rich-format {
+  display:flex; flex-wrap:wrap; flex:none; align-items:center;
+  gap:.35rem .55rem; padding:.4rem;
+  background:var(--soft,#f5f8fc); color:var(--ink,#243b59);
+  border:1px solid var(--line,#d6dfec); border-radius:10px 10px 0 0;
+}
+#compose .rich-main, #compose-formats, #compose .rich-set {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.18rem;
+  min-inline-size:0; max-inline-size:100%;
+}
+#compose .rich-main { gap:.3rem; }
+#compose-formats { gap:.25rem .4rem; }
+#compose .rich-set + .rich-set { border-inline-start:1px solid var(--line); padding-inline-start:.35rem; }
+#compose .rich-format :is(select,.rich-preview,.btn-icon,.rich-color) {
+  color:inherit; font-size:.875rem; line-height:1.2; margin:0;
+  min-block-size:2.25rem; block-size:auto; min-inline-size:0; border-radius:.45rem;
+}
+#compose .rich-format :is(select,.rich-preview) {
+  padding:.42rem .45rem; border:1px solid var(--ui-control-border,#c1cde0);
+  background:var(--surface,#fff); max-inline-size:100%;
+}
+#compose .rich-format #compose-font { inline-size:9.25rem; }
+#compose .rich-format #compose-size { inline-size:5.4rem; }
+#compose .rich-format :is(.rich-color,.btn-icon) {
+  position:relative; flex:none; display:inline-flex; align-items:center; justify-content:center;
+  inline-size:2.25rem; padding:.35rem; cursor:pointer;
+  background:transparent; border:1px solid transparent;
+}
+#compose .rich-format .icon { width:1.1rem; height:1.1rem; flex:none; }
+#compose .rich-format .rich-color { flex-direction:column; gap:2px; }
+#compose .rich-color span {
+  width:1.2rem; height:4px; border-radius:2px;
+  box-shadow:0 0 0 1px rgb(87 106 133 / .38);
+}
+#compose .rich-format .rich-color input {
+  cursor:pointer; position:absolute; inset:0; width:100%; height:100%; opacity:0;
+  margin:0; padding:0; border:0; min-height:0; min-width:0;
+}
+#compose .rich-format :is(.rich-color:focus-within,button:focus-visible,select:focus-visible) {
+  outline:2px solid var(--blue,#185fc4); outline-offset:1px;
+}
+#compose .rich-format :is(button,.rich-color):hover { background:var(--surface,#fff); }
+#compose .rich-format button:is([aria-pressed="true"],[aria-expanded="true"]) {
+  border-color:var(--blue,#2259bc); color:var(--ui-accent-ink,#194cb1);
+  background:var(--surface,#fff); box-shadow:inset 0 -2px 0 var(--blue,#2259bc);
+}
+#compose .rich-format [data-more-format], #compose .rich-format .rich-preview { display:none; }
+html:is([data-high-contrast="true"],[data-text-size="large"],[data-text-size="xlarge"]) #compose .rich-format .rich-preview { display:inline-block; }
+#compose #compose-editor {
+  border:1px solid var(--line,#d6dfec); border-top:0; border-radius:0 0 10px 10px;
+  margin-block-end:.65rem; padding:.9rem; min-inline-size:0;
+}
+#compose #compose-editor.rich-paper {
+  color:#172b4d; caret-color:#172b4d; background:#fff; color-scheme:light;
+}
+#compose #compose-editor.rich-paper:empty::before {color:#687991;}
+@media (max-width:680px) {
+  #compose .rich-format { padding:.28rem; gap:.32rem; }
+  #compose .rich-main { inline-size:100%; gap:2px; }
+  #compose .rich-format #compose-font { flex:1 1 4.5rem; inline-size:0; }
+  #compose .rich-format #compose-size { flex:0 1 5rem; }
+  #compose .rich-format :is(select,.btn-icon,.rich-color){min-block-size:40px;}
+  #compose .rich-format :is(.btn-icon,.rich-color){inline-size:38px;}
+  #compose .rich-format select {padding-inline:.25rem;}
+  #compose .rich-format [data-more-format] {display:inline-flex;}
+  #compose .rich-format:not(.expanded) #compose-formats {display:none;}
+  #compose .rich-set + .rich-set {border:0; padding:0;}
+}
+@media (forced-colors:active){
+  #compose .rich-color span {forced-color-adjust:none;}
+}
