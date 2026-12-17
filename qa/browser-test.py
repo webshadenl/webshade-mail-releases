@@ -782,9 +782,88 @@ def test_editor(page, mock):
     for entry in inspect_word(editor,'Goedemorgen',saved):
         assert 'Arial' in entry['family'] and entry['size']=='18px' and entry['color']=='rgb(185, 28, 28)', entry
     print('Text typed after choosing a font, size and color in an empty editor OK')
+    def activate(selector):
+        item=page.locator(selector)
+        if mobile:
+            item.tap()
+        else:
+            item.click()
+    def choose_all():
+        editor.evaluate("""el=>{
+            el.focus();
+            const r = document.createRange(), s=window.getSelection();
+            r.selectNodeContents(el);s.removeAllRanges();s.addRange(r);
+        }""")
+    choose_all()
+    activate('[data-palette="highlight"]')
+    expect(page.locator('#compose-palette [data-swatch]')).to_have_count(16)
+    check_address_layout(page,['to','subject'])
+    if mobile:
+        page.screenshot(path='proof/palette.png',animations='disabled')
+    activate('[data-swatch="#bbf7d0"]')
+    for entry in inspect_word(editor,'Goedemorgen'):
+        assert entry['bg']=='rgb(187, 247, 208)',entry
+    if not bold.is_visible():
+        activate('[data-more-format]')
+    for size in (12,48,32,14):
+        choose_all()
+        page.locator('#compose-size').select_option(value=str(size))
+        for entry in inspect_word(editor,'Goedemorgen'):
+            assert entry['size']==str(size)+'px',(entry,size,editor.inner_html())
+    choose_all()
+    page.locator('#compose-font').select_option(value='Times New Roman')
+    activate('[data-rich-command="strikeThrough"]')
+    activate('[data-rich-command="underline"]')
+    with page.expect_response(lambda r: '/accounts/a/drafts/' in r.url and r.request.method=='PUT'):
+        page.locator('[data-action="save-draft"]').click()
+    marked=next(iter(mock.drafts.values()))['html']
+    print('Rich formatting after touch or click',marked)
+    assert 'line-through' in marked and 'underline' in marked and 'Times New Roman' in marked,marked
+    choose_all()
+    activate('[data-rich-command="removeFormat"]')
+    for entry in inspect_word(editor,'Goedemorgen'):
+        assert 'Times New Roman' not in entry['family'] and not entry['underline'],(entry,editor.inner_html())
+    activate('[data-rich-command="insertOrderedList"]')
+    expect(editor.locator('ol li')).to_have_count(1)
+    activate('[data-rich-command="justifyCenter"]')
+    assert editor.evaluate("el=>getComputedStyle(el.querySelector('li')).textAlign==='center'"),editor.inner_html()
+    print('Repeated sizes, highlight, font change, strikethrough, clear, list and alignment OK')
     page.once('dialog',lambda dialog:dialog.accept())
     page.locator('[data-action="discard-compose"]').click()
     expect(compose).to_be_hidden()
+    expect(editor).to_have_count(0)
+
+
+def test_previous(page, mock):
+    global DIST
+    import zipfile
+    if not Path('source.zip').is_file(): return
+    original = DIST
+    with zipfile.ZipFile('source.zip') as archive:
+        archive.extractall('previous', [n for n in archive.namelist() if n.startswith('webshade-mail/dist/')])
+    DIST = Path('previous/webshade-mail/dist').resolve()
+    try:
+        mock.composing=True
+        open_list(page)
+        page.locator('#mail-list-pane .phone-new').click()
+        expect(page.locator('#compose')).to_be_visible()
+        page.wait_for_timeout(120)
+        page.locator('#compose-to').fill('redactie@example.test')
+        page.locator('[data-action="toggle-cc"]').click()
+        page.locator('#compose-cc').fill('team@example.test')
+        page.locator('#compose-bcc').fill('beheer@example.test')
+        page.set_viewport_size(dict(width=360,height=360))
+        page.evaluate("document.documentElement.dataset.uiSize='xlarge'")
+        page.locator('#compose-subject').focus()
+        try:
+            check_address_layout(page,['to','cc','bcc','subject'])
+        except AssertionError as warning:
+            print('Observed in original 0.6.81 only', str(warning)[:250])
+        page.screenshot(path='proof/previous.png',animations='disabled')
+    finally:
+        DIST=original
+        mock.composing=False
+        page.set_viewport_size(dict(width=390,height=844))
 
 
 def main():
@@ -809,6 +888,7 @@ def main():
             js_errors = []
             page.on("pageerror", lambda e: js_errors.append(str(e)))
             try:
+                if width==390: test_previous(page, mock)
                 test_editor(page, mock)
                 mock.composing = False
                 test_waiting(page, mock)
