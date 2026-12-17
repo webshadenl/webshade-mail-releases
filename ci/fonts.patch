@@ -1,0 +1,842 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -1054,3 +1054,3 @@
+       for(const attr of [...el.attributes])if(attr.name!=='style'&&!attrs[el.tagName]?.has(attr.name))el.removeAttribute(attr.name);
+-      if(el.hasAttribute('style')){const clean=[];for(const prop of Array.from(el.style)){const value=el.style.getPropertyValue(prop);if(prop==='text-decoration-line'&&/^(?:underline|line-through)(?: (?:underline|line-through))?$/.test(value))clean.push('text-decoration:'+value);else if(css.has(prop)&&!/(url\s*\(|expression|@import|javascript|behavior|binding|var\s*\()/i.test(value))clean.push(prop+':'+value);}if(clean.length)el.setAttribute('style',clean.join(';'));else el.removeAttribute('style');}
++      if(el.hasAttribute('style')){const clean=[];for(const prop of Array.from(el.style)){const value=el.style.getPropertyValue(prop);if(prop==='text-decoration-line'&&/^(?:underline|line-through)(?: (?:underline|line-through))?$/.test(value))clean.push('text-decoration:'+value);else if(css.has(prop)&&!/(url\s*\(|expression\s*\(|@import|javascript|behavior|binding|var\s*\()/i.test(value))clean.push(prop+':'+value);}if(clean.length)el.setAttribute('style',clean.join(';'));else el.removeAttribute('style');}
+       for(const key of ['href','src'])if(el.hasAttribute(key)){
+@@ -2574,3 +2574,3 @@
+     if(!d.open)d.showModal();
+-    window.MailRichFormat?.attach($('#compose-editor'),icon,toast);
++    window.MailRichFormat?.attach($('#compose-editor'),icon,toast,api);
+     void suggestRecentRecipients(c,d);
+@@ -2922,2 +2922,4 @@
+     if(dialog){
++      const fonts=$('#compose-font[aria-expanded="true"]',dialog);
++      if(fonts){fonts.click();return true;}
+       // A regular cancel uses the same draft-saving, busy and confirmation
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -36,2 +36,3 @@
+   <link rel="stylesheet" href="/rich-format.css?ui=0.6.82">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.82">
+   <link rel="stylesheet" href="/todo.css?ui=0.6.82">
+@@ -132,3 +133,3 @@
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js"></script>
++  <script src="/reader-html.js?ui=0.6.82"></script>
+   <script src="/calendar-layout.js"></script>
+@@ -147,2 +148,3 @@
+   <script src="/newsletters.js"></script>
++  <script src="/local-fonts.js?ui=0.6.82"></script>
+   <script src="/rich-format.js?ui=0.6.82"></script>
+--- /dev/null
++++ b/dist/local-fonts.css
+@@ -0,0 +1,57 @@
++/* The picker stays inside the composer so it also works in a small dialog,
++   with larger text, on touch screens and in high contrast. */
++#compose .rich-format #compose-font {
++  display:flex; gap:.45rem; align-items:center; justify-content:space-between;
++  background:var(--surface,#fff); color:inherit; border:1px solid var(--ui-control-border,#c1cde0);
++  font-size:.875rem; line-height:1.2; min-block-size:2.25rem; min-inline-size:0;
++  padding:.42rem .55rem; margin:0; border-radius:.45rem; cursor:pointer;
++}
++#compose-font span { min-inline-size:0; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
++#compose-font::after {
++  content:""; flex:none; width:.4rem; height:.4rem; margin:-.15rem .1rem 0 0;
++  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
++}
++#compose-font[aria-expanded=true]::after { transform:rotate(225deg); margin-top:.15rem; }
++#compose #compose-font-panel:not([hidden]) {
++  flex:1 0 100%; min-width:0; display:grid; grid-template-columns:minmax(0,1fr);
++  gap:.35rem; padding:.1rem; font-size:.875rem;
++}
++#compose-font-panel .font-tools {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem;}
++#compose #compose-font-search {
++  flex:1 1 5rem; min-width:0; width:0; margin:0; padding:.45rem .7rem;
++  font-size:1rem; background:var(--surface,#fff); color:inherit;
++  border:1px solid var(--ui-control-border,#c1cde0); border-radius:.45rem;
++}
++#compose #compose-font-panel button:not([hidden]) {
++  flex:none; max-inline-size:100%; min-inline-size:0; min-height:2.25rem;
++  margin:0; padding:.4rem .65rem; line-height:1.2; white-space:normal;
++  overflow-wrap:anywhere; border-radius:.45rem; border:1px solid var(--line,#d6dfec);
++  background:var(--surface,#fff); color:var(--ui-accent-ink,#194cb1);
++  cursor:pointer; font-size:inherit;
++}
++#compose #compose-font-panel .font-close:not([hidden]) {font-size:1.35rem; line-height:1;}
++#compose-font-panel small { flex:1 1 9rem; min-width:0; padding:.15rem .4rem; font-size:.82rem; }
++#compose-font-options {
++  background:var(--surface,#fff); border:1px solid var(--line,#d6dfec); border-radius:.5rem;
++  max-height:min(33vh,17rem); max-height:min(33dvh,17rem);
++  overscroll-behavior:contain; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable;
++}
++#compose-font-options:empty {display:none;}
++#compose-font-options strong {display:block; padding:.55rem .75rem .3rem; font-size:.82rem;}
++#compose #compose-font-options [role=option] {
++  display:flex; gap:.5rem; align-items:center; justify-content:space-between;
++  padding:.32rem .75rem; min-height:2.3rem; overflow-wrap:anywhere;
++  cursor:pointer; border-inline-start:3px solid transparent;
++}
++#compose-font-options [role=option] span {flex:none; font-size:1.25rem; max-width:32%; overflow:hidden;}
++#compose-font-options [role=option] span::after {content:"Aa";}
++#compose #compose-font-options [aria-selected=true] {border-inline-start-color:currentColor; font-weight:700;}
++#compose #compose-font-options [role=option]:hover {background:var(--soft,#f5f8fc);}
++#compose #compose-font-options [role=option].font-active {
++  background:var(--soft,#f5f8fc); outline:2px solid var(--blue,#185fc4); outline-offset:-2px; border-radius:.3rem;
++}
++@media (max-width:680px){
++  #compose .rich-format #compose-font, #compose #compose-font-panel button:not([hidden]),
++  #compose #compose-font-search, #compose #compose-font-options [role=option] {min-height:40px;}
++  #compose .rich-format #compose-font { padding-inline:.35rem; }
++}
+--- /dev/null
++++ b/dist/local-fonts.js
+@@ -0,0 +1,166 @@
++/* Each provider reads family names on this device. No font files or lists
++   are stored in the account, a draft, or browser storage. */
++window.MailLocalFonts=(()=>{
++  'use strict';
++  const collator=new Intl.Collator('nl',{numeric:true});
++  const key=name=>name.toLowerCase();
++  const searchKey=name=>key(name).normalize('NFD').replace(/\p{M}/gu,'');
++  function clean(value){
++    if(typeof value!=='string'||value.length>160)return '';
++    const name=value.trim().normalize('NFC');
++    if(!/^[\p{L}\p{N}\p{M}\p{Zs}.'’+_&()!\-]+$/u.test(name)||
++       !/[\p{L}\p{N}]/u.test(name)||/^\.|(?:url|var|env|expression)\s*\(/i.test(name))return '';
++    return name;
++  }
++  function catalog(local,defaults){
++    const found=new Set();
++    function unique(values){
++      const result=[];
++      for(const value of values){
++        const name=clean(value);
++        if(!name||found.has(key(name)))continue;
++        found.add(key(name));result.push(name);
++      }
++      return result.sort(collator.compare);
++    }
++    return [unique(local),unique(defaults)];
++  }
++  const panelHtml='<section id="compose-font-panel" hidden aria-label="Lettertype kiezen">'+
++    '<div class="font-tools"><input id="compose-font-search" type="text" role="combobox" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Lettertypen zoeken" placeholder="Lettertypen zoeken…" aria-autocomplete="list" aria-expanded="true" aria-controls="compose-font-options">'+
++    '<button type="button" class="font-close" title="Sluiten" aria-label="Lettertypen sluiten">×</button></div>'+
++    '<div id="compose-font-options" role="listbox" aria-label="Lettertypen"></div>'+
++    '<div class="font-tools"><small role="status"></small><button type="button" id="compose-font-access" hidden>Browserlettertypen laden</button></div></section>';
++  // Browser access is opt-in. Keep results for other composers in this tab only.
++  let browserNames=[];
++  function attach({bar,button,defaults,on,signal,api,pick,beforeOpen}){
++    bar.insertAdjacentHTML('beforeend',panelHtml);
++    const panel=bar.querySelector('#compose-font-panel'),dialog=bar.closest('dialog');
++    const search=panel.querySelector('input'),status=panel.querySelector('small');
++    const access=panel.querySelector('#compose-font-access'),options=panel.querySelector('[role=listbox]');
++    const nativeAndroid=window.WebshadeNative?.platform==='android';
++    const local=window.top===window&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
++    const mac=local&&Array.isArray(window.WebshadeFontFamilies);
++    let loaded=false,loading=false,message='',current='',nativeNames=[],rows=[],active=-1;
++    let groups=catalog(browserNames,defaults);
++    function display(value){
++      const family=clean(value);
++      current=/^(?:system-ui|inherit|initial|unset|sans-serif|serif|monospace|cursive|fantasy|ui-\w+)$/i.test(family)&&
++        !groups[0].includes(family)?'':family;
++      button.querySelector('span').textContent=current||'Lettertype';
++      button.title=current?'Lettertype · '+current:'Lettertype';
++      button.setAttribute('aria-label',button.title);
++    }
++    function activate(index,scroll){
++      rows[active]?.classList.remove('font-active');
++      active=index;
++      const row=rows[index];
++      if(!row){search.removeAttribute('aria-activedescendant');return;}
++      row.classList.add('font-active');
++      search.setAttribute('aria-activedescendant',row.id);
++      if(scroll){
++        const y=row.getBoundingClientRect().top-options.getBoundingClientRect().top;
++        if(y<0)options.scrollTop+=y;
++        else if(y+row.offsetHeight>options.clientHeight)options.scrollTop+=y+row.offsetHeight-options.clientHeight;
++      }
++    }
++    function render(){
++      if(signal.aborted||panel.hidden)return;
++      const needle=searchKey(search.value.trim());
++      const content=document.createDocumentFragment();
++      rows=[];let selected=-1,exact=-1;
++      groups.forEach((names,i)=>{
++        const matches=names.filter(name=>!needle||searchKey(name).includes(needle));
++        if(!matches.length)return;
++        const group=document.createElement('div'),heading=document.createElement('strong');
++        group.setAttribute('role','group');
++        const label=i?'Standaard':'Op dit apparaat';
++        group.setAttribute('aria-label',label);
++        heading.textContent=label+' · '+matches.length;
++        heading.setAttribute('aria-hidden','true');group.append(heading);
++        for(const name of matches){
++          const row=document.createElement('div'),sample=document.createElement('span');
++          const chosen=key(name)===key(current);
++          if(chosen)selected=rows.length;
++          if(needle&&searchKey(name)===needle)exact=rows.length;
++          row.id='font-choice-'+rows.length;
++          row.setAttribute('role','option');row.setAttribute('aria-selected',String(chosen));
++          row.textContent=name;sample.setAttribute('aria-hidden','true');
++          sample.style.fontFamily='"'+name+'"';
++          row.append(sample);group.append(row);rows.push(row);
++        }
++        content.append(group);
++      });
++      options.replaceChildren(content);
++      options.scrollTop=0;active=-1;
++      activate(exact>=0?exact:!needle&&selected>=0?selected:rows.length?0:-1,true);
++      status.textContent=message||(loading?'Lettertypen ophalen…':!rows.length?'Geen lettertypen gevonden.':
++        needle?rows.length+' gevonden':groups[0].length?groups[0].length+' op dit apparaat':'Standaardlettertypen');
++      access.hidden=!local||nativeAndroid||mac||typeof window.queryLocalFonts!=='function'||browserNames.length>0;
++    }
++    async function readDevice(){
++      if(!local||loaded||loading)return;
++      loading=true;
++      try{
++        const families=mac?window.WebshadeFontFamilies:nativeAndroid?
++          (await window.WebshadeNative.request('fonts.list')).families:
++          (await api('/api/local-fonts','GET',undefined,{signal})).families;
++        if(signal.aborted)return;
++        nativeNames=Array.isArray(families)?families:[];
++        loaded=nativeNames.length>0;
++        groups=catalog([...nativeNames,...browserNames],defaults);
++      }catch{/* The nine defaults stay usable if the local service is unavailable. */}
++      finally{loading=false;render();}
++    }
++    on(access,'click',async()=>{
++      if(access.hidden||access.disabled)return;
++      access.disabled=true;message='';status.textContent='Lettertypen ophalen…';
++      try{
++        const faces=await window.queryLocalFonts();
++        if(signal.aborted)return;
++        browserNames=catalog(faces.map(face=>face.family),[])[0];
++        groups=catalog([...nativeNames,...browserNames],defaults);
++        if(!browserNames.length)message='De browser heeft geen lettertypen doorgegeven.';
++      }catch(error){
++        message=error.name==='NotAllowedError'?'Geen toegang. Sta lokale lettertypen toe in de site-instellingen.':'De browser kan geen lettertypen ophalen.';
++      }finally{access.disabled=false;render();if(!signal.aborted&&!panel.hidden)search.focus({preventScroll:true});}
++    });
++    function close(focus=false){
++      if(panel.hidden)return;
++      panel.hidden=true;button.setAttribute('aria-expanded','false');
++      search.removeAttribute('aria-activedescendant');
++      rows=[];options.replaceChildren();
++      if(focus)button.focus({preventScroll:true});
++    }
++    function open(){
++      beforeOpen();panel.hidden=false;button.setAttribute('aria-expanded','true');
++      search.value='';message='';
++      void readDevice();render();search.focus();
++    }
++    function choose(row){
++      if(!row||!rows.includes(row))return;
++      const name=clean(row.textContent);
++      if(name){close();pick(name);}
++    }
++    on(button,'click',()=>panel.hidden?open():close(true));
++    on(button,'keydown',e=>{if(e.key==='ArrowDown'&&panel.hidden){e.preventDefault();open();}});
++    on(panel.querySelector('.font-close'),'click',()=>close(true));
++    on(options,'mousedown',e=>{if(e.target.closest('[role=option]'))e.preventDefault();});
++    on(options,'click',e=>choose(e.target.closest('[role=option]')));
++    on(search,'input',()=>{message='';render();});
++    on(search,'keydown',e=>{
++      if(e.isComposing)return;
++      if(e.key==='Enter'){e.preventDefault();e.stopPropagation();choose(rows[active]);}
++      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
++        e.preventDefault();e.stopPropagation();
++        if(rows.length)activate((active+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length,true);
++      }
++    });
++    on(dialog,'keydown',e=>{
++      if(!panel.hidden&&e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();close(true);}
++    });
++    const outside=e=>{if(!panel.hidden&&!button.contains(e.target)&&!panel.contains(e.target))close();};
++    on(dialog,'pointerdown',outside);on(dialog,'focusin',outside);
++    return {display};
++  }
++  return {attach,catalog,clean};
++})();
+--- a/dist/rich-format.js
++++ b/dist/rich-format.js
+@@ -28,3 +28,3 @@
+     return '<div class="rich-format" role="group" aria-label="Tekstopmaak">'+
+-      '<div class="rich-main"><select id="compose-font" aria-label="Lettertype" title="Lettertype"><option value="" disabled selected>Lettertype</option>'+options(fonts)+'</select>'+
++      '<div class="rich-main"><button type="button" id="compose-font" aria-label="Lettertype" title="Lettertype" aria-expanded="false" aria-controls="compose-font-panel"><span>Lettertype</span></button>'+
+       '<select id="compose-size" aria-label="Lettergrootte in pixels" title="Lettergrootte in pixels"><option value="" disabled selected>Grootte</option>'+options(sizes,' px')+'</select>'+
+@@ -57,3 +57,3 @@
+   let previous;
+-  function attach(editor,icon,notice){
++  function attach(editor,icon,notice,api){
+     previous?.abort();
+@@ -148,4 +148,4 @@
+       const style=getComputedStyle(element.nodeType===1?element:element.parentElement);
+-      const family=(pending.fontName||style.fontFamily).split(',')[0].replace(/["']/g,'').trim();
+-      font.value=fonts.find(f=>f.toLowerCase()===family.toLowerCase())||'';
++      const family=(pending.fontName||style.fontFamily).split(',')[0].trim().replace(/^(["'])(.*)\1$/,'$2');
++      chooser.display(family);
+       const px=pending.fontSize||parseFloat(style.fontSize);
+@@ -165,2 +165,3 @@
+       }
++      if(name==='fontName')return document.execCommand(name,false,'"'+value+'"');
+       return document.execCommand(name,false,value??null);
+@@ -210,3 +211,3 @@
+     on(editor,'blur',remember);
+-    on(bar,'pointerdown',remember);
++    on(bar,'pointerdown',()=>{if(font.getAttribute('aria-expanded')!=='true')remember();});
+     on(bar,'mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
+@@ -216,3 +217,6 @@
+     });
+-    on(font,'change',()=>{if(fonts.includes(font.value))format('fontName',font.value);});
++    const chooser=window.MailLocalFonts.attach({
++      bar,button:font,defaults:fonts,on,signal:controller.signal,api,
++      beforeOpen:()=>openPalette(null),pick:name=>format('fontName',name)
++    });
+     on(size,'change',()=>{if(sizes.includes(+size.value))format('fontSize',+size.value);});
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -2,3 +2,3 @@
+ const SHELL = [
+-  '/rich-format.css', '/rich-format.js',
++  '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+   '/sounds/dauw.wav', '/sounds/zijde.wav', '/sounds/luwte.wav', '/sounds/linnen.wav',
+@@ -45,3 +45,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.82' && ['/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.82' && ['/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+@@ -6,2 +6,3 @@
+ import android.graphics.Color;
++import android.graphics.Typeface;
+ import android.net.Uri;
+@@ -237,2 +238,9 @@
+                     if (method.startsWith("files.")) files.handle(method, args, id);
++                    else if (method.equals("fonts.list")) {
++                        NativeFonts.list(name -> !Typeface.DEFAULT.equals(Typeface.create(name, Typeface.NORMAL)))
++                            .whenComplete((names, failure) -> {
++                                if (failure == null) page.success(id, object("families", new org.json.JSONArray(names)));
++                                else page.failure(id, "FONTS_UNAVAILABLE", "De systeemlettertypen zijn niet beschikbaar.");
++                            });
++                    }
+                     else if (method.equals("clipboard.readText") || method.equals("clipboard.writeText")) {
+--- /dev/null
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeFonts.java
+@@ -0,0 +1,95 @@
++package nl.webshade.mail;
++
++import java.io.DataInputStream;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.StringReader;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.List;
++import java.util.Map;
++import java.util.TreeMap;
++import java.util.TreeSet;
++import java.util.concurrent.CompletableFuture;
++import java.util.function.Predicate;
++import java.util.regex.Pattern;
++import javax.xml.parsers.SAXParserFactory;
++import org.xml.sax.Attributes;
++import org.xml.sax.InputSource;
++import org.xml.sax.SAXException;
++import org.xml.sax.helpers.DefaultHandler;
++
++/** Android and ChromeOS APKs can select the families named in Android's font
++ * configuration. SystemFonts.getAvailableFonts() enumerates files instead,
++ * including unnamed language fallbacks which WebView cannot select by name. */
++final class NativeFonts {
++    private static final int MAX_BYTES = 1024 * 1024, MAX_NAMES = 512;
++    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} ._+&'()-]{0,95}");
++    private static CompletableFuture<List<String>> cached;
++    private final TreeSet<String> families = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
++    private final Map<String, String> aliases = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
++
++    static synchronized CompletableFuture<List<String>> list(Predicate<String> resolves) {
++        if (cached == null) cached = CompletableFuture.supplyAsync(() -> {
++            NativeFonts fonts = new NativeFonts();
++            fonts.read(new File("/system/etc/fonts.xml"));
++            fonts.read(new File("/system/etc/font_fallback.xml"));
++            fonts.read(new File("/product/etc/fonts_customization.xml"));
++            return fonts.names(resolves);
++        });
++        return cached;
++    }
++
++    void read(File file) {
++        try {
++            long length = file.length();
++            if (length <= 0 || length > MAX_BYTES) return;
++            byte[] data = new byte[(int) length];
++            try (DataInputStream input = new DataInputStream(new FileInputStream(file))) {
++                input.readFully(data);
++            }
++            String xml = new String(data, StandardCharsets.UTF_8);
++            if (xml.contains("<!DOCTYPE")) return;
++            NativeFonts parsed = new NativeFonts();
++            SAXParserFactory.newInstance().newSAXParser().parse(new InputSource(new StringReader(xml)), new DefaultHandler() {
++                @Override public InputSource resolveEntity(String publicId, String systemId) throws SAXException {
++                    throw new SAXException("External entities are disabled");
++                }
++                @Override public void startElement(String uri, String local, String tag, Attributes attributes) {
++                    String name = attributes.getValue("name");
++                    if (!valid(name)) return;
++                    if (tag.equals("family") || tag.equals("family-list")) {
++                        if (parsed.families.size() < MAX_NAMES) parsed.families.add(name);
++                    } else if (tag.equals("alias") && parsed.aliases.size() < MAX_NAMES) {
++                        String target = attributes.getValue("to");
++                        if (valid(target)) parsed.aliases.put(name, target);
++                    }
++                }
++            });
++            families.addAll(parsed.families);
++            aliases.putAll(parsed.aliases);
++        } catch (Exception ignored) {
++            // Optional OEM files may be absent, unreadable or use another format.
++        }
++    }
++
++    private static boolean valid(String name) {
++        return name != null && name.length() <= 96 && name.equals(name.trim()) && NAME.matcher(name).matches();
++    }
++
++    List<String> names(Predicate<String> resolves) {
++        families.addAll(Arrays.asList("sans-serif", "serif", "monospace"));
++        // Some Android builds restrict access to the XML. Never advertise a
++        // guessed name when Typeface.create silently returns the default face.
++        for (String name : Arrays.asList("sans-serif-light", "sans-serif-medium", "sans-serif-thin",
++                "sans-serif-black", "sans-serif-condensed", "sans-serif-condensed-light",
++                "sans-serif-smallcaps", "serif-monospace", "casual", "cursive")) {
++            if (!families.contains(name) && resolves.test(name)) families.add(name);
++        }
++        for (Map.Entry<String, String> alias : aliases.entrySet()) {
++            if (families.contains(alias.getValue())) families.add(alias.getKey());
++        }
++        return new ArrayList<>(families).subList(0, Math.min(MAX_NAMES, families.size()));
++    }
++}
+--- /dev/null
++++ b/packaging/android/tests/NativeFontsChecks.java
+@@ -0,0 +1,57 @@
++package nl.webshade.mail;
++
++import java.io.File;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.util.Arrays;
++import java.util.List;
++
++/** Host JVM checks for the same parser used by the APK. */
++public final class NativeFontsChecks {
++    private static void expect(boolean value, String label) {
++        if (!value) throw new AssertionError(label);
++    }
++
++    private static void read(NativeFonts fonts, File file, String xml) throws Exception {
++        Files.write(file.toPath(), xml.getBytes(StandardCharsets.UTF_8));
++        fonts.read(file);
++    }
++
++    public static void main(String[] args) throws Exception {
++        File file = File.createTempFile("webshade-fonts", ".xml");
++        try {
++            NativeFonts fonts = new NativeFonts();
++            read(fonts, file, "<familyset><family name='sans-serif'><font>Roboto-Regular.ttf</font></family>"
++                + "<family lang='ko'><font>Fallback.ttc</font></family>"
++                + "<family-list name='Český Sans'><family><font>Named.ttf</font></family></family-list>"
++                + "<alias name='Regular' to='sans-serif' weight='400'/></familyset>");
++            read(fonts, file, "<fonts-modification><family name='český sans'/>"
++                + "<family name='OEM Serif'/><alias name='Title' to='Český Sans'/>"
++                + "<alias name='Unknown' to='Missing'/><family name='../private.ttf'/>"
++                + "<family name='A; color: red'/><font name='Hidden'/></fonts-modification>");
++            read(fonts, file, "<familyset><family name='Broken'/>");
++            read(fonts, file, "<!DOCTYPE familyset [<!ENTITY x 'Injected'>]>"
++                + "<familyset><family name='&x;'/></familyset>");
++            expect(fonts.names(name -> false).equals(Arrays.asList("monospace", "OEM Serif", "Regular",
++                "sans-serif", "serif", "Title", "Český Sans")), "only named families and valid aliases");
++
++            NativeFonts restricted = new NativeFonts();
++            Files.write(file.toPath(), new byte[1024 * 1024 + 1]);
++            restricted.read(file);
++            Files.delete(file.toPath());
++            restricted.read(file);
++            expect(restricted.names("casual"::equals).equals(Arrays.asList("casual", "monospace", "sans-serif",
++                "serif")), "unreadable configuration uses only verified names and generic families");
++
++            StringBuilder xml = new StringBuilder("<familyset>");
++            for (int i = 0; i < 600; i++) xml.append("<family name='Test ").append(i).append("'/>");
++            NativeFonts large = new NativeFonts();
++            read(large, file, xml.append("</familyset>").toString());
++            List<String> names = large.names(name -> true);
++            expect(names.size() == 512, "bounded response");
++            System.out.println("Android font family checks passed");
++        } finally {
++            Files.deleteIfExists(file.toPath());
++        }
++    }
++}
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -25,2 +25,3 @@
+ import { registerProfileRoutes } from './profile-runtime.mjs';
++import { localFontResponse } from './local-fonts.mjs';
+ import { readConfig } from './config.mjs';
+@@ -195,2 +196,3 @@
+   });
++  app.get('/api/local-fonts', async (req,res) => res.json(await localFontResponse(req,config)));
+   registerProfileRoutes(app,{config,store,offline,profileState,onRestart,onStop,onPreferencesChanged:()=>{if(!store.data.preferences?.offlineOnly)actions.wake();return syncManager.reconcile();},version:VERSION});
+--- /dev/null
++++ b/server/local-fonts.mjs
+@@ -0,0 +1,101 @@
++import { execFile } from 'node:child_process';
++import { win32 } from 'node:path';
++import { promisify } from 'node:util';
++
++// Only family names leave the child process. Older WPF versions may miss
++// fonts installed just for the current Windows user. For that folder Source
++// can contain a URI, so use the font's own family name dictionary instead.
++const windowsFonts = String.raw`
++$ErrorActionPreference = 'Stop'
++[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
++try {
++  Add-Type -AssemblyName PresentationCore
++  foreach ($font in [System.Windows.Media.Fonts]::SystemFontFamilies) {
++    [Console]::WriteLine($font.Source)
++  }
++  $folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\Windows\Fonts\'
++  if ([System.IO.Directory]::Exists($folder)) {
++    $english = [System.Windows.Markup.XmlLanguage]::GetLanguage('en-US')
++    foreach ($font in [System.Windows.Media.Fonts]::GetFontFamilies([uri]::new($folder))) {
++      $name = $font.FamilyNames[$english]
++      if (!$name) { $name = $font.FamilyNames.Values | Select-Object -First 1 }
++      if ($name) { [Console]::WriteLine($name) }
++    }
++  }
++} catch {}
++try {
++  Add-Type -AssemblyName System.Drawing
++  $installed = [System.Drawing.Text.InstalledFontCollection]::new()
++  try {
++    foreach ($font in $installed.Families) { [Console]::WriteLine($font.Name) }
++  } finally { $installed.Dispose() }
++} catch {}
++exit 0
++`;
++
++function command(platform) {
++  switch (platform) {
++    case 'win32':
++      return [win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
++        ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', windowsFonts]];
++    case 'linux':
++      return ['/usr/bin/fc-list', ['--format=%{family[0]}\\n']];
++    case 'darwin':
++      return ['/usr/bin/osascript', ['-l', 'JavaScript', '-e',
++        "ObjC.import('AppKit'); ObjC.deepUnwrap($.NSFontManager.sharedFontManager.availableFontFamilies).join('\\n')"]];
++  }
++}
++
++function familyNames(stdout) {
++  const names = new Map();
++  for (const line of stdout.split(/\r?\n/)) {
++    const name = line.trim().normalize('NFC');
++    if (!name || name.length > 160 || !/^[\p{L}\p{N}\p{M}\p{Zs}.'’+_&()!\-]+$/u.test(name) ||
++        !/[\p{L}\p{N}]/u.test(name) || /(?:url|var|env|expression)\s*\(/i.test(name) ||
++        /^\.|\.(?:otf|ttf|ttc|otc|woff2?)$|^Global (?:Monospace|Sans Serif|Serif|User Interface)$/i.test(name)) continue;
++    const key = name.toLowerCase();
++    if (!names.has(key)) names.set(key, name);
++  }
++  return [...names.values()].sort(new Intl.Collator('nl', {numeric:true}).compare);
++}
++
++// Reuse a single in-flight query across compose windows. Never log child
++// output or persist the installed font inventory in the mail profile.
++export function createLocalFontList({platform=process.platform, execute=promisify(execFile), now=Date.now}={}) {
++  const invocation = command(platform);
++  let pending, cached = [], expires = 0;
++  async function refresh() {
++    try {
++      const {stdout} = await execute(...invocation, {
++        encoding:'utf8', windowsHide:true, shell:false, timeout:8000, killSignal:'SIGKILL', maxBuffer:2*1024*1024
++      });
++      cached = familyNames(stdout);
++    } catch {
++      cached = [];
++    }
++    expires = now() + (cached.length ? 60000 : 10000);
++    return cached;
++  }
++  return async function list() {
++    if (!invocation || now() < expires) return cached;
++    return pending ??= refresh().finally(() => { pending = undefined; });
++  };
++}
++
++export const listLocalFonts = createLocalFontList();
++
++export async function localFontResponse(req, config, list=listLocalFonts) {
++  // Express may trust a local reverse proxy. Check the actual TCP peer,
++  // configured origin and HTTP authority before ever starting a font query.
++  const {headers, socket} = req;
++  const origin = new URL(config.origin);
++  if (config.androidLauncher || !['win32','linux','darwin'].includes(process.platform) ||
++      !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(socket.remoteAddress) ||
++      !['localhost','127.0.0.1','[::1]'].includes(origin.hostname) ||
++      headers.host !== origin.host || (headers.origin !== undefined && headers.origin !== origin.origin) ||
++      (headers['sec-fetch-site'] && headers['sec-fetch-site'] !== 'same-origin') ||
++      Object.keys(headers).some(key => /^(?:forwarded$|x-forwarded-|x-real-ip$)/i.test(key))) {
++    return {families:[], platform:null};
++  }
++  return {families:await list(), platform:process.platform};
++}
+--- a/server/newsletter-html.mjs
++++ b/server/newsletter-html.mjs
+@@ -12,2 +12,6 @@
+ const MAX_STYLE_TAGS = 128;
++// Keep the editor, signatures and reader on the same limited CSS grammar.
++// Each list item is a quoted family (where punctuation is literal) or a
++// plain name such as Open Sans, sans-serif or system-ui. No CSS escapes.
++export const FONT_FAMILY = /^(?=.{1,256}$)(?!,|.*(?:url|var|env|expression)\s*\()(?:(?:^|,)\p{Zs}*(?:(?:"[\p{L}\p{N}\p{M}\p{Zs}.'’+_&()!\-]{1,160}"|'[\p{L}\p{N}\p{M}\p{Zs}.’+_&()!\-]{1,160}')\p{Zs}*|[\p{L}\p{N}\p{M}_\-][\p{L}\p{N}\p{M}\p{Zs}_\-]{0,159}))+$/iu;
+ const BLOCKED_STYLE_ANCESTORS = new Set(['svg', 'math', 'template', 'script', 'textarea', 'noscript']);
+@@ -20,3 +24,3 @@
+   color: COLOR, 'background-color': COLOR, background: COLOR,
+-  'font-family': /^[a-z0-9\s,'"-]+$/i,
++  'font-family': FONT_FAMILY,
+   'font-size': DIMENSION, 'font-weight': /^(?:normal|bold|bolder|lighter|[1-9]00)$/i,
+@@ -55,3 +59,3 @@
+   const property = node.prop.toLowerCase(), value = node.value.trim();
+-  if (!Object.hasOwn(RULES, property) || value.length > 256 || /[\\<>\x00-\x1f]|url\s*\(|expression|var\s*\(|env\s*\(/i.test(value)) return '';
++  if (!Object.hasOwn(RULES, property) || value.length > 256 || /[\\<>\x00-\x1f]|url\s*\(|expression\s*\(|var\s*\(|env\s*\(/i.test(value)) return '';
+   if (options.readableFonts && FONT_PROPERTIES.has(property) || options.highContrast && COLOR_PROPERTIES.has(property)) return '';
+--- a/server/security.mjs
++++ b/server/security.mjs
+@@ -5,3 +5,3 @@
+ import sanitizeHtml from 'sanitize-html';
+-import { sanitizeNewsletterHtml } from './newsletter-html.mjs';
++import { FONT_FAMILY, sanitizeNewsletterHtml } from './newsletter-html.mjs';
+ 
+@@ -85,3 +85,3 @@
+         'font-size': [/^\d+(?:\.\d+)?(?:px|pt|em|rem|%)$/],
+-        'font-family': [/^[a-zA-Z0-9\s,'"-]+$/],
++        'font-family': [FONT_FAMILY],
+         'font-weight': [/^(?:normal|bold|[1-9]00)$/],
+--- /dev/null
++++ b/test/font-mail.test.mjs
+@@ -0,0 +1,72 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFile } from 'node:fs/promises';
++import vm from 'node:vm';
++import MailComposer from 'nodemailer/lib/mail-composer/index.js';
++import { simpleParser } from 'mailparser';
++import { cleanHtml, normalizeSignatures } from '../server/security.mjs';
++import { sanitizeNewsletterCss, sanitizeNewsletterHtml } from '../server/newsletter-html.mjs';
++import { prepareOutgoing, sanitizeMailHtml } from '../server/mail.mjs';
++
++const context = {window:{}, URL, console, TextDecoder, TextEncoder, atob, btoa};
++vm.runInNewContext(await readFile(new URL('../dist/reader-html.js', import.meta.url), 'utf8'), context);
++const reader = context.window.MailReaderHtml;
++const families = [
++  '"Rock & Roll", Arial, sans-serif', "'Café Édition', Georgia, serif", '"東京書体", sans-serif',
++  '"O\'Connor", "R&D (Text)!", system-ui', '"M+ 1", monospace', '"Expression", cursive',
++  'Open Sans, Helvetica, sans-serif', 'Arial,Helvetica,sans-serif', '東京書体', 'Café Édition',
++  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', '"' + 'A'.repeat(160) + '", serif'
++];
++function sample(family) {
++  const attr = family.replaceAll('&','&amp;').replaceAll('"','&quot;');
++  return '<span style="font-family:' + attr + ';font-size:12pt;color:navy">Tekst</span>';
++}
++
++test('editor, signature, gateway and API filters preserve quoted and Unicode families across repeated saves', () => {
++  for (const family of families) {
++    const original = sample(family);
++    let html = original;
++    for (let i=0; i<3; i++) {
++      html = cleanHtml(html, {outgoing:true});
++      html = normalizeSignatures([{id:'work', name:'Werk', html}])[0].html;
++      html = cleanHtml(sanitizeMailHtml(html), {newsletter:true});
++      assert.equal(html, original, family);
++    }
++    const css = '.mail{font-family:' + family + '}';
++    assert.equal(sanitizeNewsletterCss(css), css, family);
++  }
++});
++
++test('mail preparation and local MIME round trip preserve international families without embedding font data', async () => {
++  const html = families.map(sample).join('');
++  const message = prepareOutgoing({name:'Tester', email:'tester@example.com'},
++    {to:'reader@example.com', html:cleanHtml(html,{outgoing:true}), text:'Tekst'});
++  const mail = await simpleParser(await new MailComposer(message).compile().build());
++  assert.equal(sanitizeMailHtml(mail.html.trim()), html);
++  assert.equal(mail.attachments.length, 0);
++});
++
++test('reader retains valid sender fonts in the original view and still respects readable mode', () => {
++  for (const family of families) {
++    const html = sample(family);
++    assert.equal(reader.sanitize(reader.sanitize(html)), html, family);
++    assert.ok(reader.document(html, {readable:false}).includes(html), family);
++    assert.equal(reader.sanitize(html, {readableFonts:true}), '<span style="color:navy">Tekst</span>');
++  }
++});
++
++test('malformed lists, CSS functions, escapes and injection attempts remove only the invalid family', () => {
++  const expected = '<span style="font-size:12pt;color:navy">Tekst</span>';
++  for (const family of [
++    'Arial, var(--font)', 'url(secret)', 'url/**/(secret)', 'local(Aptos)', 'calc(3)', 'env(foo)',
++    'expression(test)', '"URL(secret)"', "'Var (hidden)'", '"env(test)"', '"Expression(1)"',
++    '"Arial; color:red"', '"Arial\\22 B"', '"Arial" "Helvetica"', '"Arial, Helvetica"', 'Arial !evil',
++    'Arial,', ',Arial', 'Arial,,serif', 'A'.repeat(161), '"A' + 'B'.repeat(160) + '"',
++    'A, '.repeat(84) + 'monospace'
++  ]) {
++    const html = sample(family);
++    assert.equal(cleanHtml(html, {outgoing:true}), expected, family);
++    assert.equal(sanitizeNewsletterHtml(html), expected, family);
++    assert.equal(reader.sanitize(html), expected, family);
++  }
++});
+--- /dev/null
++++ b/test/font-picker.test.mjs
+@@ -0,0 +1,20 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFile } from 'node:fs/promises';
++import vm from 'node:vm';
++const context={window:{}};
++vm.runInNewContext(await readFile(new URL('../dist/local-fonts.js',import.meta.url),'utf8'),context);
++const {catalog,clean}=context.window.MailLocalFonts;
++test('picker merges local families across providers, keeps display names and separates the fallback list',()=>{
++  const [device,defaults]=catalog(['Aptos','Arial','aptos',' APTOS ','Cafe\u0301','Café','東京書体','Font 12','Font 2','Rock & Roll'],['arial','Georgia','Calibri']);
++  assert.deepEqual([...defaults],['Calibri','Georgia']);
++  assert.equal(device.length,7);
++  for(const name of ['Café','Aptos','東京書体','Rock & Roll'])assert.ok(device.includes(name));
++  assert.ok(device.indexOf('Font 2')<device.indexOf('Font 12'));
++  const all=Array.from({length:2000},(_,i)=>'Family '+i);
++  assert.deepEqual([...catalog(all,[])[0]],all);
++});
++test('untrusted family names cannot add style properties, links or markup',()=>{
++  for(const name of [null,4,{},'','@vertical','.hidden','A,B','"A"','A<B','A; color:red','var(--a)','url(x)','EXPRESSION (a)','A'.repeat(161),'A\\22','A\nB'])assert.equal(clean(name),'');
++  for(const name of ["O'Connor",'M+ 1','Noto Sans CJK JP','Café Édition','東京書体','R&D (Text)!'])assert.equal(clean(name),name);
++});
+--- /dev/null
++++ b/test/local-fonts.test.mjs
+@@ -0,0 +1,113 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { randomBytes } from 'node:crypto';
++import { once } from 'node:events';
++import { mkdtemp, rm } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { createApp, readConfig } from '../server/index.mjs';
++import { createLocalFontList, localFontResponse } from '../server/local-fonts.mjs';
++
++test('Windows enumerates system and user families, never returning paths or separate vertical faces', async () => {
++  const stdout = [
++    'Aptos', '  aptos ', '横書き', '@横書き', 'Cafe\u0301', 'Café', 'Font 12', 'Font 2',
++    'C:\\Users\\Test\\font.ttf', '/home/name/font.otf', 'file:///path/#font', 'secret.woff2',
++    '.Hidden', 'Global User Interface', 'url(http://example.com)', 'injected;color:red', 'A'.repeat(161),
++    'url(secret)', 'Var (--text)', 'expression(1)', 'env(example)', '&!', 'M+\u00a01!', 'O’Connor'
++  ].join('\r\n');
++  const calls = [];
++  const list = createLocalFontList({platform:'win32', execute:async (...args) => { calls.push(args); return {stdout}; }});
++  assert.deepEqual(await list(), ['Aptos', 'Café', 'Font 2', 'Font 12', 'M+\u00a01!', 'O’Connor', '横書き']);
++  const [[program, args, options]] = calls;
++  assert.match(program, /\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/i);
++  assert.deepEqual(args.slice(0,-1), ['-NoLogo','-NoProfile','-NonInteractive','-Command']);
++  assert.match(args.at(-1), /SystemFontFamilies/);
++  assert.match(args.at(-1), /LocalApplicationData/);
++  assert.match(args.at(-1), /GetFontFamilies/);
++  assert.match(args.at(-1), /InstalledFontCollection/);
++  assert.equal(options.encoding, 'utf8');
++  assert.equal(options.shell, false);
++  assert.equal(options.windowsHide, true);
++  assert.ok(options.timeout > 0 && options.timeout <= 10000);
++  assert.ok(options.maxBuffer > 0 && options.maxBuffer <= 2*1024*1024);
++});
++
++test('Linux and Mac use family-only system queries, without invoking a shell', async () => {
++  const calls = [];
++  const execute = async (...args) => { calls.push(args); return {stdout:'Source Sans 3\nSource Sans 3\n'}; };
++  for (const platform of ['linux','darwin']) {
++    assert.deepEqual(await createLocalFontList({platform, execute})(), ['Source Sans 3']);
++  }
++  assert.deepEqual(calls[0].slice(0,2), ['/usr/bin/fc-list', ['--format=%{family[0]}\\n']]);
++  assert.equal(calls[1][0], '/usr/bin/osascript');
++  assert.match(calls[1][1].at(-1), /NSFontManager.sharedFontManager.availableFontFamilies/);
++  assert.ok(calls.every(([, , options]) => options.shell === false));
++  assert.deepEqual(await createLocalFontList({platform:'android', execute})(), []);
++  assert.equal(calls.length, 2);
++});
++
++test('concurrent requests share one query, cache expires and failed queries can recover', async () => {
++  let time = 0, calls = 0;
++  const list = createLocalFontList({platform:'linux', now:() => time, execute:async () => {
++    if (++calls === 2) throw Error('private diagnostic');
++    return {stdout:'Family ' + calls};
++  }});
++  assert.deepEqual(await Promise.all([list(),list()]), [['Family 1'],['Family 1']]);
++  time += 59000;
++  assert.deepEqual(await list(), ['Family 1']);
++  assert.equal(calls, 1);
++  time += 1000;
++  assert.deepEqual(await list(), []);
++  assert.deepEqual(await list(), []);
++  assert.equal(calls, 2);
++  time += 10000;
++  assert.deepEqual(await list(), ['Family 3']);
++});
++
++test('only direct loopback requests to the configured local origin can query the device', async () => {
++  let calls = 0;
++  const request = ({peer='127.0.0.1', host='localhost:3000', headers={}, origin='http://localhost:3000', androidLauncher=false}={}) =>
++    localFontResponse({ip:'127.0.0.1', socket:{remoteAddress:peer}, headers:{host, ...headers}},
++      {origin, androidLauncher}, async () => { calls++; return ['Example']; });
++  for (const input of [
++    {peer:'192.0.2.3'}, {peer:'::ffff:192.0.2.3'}, {host:'remote.test:3000'},
++    {host:'remote.test', origin:'https://remote.test'}, {headers:{origin:'https://remote.test'}},
++    {headers:{origin:'null'}}, {headers:{'sec-fetch-site':'same-site'}}, {androidLauncher:true},
++    {headers:{forwarded:'for=192.0.2.3'}}, {headers:{'x-forwarded-for':'127.0.0.1'}},
++    {headers:{'x-forwarded-host':'localhost:3000'}}, {headers:{'x-real-ip':'192.0.2.3'}}
++  ]) assert.deepEqual(await request(input), {platform:null, families:[]});
++  assert.equal(calls, 0);
++  for (const input of [
++    {}, {peer:'::ffff:127.0.0.1', headers:{origin:'http://localhost:3000', 'sec-fetch-site':'same-origin'}},
++    {peer:'::1', host:'[::1]:3000', origin:'http://[::1]:3000'}
++  ]) assert.deepEqual(await request(input), {platform:process.platform, families:['Example']});
++});
++
++test('GET /api/local-fonts is session protected and never cached by the browser', async t => {
++  const directory = await mkdtemp(join(tmpdir(), 'webshade-fonts-'));
++  const config = readConfig({DATA_DIR:directory, PROFILE_STATE_FILE:join(directory,'selection.json'),
++    ENCRYPTION_KEY:randomBytes(32).toString('hex'), SETUP_TOKEN:'FONTS_SETUP', TRUST_PROXY:'0'});
++  const app = createApp({config}), server = app.listen(0, '127.0.0.1');
++  t.after(async () => {
++    await app.locals.syncManager.stop();
++    await new Promise(resolve => server.close(resolve));
++    await rm(directory, {recursive:true, force:true});
++  });
++  await once(server,'listening');
++  config.origin = 'http://127.0.0.1:' + server.address().port;
++  const url = config.origin + '/api/local-fonts';
++  assert.equal((await fetch(url)).status, 401);
++  const setup = await fetch(config.origin + '/api/setup', {method:'POST',
++    headers:{origin:config.origin, 'content-type':'application/json'},
++    body:JSON.stringify({name:'Tester', token:config.setupToken, password:'Local_test_password_123!'})});
++  assert.equal(setup.status, 201);
++  const cookie = setup.headers.get('set-cookie').split(';')[0];
++  const result = await fetch(url, {headers:{cookie}});
++  assert.equal(result.status, 200);
++  assert.equal(result.headers.get('cache-control'), 'no-store');
++  const {platform, families} = await result.json();
++  assert.equal(platform, process.platform);
++  assert.ok(Array.isArray(families) && families.every(name => typeof name === 'string'));
++  const foreign = await fetch(url, {headers:{cookie, origin:'https://remote.test'}});
++  assert.deepEqual(await foreign.json(), {platform:null, families:[]});
++});

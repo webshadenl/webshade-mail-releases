@@ -1,0 +1,37 @@
+name: Webshade Mail 0.6.83 · Lokale lettertypen in de berichteditor
+on:
+  push:
+    branches: ['test/fonts-0.6.83']
+    paths: ['qa/**', '.github/workflows/browser-083.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Broncode voorbereiden
+        run: bash ci/prepare.sh
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Installeer de serverfilters voor concepten en uitgaande mail
+        working-directory: webshade-mail
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Playwright en Chrome controleren
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install playwright==1.56.0
+          google-chrome --version
+      - name: Controleer lettertypen, adresvelden, concepten en gesimuleerde verzending
+        run: .venv/bin/python -u qa/browser-test.py webshade-mail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fonts-proof
+          path: proof/*.png
+          retention-days: 1
+          if-no-files-found: warn
