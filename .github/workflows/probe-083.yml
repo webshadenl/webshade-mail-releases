@@ -1,0 +1,29 @@
+name: Vergelijk geïnstalleerde Windows-lettertypen met de editor
+on:
+  push:
+    branches: ['test/fonts-0.6.83']
+    paths: ['windows-probe/**','.github/workflows/probe-083.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.23.0'
+      - shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.82/webshade-mail-0.6.82.zip -o source.zip
+          if ($LASTEXITCODE -ne 0) {throw 'Bron downloaden mislukt'}
+          if ((Get-FileHash source.zip).Hash -ne '57e7b28f0a3acc5025a755fd2a52bf5e307b591b7d45820a2a83b0c93db033f5') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          Push-Location webshade-mail
+          python -X utf8 ..\ci\update.py
+          if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          Pop-Location
+          node windows-probe/probe.mjs
