@@ -1,12 +1,14 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.80](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.80) · [Wijzigingen](RELEASE-NOTES-0.6.80.md) · [Testresultaten](TESTSTATUS-0.6.80.md)
+[Download Webshade Mail 0.6.81](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81) · [Wijzigingen](RELEASE-NOTES-0.6.81.md) · [Testresultaten](TESTSTATUS-0.6.81.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
-## Nieuw in 0.6.80
+## Nieuw in 0.6.81
 
-Het omcirkelde **i’tje naast de accountnaam** onder de maptitel is verwijderd. De ruimte naast de naam blijft vrij als de app de lijst opbouwt, een account op synchronisatie wacht of de inhoud van berichten pas bij openen wordt opgehaald. Het draaiende pijltje en het pauzesymbool blijven zichtbaar.
+**Houd in de mobiele berichtenlijst een bericht ingedrukt.** Zodra het vinkje verschijnt, kun je loslaten. Tik op andere berichten om ze ook te selecteren. Tik nogmaals op een geselecteerd bericht om het vinkje weg te halen.
+
+Met **Klaar** beëindig je de selectie. In de Android-app kan dat ook met de terugknop. Met een korte tik open je daarna weer een bericht. Op de desktop opent de rechtermuisknop het vertrouwde contextmenu.
 
 ## Synchronisatie per account
 
@@ -53,6 +55,7 @@ Met **Stil** houd je de melding in beeld zonder een geluid te vragen. **Systeemg
 Met de Android-terugknop of een veeg vanaf de schermrand ga je vanuit een bericht terug naar de berichtenlijst. Heb je het bericht vanuit een zoekopdracht geopend, dan kom je eerst terug bij de resultaten. Met nog een keer Terug sluit je de zoekopdracht.
 
 - Een geopend menu of venster sluit eerst. Bij een bevestigingsvraag annuleert Terug de actie.
+- Heb je berichten geselecteerd, dan wist **Terug** de selectie. Je blijft in de berichtenlijst.
 - Tijdens het schrijven bewaart de app je mail als concept. Als opslaan mislukt, blijft je tekst in beeld.
 - Vanuit Agenda of Notities keer je terug naar Mail. Heb je een notitie of afspraak aangepast, dan vraagt de app eerst of je de wijzigingen wilt verlaten.
 - In de berichtenlijst zonder open menu, zoekopdracht of selectie gaat Webshade Mail naar de achtergrond.
@@ -79,23 +82,23 @@ De keuze staat standaard uit en geldt voor alle agenda’s in je lokale profiel.
 
 ## Installatiebestanden
 
-Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.80). Gebruik voor een handmatige installatie het pakket uit de tabel.
+Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81). Gebruik voor een handmatige installatie het pakket uit de tabel.
 
 | Apparaat | Bestand | Uitleg |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.80-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/Webshade-Mail-Setup-0.6.80-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.80-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/Webshade-Mail-0.6.80-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.80.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/Webshade-Mail-ChromeOS-0.6.80.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.80.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.80/webshade-mail-0.6.80.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
+| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.81-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/Webshade-Mail-Setup-0.6.81-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.81-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/Webshade-Mail-0.6.81-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.81.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/Webshade-Mail-ChromeOS-0.6.81.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.81.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/webshade-mail-0.6.81.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
 
 > [!WARNING]
-> **Windows 0.6.80 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.81 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De nieuwe MSI bevat het installatiehulpprogramma uit 0.6.67 niet. De eerste overstap van EXE naar MSI gaat handmatig. Zie [Windows installeren](WINDOWS-INSTALLER.md).
 
 ## Mac met Intel of Apple Silicon
 
-De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.80-macos-preview.1) bevat dezelfde wijziging in de berichtenlijst en controleert de mail per kwartier. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81-macos-preview.1) behoudt het contextmenu bij een klik met de rechtermuisknop en controleert de mail per kwartier. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
 
 ## Bijwerken en je profiel bewaren
 
