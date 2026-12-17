@@ -183,7 +183,7 @@ SNAPSHOT = """() => {
 def open_list(page):
     with page.expect_response("**/api/accounts/a/mail-state", timeout=12000) as initial:
         page.goto(ORIGIN + "/")
-    initial.value.finished()
+    initial.value.body()
     page.wait_for_selector('html[data-mail-ready="true"] #mail-items [data-message]', timeout=12000)
     page.evaluate("document.fonts.ready.then(() => true)")
     expect(page.locator("#folder-title")).to_have_text("Inbox")
@@ -233,7 +233,7 @@ def test_list(page, mock):
         mock.mail_state = state
         with page.expect_response("**/api/accounts/a/mail-state") as response:
             page.evaluate("window.dispatchEvent(new Event('mail-offline-mode-change'))")
-        response.value.finished()
+        response.value.body()
         page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
         result = page.evaluate(SNAPSHOT)
         print(state, result["kind"], result["box"], result["spin"], result["description"])
@@ -880,6 +880,8 @@ def test_fonts(page, mock, case):
         page.locator('[data-action="close-compose"]').click()
     expect(page.locator('#compose')).to_be_hidden()
     verify(next(iter(mock.drafts.values()))['html'])
+    if case == 'windows':
+        assert 'zetwerk' not in json.dumps(mock.drafts).lower(), 'Unexpected font inventory in draft'
     if mobile:
         page.locator('[data-action="menu"]:visible').first.click()
     page.locator('#folder-standard [data-folder="drafts"]').click()
@@ -900,6 +902,9 @@ def test_fonts(page, mock, case):
     assert len(mock.sent) == 1
     assert mock.sent[0]['text'].replace('\u00a0', ' ') == 'Een muzikale avond samen'
     verify(mock.sent[0]['html'])
+    if case == 'windows':
+        assert 'zetwerk' not in json.dumps(mock.sent[0]).lower(), 'Unexpected font inventory in outgoing request'
+        print('Unused local families absent from draft and send request')
     print('Font selection, typing, draft, reopen and intercepted outgoing HTML OK', case)
 
 
