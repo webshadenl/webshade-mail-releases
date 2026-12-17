@@ -4,12 +4,14 @@ De **Windows-installer sinds 0.5.0** en de **Android-app vanaf 0.5.1** hebben ee
 
 De vaste openbare updatebron is [github.com/webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases). Je hebt geen GitHub-account of token nodig. De app kiest het installatiebestand voor het eigen platform uit een gepubliceerde stabiele release. De online demo controleert of installeert geen updates.
 
-Gebruik je de MSI of APK van 0.6.82? Open **Instellingen → Updates** om de stabiele versie 0.6.83 op te halen. Op een Mac download je de [afzonderlijke testversie voor Intel en Apple Silicon](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.83-macos-preview.1) handmatig. De Mac-testversie heeft alleen een lokale ad-hocondertekening en is niet door Apple genotariseerd.
+Gebruik je de MSI of APK van 0.6.83? Open **Instellingen → Updates** om de stabiele versie 0.6.84 op te halen. Op een Mac download je de [afzonderlijke testversie voor Intel en Apple Silicon](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84-macos-preview.1) handmatig. De Mac-testversie heeft alleen een lokale ad-hocondertekening en is niet door Apple genotariseerd.
+
+Stel na de update bij **Instellingen → Opstellen** de [standaardopmaak per account](INSTALLATIE.md#standaardopmaak-per-account) in. Je kunt een algemene keuze bewaren en per account bepalen of nieuwe berichten, antwoorden of beide een eigen opmaak krijgen.
 
 ## Eerste overstap op Windows
 
 > [!WARNING]
-> **Windows 0.6.83 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.84 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De oude updater zoekt een EXE. Bij deze release kan die daarom melden dat het installatiebestand ontbreekt. Gebruik voor de overstap de vrijgegeven MSI
 en volg [Windows installeren](WINDOWS-INSTALLER.md). Laat geblokkeerde

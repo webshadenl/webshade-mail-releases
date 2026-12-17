@@ -1,8 +1,8 @@
 # Webshade Mail lokaal installeren
 
-Deze handleiding hoort bij **versie 0.6.83**. Kies de zelfstandige Android-app, de Linux-route voor Chromebook of de handmatige Node.js-versie. Het mailprogramma en het profiel staan op het eigen apparaat. Windows/Linux gebruiken je browser; Android heeft een eigen appvenster. De terminalstappen hieronder horen uitsluitend bij de handmatige Node/Linux-installatie.
+Deze handleiding hoort bij **versie 0.6.84**. Kies de zelfstandige Android-app, de Linux-route voor Chromebook of de handmatige Node.js-versie. Het mailprogramma en het profiel staan op het eigen apparaat. Windows/Linux gebruiken je browser; Android heeft een eigen appvenster. De terminalstappen hieronder horen uitsluitend bij de handmatige Node/Linux-installatie.
 
-[Download het volledige installatiepakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.83/webshade-mail-0.6.83.zip). Je hebt geen eigen domeinnaam of hostingpakket nodig voor lokaal gebruik. De online demo is een aparte voorbeeldomgeving.
+[Download het volledige installatiepakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/webshade-mail-0.6.84.zip). Je hebt geen eigen domeinnaam of hostingpakket nodig voor lokaal gebruik. De online demo is een aparte voorbeeldomgeving.
 
 Gebruik één draaiende appinstantie per profiel. Start geen twee processen die dezelfde profielmap beschrijven.
 
@@ -21,19 +21,19 @@ Na inrichting heeft ieder mailaccount een eigen **Agenda**. Je kunt lokale afspr
 ### Windows
 
 > [!WARNING]
-> **Windows 0.6.83 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.84 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 Voor Windows x64 kun je de [MSI installeren](WINDOWS-INSTALLER.md). Volg [Windows met Node.js](WINDOWS-TESTEN.md) voor de handmatige versie. Laat eerder door Defender geblokkeerde bestanden in quarantaine. De installatie van 0.6.67 voor Windows blijft afgeraden.
 
 ### Android-app op Android of Chromebook
 
-De APK **Webshade-Mail-0.6.83-Android.apk** bevat de lokale runtime, de interface en de woordenlijst. De geïnstalleerde app gebruikt private appopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node-installatie nodig. Voorlezen vereist een lokale Nederlandse Android-stem. Versie 0.6.15 corrigeert dubbele lege ruimte onder het mobiele menu op Android 10 en nieuwer. De afzonderlijke agendazichtbaarheid en herkenbare bronlabels zijn beschikbaar sinds 0.6.14. De Google-reparatie uit 0.6.13, datumvolgorde en inklapbare mapsecties blijven behouden. Zie de [teststatus](TESTSTATUS-0.6.83.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.83) voor gecontroleerde bouw- en beschikbaarheidsinformatie. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.83.md) en [APK-handleiding met Linux/ADB-stappen](ANDROID-APK.md). De Node-opdrachten in de rest van deze handleiding zijn niet voor de APK bedoeld.
+De APK **Webshade-Mail-0.6.84-Android.apk** bevat de lokale runtime, de interface en de woordenlijst. De geïnstalleerde app gebruikt private appopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node-installatie nodig. Voorlezen vereist een lokale Nederlandse Android-stem. Versie 0.6.15 corrigeert dubbele lege ruimte onder het mobiele menu op Android 10 en nieuwer. De afzonderlijke agendazichtbaarheid en herkenbare bronlabels zijn beschikbaar sinds 0.6.14. De Google-reparatie uit 0.6.13, datumvolgorde en inklapbare mapsecties blijven behouden. Zie de [teststatus](TESTSTATUS-0.6.84.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84) voor gecontroleerde bouw- en beschikbaarheidsinformatie. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.84.md) en [APK-handleiding met Linux/ADB-stappen](ANDROID-APK.md). De Node-opdrachten in de rest van deze handleiding zijn niet voor de APK bedoeld.
 
 Op een Chromebook moet Android-ondersteuning beschikbaar zijn. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan voor het plaatsen van een losse APK extra toestemming, ADB of ontwikkelaarsmodus vereisen; de [officiële ADB-route](https://developer.android.com/develop/devices/chromeos/learn/development-environment) gebruikt Linuxinstellingen. Daarom is een APK-download geen garantie op installatie met één klik op iedere Chromebook. De app omzeilt apparaat- of beheerdersbeleid niet.
 
 ### Chromebook met Linux-ondersteuning
 
-Voor deze route heet het pakket **Webshade-Mail-ChromeOS-0.6.83.zip**. Bekijk [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.83) voor de beschikbaarheid en volg de [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md). Node.js en npm installeer je daarbij eenmalig zelf.
+Voor deze route heet het pakket **Webshade-Mail-ChromeOS-0.6.84.zip**. Bekijk [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84) voor de beschikbaarheid en volg de [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md). Node.js en npm installeer je daarbij eenmalig zelf.
 
 Controleer eerst of **Linux-ontwikkelomgeving** beschikbaar is. Volgens de [officiële Chromebook-hulp](https://support.google.com/chromebook/answer/9145439?hl=nl) kun je deze instellen via **Instellingen → Over ChromeOS → Ontwikkelaars**. Volg de installatie op het scherm; daarna kun je **Terminal** gebruiken. Op een beheerd werk- of schoolapparaat kan deze functie beperkt zijn.
 
@@ -149,6 +149,22 @@ Daarna kun je zonder internet opgeslagen mail en bijlagen lezen en concepten sch
 
 Nederlandse spellinghulp, eigen woorden, tekstgrootte, contrast en voorlezen staan beschreven in [Typehulp](TYPHULP.md) en [Voorlezen](VOORLEZEN.md). Start voorlezen met de luidsprekerknop bij een bericht of concept. Windows/Linux gebruiken uitsluitend stemmen die de browser als lokaal en Nederlands aanbiedt; Android gebruikt lokale Nederlandse stemmen van de native spraakmotor. Stem en snelheid kies je in Instellingen.
 
+### Standaardopmaak per account
+
+1. Open **Instellingen → Opstellen**. Kies **Alle accounts** om de algemene opmaak in te stellen.
+2. Kies bij **Nieuwe berichten** het lettertype, de lettergrootte in pixels en de tekstkleur. Met **Standaard** laat je de editor de grootte bepalen.
+3. Kies bij **Antwoorden en doorsturen** de opmaak voor je eigen tekst boven een eerder bericht. Deze keuze staat los van die voor nieuwe berichten.
+4. Bekijk de voorbeeldtekst. Die verandert meteen met je keuzes. Kies **Opslaan**.
+5. Wil je voor één afzender afwijken? Kies dat e-mailaccount en vink bij de gewenste berichtsoort **Eigen opmaak voor dit account** aan. Pas de opmaak aan en kies **Opslaan**. Via **Instellingen → Accounts → Opstellen** kun je ook meteen naar de opmaak van een specifiek account gaan.
+
+**Een voorbeeld.** Je kiest voor alle accounts Arial van 16 px. Voor nieuwe berichten van je privéaccount stel je Georgia van 18 px in. Als de antwoorden van dat account de algemene opmaak volgen, schrijf je die nog steeds in Arial van 16 px. Wijzig je later de algemene opmaak, dan veranderen de antwoorden mee en blijven nieuwe privéberichten in Georgia.
+
+Om de algemene opmaak weer te gebruiken haal je bij de gewenste berichtsoort het vinkje **Eigen opmaak voor dit account** weg. Kies **Opslaan**. Het voorbeeld laat meteen de algemene opmaak zien.
+
+Wil je alleen het lettertype terugzetten? Open de lijst en kies **Standaardlettertype**. Met **Herstel** bij de tekstkleur kies je weer de automatische kleur. De instellingen veranderen de tekst van bestaande concepten niet.
+
+De standaardopmaak geldt voor de tekst die je zelf schrijft. De handtekening en het geciteerde bericht houden hun eigen opmaak. Wil je alleen in één e-mail een woord of alinea aanpassen? Gebruik dan de opmaakbalk boven het bericht.
+
 ### Een bericht opmaken
 
 In een nieuw bericht, een antwoord of een doorgestuurd bericht staat de opmaakbalk boven de tekst. Controleer het afzenderadres bij **Van**. Klik of tik op **Cc / Bcc** naast **Aan** als je iemand een kopie wilt sturen. Elk adresveld en het onderwerp hebben een eigen rij. Bij weinig hoogte kun je binnen het venster scrollen.
@@ -192,7 +208,7 @@ Ga naar **Instellingen → Accounts**. Kies onder de accountlijst **Alle account
 
 Maak voor een reservekopie bij voorkeur een `.wmprofile`-export. Een handmatige kopie moet de hele actieve profielmap bevatten, inclusief `profile-settings.json`. De precieze locatie staat bij **Offline & verhuizen**.
 
-**Met de Windows-installer sinds 0.5.0 of de Android-app vanaf 0.5.1:** open **Instellingen → Updates**. Nieuwe stabiele versies komen uit de openbare repository [webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases), zonder GitHub-account. Vanaf 0.6.9 controleert de app bij openen en terugkeren als automatisch controleren aanstaat; tijdens doorlopend gebruik volgt daarnaast ongeveer iedere zes uur een controle. De minimale wachttijd en offline- of serverbeperkingen blijven gelden. Je kiest zelf **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Er wordt nooit automatisch gedownload of geïnstalleerd. Je profiel blijft staan. Pauzeer vóór installatie alle accounts en wacht op de bevestiging. Android vraagt daarnaast zelf bevestiging voor de installatie; apparaatbeleid blijft gelden. Wie de Windows-installer van 0.4.0 gebruikt, installeert eerst eenmalig de nieuwe 0.6.83-installer. Krijg je op een latere Windows-versie de melding dat de updateoverdracht niet van de geïnstalleerde app komt, installeer 0.6.83 eveneens één keer handmatig over de afgesloten bestaande installatie. Zie [de herstelstappen](UPDATES.md#eenmalig-handmatig-herstellen-bij-de-overdrachtsmelding).
+**Met de Windows-installer sinds 0.5.0 of de Android-app vanaf 0.5.1:** open **Instellingen → Updates**. Nieuwe stabiele versies komen uit de openbare repository [webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases), zonder GitHub-account. Vanaf 0.6.9 controleert de app bij openen en terugkeren als automatisch controleren aanstaat; tijdens doorlopend gebruik volgt daarnaast ongeveer iedere zes uur een controle. De minimale wachttijd en offline- of serverbeperkingen blijven gelden. Je kiest zelf **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Er wordt nooit automatisch gedownload of geïnstalleerd. Je profiel blijft staan. Pauzeer vóór installatie alle accounts en wacht op de bevestiging. Android vraagt daarnaast zelf bevestiging voor de installatie; apparaatbeleid blijft gelden. Wie de Windows-installer van 0.4.0 gebruikt, installeert eerst eenmalig de nieuwe 0.6.84-installer. Krijg je op een latere Windows-versie de melding dat de updateoverdracht niet van de geïnstalleerde app komt, installeer 0.6.84 eveneens één keer handmatig over de afgesloten bestaande installatie. Zie [de herstelstappen](WINDOWS-INSTALLER.md#een-bestaande-msi-bijwerken).
 
 **Bij een handmatige installatie, ook op een Chromebook:** maak eerst een reservekopie, sluit de app, bewaar je profiel en `.env`, vervang de programmabestanden en voer `npm ci --omit=dev` opnieuw uit. Start daarna met `npm start`. Als je een andere programmamap gebruikt, selecteer je het bestaande profiel met `npm start -- --profile "/pad/naar/profiel"` en maak je de startsnelkoppeling opnieuw. De native updater installeert geen updates voor deze handmatige route.
 

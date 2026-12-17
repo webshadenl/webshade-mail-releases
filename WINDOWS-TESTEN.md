@@ -1,6 +1,6 @@
 # Webshade Mail installeren en gebruiken op Windows
 
-Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.83. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
+Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.84. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
@@ -12,7 +12,7 @@ Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je
 
 De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
 
-Zie de [teststatus](TESTSTATUS-0.6.83.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.83) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+Zie de [teststatus](TESTSTATUS-0.6.84.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Installeer Node.js
 
@@ -20,7 +20,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.83](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.83/webshade-mail-0.6.83.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.84](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/webshade-mail-0.6.84.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
@@ -93,6 +93,8 @@ Gebruik voor deze proef een tweede adres dat je zelf beheert.
 7. Verstuur het testbericht zelf naar je tweede adres. Controleer ontvangst, opmaak, afzender, handtekening en Verzonden.
 8. Beantwoord de mail vanuit dat tweede account en controleer of het antwoord aankomt.
 9. Voeg eventueel een tweede account toe en wissel links tussen de afzonderlijke inboxen en handtekeningen.
+
+**De standaardopmaak controleren.** Kies bij **Instellingen → Opstellen** voor **Alle accounts** een lettergrootte van 16 px voor beide soorten berichten en klik op **Opslaan**. Kies daarna één account en stel alleen voor **Nieuwe berichten** een eigen grootte van 18 px in. Sla op en maak met dat account een nieuw bericht. Controleer de 18 px in de opmaakbalk. Open een antwoord vanaf hetzelfde account en controleer de 16 px. [Uitleg over de standaardopmaak per account](INSTALLATIE.md#standaardopmaak-per-account).
 
 ## 6. Mail voorbereiden voor offline gebruik
 

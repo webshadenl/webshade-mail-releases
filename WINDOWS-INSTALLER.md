@@ -1,23 +1,25 @@
-# Webshade Mail 0.6.83 voor Windows x64
+# Webshade Mail 0.6.84 voor Windows x64
 
 > [!WARNING]
-> **Windows 0.6.83 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.84 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 ## Het installatiebestand controleren
 
-Download [Webshade-Mail-Setup-0.6.83-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.83/Webshade-Mail-Setup-0.6.83-x64.msi) van de officiële releasepagina. Open PowerShell in de downloadmap. Controleer de SHA-256 van het bestand.
+Download [Webshade-Mail-Setup-0.6.84-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/Webshade-Mail-Setup-0.6.84-x64.msi) van de officiële releasepagina. Open PowerShell in de downloadmap. Controleer de SHA-256 van het bestand.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.83-x64.msi
+Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.84-x64.msi
 ```
 
-De verwachte waarde is `7e09c4bb4b2e09ea17fc848dac4081569fe293f824766e79920ab27ab33481b7`. Bij een afwijkende waarde stop je de installatie. De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
+De verwachte waarde is `73f23ce1d215be0cfd66d4f313498ab7ff4159ca7c6d98fa282a839a1ad9e48b`. Bij een afwijkende waarde stop je de installatie. De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
 
 ## Een bestaande MSI bijwerken
 
 Bewaar je werk en sluit de oude app volledig af via **Instellingen → Offline & verhuizen → Lokale app afsluiten**. Sluit ook het mailvenster. Installeer de nieuwe MSI onder hetzelfde Windows-account. Start **Webshade Mail (MSI)** na de installatie zelf via Start of het bureaublad. Gebruik je een oudere vastgemaakte snelkoppeling die nog een terminal opent, maak dan de nieuwe snelkoppeling uit Start vast.
 
-Open na het bijwerken een nieuw bericht. Klik boven de berichttekst op de lettertypeknop links van de grootte en typ een deel van de naam. Webshade Mail zoekt ook naar lettertypen die je alleen voor je eigen Windows-account hebt geïnstalleerd. Selecteer een naam en kies eventueel **Vet** of **Cursief**. [Uitleg over het opmaken van e-mail](INSTALLATIE.md#een-bericht-opmaken).
+Ga na de update naar **Instellingen → Opstellen** voor de [standaardopmaak per e-mailaccount](INSTALLATIE.md#standaardopmaak-per-account). Voor **Nieuwe berichten** en **Antwoorden en doorsturen** kun je elk een eigen lettertype, grootte en tekstkleur kiezen. Kies **Opslaan** en controleer de opmaak in een nieuw bericht.
+
+Voor een uitzondering in één bericht klik je boven de berichttekst op de lettertypeknop links van de grootte en typ een deel van de naam. Webshade Mail zoekt ook naar lettertypen die je alleen voor je eigen Windows-account hebt geïnstalleerd. Selecteer een naam en kies eventueel **Vet** of **Cursief**. [Uitleg over het opmaken van e-mail](INSTALLATIE.md#een-bericht-opmaken).
 
 ## Openen, sluiten en opnieuw openen
 
