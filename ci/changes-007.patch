@@ -1,0 +1,345 @@
++  const saved=await f.s.createRule('a',{from:identity,subject:'Factuur',markRead:true,star:true});
++  assert.equal(saved.rules.length,2);assert.equal(saved.rules[0].removable,false);assert.equal(saved.rules[1].removable,true);
++  assert.equal(f.rows[1].sequence,5);
++  assert.deepEqual(f.rows[1].conditions,{fromAddresses:[{emailAddress:{address:identity}}],subjectContains:['Factuur']});
++  assert.deepEqual(f.rows[1].actions,{stopProcessingRules:false,markAsRead:true,markImportance:'high'});
++  const id=saved.rules[1].id;
++  await assert.rejects(f.s.removeRule('a',{id:'other='}),failure('MICROSOFT_MAIL_EXTERNAL'));
++  await assert.rejects(f.s.removeRule('a',{id:'../'}),failure('MICROSOFT_MAIL_EXTERNAL'));
++  f.rows[1].isReadOnly=true;
++  await assert.rejects(f.s.removeRule('a',{id}),failure('MICROSOFT_MAIL_MISSING'));
++  f.rows[1].isReadOnly=false;
++  await f.connect();
++  const deleted=await f.s.removeRule('a',{id});
++  assert.equal(deleted.rules.length,1);assert.deepEqual(f.data.microsoftMail.a.ruleIds,[]);
++  assert.equal(f.calls.filter(c=>c.method==='DELETE').length,1);
++});
++test('pagination never forwards a bearer token outside the user’s messageRules endpoint',async()=>{
++  const f=fixture();await f.connect();
++  const next=rules+'?$skiptoken=opaque';
++  f.override=c=>c.url===rules?json({value:[],'@odata.nextLink':next}):c.url===next?json({value:f.rows}):null;
++  assert.equal((await f.s.load('a')).rules.length,1);
++  for(const link of ['https://other.invalid/',me+'/contacts',rules+'/other',next]){
++    f.override=c=>c.url.startsWith(rules)?json({value:[],'@odata.nextLink':link}):null;
++    await assert.rejects(f.s.load('a'),failure('MICROSOFT_MAIL_RESPONSE'));
++  }
++  assert.ok(f.calls.every(c=>c.url.startsWith(me)||c.url.startsWith(login)));
++});
++test('offline, profile lock and overlapping operations block changes, ambiguous writes are never retried',async()=>{
++  const f=fixture();await f.connect();
++  f.data.preferences.offlineOnly=true;await assert.rejects(f.s.load('a'),failure('OFFLINE_ACTION'));
++  f.data.preferences.offlineOnly=false;f.profileState.busy=true;await assert.rejects(f.s.load('a'),failure('PROFILE_BUSY'));
++  f.profileState.busy=false;assert.equal(f.calls.length,3);
++  const loading=f.s.load('a');
++  await assert.rejects(f.s.load('a'),failure('MICROSOFT_MAIL_BUSY'));
++  assert.throws(()=>f.s.disconnect('a'),failure('MICROSOFT_MAIL_BUSY'));
++  const current=await loading;
++  f.override=c=>{if(c.method==='PATCH')throw Error(secret);};
++  await assert.rejects(f.s.saveVacation('a',{version:current.vacation.version,enabled:false}),failure('MICROSOFT_MAIL_VERIFY'));
++  assert.equal(f.calls.filter(c=>c.method==='PATCH').length,1);
++  f.override=c=>{if(c.url===rules)f.data.accounts[0].email='other@example.nl';};
++  await assert.rejects(f.s.createRule('a',{subject:'Nieuws',star:true}),failure('MICROSOFT_MAIL_CHANGED'));
++  assert.equal(f.calls.filter(c=>c.url===rules&&c.method==='POST').length,0);
++});
++test('a disabled external audience keeps its original HTML unless the text is explicitly edited',async()=>{
++  const f=fixture();await f.connect();
++  f.replies={status:'AlwaysEnabled',externalAudience:'None',internalReplyMessage:'Vandaag afwezig',externalReplyMessage:'<b>Afwezig</b>'};
++  let {vacation:v}=await f.s.load('a');
++  assert.equal(v.externalAudience,'none');
++  v=(await f.s.saveVacation('a',{...v,replaceHtml:true,body:'Later terug'})).vacation;
++  assert.equal(f.replies.externalReplyMessage,'<b>Afwezig</b>');
++  await f.s.saveVacation('a',{...v,replaceHtml:true,externalBody:'Voor later & daarna'});
++  assert.equal(f.replies.externalReplyMessage,'Voor later &amp; daarna');
++  assert.equal(f.replies.externalAudience,'none');
++});
++test('successful Graph writes are verified before reporting success and private server errors are discarded',async()=>{
++  const f=fixture();await f.connect();
++  const v=(await f.s.load('a')).vacation;
++  f.override=c=>c.method==='PATCH'?json({automaticRepliesSetting:{status:'alwaysEnabled'}}):null;
++  await assert.rejects(f.s.saveVacation('a',{...v,enabled:true,body:'Afwezig'}),failure('MICROSOFT_MAIL_VERIFY'));
++  f.override=c=>c.method==='POST'?json({id:'other='},201):null;
++  await assert.rejects(f.s.createRule('a',{subject:'Test',markRead:true}),failure('MICROSOFT_MAIL_VERIFY'));
++  assert.deepEqual(f.data.microsoftMail.a.ruleIds,[]);
++  for(const [status,problem] of [[403,'MICROSOFT_MAIL_PERMISSION'],[404,'MICROSOFT_MAIL_MISSING'],[429,'MICROSOFT_MAIL_NETWORK'],[500,'MICROSOFT_MAIL_NETWORK']]){
++    f.override=()=>json({error:secret},status);
++    await assert.rejects(f.s.load('a'),failure(problem));
++  }
++  f.override=()=>new Response(secret,{headers:{'content-length':'100000000'}});
++  await assert.rejects(f.s.load('a'),failure('MICROSOFT_MAIL_RESPONSE'));
++});
+diff --git a/test/sieve-settings.test.mjs b/test/sieve-settings.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/test/sieve-settings.test.mjs
+@@ -0,0 +1,271 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { EventEmitter } from 'node:events';
++import { createSieveSettings } from '../server/sieve-settings.mjs';
++import { validateMailEndpoint } from '../server/security.mjs';
++
++const host = 'imap.example.org';
++const folder = 'INBOX/Boekhouding';
++const tomorrow = Date.UTC(2027,0,9);
++const vacation = {enabled:true,subject:'Afwezig',body:'Vandaag niet aanwezig.\nGroeten, André!',startTime:tomorrow,endTime:tomorrow+86400000};
++const filter = {from:'winkel.nl',subject:'factuur',folder};
++
++// Fake the socket layers, not a local service. The actual RFC 5804 protocol
++// parser and the application's DNS / TLS identity checks run for every command.
++function fixture(options = {}) {
++  const account = {id:'a',provider:'imap',auth:{user:'me@example.org',pass:'private-test'},imap:{host,port:993}};
++  const store = {data:{accounts:[account],preferences:{}},update:fn => fn(store.data)};
++  const state = {active:'',scripts:new Map(),commands:[],plain:[],profile:{activeMailActions:0},server:[],cert:host};
++  const transport = {
++    lookup:async name => {
++      assert.equal(name,host);
++      return [{address:options.address || '93.184.216.34',family:4}];
++    },
++    connect:params => {
++      state.server.push(params);
++      const plain = new EventEmitter();
++      plain.destroy = plain.pause = () => {};
++      queueMicrotask(() => plain.emit('data',Buffer.from(options.greeting ?? '"STARTTLS"\r\nOK\r\n')));
++      plain.write = text => {
++        state.plain.push(text);
++        plain.emit('data',Buffer.from(options.upgrade ?? 'OK\r\n'));
++      };
++      return plain;
++    },
++    secure:params => {
++      state.tls = params;
++      const tls = new EventEmitter();
++      tls.authorized = options.authorized ?? true;
++      tls.getPeerCertificate = () => ({subjectaltname:'DNS:' + state.cert});
++      tls.destroy = () => tls.emit('close');
++      function reply(text) {
++        const bytes = Buffer.from(text);
++        if (!options.fragment) return tls.emit('data',bytes);
++        for (const byte of bytes) tls.emit('data',Buffer.from([byte]));
++      }
++      queueMicrotask(() => {
++        tls.emit('secureConnect');
++        reply(options.greetingTLS ?? '"SIEVE" "fileinto"\r\n"SASL" "PLAIN"\r\nOK "Ready"\r\n');
++      });
++      tls.write = command => {
++        assert.ok(command.endsWith('\r\n'));
++        const line = command.split('\r\n')[0], verb = line.split(' ')[0];
++        const name = /"([^"]*)"/.exec(line)?.[1];
++        state.commands.push(verb);
++        const custom = options.hook?.(verb,state);
++        if (custom !== undefined) return reply(custom);
++        if (verb === 'AUTHENTICATE') {
++          state.login = Buffer.from(line.split('"')[3],'base64').toString('utf8');
++        } else if (verb === 'CAPABILITY') {
++          return reply('"SIEVE" "' + (options.sieve ?? 'fileinto vacation date relational') + '"\r\n"VERSION" "1.0"\r\nOK\r\n');
++        } else if (verb === 'LISTSCRIPTS') {
++          return reply([...state.scripts.keys()].map(n => '"' + n + '"' + (n === state.active ? ' ACTIVE' : '') + '\r\n').join('') + 'OK\r\n');
++        } else if (verb === 'GETSCRIPT') {
++          const script = state.scripts.get(name);
++          return reply('{' + Buffer.byteLength(script) + '}\r\n' + script + '\r\nOK\r\n');
++        } else if (verb === 'CHECKSCRIPT' || verb === 'PUTSCRIPT') {
++          const script = command.slice(line.length+2,-2);
++          assert.equal(+/\{([0-9]+)\+\}$/.exec(line)[1],Buffer.byteLength(script));
++          if (verb === 'CHECKSCRIPT') state.checked = script;
++          else {
++            assert.equal(state.checked,script);
++            assert.ok(!state.scripts.has(name));
++            state.scripts.set(name,script);
++          }
++        } else if (verb === 'SETACTIVE') {
++          assert.ok(!name || state.scripts.has(name));
++          state.active = name;
++        } else if (verb === 'DELETESCRIPT') {
++          assert.notEqual(name,state.active);
++          state.scripts.delete(name);
++        } else throw new Error('Onverwacht commando');
++        reply('OK\r\n');
++      };
++      return tls;
++    }
++  };
++  const make = () => createSieveSettings({
++    store,profileState:state.profile,accountFor:id=>store.data.accounts.find(a=>a.id===id),transport,
++    listFolders:async a => {
++      assert.equal(a,account);
++      return [{path:folder},{path:'Vuilnisbak',specialUse:'\\Trash'},{path:'Onzichtbaar',disabled:true}];
++    }
++  });
++  return {state,store,service:make(),make,account};
++}
++
++test('ManageSieve uses a pinned public address and verified STARTTLS for the configured IMAP host only',async () => {
++  const {state,service} = fixture();
++  const result = await service.load('a');
++  assert.deepEqual(state.server,[{host:'93.184.216.34',family:4,port:4190}]);
++  assert.equal(state.tls.servername,host);
++  assert.equal(state.tls.rejectUnauthorized,true);
++  assert.equal(state.tls.minVersion,'TLSv1.2');
++  assert.deepEqual(state.plain,['STARTTLS\r\n']);
++  assert.equal(state.login,'\0me@example.org\0private-test');
++  assert.deepEqual(state.commands,['AUTHENTICATE','CAPABILITY','LISTSCRIPTS']);
++  assert.ok(result.canFile && result.canVacation && result.canSchedule);
++  assert.equal(result.vacation.enabled,false);
++  assert.equal(result.version,result.vacation.version);
++  assert.doesNotMatch(JSON.stringify(result),/private-test|me@example.org/);
++});
++test('ManageSieve refuses changed endpoint, unverified TLS, or a missing extension before login',async () => {
++  const privateEndpoint = fixture({address:'127.0.0.1'});
++  await assert.rejects(privateEndpoint.service.load('a'),{code:'PRIVATE_ENDPOINT'});
++  assert.equal(privateEndpoint.state.server.length,0);
++  await assert.rejects(validateMailEndpoint('93.184.216.34',993,{service:'sieve'}));
++  for (const options of [{greeting:'OK\r\n'}, {authorized:false}, {upgrade:'NO\r\n'},
++    {upgrade:'OK\r\nOK\r\n'}, {greetingTLS:'"SASL" "LOGIN"\r\nOK\r\n'}, {cert:'other.example.org'}]) {
++    const {state,service} = fixture(options);
++    if (options.cert) state.cert = options.cert;
++    await assert.rejects(service.load('a'));
++    assert.equal(state.login,undefined);
++    assert.ok(!state.plain.some(c => c.includes('AUTHENTICATE')));
++  }
++});
++test('ManageSieve rejects malformed server literals and duplicate ACTIVE, conceals private server errors',async () => {
++  for (const response of ['{999999999}\r\n','"first" ACTIVE\r\n"second" ACTIVE\r\nOK\r\n','NO "private-test"\r\n',
++    'x'.repeat(220000) + '\r\n','"unterminated\r\nOK\r\n', Buffer.from([255,0,13,10])]) {
++    const {service} = fixture({hook:verb => verb === 'LISTSCRIPTS' ? response : undefined});
++    await assert.rejects(service.load('a'),err=>err.expose && !/private-test/.test(err.message));
++  }
++});
++test('ManageSieve creates scheduled server vacation, reads it back and preserves it when filing rules change',async () => {
++  const {make,state,service} = fixture({fragment:true});
++  state.scripts.set('roundcube','keep;');
++  const initial = await service.load('a');
++  const first = await service.saveVacation('a',{...vacation,version:initial.version});
++  assert.deepEqual(first.vacation,{...vacation,version:first.version});
++  const script = state.scripts.get(state.active);
++  assert.ok(script.includes('currentdate :value "ge" :zone "+0000" "iso8601" "2027-01-09T00:00:00Z"'));
++  assert.ok(script.includes('currentdate :value "lt" :zone "+0000" "iso8601" "2027-01-10T00:00:00Z"'));
++  assert.ok(script.includes('vacation :days 1 :subject "Afwezig" "Vandaag niet aanwezig.\r\nGroeten, André!";'));
++  assert.deepEqual(await make().load('a'),first);
++  await assert.rejects(service.createRule('a',{...filter,version:initial.version}),{code:'SIEVE_CHANGED'});
++  const both = await service.createRule('a',{...filter,version:first.version});
++  assert.match(both.rules[0].summary,/winkel.nl.*factuur.*Boekhouding/);
++  const updated = state.scripts.get(state.active);
++  assert.ok(updated.indexOf('vacation :days') >= 0);
++  assert.ok(updated.includes('if allof(address :contains "From" "winkel.nl", header :contains "Subject" "factuur") { fileinto "INBOX/Boekhouding"; stop; }'));
++  assert.equal(state.scripts.size,2);
++  const rulesOnly = await service.saveVacation('a',{enabled:false,version:both.version});
++  assert.ok(!state.scripts.get(state.active).includes('vacation'));
++  const empty = await service.removeRule('a',{id:both.rules[0].id,version:rulesOnly.version});
++  assert.equal(state.active,'');
++  assert.deepEqual([...state.scripts],[['roundcube','keep;']]);
++  assert.equal(empty.rules.length,0);
++  assert.deepEqual(await service.load('a'),empty);
++});
++test('ManageSieve escapes quotes, slashes, newlines and dot lines as Sieve data and rejects header control characters',async () => {
++  const {state,service} = fixture();
++  const {version} = await service.load('a');
++  await assert.rejects(service.saveVacation('a',{...vacation,version,subject:'hello\r\nbcc: other'}),{code:'SIEVE_INPUT'});
++  await assert.rejects(service.createRule('a',{...filter,version,from:'evil\n'}),{code:'SIEVE_INPUT'});
++  const result = await service.saveVacation('a',{...vacation,version,body:'"Hello"\\\n.\nOK\n" ; discard; #'});
++  assert.equal(result.vacation.body,'"Hello"\\\n.\nOK\n" ; discard; #');
++  assert.ok(state.checked.includes(String.raw`"\"Hello\"\\` + '\r\n.\r\nOK\r\n' + String.raw`\" ; discard; #";`));
++});
++test('ManageSieve controls folder membership and capabilities, allowing no silent schedule fallback',async () => {
++  const {service,state} = fixture({sieve:'vacation fileinto'});
++  const {version,canSchedule} = await service.load('a');
++  assert.equal(canSchedule,false);
++  await assert.rejects(service.saveVacation('a',{...vacation,version}),{code:'SIEVE_SCHEDULE'});
++  for (const bad of ['Vuilnisbak','Onzichtbaar','Niet hier']) {
++    await assert.rejects(service.createRule('a',{...filter,folder:bad,version}),{code:'SIEVE_FOLDER'});
++  }
++  await assert.rejects(service.createRule('a',{folder,version}),{code:'SIEVE_INPUT'});
++  await assert.rejects(service.saveVacation('a',{...vacation,version,endTime:tomorrow}),{code:'SIEVE_DATE'});
++  assert.equal(state.active,'');
++});
++test('ManageSieve preserves another client’s active, edited or newly activated rule set',async () => {
++  const {service,state} = fixture();
++  state.scripts.set('roundcube','keep;');
++  state.active='roundcube';
++  await assert.rejects(service.load('a'),{code:'SIEVE_EXTERNAL'});
++  assert.ok(!state.commands.includes('GETSCRIPT'));
++  state.active='';
++  const {version} = await service.load('a');
++  const added = await service.createRule('a',{...filter,version});
++  state.scripts.set(state.active,'# changed by another editor\r\nkeep;');
++  await assert.rejects(service.removeRule('a',{version:added.version,id:added.rules[0].id}),{code:'SIEVE_EXTERNAL'});
++  assert.equal(state.scripts.get(state.active),'# changed by another editor\r\nkeep;');
++  const racing = fixture({hook(verb,s) {
++    if (verb === 'GETSCRIPT') { s.scripts.set('roundcube','keep;'); s.active='roundcube'; }
++  }});
++  await assert.rejects(racing.service.createRule('a',{...filter,version}),{code:'SIEVE_CHANGED'});
++  assert.ok(!racing.state.commands.includes('SETACTIVE'));
++  assert.equal(racing.state.active,'roundcube');
++});
++test('ManageSieve validates first and recovers when confirmation is interrupted after activation',async () => {
++  let denied = true, interrupted = true;
++  const {service,make,state} = fixture({hook(verb,s) {
++    if (verb === 'CHECKSCRIPT' && denied) return 'NO "private-test"\r\n';
++    if (verb === 'LISTSCRIPTS' && s.active && interrupted) return 'BYE\r\n';
++  }});
++  const {version} = await service.load('a');
++  await assert.rejects(service.saveVacation('a',{...vacation,version}),{code:'SIEVE_CHECK'});
++  assert.equal(state.scripts.size,0);
++  denied = false;
++  await assert.rejects(service.saveVacation('a',{...vacation,version}),{code:'SIEVE_UNCERTAIN'});
++  interrupted = false;
++  const restored = await make().load('a');
++  assert.equal(restored.vacation.body,vacation.body);
++});
++test('ManageSieve blocks overlapping operations, OAuth-only accounts, offline mode and profile changes',async () => {
++  const {account,service,state,store} = fixture();
++  const loading = service.load('a');
++  assert.equal(service.busy('a'),true);
++  assert.equal(state.profile.activeMailActions,1);
++  await assert.rejects(service.load('a'),{code:'SIEVE_BUSY'});
++  await loading;
++  assert.equal(state.profile.activeMailActions,0);
++  store.data.preferences.offlineOnly = true;
++  await assert.rejects(service.load('a'),{code:'OFFLINE_ACTION'});
++  store.data.preferences.offlineOnly = false;
++  state.profile.busy = true;
++  await assert.rejects(service.load('a'),{code:'PROFILE_BUSY'});
++  state.profile.busy = false;
++  account.oauth = {accessToken:'token'};
++  await assert.rejects(service.load('a'),{code:'SIEVE_ACCOUNT'});
++  assert.equal(state.server.length,1);
++});
++test('ManageSieve keeps the previous text and dates after the last active action is disabled',async () => {
++  let clear = false;
++  const {service,make,state} = fixture({hook(verb,s) {
++    if (clear && verb === 'LISTSCRIPTS' && !s.active) return 'BYE\r\n';
++  }});
++  const initial = await service.load('a');
++  const first = await service.saveVacation('a',{...vacation,version:initial.version});
++  clear = true;
++  await assert.rejects(service.saveVacation('a',{enabled:false,version:first.version}),{code:'SIEVE_UNCERTAIN'});
++  clear = false;
++  const after = await make().load('a');
++  assert.equal(state.active,'');
++  assert.deepEqual(after.vacation,{...vacation,enabled:false,version:after.version});
++});
++test('ManageSieve never activates a mismatched upload or a write that cannot first be recorded locally',async () => {
++  const damaged = fixture({hook(verb,state) {
++    if (verb === 'GETSCRIPT') state.scripts.set([...state.scripts.keys()][0],'keep;');
++  }});
++  const first = await damaged.service.load('a');
++  await assert.rejects(damaged.service.createRule('a',{...filter,version:first.version}),{code:'SIEVE_CHANGED'});
++  assert.equal(damaged.state.active,'');
++  assert.ok(!damaged.state.commands.includes('SETACTIVE'));
++  const {store,state,service} = fixture();
++  store.update = () => { throw new Error('confidential'); };
++  await assert.rejects(service.saveVacation('a',{...vacation,version:first.version}),err => !/confidential/.test(err.message));
++  assert.equal(state.active,'');
++  assert.ok(!state.commands.includes('SETACTIVE'));
++  assert.ok(!state.commands.includes('PUTSCRIPT'));
++});
++test('ManageSieve accepts open-ended dates and keeps the optional subject out of an unadorned vacation',async () => {
++  const {state,service} = fixture();
++  let {version} = await service.load('a');
++  const first = await service.saveVacation('a',{enabled:true,body:'Later terug',startTime:tomorrow,version});
++  assert.ok(!state.checked.includes(':subject'));
++  assert.ok(!state.checked.includes(':value "lt"'));
++  assert.ok(state.checked.includes(':value "ge"'));
++  await service.saveVacation('a',{enabled:true,body:'Later terug',endTime:tomorrow,version:first.version});
++  assert.ok(state.checked.includes(':value "lt"'));
++  assert.ok(!state.checked.includes(':value "ge"'));
++});

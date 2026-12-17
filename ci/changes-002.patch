@@ -1,0 +1,623 @@
++      if(provider()==='sieve'&&result.canFile){
++        try{folders=(await api(accountPath+'/folders')).folders||[];}
++        catch{folders=[];note='De doelmappen konden niet worden opgehaald. Vernieuw om opnieuw te proberen.';}
++      }
++      if(!active())return;
++      data=result;dirty='';render();show(note,!!note);
++    }
++    async function run(task,message){
++      if(busy||!active())return;
++      lock(true);show(message);
++      try{await task();}
++      catch(e){
++        if(!active())return;
++        if(/RECONNECT/.test(e.code||'')&&connection){data=null;dirty='';connection.needsAuthorization=true;render();}
++        if(!view.childElementCount)view.innerHTML=button('reload','Opnieuw proberen');
++        show(e.message||'De maildienst is niet bereikbaar.',true);
++      }finally{if(active())lock(false);}
++    }
++    async function init(){
++      data=null;connection=null;dirty='';folders=[];view.replaceChildren();
++      if(provider()!=='sieve')connection=await api(setup());
++      if(active()){render();show();}
++    }
++    async function signInMicrosoft(){
++      const {flowId,userCode,interval}=await post(path()+'/begin',{clientId:view.querySelector('#ms-client').value.trim(),tenant:view.querySelector('#ms-tenant').value.trim()});
++      const tip=document.createElement('div');tip.className='mail-grant';
++      tip.innerHTML='<span>Gebruik de code <strong>'+esc(userCode)+'</strong></span><a target="_blank" rel="noopener noreferrer" href="https://microsoft.com/devicelogin">microsoft.com/devicelogin</a>'+button('stop','Annuleren');
++      let stop=false,seconds=interval;
++      authStop=()=>{stop=true;void post(path()+'/cancel',{flowId}).catch(()=>{});};tip.querySelector('button').onclick=authStop;pane.prepend(tip);
++      try{
++        while(active()&&!stop){
++          await wait(1000*Math.max(5,seconds||5));
++          if(stop||!active())break;
++          const state=await post(path()+'/poll',{flowId});
++          if(stop||!active())break;
++          if(state.connected)return;
++          seconds=state.interval;
++        }
++        throw Error('Aanmelding geannuleerd.');
++      }catch(e){await post(path()+'/cancel',{flowId}).catch(()=>{});throw e;}
++      finally{tip.remove();authStop=null;}
++    }
++    let chosen=initial;
++    select.onchange=()=>{
++      if(!allowLoss()){select.value=chosen;return;}
++      chosen=select.value;void run(init,'Instellingen openen…');
++    };
++    view.oninput=e=>{
++      const kind=e.target.closest('form')?.dataset.mailAction;
++      if(kind)dirty=!dirty||dirty===kind?kind:'both';
++    };
++    view.addEventListener('submit',e=>{
++      e.preventDefault();if(!data||busy)return;
++      const f=e.target,kind=f.dataset.mailAction,isAway=kind==='vacation';
++      let payload;
++      try{payload=window.MailServerForms.collect(provider(),f,data);}
++      catch(problem){show(problem.message,true);return;}
++      if(!allowLoss(kind))return;
++      let msg=isAway?(payload.enabled?'De afwezigheidsmelding opslaan op de server':'Automatische antwoorden uitzetten en de berichttekst bewaren'):'Deze regel inschakelen voor nieuwe berichten';
++      msg+=' voor '+account.email+'?';
++      if(payload.replaceHtml)msg+='\nJe vervangt de bestaande opmaak door gewone tekst.';
++      if(payload.replaceSchedule)msg+='\nJe vervangt ook de bestaande planning.';
++      if(!confirm(msg))return;
++      void run(async()=>{
++        const result=await post(path()+'/'+(isAway?'saveVacation':'createRule'),payload);
++        if(!active())return;
++        data=result;dirty='';render();show(isAway?'Afwezigheidsmelding opgeslagen op de server.':'Regel opgeslagen op de server.');
++      },'Opslaan op de server…');
++    });
++    view.onclick=e=>{
++      const target=e.target.closest('button');
++      if(!target||busy)return;
++      const action=target.dataset.service,id=target.dataset.removeRule;
++      if(!action&&!id||!allowLoss())return;
++      if(id){
++        const rule=data?.rules.find(r=>r.id===id&&r.removable);
++        if(!rule||!confirm('Regel verwijderen op de server voor '+account.email+'?\n'+rule.summary))return;
++        void run(async()=>{
++          data=await post(path()+'/removeRule',{id,version:data.version});
++          if(active()){dirty='';render();show('Regel verwijderd van de server.');}
++        },'Regel verwijderen…');
++      }else if(action==='load')void run(load,'Serverinstellingen ophalen…');
++      else if(action==='reload')void run(init,'Instellingen openen…');
++      else if(action==='link')void run(async()=>{
++        if(provider()==='gmail')await authorize('gmailSettings',true);
++        else await signInMicrosoft();
++        if(!active())return;
++        await init();
++        if(active()&&connection?.connected)await load();
++      },'Wachten op toestemming…');
++      else if(action==='unlink'&&confirm('De koppeling voor '+account.email+' lokaal verwijderen? De afwezigheidsmelding en regels blijven op de server werken.')){
++        void run(async()=>{await post(setup()+'/disconnect');await init();},'Ontkoppelen…');
++      }
++    };
++    void run(init,'Instellingen openen…');
++  }
++  return {open};
++})();
+diff --git a/dist/server-forms.css b/dist/server-forms.css
+new file mode 100644
+--- /dev/null
++++ b/dist/server-forms.css
+@@ -0,0 +1,118 @@
++.sf-panels {
++  container-type:inline-size;
++  display:grid;
++  grid-template-columns:minmax(0,1fr);
++  gap:1rem;
++  margin-block:1rem .25rem;
++  color:var(--ink,#243b59);
++  font-size:max(.875rem,var(--mail-secondary-size,14px));
++  line-height:1.45;
++  overflow-wrap:anywhere;
++}
++.sf-panels section {
++  min-width:0;
++  padding:1rem;
++  border:1px solid var(--line,#d6dfec);
++  border-radius:.9rem;
++}
++.sf-panels h3,.sf-panels h4 {
++  margin:0;
++  line-height:1.3;
++  color:inherit;
++  font-size:max(1.05rem,var(--mail-ui-size,16px));
++}
++.sf-panels section h3 { margin:0 0 .65rem; }
++.sf-panels h4 { font-size:1.06em; }
++.sf-panels form,.sf-fields {
++  display:grid;
++  grid-template-columns:minmax(0,1fr);
++  gap:.8rem;
++  margin:0;
++}
++.sf-panels form[data-mail-action="createRule"] {
++  margin-top:1rem;
++  padding-top:1rem;
++  border-top:1px solid var(--line,#d6dfec);
++}
++.sf-hint,.sf-off,.sf-warning { margin:0; color:var(--muted,#526681); }
++.sf-warning {
++  padding:.55rem .75rem;
++  color:inherit;
++  border-inline-start:.2rem solid var(--blue);
++  background:var(--soft,#f5f8fc);
++  border-radius:.15rem .5rem .5rem .15rem;
++}
++.sf-panels form .field {
++  margin:0;
++  grid-template-columns:minmax(0,1fr);
++  color:inherit;
++  font-size:inherit;
++  gap:.3rem;
++}
++.sf-panels .field :is(input,textarea,select){
++  min-width:0;
++  max-width:100%;
++  color:inherit;
++  background-color:var(--surface,#fff);
++  border-color:var(--ui-control-border,#c1cde0);
++  font-size:inherit;
++}
++.sf-panels .field input[type="datetime-local"] { padding-inline:.5rem; }
++.sf-panels .field textarea { min-height:6rem; line-height:1.5; }
++.sf-panels .field select { text-overflow:ellipsis; }
++.sf-panels .field :is(input,textarea,select):focus-visible {
++  outline:2px solid var(--blue);
++  outline-offset:1px;
++}
++.sf-row,.sf-actions,.sf-check,.sf-foot {
++  display:flex;
++  align-items:center;
++  gap:.45rem 1rem;
++  flex-wrap:wrap;
++}
++.sf-row { justify-content:space-between; }
++.sf-check {
++  flex-wrap:nowrap;
++  min-height:2.1rem;
++  gap:.55rem;
++  cursor:pointer;
++  min-width:0;
++  max-width:100%;
++}
++.sf-check input {
++  flex:none;
++  width:1.2rem;
++  height:1.2rem;
++  margin:0;
++  accent-color:var(--blue);
++}
++.sf-status {
++  padding:.28rem .65rem;
++  background:var(--soft,#f5f8fc);
++  border:1px solid var(--line);
++  border-radius:.8rem;
++}
++.sf-times { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
++.sf-foot { justify-content:flex-end; }
++.sf-foot .sf-off { flex:1 1 11rem; }
++.sf-panels .btn { max-width:100%; white-space:normal; }
++.sf-panels form:has([name="enabled"]:not(:checked)) .sf-fields,
++.sf-panels form[data-was-enabled="no"]:has([name="enabled"]:not(:checked)) .sf-foot,
++.sf-panels form:has([name="enabled"]:checked) .sf-off,
++.sf-panels .field:has([name="externalAudience"] option[value="none"]:checked) + .field { display:none; }
++.sf-rules { margin:0; padding:0; list-style:none; }
++.sf-rules li { padding-block:.55rem; }
++.sf-rules li+li { border-top:1px solid var(--line); }
++.sf-rules li span { flex:1 1 12rem; min-width:0; }
++.sf-panels summary { padding-block:.6rem; color:var(--blue); cursor:pointer; font-weight:600; }
++@container (max-width:34rem) {
++  .sf-panels section { padding:.85rem; }
++  .sf-times { grid-template-columns:minmax(0,1fr); }
++  .sf-check,.sf-panels .btn { min-height:44px; }
++  .sf-panels .field :is(input,textarea,select) { font-size:max(1rem,var(--mail-secondary-size,14px)); }
++}
++@container (max-width:22rem) {
++  .sf-panels section { padding:.75rem; }
++  .sf-row,.sf-actions { gap:.2rem .55rem; }
++  .sf-panels .sf-foot .btn { width:100%; }
++}
+diff --git a/dist/server-forms.js b/dist/server-forms.js
+new file mode 100644
+--- /dev/null
++++ b/dist/server-forms.js
+@@ -0,0 +1,142 @@
++'use strict';
++
++window.MailServerForms=(()=>{
++  // datetime-local uses the device zone. Preserve seconds and the original
++  // offset of an unchanged time during a daylight-saving transition.
++  function local(value){
++    if(value==null)return '';
++    const d=new Date(value);
++    if(!Number.isFinite(d.getTime()))return '';
++    return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
++  }
++  function time(input,original){
++    if(!input)return null;
++    if(input.validity?.badInput)throw new Error('Vul de datum en tijd volledig in.');
++    if(!input.value)return null;
++    if(original!=null&&local(original)===input.value)return original;
++    const value=Date.parse(input.value);
++    if(!Number.isFinite(value)||value<0||local(value)!==input.value)throw new Error('Kies een geldige lokale datum en tijd.');
++    return value;
++  }
++  const check=(name,label,on=false)=>'<label class="sf-check"><input type="checkbox" name="'+name+'"'+(on?' checked':'')+'><span>'+label+'</span></label>';
++  const hint=message=>'<p class="sf-hint">'+message+'</p>';
++  const warning=message=>'<p class="sf-warning">'+message+'</p>';
++  const field=(title,control)=>'<label class="field"><span>'+title+'</span>'+control+'</label>';
++  const blank=(name,max=255,type='text')=>'<input type="'+type+'" name="'+name+'" maxlength="'+max+'">';
++  const message=(name,body,esc)=>'<textarea name="'+name+'" maxlength="20000" rows="4">\n'+esc(body||'')+'</textarea>';
++  const button=text=>'<button type="submit" class="btn primary">'+text+'</button>';
++
++  function schedule(v,microsoft,esc){
++    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
++    const date=(name,label)=>field(label,'<input type="datetime-local" name="'+name+'" value="'+local(v[name])+'">');
++    return '<div class="sf-times">'+date('startTime','Vanaf')+date('endTime','Tot')+'</div>'+
++      hint((microsoft?'Kies twee tijden in de toekomst of laat ze allebei leeg voor een doorlopende melding.':
++        'Laat de begintijd leeg om direct te starten. Zonder eindtijd blijft de melding aan.')+
++        ' De melding stopt op de ingevulde eindtijd. '+(zone?'Tijdzone '+esc(zone)+'.':'Lokale tijd van dit apparaat.'));
++  }
++
++  function vacationForm(provider,data,esc){
++    const gmail=provider==='gmail',ms=provider==='microsoft',sieve=provider==='sieve';
++    const v=data.vacation||{};
++    if(sieve&&!data.canVacation&&!v.enabled)return hint('Deze mailserver ondersteunt geen afwezigheidsmelding via Sieve.');
++    const now=Date.now();
++    const status=!v.enabled?'Uit':v.timeZoneWarning?'Controleer tijden':v.endTime!=null&&v.endTime<=now?'Afgelopen':
++      v.startTime!=null&&v.startTime>now?'Ingepland':'Aan';
++    const audience=[['none','Niemand buiten de organisatie'],['contactsOnly','Alleen mijn contacten'],['all','Iedereen buiten de organisatie']];
++    const toExternal='<select name="externalAudience">'+audience.map(([value,label])=>
++      '<option value="'+value+'"'+(value===v.externalAudience?' selected':'')+'>'+label+'</option>').join('')+'</select>';
++    return '<form data-mail-action="vacation" data-was-enabled="'+(v.enabled?'yes':'no')+'" aria-labelledby="sf-vac-title" novalidate>'+
++      '<div class="sf-row">'+check('enabled','Automatisch antwoorden',v.enabled)+'<span class="sf-status">Op de server · '+status+'</span></div>'+
++      '<div class="sf-fields">'+
++      (sieve?hint('De server antwoordt maximaal één keer per dag per afzender.'):'')+
++      (v.hasHtml?warning('Dit bericht heeft opmaak. Bij opslaan vervang je de opgemaakte tekst door gewone tekst. Uitzetten behoudt de oorspronkelijke opmaak.'):'')+
++      (v.timeZoneWarning?warning(esc(v.timeZoneWarning)):'')+
++      (ms?'':field('Onderwerp','<input name="subject" maxlength="255" value="'+esc(v.subject||'')+'">'))+
++      field(ms?'Bericht binnen de organisatie':'Afwezigheidsbericht',message('body',v.body,esc))+
++      (ms?field('Antwoorden buiten de organisatie',toExternal)+
++        hint('Kies ook bij Outlook.com wie buiten de organisatie een antwoord ontvangt.')+
++        field('Bericht buiten de organisatie',message('externalBody',v.externalBody,esc)):'')+
++      (gmail?'<div class="sf-actions">'+check('contactsOnly','Alleen mijn Google-contacten',v.contactsOnly)+
++        check('domainOnly','Alleen binnen mijn organisatie (Google Workspace)',v.domainOnly)+'</div>':'')+
++      (sieve&&!data.canSchedule?hint('Deze server ondersteunt geen tijdschema. Zet de melding na terugkomst zelf uit.'):schedule(v,ms,esc))+
++      '</div><div class="sf-foot">'+(v.enabled||v.body||v.hasHtml?'<p class="sf-off">Bij uitschakelen blijft de tekst bewaard.</p>':'')+
++      button('Melding opslaan')+'</div></form>';
++  }
++
++  function destination(folder){
++    return folder?.path&&!folder.disabled&&!/^\\?(?:Trash|Junk|Spam|Drafts|Sent|Inbox)$/i.test(folder.specialUse||'')&&
++      !/^(?:inbox|trash|junk|spam|prullenbak|verwijderde items|ongewenste e-mail|drafts|sent|verzonden|concepten)$/i.test(folder.name||folder.path);
++  }
++  function ruleForm(provider,data,folders,esc){
++    const ms=provider==='microsoft',sieve=provider==='sieve';
++    if(sieve&&!data.canFile)return hint('Deze mailserver kan via Sieve geen berichten verplaatsen.');
++    const choices=sieve?(folders||[]).filter(destination):[];
++    if(sieve&&!choices.length)return hint('Er is nog geen doelmap beschikbaar. Maak een eigen mailmap aan en vernieuw de lijst.');
++    const move='<select name="folder"><option value="">Kies een map</option>'+choices.map(f=>
++      '<option value="'+esc(f.path)+'">'+esc(f.path)+'</option>').join('')+'</select>';
++    return '<form data-mail-action="createRule" aria-labelledby="sf-rule-title" novalidate>'+
++      '<h4 id="sf-rule-title">Nieuwe regel</h4>'+
++      hint('Vul een afzender of een deel van het onderwerp in. Vul je beide in, dan moeten ze allebei overeenkomen.')+
++      '<div class="sf-times">'+field(ms?'E-mailadres afzender':sieve?'Afzender bevat':'Afzender',blank('from',254,ms?'email':'text'))+
++      field('Onderwerp bevat',blank('subject'))+'</div>'+
++      (sieve?field('Verplaatsen naar',move):'<div class="sf-actions">'+
++        (ms?'':check('archive','Archiveren'))+check('markRead','Als gelezen markeren')+check('star',ms?'Hoge prioriteit geven':'Ster toevoegen')+'</div>')+
++      '<div class="sf-foot">'+button('Regel toevoegen')+'</div></form>';
++  }
++
++  function rulesList(rules,esc){
++    if(!rules?.length)return hint('Er zijn nog geen regels op de server.');
++    const render=items=>'<ul class="sf-rules">'+items.map(rule=>'<li class="sf-row"><span>'+esc(rule.summary)+'</span>'+
++      (rule.removable?'<button type="button" class="btn small danger" aria-label="Regel verwijderen · '+esc(rule.summary)+'" data-remove-rule="'+esc(rule.id)+'">Verwijderen</button>':'')+'</li>').join('')+'</ul>';
++    return render(rules.slice(0,4))+(rules.length>4?'<details><summary>Meer regels ('+(rules.length-4)+')</summary>'+render(rules.slice(4))+'</details>':'')+
++      (rules.some(rule=>!rule.removable)?hint('Regels zonder verwijderknop beheer je bij je mailprovider.'):'');
++  }
++
++  function form(provider,data,folders,esc){
++    return '<div class="sf-panels"><section><h3 id="sf-vac-title">Afwezigheidsmelding</h3>'+
++      vacationForm(provider,data,esc)+'</section><section><h3>Regels voor inkomende mail</h3>'+
++      (provider==='sieve'&&data.canFile?hint('De eerste passende regel bepaalt naar welke map het bericht gaat.'):'')+
++      rulesList(data.rules,esc)+ruleForm(provider,data,folders,esc)+'</section></div>';
++  }
++
++  function collect(provider,form,data){
++    const el=name=>form.elements.namedItem(name);
++    const get=name=>el(name)?.value??'';
++    const checked=name=>el(name)?.checked===true;
++    const ms=provider==='microsoft',sieve=provider==='sieve';
++    if(form.dataset.mailAction==='createRule'){
++      const from=get('from').trim(),subject=get('subject').trim();
++      if(!from&&!subject)throw new Error('Vul een afzender of een deel van het onderwerp in.');
++      if(ms&&from&&el('from').validity?.typeMismatch)throw new Error('Controleer het e-mailadres van de afzender.');
++      if(sieve){
++        const folder=get('folder');
++        if(!folder)throw new Error('Kies een doelmap voor de regel.');
++        return {from,subject,folder,version:data.version};
++      }
++      const markRead=checked('markRead'),star=checked('star'),archive=checked('archive');
++      if(!markRead&&!star&&!archive)throw new Error('Kies minstens één actie voor de regel.');
++      return {from,subject,markRead,star,...(ms?{}:{archive})};
++    }
++    if(form.dataset.mailAction!=='vacation')throw new Error('Kies een geldige serveractie.');
++    const v=data.vacation||{},enabled=checked('enabled'),version=v.version??data.version;
++    if(!enabled)return {enabled,version};
++    const body=get('body'),subject=get('subject').trim();
++    if(!body.trim()&&(provider!=='gmail'||!subject))throw new Error('Vul een afwezigheidsbericht in.');
++    const startTime=time(el('startTime'),v.startTime),endTime=time(el('endTime'),v.endTime);
++    if(ms&&(startTime===null)!==(endTime===null))throw new Error('Vul beide tijden in of laat ze allebei leeg.');
++    if(ms&&startTime!==null&&startTime<Date.now())throw new Error('Kies voor Microsoft een begintijd in de toekomst.');
++    if(startTime!==null&&endTime!==null&&startTime>=endTime)throw new Error('Kies een eindtijd na de begintijd.');
++    if(endTime!==null&&endTime<=Date.now())throw new Error('Kies een eindtijd in de toekomst.');
++    const result={enabled,version,body,startTime,endTime};
++    if(v.hasHtml)result.replaceHtml=true;
++    if(v.timeZoneWarning)result.replaceSchedule=true;
++    if(ms){
++      const externalAudience=get('externalAudience'),externalBody=get('externalBody');
++      if(externalAudience!=='none'&&!externalBody.trim())throw new Error('Vul ook het bericht voor buiten de organisatie in.');
++      return {...result,externalAudience,externalBody};
++    }
++    if(sieve)return {...result,subject};
++    return {...result,subject,contactsOnly:checked('contactsOnly'),domainOnly:checked('domainOnly')};
++  }
++  return {form,collect};
++})();
+diff --git a/dist/sw.js b/dist/sw.js
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,5 +1,6 @@
+ const CACHE = 'webshade-mail-shell-0.6.84';
+ const SHELL = [
++  '/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+   '/sounds/dauw.wav', '/sounds/zijde.wav', '/sounds/luwte.wav', '/sounds/linnen.wav',
+   '/icons/line-silk.svg',
+@@ -43,7 +44,7 @@
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.84' && ['/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.84' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+@@ -257,7 +257,7 @@
+                         else if (method.equals("speech.voices")) page.success(id, object("voices", new org.json.JSONArray()));
+                         else page.failure(id, "SPEECH_UNAVAILABLE", "Voorlezen is op dit moment niet beschikbaar. Je kunt je mail wel blijven gebruiken.");
+                     }
+-                    else if (method.startsWith("googleCalendar.")) {
++                    else if (method.startsWith("googleCalendar.") || method.startsWith("googleTools.")) {
+                         if (googleCalendar == null) googleCalendar = new NativeGoogleCalendar(MainActivity.this);
+                         googleCalendar.handle(method, args, id, page);
+                     }
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/NativeGoogleCalendar.java b/packaging/android/app/src/main/java/nl/webshade/mail/NativeGoogleCalendar.java
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/NativeGoogleCalendar.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeGoogleCalendar.java
+@@ -32,6 +32,9 @@
+     private static final String EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email";
+     private static final String LIST_SCOPE = "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+     private static final String EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events";
++    private static final String CONTACTS_READ = "https://www.googleapis.com/auth/contacts.readonly";
++    private static final String CONTACTS_WRITE = "https://www.googleapis.com/auth/contacts";
++    private static final String GMAIL_SETTINGS = "https://www.googleapis.com/auth/gmail.settings.basic";
+     private final MainActivity activity;
+     private String pendingId;
+     private NativeResponder pendingResponder;
+@@ -39,27 +42,43 @@
+     private int resolutionGeneration = -1;
+     private AuthorizationRequest pendingRequest;
+     private boolean refreshRequested, tokenCleared, silent, meet;
++    private String toolScope;
+ 
+     public NativeGoogleCalendar(MainActivity activity) { this.activity = activity; }
+     public void handle(String method, JSONObject args, String id, NativeResponder responder) {
+         if (method.equals("googleCalendar.info")) {
+             responder.success(id, info()); return;
+         }
+-        if (!method.equals("googleCalendar.authorize")) { responder.failure(id,"NATIVE_METHOD","Deze Google Agenda-functie is niet beschikbaar."); return; }
++        // A web request can choose one operation, never its own OAuth scopes.
++        // Keep the selected operation local until the existing request guard passes.
++        final String scope;
++        switch (method) {
++            case "googleCalendar.authorize": scope=null; break;
++            case "googleTools.contacts": scope=CONTACTS_READ; break;
++            case "googleTools.manageContacts": scope=CONTACTS_WRITE; break;
++            case "googleTools.gmailSettings": scope=GMAIL_SETTINGS; break;
++            default: responder.failure(id,"NATIVE_METHOD","Deze Google-functie is niet beschikbaar."); return;
++        }
+         if (pendingId != null || resolutionGeneration != -1) { responder.failure(id,"GOOGLE_CALENDAR_BUSY","Rond eerst de Google-aanmelding af."); return; }
+-        if (!activity.isTrustedPage()) { responder.failure(id,"NATIVE_DISCONNECTED","Open Google Agenda opnieuw vanuit Webshade Mail."); return; }
++        if (!activity.isTrustedPage()) { responder.failure(id,"NATIVE_DISCONNECTED","Open de Google-koppeling opnieuw vanuit Webshade Mail."); return; }
+         if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity) != ConnectionResult.SUCCESS) {
+-            responder.failure(id,"GOOGLE_CALENDAR_PLAY_SERVICES","Werk Google Play-services bij om Google Agenda te koppelen. Je lokale agenda blijft beschikbaar."); return;
++            responder.failure(id,"GOOGLE_CALENDAR_PLAY_SERVICES",scope==null?"Werk Google Play-services bij om Google Agenda te koppelen. Je lokale agenda blijft beschikbaar.":"Werk Google Play-services bij om je Google-account te koppelen."); return;
+         }
+         pendingId=id; pendingResponder=responder; final int requestGeneration=++generation;
+-        meet=args.optBoolean("meet",false);
+-        AuthorizationRequest.Builder builder=AuthorizationRequest.builder().setRequestedScopes(meet
+-            ? Arrays.asList(new Scope(MEET_SCOPE),new Scope(EMAIL_SCOPE),new Scope("openid"))
+-            : Arrays.asList(new Scope(LIST_SCOPE),new Scope(EVENTS_SCOPE)));
+-        if (args.optBoolean("selectAccount",false)) builder.setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT);
+-        silent=args.optBoolean("silent",false);
+-        pendingRequest=builder.build(); refreshRequested=!args.optBoolean("selectAccount",false); tokenCleared=false;
+-        authorize(requestGeneration);
++        toolScope=scope;
++        meet=scope==null && args.optBoolean("meet",false);
++        boolean selectAccount=scope!=null || args.optBoolean("selectAccount",false);
++        silent=scope==null && args.optBoolean("silent",false);
++        try {
++            List<Scope> requested;
++            if (scope!=null) requested=Arrays.asList(new Scope(scope),new Scope(EMAIL_SCOPE));
++            else if (meet) requested=Arrays.asList(new Scope(MEET_SCOPE),new Scope(EMAIL_SCOPE),new Scope("openid"));
++            else requested=Arrays.asList(new Scope(LIST_SCOPE),new Scope(EVENTS_SCOPE));
++            AuthorizationRequest.Builder builder=AuthorizationRequest.builder().setRequestedScopes(requested);
++            if (selectAccount) builder.setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT);
++            pendingRequest=builder.build(); refreshRequested=!selectAccount; tokenCleared=false;
++            authorize(requestGeneration);
++        } catch (RuntimeException | LinkageError failure) { fail(failure); }
+     }
+     private void authorize(int requestGeneration) {
+         if(requestGeneration!=generation || pendingId==null || pendingRequest==null)return;
+@@ -81,9 +100,12 @@
+             return;
+         }
+         String token=result.getAccessToken(); List<String> scopes=result.getGrantedScopes();
+-        if (token == null || token.length()<8 || token.length()>16384 || scopes == null || !(meet
+-                ? scopes.contains(MEET_SCOPE) && (scopes.contains(EMAIL_SCOPE) || scopes.contains("email"))
+-                : scopes.contains("https://www.googleapis.com/auth/calendar") || scopes.contains(LIST_SCOPE) && scopes.contains(EVENTS_SCOPE))) {
++        if (token == null || token.length()<8 || token.length()>16384 || scopes == null || !granted(scopes)) {
++            if (toolScope!=null) {
++                String action=GMAIL_SETTINGS.equals(toolScope)?"Gmail-instellingen beheren":
++                        CONTACTS_WRITE.equals(toolScope)?"Google-contacten beheren":"Google-contacten lezen";
++                finishError("GOOGLE_TOOLS_PERMISSION","Geef toestemming voor "+action+" en voor het lezen van je e-mailadres."); return;
++            }
+             finishError("GOOGLE_CALENDAR_PERMISSION",meet?"Geef toestemming voor Google Meet en je e-mailadres.":"Geef toegang tot de Google-agendalijst en afspraken om de agenda te koppelen."); return;
+         }
+         if (refreshRequested && !tokenCleared) {
+@@ -102,6 +124,13 @@
+             String id=pendingId;NativeResponder responder=pendingResponder;pendingId=null;pendingResponder=null;pendingRequest=null;
+             if(responder!=null)responder.success(id,value);
+         } catch (Exception failure) { fail(failure); }
++    }
++    private boolean granted(List<String> scopes) {
++        boolean email=scopes.contains(EMAIL_SCOPE) || scopes.contains("email");
++        if (toolScope!=null) return email && (scopes.contains(toolScope)
++                || CONTACTS_READ.equals(toolScope) && scopes.contains(CONTACTS_WRITE));
++        if (meet) return email && scopes.contains(MEET_SCOPE);
++        return scopes.contains("https://www.googleapis.com/auth/calendar") || scopes.contains(LIST_SCOPE) && scopes.contains(EVENTS_SCOPE);
+     }
+     public boolean onActivityResult(int requestCode,int resultCode,Intent data) {
+         if(requestCode!=AUTH_REQUEST)return false;
+@@ -126,12 +155,15 @@
+             // Only the numeric status is diagnostic: exception text and Intent
+             // extras can contain private account information and never escape.
+             String diagnostic=" Google-status: "+code+".";
+-            if(code==CommonStatusCodes.CANCELED) { finishError("USER_CANCELLED","Google-aanmelding is afgebroken. Probeer opnieuw als je de agenda wilt koppelen."+diagnostic); return; }
+-            if(code==CommonStatusCodes.DEVELOPER_ERROR) { finishError("GOOGLE_CALENDAR_SETUP","Controleer in Google Cloud de Android-appregistratie met de pakketnaam en SHA-1 uit de Google Agenda-instellingen, en of de Calendar API is ingeschakeld."+diagnostic); return; }
++            if(code==CommonStatusCodes.CANCELED) { finishError("USER_CANCELLED","Google-aanmelding is afgebroken. Probeer opnieuw als je het account wilt koppelen."+diagnostic); return; }
++            if(code==CommonStatusCodes.DEVELOPER_ERROR) {
++                String api=toolScope==null?"Calendar":GMAIL_SETTINGS.equals(toolScope)?"Gmail":"People";
++                finishError("GOOGLE_CALENDAR_SETUP","Controleer in Google Cloud de Android-appregistratie met de pakketnaam en SHA-1 uit de Google Agenda-instellingen, en of de "+api+" API is ingeschakeld."+diagnostic); return;
++            }
+             if(code==CommonStatusCodes.NETWORK_ERROR) { finishError("GOOGLE_CALENDAR_NETWORK","Google is niet bereikbaar. Controleer je internetverbinding en probeer opnieuw."+diagnostic); return; }
+-            finishError("GOOGLE_CALENDAR_AUTH","Google Agenda kon niet worden gekoppeld. Controleer de Google-toestemming en de registratie van deze app."+diagnostic);return;
++            finishError("GOOGLE_CALENDAR_AUTH","Het Google-account kon niet worden gekoppeld. Controleer de Google-toestemming en de registratie van deze app."+diagnostic);return;
+         }
+-        finishError("GOOGLE_CALENDAR_AUTH","Google Agenda kon niet worden gekoppeld. Controleer de Google-toestemming en de registratie van deze app.");
++        finishError("GOOGLE_CALENDAR_AUTH","Het Google-account kon niet worden gekoppeld. Controleer de Google-toestemming en de registratie van deze app.");
+     }
+     private void finishError(String code,String message) {
+         String id=pendingId;NativeResponder responder=pendingResponder;pendingId=null;pendingResponder=null;pendingRequest=null;
+diff --git a/packaging/android/tests/NativeGoogleCalendarChecks.java b/packaging/android/tests/NativeGoogleCalendarChecks.java
+--- a/packaging/android/tests/NativeGoogleCalendarChecks.java
++++ b/packaging/android/tests/NativeGoogleCalendarChecks.java
+@@ -82,6 +82,43 @@
+             Fixture f=new Fixture();f.open();Intent data=new Intent();data.result=result;f.receive(Activity.RESULT_CANCELED,data);error(f.capture,"GOOGLE_CALENDAR_PERMISSION",null);
+         }
+         Fixture f=new Fixture();f.open();Intent data=new Intent();data.result=token(SECRET,Arrays.asList("https://www.googleapis.com/auth/calendar"));f.receive(Activity.RESULT_OK,data);success(f.capture,"current");
++        toolScopes();
++    }
++    private static void toolScopes(){
++        String base="https://www.googleapis.com/auth/";
++        String[] methods={"googleTools.contacts","googleTools.manageContacts","googleTools.gmailSettings"};
++        String[] expected={base+"contacts.readonly",base+"contacts",base+"gmail.settings.basic"};
++        for(int i=0;i<methods.length;i++){
++            Fixture valid=new Fixture();
++            JSONObject ignored=new JSONObject().put("meet",true).put("silent",true).put("scopes",SCOPES);
++            valid.nativeApi.handle(methods[i],ignored,"tool",valid.capture);
++            valid.client.requests.get(0).resolve(resolution());
++            expect(valid.activity.launches==1,"Google tools always prompt explicitly");
++            Capture busy=new Capture();
++            valid.nativeApi.handle(methods[(i+1)%3],ignored,"busy",busy);
++            error(busy,"GOOGLE_CALENDAR_BUSY",null);
++            Intent data=new Intent();data.result=token(SECRET,Arrays.asList(expected[i],base+"userinfo.email"));
++            valid.receive(Activity.RESULT_OK,data);
++            success(valid.capture,"tool");
++            expect(valid.client.clears.isEmpty(),"interactive account choice leaves cached tokens alone");
++            for(List<String> rejected:Arrays.asList(SCOPES,Arrays.asList(expected[i]),Arrays.asList("email"),
++                    Arrays.asList("email",i==0?expected[2]:expected[0]))){
++                Fixture denied=new Fixture();
++                denied.nativeApi.handle(methods[i],ignored,"denied",denied.capture);
++                denied.client.requests.get(0).resolve(token(SECRET,rejected));
++                error(denied.capture,"GOOGLE_TOOLS_PERMISSION",null);
++            }
++        }
++        Fixture unknown=new Fixture();
++        unknown.nativeApi.handle("googleTools.anyScope",new JSONObject(),"unknown",unknown.capture);
++        error(unknown.capture,"NATIVE_METHOD",null);
++        expect(unknown.client.requests.isEmpty(),"unknown tools cannot request access");
++        Fixture closed=new Fixture();
++        closed.nativeApi.handle(methods[1],new JSONObject(),"closed",closed.capture);
++        closed.nativeApi.close();
++        closed.client.requests.get(0).resolve(token(SECRET,Arrays.asList(expected[1],"email")));
++        expect(closed.capture.replies.isEmpty(),"abandoned page receives no Google token");
++        closed.begin();closed.client.requests.get(1).resolve(token(SECRET,SCOPES));success(closed.capture,"current");
+     }
+     private static void lifecycle(){
+         Fixture f=new Fixture();f.open();f.nativeApi.close();Capture second=new Capture();f.begin(true,"new-page",second);error(second,"GOOGLE_CALENDAR_BUSY",null);expect(f.client.requests.size()==1,"old native screen cannot overlap a new request");
+diff --git a/server/gmail-settings.mjs b/server/gmail-settings.mjs
+new file mode 100644
+--- /dev/null
++++ b/server/gmail-settings.mjs
+@@ -0,0 +1,251 @@
++import {createHash} from 'node:crypto';
++
++// All reads are explicit. Gmail evaluates filters and dates at delivery time.
++const ROOT='https://gmail.googleapis.com/gmail/v1/users/me/settings/';
++const failure=(message,status=400,code='GMAIL_SETTINGS_INVALID')=>Object.assign(new Error(message),{status,code,expose:true});
++const changed=()=>failure('De Gmail-koppeling is gewijzigd. Open de instellingen opnieuw.',409,'GMAIL_SETTINGS_CHANGED');
++const malformed=()=>failure('Gmail gaf geen bruikbare instellingen terug. Vernieuw het overzicht.',502,'GMAIL_SETTINGS_RESPONSE');
++const uncertain=()=>failure('De wijziging is mogelijk al verwerkt door Gmail. Vernieuw de instellingen voordat je opnieuw probeert.',502,'GMAIL_SETTINGS_VERIFY');
++const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
++const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_=-]{1,512}$/.test(value);
++const lower=value=>typeof value==='string'?value.trim().toLowerCase():'';
++
++async function readObject(response){
++  const max=4*1024*1024;
++  if(Number(response.headers?.get('content-length'))>max){
++    await response.body?.cancel?.().catch(()=>{});
++    throw malformed();
++  }
++  const chunks=[];
++  let size=0;
++  for await(const part of response.body||[]){
++    size+=part.byteLength;
++    if(size>max)throw malformed();
++    chunks.push(part);
++  }
++  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
++  if(!object(value)||value.error)throw malformed();
++  return value;
++}
++
++function moment(value){
++  if(value==null)return null;
++  if(!Number.isSafeInteger(value)||value<0||value>253402300799999)throw failure('Kies een geldige datum en tijd.');
++  return value;
++}
++
++function vacationView(raw,linkId){
++  // The endpoint provides no update ETag. Compare the latest values just before PUT.
++  const source={};
++  for(const key of ['enableAutoReply','restrictToContacts','restrictToDomain']){
++    if(key in raw&&typeof raw[key]!=='boolean')throw malformed();
++    source[key]=raw[key]===true;
++  }
++  for(const key of ['responseSubject','responseBodyPlainText','responseBodyHtml']){
++    if(key in raw&&typeof raw[key]!=='string')throw malformed();
++    source[key]=raw[key]||'';
++  }
++  for(const key of ['startTime','endTime']){
++    if(raw[key]==null)source[key]=null;
++    else if(['number','string'].includes(typeof raw[key])&&/^[0-9]{1,15}$/.test(String(raw[key])))source[key]=moment(Number(raw[key]));
++    else throw malformed();
++  }
++  return {
++    enabled:source.enableAutoReply,subject:source.responseSubject,body:source.responseBodyPlainText,

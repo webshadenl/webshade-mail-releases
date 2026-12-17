@@ -1,0 +1,550 @@
+# webshade patch parts=7 sha256=2654948a3cf78d900a0df5ba12915a88acce0834dca79f1dbe95e3121b5f5c18
+diff --git a/dist/android-bridge.js b/dist/android-bridge.js
+--- a/dist/android-bridge.js
++++ b/dist/android-bridge.js
+@@ -68,7 +68,8 @@
+     return new Promise((resolve,reject)=>{
+       // The document chooser stays open until the user chooses or cancels.
+       // All non-interactive requests have a bounded lifetime.
+-      const timer=method==='files.openSave'?null:setTimeout(()=>{pending.delete(id);reject(failure('NATIVE_TIMEOUT','De lokale Android-functie reageert niet. Probeer opnieuw.'));},(method==='googleCalendar.authorize'||method==='notifications.request')?10*60*1000:30000);
++      const interactive=method==='googleCalendar.authorize'||method.startsWith('googleTools.')||method==='notifications.request';
++      const timer=method==='files.openSave'?null:setTimeout(()=>{pending.delete(id);reject(failure('NATIVE_TIMEOUT','De lokale Android-functie reageert niet. Probeer opnieuw.'));},interactive?10*60*1000:30000);
+       pending.set(id,{resolve,reject,timer});
+       try{port.postMessage(data);}catch(error){clearTimeout(timer);pending.delete(id);reject(error);}
+     });
+@@ -233,5 +234,9 @@
+     catch(error){try{await handle.abort();}catch{}throw error;}
+   }
+   Object.defineProperty(window,'showSaveFilePicker',{configurable:true,value:showSaveFilePicker});
+-  window.WebshadeNative=Object.freeze({platform:'android',ready,readyPromise:ready,request,subscribe,saveBlob,googleCalendar:Object.freeze({authorize:({selectAccount=false,silent=false,meet=false}={})=>request('googleCalendar.authorize',{selectAccount:selectAccount===true,silent:silent===true,...(meet===true?{meet:true}:{})}),info:()=>request('googleCalendar.info')})});
++  async function authorizeGoogleTools(kind) {
++    if(!['contacts','manageContacts','gmailSettings'].includes(kind))throw failure('NATIVE_METHOD','Deze Google-functie is niet beschikbaar.');
++    return request('googleTools.'+kind);
++  }
++  window.WebshadeNative=Object.freeze({platform:'android',ready,readyPromise:ready,request,subscribe,saveBlob,authorizeGoogleTools,googleCalendar:Object.freeze({authorize:({selectAccount=false,silent=false,meet=false}={})=>request('googleCalendar.authorize',{selectAccount:selectAccount===true,silent:silent===true,...(meet===true?{meet:true}:{})}),info:()=>request('googleCalendar.info')})});
+ })();
+diff --git a/dist/app.js b/dist/app.js
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2378,7 +2378,7 @@
+     </nav>`;
+     let body='';
+     if(tab==='accounts')body=`<div class="modal-body" id="account-settings"><div class="setting-row"><h3>Mailaccounts</h3><span data-setting-help="mailaccounts">Elk account heeft een eigen inbox, mappen, agenda en handtekeningen.</span></div>${S.accounts.length>1?'<button type="button" class="btn" data-action="account-order" style="margin-bottom:18px">Accountvolgorde wijzigen</button>':''}${S.accounts.map(a=>`
+-      <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts"><button type="button" class="action-link" data-format-account="${esc(a.id)}" aria-label="Opstellen voor ${esc(a.email)}">${icon('edit')}Opstellen</button>${signatureShortcut(a,'action-link')}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
++      <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts"><button type="button" class="action-link" data-format-account="${esc(a.id)}" aria-label="Opstellen voor ${esc(a.email)}">${icon('edit')}Opstellen</button>${signatureShortcut(a,'action-link')}${DEMO?'':`<button type="button" class="action-link" data-server-account="${esc(a.id)}">Regels en afwezigheid</button><button type="button" class="action-link" data-contacts-account="${esc(a.id)}">Google Contacten</button>`}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
+       <div class="mail-profile account-sync" data-profile-account-sync="${esc(a.id)}"></div></section>`).join('')}
+       <button class="btn soft" data-action="add-account" style="margin-top:8px">${icon('plus')}Account toevoegen</button>${DEMO?'<div class="note amber">Je bekijkt een demo met fictieve accounts. Echte mailaccounts voeg je toe nadat het serverdeel op je eigen hosting is geïnstalleerd.</div>':''}
+       <div class="mail-profile account-sync-global" data-profile-sync-global></div>
+@@ -2551,7 +2551,7 @@
+     try{const r=await api(ctx.editId?base(ctx.editId):'/api/accounts',ctx.editId?'PATCH':'POST',payload);const i=S.accounts.findIndex(a=>a.id===r.account.id);if(i>=0)S.accounts[i]=r.account;else S.accounts.push(r.account);closeModal();if(!ctx.editId||!S.accountId)await activateAccount(r.account.id);else{if(S.accountId===r.account.id){S.selected=null;S.readToken++;S.hasView=false;S.viewKey=null;await loadMessages();refreshFolders();}renderSidebar();renderReader();}toast(DEMO?'Voorbeeldaccount opgeslagen.':'Account opgeslagen en verbonden.');}
+     catch(e){$('#account-error').textContent=e.message;btn.disabled=false;$('#account-progress').innerHTML='';}
+   }
+-  function removeAccount(accountId){const a=S.accounts.find(x=>x.id===accountId);if(!a)return;modal('Account verwijderen',`<div class="modal-body"><p class="help-copy">Wil je <strong>${esc(a.label)} (${esc(a.email)})</strong> uit deze app verwijderen? De mail op je mailserver blijft bewaard. Handtekeningen en appconcepten voor dit account worden verwijderd.</p><div class="confirm-actions"><button class="btn" data-action="settings">Annuleren</button><button class="btn danger" data-confirm-remove="${esc(accountId)}">Account verwijderen</button></div></div>`);}
++  function removeAccount(accountId){const a=S.accounts.find(x=>x.id===accountId);if(!a)return;modal('Account verwijderen',`<div class="modal-body"><p class="help-copy">Wil je <strong>${esc(a.label)} (${esc(a.email)})</strong> uit deze app verwijderen? Je mail blijft op de server. Regels en afwezigheidsmeldingen blijven actief. Schakel ze zo nodig eerst uit, want dit profiel verliest het beheer ervan. De lokale kopie van je Google-contacten, handtekeningen en appconcepten voor dit account worden verwijderd.</p><div class="confirm-actions"><button class="btn" data-action="settings">Annuleren</button><button class="btn danger" data-confirm-remove="${esc(accountId)}">Account verwijderen</button></div></div>`);}
+ 
+   /* Signature editor: separate collections and defaults for every account. */
+   function signatureSettings(accountId,selectedId){
+@@ -2573,11 +2573,12 @@
+ 
+   /* Compose belongs to exactly one account. Changing the sidebar never changes a draft. */
+   function recipients(list){return (list||[]).map(x=>x.address).filter(Boolean).join(', ');}
+-  function openCompose(mode='new',draft=null,m=S.selected,forward=null){
++  function openCompose(mode='new',draft=null,m=S.selected,forward=null,recipient=null){
+     setMobileNav(false);
+-    const a=account(mode==='new'||draft?S.accountId:sourceId(m));if(!a){accountForm();return;}
++    const a=account(recipient?.accountId||(mode==='new'||draft?S.accountId:sourceId(m)));if(!a){accountForm();return;}
+     window.MailWriting?.detach();
+     const c={accountId:a.id,id:draft?.id||uid(),requestId:uid(),to:'',cc:'',bcc:'',subject:'',html:'',signatureId:mode==='new'?a.defaultSignatureId:a.replySignatureId,attachments:[],inReplyTo:null,references:null,quoteHtml:'',mode,dirty:false,sending:false,unknown:false,sent:false};
++    if(recipient&&mode==='new')c.to=recipient.address;
+     if(draft){Object.assign(c,draft);c.accountId=a.id;c.requestId=draft.requestId||uid();c.sent=draft.sendState==='sent';c.unknown=!c.sent&&(draft.unknown===true||['sending','uncertain'].includes(draft.sendState));c.signatureId=draft.signatureId||'';c.mode='draft';c.quoteHtml=draft.quoteHtml||draft.sourceMessage||'';}
+     else if(mode==='forward'&&m&&!m.loading){
+       Object.assign(c,forwardFields(m));
+@@ -2609,6 +2610,13 @@
+     try{
+       const data=await api(`${base(compose.accountId)}/recent-recipients`);
+       if(S.compose!==compose||S.session!==session||!dialog.open||!Array.isArray(data.addresses))return;
++      const key=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
++      const book=new Map();
++      for(const row of [...data.addresses.map(address=>({address})),...(data.contacts||[])]){
++        const id=row.address?.toLowerCase();if(!id)continue;
++        if(!book.has(id)||row.name)book.set(id,{...row,terms:key((row.name||'')+' '+row.address)});
++      }
++      const choices=[...book.values()];
+       for(const field of ['to','cc','bcc']){
+         const input=$('#compose-'+field),list=document.createElement('datalist');
+         if(!input)continue;
+@@ -2617,8 +2625,9 @@
+           const index=Math.max(input.value.lastIndexOf(','),input.value.lastIndexOf(';'));
+           const prefix=index<0?'':input.value.slice(0,index+1).trimEnd()+' ';
+           const fragment=input.value.slice(index+1).trim().toLowerCase();
+-          list.innerHTML=data.addresses.filter(address=>address.toLowerCase().includes(fragment)).slice(0,20)
+-            .map(address=>`<option value="${esc(prefix+address)}"></option>`).join('');
++          const query=key(fragment);
++          list.innerHTML=choices.filter(row=>row.terms.includes(query)).slice(0,20)
++            .map(({address,name})=>`<option value="${esc(prefix+address)}"${name?' label="'+esc(name)+'"':''}></option>`).join('');
+         };
+         input.addEventListener('input',update);update();
+       }
+@@ -2732,6 +2741,13 @@
+     }
+     if(btn.dataset.draft){const d=S.drafts.find(d=>d.id===btn.dataset.draft);if(d)await openDraft(d);return;}
+     if(btn.dataset.download!==undefined){await downloadAttachment(btn.dataset.download);return;}
++    if(btn.dataset.contactsAccount||btn.dataset.serverAccount){
++      const owner=account(btn.dataset.contactsAccount||btn.dataset.serverAccount);
++      if(!owner||DEMO)return;
++      window.MailServices.open({account:owner,api,base,modal,closeModal,toast,esc,icon,offline:offlineRequested,
++        composeTo:address=>openCompose('new',null,null,null,{accountId:owner.id,address})},!!btn.dataset.contactsAccount);
++      return;
++    }
+     if(btn.dataset.formatAccount){settings('compose',btn.dataset.formatAccount);$('#format-account')?.focus({preventScroll:true});return;}
+     if(btn.dataset.settings){
+       settings(btn.dataset.settings);
+diff --git a/dist/google-contacts.css b/dist/google-contacts.css
+new file mode 100644
+--- /dev/null
++++ b/dist/google-contacts.css
+@@ -0,0 +1,70 @@
++#modal:has(> .gc-book) .modal-head > div { min-width:0; overflow-wrap:anywhere; }
++#modal:has(> .gc-book) .modal-head > button { flex:none; }
++.gc-book {
++  container-type:inline-size; color:var(--ink); font-size:var(--mail-ui-size,1rem);
++  line-height:1.45; overflow-wrap:anywhere; overscroll-behavior:contain;
++}
++.gc-book h3 { font-size:1.1em; margin:0; }
++.gc-book p { margin:.75em 0; }
++.gc-book .gc-hint, .gc-book details { color:var(--muted); font-size:var(--mail-secondary-size,.875rem); }
++.gc-book details { margin-top:1rem; }
++.gc-book summary { color:var(--blue); cursor:pointer; padding-block:.5rem; }
++.gc-book .gc-status {
++  background:var(--ui-accent-soft,var(--soft)); color:var(--ui-accent-ink,var(--ink));
++  border-radius:.6rem; padding:.75rem; margin-bottom:.75rem;
++}
++.gc-book .gc-error { color:var(--ui-danger,#902538); background:var(--ui-danger-soft,#fff1f4); }
++.gc-book button { white-space:normal; max-width:100%; overflow-wrap:anywhere; }
++.gc-book .gc-actions, .gc-book .gc-account, .gc-book .gc-tools {
++  display:flex; align-items:center; flex-wrap:wrap; gap:.5rem;
++}
++.gc-book .gc-account { justify-content:space-between; }
++.gc-book .gc-account strong { font-weight:650; }
++.gc-book .gc-account .action-link { font-size:var(--mail-secondary-size,.875rem); min-height:2.5rem; }
++.gc-book .gc-actions { margin-top:1.25rem; }
++.gc-book form .gc-actions { justify-content:flex-end; }
++.gc-book .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); margin-block:1.25rem; }
++.gc-book .gc-tools {
++  position:sticky; top:calc(-1 * var(--ui-space,1rem)); z-index:1; padding-block:.875rem;
++  background:var(--surface);
++}
++.gc-book .gc-search { position:relative; flex:1 1 11rem; min-width:0; }
++.gc-book .gc-search .icon {
++  position:absolute; top:50%; transform:translateY(-50%); left:.8rem;
++  width:1.1rem; height:1.1rem; color:var(--muted); pointer-events:none;
++}
++.gc-book .gc-search input[type=search] { padding-left:2.45rem; min-width:0; }
++.gc-book .gc-tools .btn-icon { flex:none; border:1px solid var(--ui-control-border,var(--line)); border-radius:.5rem; }
++.gc-book .gc-count { padding-block:.125rem .5rem; }
++.gc-book .gc-list { list-style:none; padding:0; margin:0; }
++.gc-book .gc-list li {
++  border-top:1px solid var(--line); display:flex; gap:.875rem; align-items:center;
++  padding:.75rem 0; scroll-margin-block-start:5rem;
++}
++.gc-book .gc-initials {
++  border-radius:50%; display:grid; place-items:center; flex:none; width:2.6rem; height:2.6rem;
++  font-size:.875em; font-weight:650; background:var(--ui-accent-soft,var(--soft)); color:var(--ui-accent-ink,var(--ink));
++}
++.gc-book .gc-person { flex:1; min-width:0; }
++.gc-book .gc-person strong { display:block; font-weight:600; }
++.gc-book .gc-person button {
++  display:flex; align-items:center; gap:.375rem; min-height:2rem;
++  border:none; background:none; padding:.125rem 0; color:var(--blue);
++  font-size:var(--mail-secondary-size,.875rem); text-align:left;
++}
++.gc-book .gc-person button:hover { text-decoration:underline; text-underline-offset:.2rem; }
++.gc-book .gc-person button .icon { width:1rem; height:1rem; }
++.gc-book .gc-more { width:100%; margin-top:.5rem; }
++@container (max-width:29rem) {
++  .gc-book .form-grid { grid-template-columns:minmax(0,1fr); }
++  .gc-book .gc-tools .btn { flex:1 1 100%; }
++  .gc-book .gc-tools { gap:.6rem; }
++  .gc-book .gc-list li { gap:.625rem; scroll-margin-block-start:8rem; }
++  .gc-book .gc-account > div { flex:1 1 10rem; min-width:0; }
++}
++@container (max-width:20rem) {
++  .gc-book .gc-initials { display:none; }
++  .gc-book .gc-search { flex-basis:8rem; }
++  .gc-book .gc-actions > button { flex:1 1 100%; }
++}
++@media (max-height:520px) { .gc-book .gc-tools { position:static; } }
+diff --git a/dist/google-contacts.js b/dist/google-contacts.js
+new file mode 100644
+--- /dev/null
++++ b/dist/google-contacts.js
+@@ -0,0 +1,211 @@
++/* One address book per sending account. Search and paging use the local copy. */
++window.MailGoogleContacts=(()=>{
++  'use strict';
++  const pageSize=50,collator=new Intl.Collator('nl',{sensitivity:'base',numeric:true});
++  const fold=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
++  const label=person=>person.name||[person.givenName,person.familyName].filter(Boolean).join(' ')||person.emails[0]||person.phones[0]||'Zonder naam';
++  const when=stamp=>{
++    const d=new Date(stamp);
++    return stamp&&Number.isFinite(d.getTime())?'Bijgewerkt op '+d.toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'}):'Nog niet gesynchroniseerd';
++  };
++  function open({account,api,base,modal,closeModal,esc,icon,authorize,composeTo,offline}){
++    const path=base(account.id)+'/google-tools/contacts';
++    const isOffline=()=>typeof offline==='function'?offline():!!offline;
++    modal('Google Contacten','<div class="modal-body gc-book"><div class="gc-status" role="status" hidden></div><div class="gc-view"></div></div>','',account.email);
++    const dialog=document.querySelector('#modal'),root=dialog.querySelector('.gc-book');
++    const view=root.querySelector('.gc-view'),notice=root.querySelector('.gc-status');
++    const active=()=>dialog.open&&root.isConnected;
++    let state,rows=[],query='',limit=pageSize,busy=false,editing=null,returnScroll=0;
++    function status(message='',error=false){
++      notice.hidden=!message;
++      notice.classList.toggle('gc-error',error);
++      notice.textContent=message;
++      root.scrollTop=0;
++    }
++    function adopt(result){
++      if(!active())return;
++      state=result;
++      rows=(state.connected?state.contacts||[]:[]).map(person=>({
++        person,title:label(person),
++        terms:fold([label(person),person.givenName,person.familyName,...person.emails,...person.phones,...person.phones.map(s=>s.replace(/\D/g,''))].join(' '))
++      })).sort((a,b)=>collator.compare(a.title,b.title));
++      render();
++    }
++    async function run(message,action,success=''){
++      if(busy||!active())return;
++      busy=true;
++      view.inert=true;
++      status(message);
++      try{
++        const result=await action();
++        if(!active())return;
++        if(result)adopt(result);
++        status(result?.warning||success);
++      }catch(error){
++        if(!active())return;
++        if(state?.connected&&/_RECONNECT$/.test(error.code||'')){
++          state.needsAuthorization=true;
++          if(!editing)render();
++        }
++        if(editing&&['GOOGLE_CONTACTS_UNCONFIRMED','GOOGLE_CONTACTS_CONFLICT','GOOGLE_CONTACTS_CHANGED'].includes(error.code)){
++          view.querySelector('button[type=submit]').disabled=true;
++        }
++        status(error.message||'De actie is niet gelukt. Probeer het opnieuw.',true);
++        if(!state)view.innerHTML='<button class="btn" type="button" data-gc="load">Opnieuw proberen</button>';
++      }finally{
++        busy=false;
++        view.inert=false;
++      }
++    }
++    const load=()=>run('Contacten laden…',()=>api(path));
++    const post=(type,body={})=>api(path+'/'+type,'POST',body);
++    function setup(){
++      return '<p>Schakel de <strong>People API</strong> in voor het Google Cloud-project van deze app.</p>'+
++        (state.platform==='android'?'<p>Geef toestemming via Google Play-services op dit apparaat.</p>':
++        '<p>Stel de Google-client in via <strong>Agenda → Google Agenda → Google-koppeling instellen</strong>. Je kunt dezelfde client gebruiken zonder je agenda’s te koppelen.</p>');
++    }
++    function render(){
++      editing=null;
++      const disabled=isOffline()?' disabled':'',ready=state.configured&&!state.needsAuthorization;
++      const offlineNote=isOffline()?'<p class="gc-hint">Je bent offline. Ga online om contacten op te halen of te wijzigen.</p>':'';
++      if(!state.connected){
++        view.innerHTML='<h3>Je adresboek gebruiken</h3>'+
++          '<p>Zoek op naam, e-mailadres of telefoonnummer. Na het ophalen zijn je contacten ook offline beschikbaar en krijg je adressuggesties bij het opstellen.</p>'+
++          (state.configured?'<p>Met beheer kun je ook contacten toevoegen en wijzigen in je Google-account.</p>'+offlineNote+
++            '<div class="gc-actions"><button type="button" class="btn primary" data-gc="read"'+disabled+'>Alleen lezen</button>'+
++            '<button type="button" class="btn" data-gc="manage"'+disabled+'>Lezen en beheren</button></div>'+
++            '<details><summary>Hulp bij het koppelen</summary>'+setup()+'</details>':setup());
++        return;
++      }
++      const access=state.write?'Lezen en beheren':'Alleen lezen';
++      const action=!ready?'<button type="button" class="btn primary" data-gc="reconnect"'+disabled+'>Opnieuw koppelen</button>':
++        state.write?'<button type="button" class="btn primary" data-gc="add"'+disabled+'>'+icon('plus')+'Nieuw contact</button>':
++        '<button type="button" class="btn" data-gc="manage"'+disabled+'>Beheer inschakelen</button>';
++      view.innerHTML='<div class="gc-account"><div><strong>'+esc(state.identity||'Google-account')+'</strong>'+
++        '<div class="gc-hint">'+access+' · '+esc(when(state.lastSyncedAt))+'</div></div>'+
++        '<button class="action-link" type="button" data-gc="disconnect">Ontkoppelen</button></div>'+
++        offlineNote+(!state.configured?setup():state.needsAuthorization?'<p>Geef opnieuw toestemming om je contacten bij te werken.</p>':'')+
++        '<div class="gc-tools"><label class="field gc-search">'+icon('search')+
++        '<input type="search" aria-label="Contacten zoeken" placeholder="Zoek in contacten" autocomplete="off"></label>'+
++        (ready?'<button type="button" class="btn-icon" data-gc="sync" aria-label="Contacten synchroniseren"'+disabled+'>'+icon('refresh')+'</button>':'')+
++        (state.configured?action:'')+'</div>'+
++        '<div class="gc-hint gc-count" role="status"></div><ul class="gc-list" aria-label="Contacten"></ul>'+
++        '<button type="button" class="btn gc-more" data-gc="more">Meer tonen</button>';
++      const input=view.querySelector('input[type=search]');
++      input.value=query;
++      input.addEventListener('input',()=>{query=input.value;limit=pageSize;list();});
++      list();
++    }
++    function row({title,person:p,index}){
++      const parts=title.trim().split(/\s+/),initials=(Array.from(parts[0])[0]||'?')+(parts.length>1?Array.from(parts.at(-1))[0]:'');
++      const emails=p.emails.map((address,n)=>/^[^\s<>,;@]+@[^\s<>,;@]+\.[^\s<>,;@]+$/.test(address)?
++        '<button type="button" data-gc="write" data-email="'+n+'" aria-label="E-mail opstellen aan '+esc(address)+'">'+icon('mail')+'<bdi>'+esc(address)+'</bdi></button>':
++        '<div class="gc-hint">'+esc(address)+'</div>').join('');
++      const canEdit=state.write&&state.configured&&!state.needsAuthorization&&!isOffline()&&p.etag;
++      return '<li data-row="'+index+'"><span class="gc-initials" aria-hidden="true">'+esc(initials.toUpperCase())+'</span>'+
++        '<div class="gc-person"><strong dir="auto">'+esc(title)+'</strong>'+emails+
++        (p.phones.length?'<div class="gc-hint">'+p.phones.map(s=>'<bdi>'+esc(s)+'</bdi>').join(' · ')+'</div>':'')+'</div>'+
++        (canEdit?'<button type="button" class="btn-icon" data-gc="edit" aria-label="Contact bewerken voor '+esc(title)+'">'+icon('edit')+'</button>':'')+'</li>';
++    }
++    function list(){
++      const terms=fold(query.trim()).split(/\s+/),shown=[];
++      let total=0;
++      rows.forEach((value,index)=>{
++        if(!terms.every(term=>value.terms.includes(term)))return;
++        if(++total<=limit)shown.push(row({...value,index}));
++      });
++      const count=total===1?'1 contact':total+' contacten';
++      view.querySelector('.gc-count').textContent=total?count:query?'Geen contacten gevonden.':state.lastSyncedAt?'Je adresboek is nog leeg.':'Haal eerst je contacten op bij Google.';
++      view.querySelector('.gc-list').innerHTML=shown.join('');
++      view.querySelector('.gc-more').hidden=total<=limit;
++    }
++    function editor(person){
++      returnScroll=root.scrollTop;
++      status();
++      editing={person};
++      const field=(title,key,value,max,type='text')=>'<label class="field">'+title+
++        '<input name="'+key+'" type="'+type+'" maxlength="'+max+'" value="'+esc(value||'')+'"></label>';
++      const multiple=person&&(person.phones.length>1||person.emails.length>1);
++      view.innerHTML='<form autocomplete="off"><h3>'+(person?'Contact bewerken':'Nieuw contact')+'</h3>'+
++        '<p class="gc-hint">Je slaat dit contact rechtstreeks op bij <strong>'+esc(state.identity||'Google')+'</strong>.</p>'+
++        '<div class="form-grid">'+field('Voornaam','givenName',person?.givenName,256)+field('Achternaam','familyName',person?.familyName,256)+
++        field('E-mailadres','email',person?.emails[0],254,'email')+field('Telefoonnummer','phone',person?.phones[0],100,'tel')+'</div>'+
++        (multiple?'<p class="gc-hint">Je bewerkt het primaire e-mailadres en telefoonnummer. Andere adressen en nummers blijven behouden.</p>':'')+
++        '<div class="gc-actions"><button class="btn" type="button" data-gc="cancel">Annuleren</button>'+
++        '<button type="submit" class="btn primary">Opslaan bij Google</button></div></form>';
++      view.querySelector('input').focus();
++    }
++    function dirty(){
++      return editing&&[...view.querySelectorAll('input')].some(input=>input.value!==input.defaultValue);
++    }
++    function canLeave(){return !editing||(!busy&&(!dirty()||confirm('Wijzigingen aan dit contact weggooien?')));}
++    function guard(event){
++      if(active()&&!canLeave()){
++        event.preventDefault();
++        event.stopPropagation();
++      }
++    }
++    const closeButton=dialog.querySelector('[data-action="close-modal"]');
++    closeButton?.addEventListener('click',guard);
++    dialog.addEventListener('cancel',guard);
++    dialog.addEventListener('close',()=>{
++      dialog.removeEventListener('cancel',guard);
++      closeButton?.removeEventListener('click',guard);
++      if(!dialog.open&&root.isConnected)root.remove();
++    },{once:true});
++    view.addEventListener('submit',event=>{
++      event.preventDefault();
++      if(busy||!editing)return;
++      const input=Object.fromEntries(new FormData(event.target));
++      if(!Object.values(input).some(s=>s.trim()))return status('Vul een naam, e-mailadres of telefoonnummer in.',true);
++      if(isOffline())return status('Ga online om je contact op te slaan.',true);
++      input.expectedIdentity=state.identity;
++      const old=editing.person;
++      if(old)Object.assign(input,{resourceName:old.resourceName,etag:old.etag});
++      void run('Opslaan bij Google…',async()=>{
++        const result=await post(old?'update':'create',input);
++        if(!old)query='';
++        return result;
++      },'Contact opgeslagen bij Google.');
++    });
++    view.addEventListener('click',event=>{
++      const button=event.target.closest('button[data-gc]');
++      if(!button||busy||!active()||button.disabled)return;
++      const action=button.dataset.gc,person=rows[button.closest('li')?.dataset.row]?.person;
++      if(action==='load')return void load();
++      if(action==='more'){limit+=pageSize;list();return;}
++      if(action==='cancel'){
++        if(canLeave()){status();render();root.scrollTop=returnScroll;}
++        return;
++      }
++      if(action==='write'){
++        const address=person.emails[Number(button.dataset.email)];
++        if(address&&closeModal()!==false)composeTo(address);
++        return;
++      }
++      if(action==='disconnect'){
++        if(!confirm('Google Contacten voor '+account.email+' ontkoppelen? De lokale kopie van dit adresboek wordt gewist. Je contacten blijven bij Google staan.'))return;
++        void run('Ontkoppelen…',async()=>{const result=await post('disconnect');query='';limit=pageSize;return result;});
++        return;
++      }
++      if(isOffline())return status('Ga online om je contacten bij te werken.',true);
++      if(action==='add'||action==='edit')return editor(person);
++      if(action==='sync')return void run('Contacten bijwerken…',()=>post('sync'),'Contacten bijgewerkt.');
++      if(['read','manage','reconnect'].includes(action)){
++        void run('Rond de aanmelding bij Google af…',async()=>{
++          await authorize('contacts',action==='manage'||action==='reconnect'&&!!state.write);
++          if(!active())return;
++          const linked=await api(path);
++          if(!active())return;
++          query='';limit=pageSize;
++          adopt(linked);
++          if(!linked.connected||linked.needsAuthorization)return;
++          status('Contacten bijwerken…');
++          return post('sync');
++        });
++      }
++    });
++    return load();
++  }
++  return {open};
++})();
+diff --git a/dist/index.html b/dist/index.html
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -35,6 +35,9 @@
+   <title>Webshade Mail</title>
+   <link rel="stylesheet" href="/rich-format.css?ui=0.6.84">
+   <link rel="stylesheet" href="/local-fonts.css?ui=0.6.84">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.84">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.84">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.84">
+   <link rel="stylesheet" href="/compose-format.css?ui=0.6.84">
+   <link rel="stylesheet" href="/todo.css?ui=0.6.84">
+ </head>
+@@ -150,6 +153,9 @@
+   <script src="/local-fonts.js?ui=0.6.84"></script>
+   <script src="/rich-format.js?ui=0.6.84"></script>
+   <script src="/compose-format.js?ui=0.6.84"></script>
++  <script src="/google-contacts.js?ui=0.6.84"></script>
++  <script src="/server-forms.js?ui=0.6.84"></script>
++  <script src="/mail-services.js?ui=0.6.84"></script>
+   <script src="/app.js?ui=0.6.84"></script>
+ </body>
+ </html>
+diff --git a/dist/mail-services.css b/dist/mail-services.css
+new file mode 100644
+--- /dev/null
++++ b/dist/mail-services.css
+@@ -0,0 +1,14 @@
++.mail-services,.mail-grant{line-height:1.55;overflow-wrap:anywhere;min-width:0}
++.mail-services>.field{margin-bottom:1rem}
++.mail-services .field{display:grid;min-width:0;gap:.32rem;margin-top:.7rem}
++.mail-services .field:is(label)>:is(input,textarea,select){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
++.ms-main,.ms-main>*{min-width:0}
++.ms-main h3{margin:1rem 0 .45rem;font-size:1.05em}
++.ms-main .btn,.mail-grant .btn,.account-shortcuts .action-link{max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto}
++.ms-tools,.mail-grant{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin:.9rem 0}
++.ms-tools{justify-content:space-between}
++.ms-sub{color:var(--muted,currentColor);font-size:.94em}
++.mail-grant,.ms-notice{border-radius:12px;padding:.85rem 1rem;margin:0 0 1rem;background:color-mix(in srgb,#2970ca 10%,transparent)}
++.mail-grant a{color:inherit;text-decoration:underline;text-underline-offset:.18em}
++.ms-notice.ms-err{background:color-mix(in srgb,#da4a34 12%,transparent);border-inline-start:3px solid #d6614c}
++@media(max-width:680px){.mail-services .btn,.mail-grant .btn{min-height:44px}.mail-services .ms-tools{gap:.65rem}.mail-services .ms-tools .btn{flex-grow:1}}
+diff --git a/dist/mail-services.js b/dist/mail-services.js
+new file mode 100644
+--- /dev/null
++++ b/dist/mail-services.js
+@@ -0,0 +1,209 @@
++window.MailServices=(()=>{
++  'use strict';
++  const labels={gmail:'Gmail en Google Workspace',microsoft:'Microsoft 365 en Outlook.com',sieve:'Eigen mailserver met ManageSieve'};
++  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
++  function open(ctx,contacts=false){
++    const {account,api,base,modal,esc,offline}=ctx,accountPath=base(account.id),root=document.querySelector('#modal');
++    const googlePath=accountPath+'/google-tools/';
++    const post=(path,body={})=>api(path,'POST',body);
++    async function authorize(key,write){
++      const path=googlePath+key;
++      const pane=root.querySelector('.modal-body'),active=()=>pane?.isConnected&&root.open;
++      const flow=await post(path+'/connect',{write});
++      const {flowId}=flow;
++      const cancel=()=>post(path+'/cancel',{flowId}).catch(()=>{});
++      if(!active()){await cancel();throw Error('Aanmelding afgebroken.');}
++      if(flow.native){
++        try{
++          const {accessToken,grantedScopes}=await window.WebshadeNative.authorizeGoogleTools(key==='gmailSettings'?key:write?'manageContacts':'contacts');
++          if(!active())throw Error('Aanmelding afgebroken.');
++          return await post(path+'/complete',{flowId,accessToken,grantedScopes});
++        }catch(e){await cancel();throw e;}
++      }
++      const url=new URL(flow.url);
++      if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth'||url.username||url.password)throw Error('Ongeldig aanmeldadres.');
++      const info=document.createElement('div');
++      info.className='mail-grant';
++      info.innerHTML='<a target="_blank" rel="noopener noreferrer">Aanmelden bij Google</a><button type="button" class="btn">Annuleren</button>';
++      info.querySelector('a').href=url.href;
++      let stopped=false;info.querySelector('button').onclick=()=>{stopped=true;void cancel();};
++      pane.prepend(info);pane.scrollTop=0;
++      try{
++        window.open(url.href,'_blank','noopener,noreferrer');
++        while(active()&&!stopped){
++          await wait(2100);
++          if(stopped||!active())break;
++          if((await post(path+'/poll',{flowId})).done&&!stopped&&active())return;
++        }
++        throw Error('Aanmelding geannuleerd.');
++      }catch(e){await cancel();throw e;}
++      finally{info.remove();}
++    }
++    if(contacts)return window.MailGoogleContacts.open({...ctx,authorize});
++
++    const host=account.imap?.host||'';
++    const initial=account.provider==='gmail'||/(^|\.)gmail\.com$/i.test(host)?'gmail':
++      /(^|\.)(office365\.com|outlook\.com|hotmail\.com|live\.com)$/i.test(host)?'microsoft':'sieve';
++    modal('Regels en afwezigheid','<div class="modal-body mail-services">'+
++      '<label class="field"><span>Maildienst</span><select id="server-kind">'+Object.entries(labels).map(([k,label])=>
++        '<option value="'+k+'"'+(k===initial?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
++      '<div class="ms-notice" role="status" hidden></div><div class="ms-main"></div></div>','',account.email);
++    const pane=root.querySelector('.mail-services'),view=pane.querySelector('.ms-main'),notice=pane.querySelector('.ms-notice'),
++      select=pane.querySelector('#server-kind'),active=()=>pane.isConnected&&root.open;
++    const provider=()=>select.value;
++    const path=()=>accountPath+'/server-settings/'+provider();
++    const setup=()=>provider()==='gmail'?googlePath+'gmailSettings':path();
++    let busy=false,data=null,connection=null,dirty='',folders=[],authStop=null;
++    const button=(act,title,main=false)=>'<button type="button" class="btn'+(main?' primary':'')+'" data-service="'+act+'">'+title+'</button>';
++    function show(message='',error=false){
++      notice.hidden=!message;notice.textContent=message;notice.classList.toggle('ms-err',error);pane.scrollTop=0;
++    }
++    function lock(value){
++      busy=value;view.inert=value;select.disabled=value;
++    }
++    function allowLoss(except=''){
++      return !dirty||dirty===except||confirm('Niet-opgeslagen wijzigingen verlaten?');
++    }
++    const guard=event=>{if(active()&&!allowLoss()){event.preventDefault();event.stopImmediatePropagation();}};
++    const close=root.querySelector('[data-action="close-modal"]');
++    close?.addEventListener('click',guard,true);
++    const onCancel=event=>{if(active())guard(event);};
++    root.addEventListener('cancel',onCancel);
++    root.addEventListener('close',()=>{root.removeEventListener('cancel',onCancel);authStop?.();},{once:true});
++    function toolbar(){
++      return '<div class="ms-tools">'+button('load',data?'Vernieuwen':'Instellingen ophalen',!data)+
++        (provider()==='sieve'?'':'<button type="button" class="action-link" data-service="unlink">Ontkoppelen</button>')+'</div>';
++    }
++    function explanation(){
++      return provider()==='sieve'?'<p class="ms-sub">Webshade activeert een eigen script. De server moet Sieve bij aflevering uitvoeren. Controleer het resultaat met een proefmail vanaf een ander adres.</p>':
++        '<p class="ms-sub">De maildienst verwerkt je instellingen bij binnenkomst, ook wanneer Webshade Mail gesloten is.</p>';
++    }
++    function render(){
++      const k=provider(),linked=connection?.connected,ms=k==='microsoft';
++      const offlineNote=offline()?'<p class="ms-sub">Maak eerst verbinding en schakel de offlinemodus uit.</p>':'';
++      if(data){
++        view.innerHTML=toolbar()+explanation()+window.MailServerForms.form(k,data,folders,esc);
++        return;
++      }
++      if(k==='sieve'){
++        view.innerHTML=offlineNote+'<h3>Ondersteunt je server dit?</h3>'+
++          '<p>Controleer of je mailbox regels en automatische antwoorden ondersteunt via ManageSieve. Webshade gebruikt de inloggegevens van deze mailbox na een beveiligde verbinding met <strong>'+esc(host)+':4190</strong>.</p>'+
++          '<p>De controle verandert niets aan je mailbox. Bij actieve regels van bijvoorbeeld Roundcube laat Webshade het bestaande script ongemoeid.</p>'+
++          (account.authType==='oauth'||account.provider==='gmail'?'<p>Kies hierboven je eigen maildienst.</p>':button('load','Server controleren',true))+explanation();return;
++      }
++      const identity=linked?'<p>Gekoppeld aan <strong>'+esc(connection.identity)+'</strong></p>':'';
++      if(linked&&!connection.needsAuthorization){
++        view.innerHTML=offlineNote+identity+toolbar()+explanation();return;
++      }
++      view.innerHTML=offlineNote+identity+'<h3>'+labels[k]+'</h3>'+
++        '<p>Meld je aan met <strong>'+esc(account.email)+'</strong>. Geef toegang tot je mailboxinstellingen om regels en automatische antwoorden te bekijken en te wijzigen.</p>'+
++        (ms?'<label class="field"><span>Toepassings-id van Microsoft</span><input id="ms-client" maxlength="36" placeholder="Client-id" value="'+esc(connection?.clientId||'')+'"></label>'+
++          '<label class="field"><span>Tenant</span><input id="ms-tenant" value="'+esc(connection?.tenant||'common')+'" maxlength="36"></label>'+
++          '<p class="ms-sub">Gebruik een openbare client met de gedelegeerde rechten User.Read en MailboxSettings.ReadWrite. Gebruik common voor persoonlijke en zakelijke accounts, of vul je tenant-id in.</p>':
++          '<p class="ms-sub">Schakel de Gmail API in voor het Google Cloud-project van deze app.'+
++          (connection?.configured?'':' Stel de Google-client in bij Agenda → Google Agenda. Je hoeft geen agenda te koppelen.')+'</p>')+
++        '<div class="ms-tools">'+(ms||connection?.configured?button('link',ms?'Aanmelden bij Microsoft':'Aanmelden bij Google',true):'')+
++        (linked?button('unlink','Ontkoppelen'):'')+'</div>'+explanation();
++    }
++    async function load(){
++      const result=await post(path()+'/load');
++      if(!active())return;
++      let note='';

@@ -1,0 +1,742 @@
++          if (value.includes('\0') || (size === undefined && /[\r\n]/.test(value))) throw protocol();
++          return value;
++        }
++        if (closed) throw count === 0 && !buffer.length ? failure : protocol();
++        await new Promise(resolve => { wake = resolve; });
++      }
++    }
++    const rows = [];
++    while (rows.length <= 512) {
++      let line = await read();
++      const status = /^(OK|NO|BYE)(?: |$)/i.exec(line);
++      if (status) {
++        if (status[1].toUpperCase() !== 'OK') throw failure;
++        const end = / \{(\d{1,6})\}$/.exec(line);
++        if (end) {
++          if (+end[1] > MAX_REPLY) throw protocol();
++          await read(+end[1]);
++          if (await read() !== '') throw protocol();
++        }
++        return rows;
++      }
++      const row = [];
++      while (true) {
++        const string = /^"((?:[^"\\]|\\["\\])*)"/.exec(line);
++        const size = /^\{(\d{1,6})\}$/.exec(line);
++        if (string) {
++          row.push(string[1].replace(/\\(["\\])/g,'$1'));
++          line = line.slice(string[0].length);
++        } else if (size && +size[1] <= MAX_SCRIPT) {
++          row.push(await read(+size[1]));
++          line = await read();
++        } else if (row.length === 1 && /^ACTIVE$/i.test(line)) {
++          row.push(true); line = '';
++        } else throw protocol();
++        if (!line) break;
++        if (!line.startsWith(' ') || row.length >= 2) throw protocol();
++        line = line.slice(1);
++      }
++      rows.push(row);
++    }
++    throw protocol();
++  }
++  return {
++    response,
++    async command(command, failure) {
++      if (closed || buffer.length) throw protocol();
++      socket.write(command + '\r\n');
++      return response(failure);
++    },
++    upgrade() {
++      if (closed || buffer.length) throw protocol();
++      socket.pause();
++      socket.off('data',receive).off('error',stop).off('end',stop).off('close',stop);
++    }
++  };
++}
++
++function capabilities(rows) {
++  const values = new Map();
++  for (const [name,value = ''] of rows) {
++    if (!name || typeof value !== 'string') throw protocol();
++    values.set(name.toLowerCase(), new Set(value.toLowerCase().split(/\s+/)));
++  }
++  return values;
++}
++
++// STARTTLS is mandatory. Resolve and vet the target once, pin that address for
++// TCP, and verify the certificate against the original IMAP hostname.
++async function session(account, check, work, transport) {
++  const host = account.imap.host;
++  const endpoint = await validateMailEndpoint(host, PORT, {service:'sieve',lookupFn:transport?.lookup});
++  check();
++  const socket = (transport?.connect || connectTCP)({host:endpoint.address, family:endpoint.family, port:PORT});
++  let secure;
++  const deadline = setTimeout(() => { secure?.destroy(); socket.destroy(); }, 35000);
++  deadline.unref?.();
++  const refused = error('CONNECTION', 'ManageSieve is niet bereikbaar op de IMAP-server via poort 4190. Controleer dit bij je mailprovider.', 502);
++  const tlsFailure = error('TLS', 'Veilige toegang via STARTTLS is niet mogelijk. Er zijn geen inloggegevens verstuurd.', 502);
++  try {
++    let stream = reader(socket);
++    if (!capabilities(await stream.response(refused)).has('starttls')) throw tlsFailure;
++    await stream.command('STARTTLS',tlsFailure);
++    stream.upgrade();
++    try {
++      secure = (transport?.secure || connectTLS)({
++        socket, host, servername:isIP(host) ? undefined : host,
++        minVersion:'TLSv1.2', rejectUnauthorized:true
++      });
++      stream = reader(secure);
++      await Promise.race([
++        once(secure,'secureConnect'),
++        once(secure,'close').then(() => { throw tlsFailure; })
++      ]);
++      if (!secure.authorized || checkServerIdentity(host, secure.getPeerCertificate())) throw tlsFailure;
++    } catch { throw tlsFailure; }
++    const greeting = capabilities(await stream.response(refused));
++    if (greeting.has('starttls') || !greeting.get('sasl')?.has('plain')) {
++      throw error('AUTH_METHOD', 'Deze server ondersteunt geen aanmelding met je mailboxwachtwoord via beveiligde ManageSieve.');
++    }
++    check();
++    const credentials = Buffer.from('\0' + account.auth.user + '\0' + account.auth.pass, 'utf8');
++    const authorization = credentials.toString('base64');
++    credentials.fill(0);
++    await stream.command('AUTHENTICATE "PLAIN" "' + authorization + '"', error('AUTH', 'De mailserver accepteerde de mailboxgegevens niet voor ManageSieve.',422));
++    const extensions = capabilities(await stream.command('CAPABILITY',refused)).get('sieve');
++    if (!extensions) throw protocol();
++    const send = async (command, failure = refused) => {
++      check();
++      return stream.command(command,failure);
++    };
++    return await work(send, {
++      canFile:extensions.has('fileinto'), canVacation:extensions.has('vacation'),
++      canSchedule:extensions.has('vacation') && extensions.has('date') && extensions.has('relational')
++    });
++  } finally {
++    clearTimeout(deadline);
++    secure?.destroy();
++    socket.destroy();
++  }
++}
++
++function field(value,max,body = false) {
++  if (value === undefined || value === null) return '';
++  if (typeof value !== 'string' || value.length > max || !value.isWellFormed() ||
++      (body ? /[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/ : /[\0-\x1f\x7f]/).test(value)) {
++    throw error('INPUT','Controleer de lengte en de tekens van de ingevulde tekst.',400);
++  }
++  return body ? value.replace(/\r\n?/g,'\n') : value;
++}
++
++function moment(value) {
++  if (value == null) return null;
++  if (!Number.isSafeInteger(value) || value < 0 || value >= 253402300800000 || value % 1000) {
++    throw error('DATE','Kies een geldige datum en tijd.',400);
++  }
++  return value;
++}
++
++function vacation(input,previous,caps) {
++  if (typeof input.enabled !== 'boolean') throw error('INPUT','Geef aan of de afwezigheidsmelding aan moet staan.',400);
++  if (!input.enabled) return {...previous,enabled:false};
++  if (!caps.canVacation) throw error('VACATION','De mailserver biedt geen afwezigheidsmeldingen via Sieve.');
++  const subject = field(input.subject,255).trim(), body = field(input.body,20000,true);
++  const startTime = moment(input.startTime), endTime = moment(input.endTime);
++  if (!body.trim()) throw error('INPUT','Vul een tekst in voor de afwezigheidsmelding.',400);
++  if (startTime !== null && endTime !== null && startTime >= endTime) throw error('DATE','Kies een eindtijd na de begintijd.',400);
++  if ((startTime !== null || endTime !== null) && !caps.canSchedule) throw error('SCHEDULE','De mailserver kan de melding niet inplannen.');
++  return {enabled:true,subject,body,startTime,endTime};
++}
++
++function ruleFields(input) {
++  const from = field(input.from,255).trim(), subject = field(input.subject,255).trim();
++  const folder = field(input.folder,1024);
++  if (!from && !subject) throw error('INPUT','Vul een afzender of een deel van het onderwerp in.',400);
++  if (!folder.trim()) throw error('FOLDER','Kies een bestaande doelmap.',400);
++  return {from,subject,folder};
++}
++function allowedFolder(folder) {
++  return !folder.disabled && !/^\\?(?:Trash|Junk|Spam|Drafts|Sent|Inbox)$/i.test(folder.specialUse || '') &&
++    !/^(?:inbox|trash|junk|spam|prullenbak|verwijderde items|ongewenste e-mail|drafts|sent|verzonden|concepten)$/i.test(folder.name || folder.path);
++}
++
++// RFC 5228 string literals, RFC 5230 vacation, RFC 5260 UTC dates. No variables
++// or encoded-character extension is enabled, so user input stays literal.
++function render({vacation:v,rules}) {
++  const required = [], lines = [];
++  if (v.enabled) {
++    required.push('vacation');
++    const tests = [];
++    for (const [op,date] of [['ge',v.startTime],['lt',v.endTime]]) {
++      if (date === null) continue;
++      const iso = new Date(moment(date)).toISOString().replace('.000Z','Z');
++      tests.push('currentdate :value "' + op + '" :zone "+0000" "iso8601" "' + iso + '"');
++    }
++    if (tests.length) {
++      required.push('date','relational');
++      lines.push('if allof(' + tests.join(', ') + ') {');
++    }
++    const subject = v.subject ? ' :subject ' + quoted(field(v.subject,255)) : '';
++    lines.push('vacation :days 1' + subject + ' ' + quoted(field(v.body,20000,true).replace(/\n/g,'\r\n')) + ';');
++    if (tests.length) lines.push('}');
++  }
++  if (rules.length) required.push('fileinto');
++  for (const rule of rules) {
++    const {from,subject,folder} = ruleFields(rule);
++    const tests = [];
++    if (from) tests.push('address :contains "From" ' + quoted(from));
++    if (subject) tests.push('header :contains "Subject" ' + quoted(subject));
++    lines.push('if allof(' + tests.join(', ') + ') { fileinto ' + quoted(folder) + '; stop; }');
++  }
++  if (!required.length) return '';
++  const script = ['# Webshade Mail','require [' + required.map(quoted).join(', ') + '];',...lines,''].join('\r\n');
++  if (Buffer.byteLength(script) > MAX_SCRIPT) throw error('SIZE','De regels en de afwezigheidsmelding zijn samen te groot.',413);
++  return script;
++}
++
++function empty() {
++  return {name:'',hash:'',rules:[],vacation:{enabled:false,subject:'',body:'',startTime:null,endTime:null}};
++}
++const versionOf = config => digest(JSON.stringify(config));
++function status(config,caps) {
++  const version = versionOf(config);
++  const rules = config.rules.map(({id,from,subject,folder}) => {
++    const criteria = [from && 'Afzender bevat “' + from + '”',subject && 'Onderwerp bevat “' + subject + '”'].filter(Boolean);
++    return {id,removable:true,summary:criteria.join(' en ') + ' → ' + folder};
++  });
++  return {...caps,version,rules,vacation:{...config.vacation,version}};
++}
++
++async function listScripts(send) {
++  let active = '';
++  const names = new Set();
++  for (const [name,flag] of await send('LISTSCRIPTS')) {
++    if (!name || names.has(name) || (flag !== undefined && (flag !== true || active))) throw protocol();
++    names.add(name);
++    if (flag) active = name;
++  }
++  return {active,names};
++}
++async function matches(send,name,hash) {
++  if (!/^Webshade-[a-f0-9-]{36}$/.test(name)) throw foreign();
++  const result = await send('GETSCRIPT ' + quoted(name),changed());
++  return result.length === 1 && result[0].length === 1 && digest(result[0][0]) === hash;
++}
++async function current(send,record) {
++  const {active} = await listScripts(send);
++  // A crash between SETACTIVE and the final encrypted save leaves a pending
++  // record. Resolve it by reading the actual server state, never by replaying it.
++  if (!active) {
++    if (record?.pending?.name === '') return record.pending;
++    return record?.current?.name === '' ? record.current : empty();
++  }
++  const config = [record?.current,record?.pending].find(c => c?.name === active);
++  if (!config || !(await matches(send,active,config.hash)) || digest(render(config)) !== config.hash) throw foreign();
++  return config;
++}
++async function assertCurrent(send,config) {
++  const {active,names} = await listScripts(send);
++  if (active !== config.name || (active && !await matches(send,active,config.hash))) throw changed();
++  return names;
++}
++
++function safeAccount(account) {
++  const {auth,imap} = account;
++  if (account.provider !== 'imap' || account.oauth || !imap?.host ||
++      ![auth?.user,auth?.pass].every(s => typeof s === 'string' && s.length > 0 && s.length <= 4096 && !s.includes('\0'))) {
++    throw error('ACCOUNT','Gebruik een IMAP-account met een mailboxwachtwoord voor ManageSieve.',422);
++  }
++}
++
++// Never PUT over a named script. Upload an unused random name, check it, then
++// switch the active name. ManageSieve has no atomic compare-and-swap, so verify
++// the previous selection again immediately before the switch and after writing.
++export function createSieveSettings({store,accountFor,profileState = {},listFolders,transport}) {
++  const pending = new Set();
++  async function run(id,action,input = {}) {
++    if (pending.has(id)) throw error('BUSY','Wacht tot de controle van de serverinstellingen klaar is.');
++    const account = accountFor(id);
++    safeAccount(account);
++    function check() {
++      if (profileState.busy || profileState.installing || profileState.pendingProfileDir) {
++        throw fail('Wacht tot de profielbewerking klaar is.',409,'PROFILE_BUSY');
++      }
++      if (store.data.preferences?.offlineOnly) throw fail('Maak verbinding om de serverinstellingen te controleren.',409,'OFFLINE_ACTION');
++      if (accountFor(id) !== account) throw changed();
++    }
++    check();
++    if (action !== 'load' && (typeof input?.version !== 'string' || !/^[a-f0-9]{64}$/.test(input.version))) throw changed();
++    const rule = action === 'add' ? {id:randomUUID(),...ruleFields(input)} : null;
++    pending.add(id);
++    profileState.activeMailActions = (profileState.activeMailActions || 0) + 1;
++    let switching = false;
++    try {
++      if (rule) {
++        const folders = await listFolders(account);
++        if (!folders.some(item => item.path === rule.folder && allowedFolder(item))) {
++          throw error('FOLDER','Kies een bestaande, beschikbare doelmap buiten de systeemmappen.',400);
++        }
++        check();
++      }
++      return await session(account,check,async (send,caps) => {
++        const previous = await current(send,store.data.sieveSettings?.[id]);
++        if (action === 'load') return status(previous,caps);
++        if (versionOf(previous) !== input.version) throw changed();
++        const next = structuredClone(previous);
++        if (action === 'vacation') next.vacation = vacation(input,previous.vacation,caps);
++        if (rule) {
++          if (!caps.canFile) throw error('FILEINTO','De mailserver kan geen berichten via Sieve verplaatsen.');
++          if (next.rules.length >= 100) throw error('LIMIT','Webshade Mail kan maximaal 100 serverregels per account beheren.');
++          next.rules.push(rule);
++        }
++        if (action === 'remove') {
++          const index = next.rules.findIndex(rule => rule.id === input.id);
++          if (index < 0) throw changed();
++          next.rules.splice(index,1);
++        }
++        if (versionOf(previous) === versionOf(next)) return status(previous,caps);
++        const script = render(next);
++        next.name = script ? 'Webshade-' + randomUUID() : '';
++        next.hash = script ? digest(script) : '';
++        if (script) {
++          await send('CHECKSCRIPT ' + literal(script),error('CHECK','De server kon deze regels niet controleren of keurde ze af. Er is niets geactiveerd.',422));
++          if ((await assertCurrent(send,previous)).has(next.name)) throw changed();
++        }
++        check();
++        try {
++          store.update(data => {
++            data.sieveSettings ||= {};
++            data.sieveSettings[id] = {current:previous,pending:next};
++          });
++        } catch {
++          throw error('STORAGE','De instellingen konden niet in je profiel worden bewaard. Er is op de mailserver niets gewijzigd.',500);
++        }
++        if (script) {
++          await send('PUTSCRIPT ' + quoted(next.name) + ' ' + literal(script),error('PUT','De server kon de nieuwe regels niet opslaan. Controleer de beschikbare ruimte.',422));
++          if (!await matches(send,next.name,next.hash)) throw changed();
++        }
++        await assertCurrent(send,previous);
++        switching = true;
++        await send('SETACTIVE ' + quoted(next.name),uncertain());
++        await assertCurrent(send,next);
++        check();
++        store.update(data => { data.sieveSettings[id] = {current:next}; });
++        switching = false;
++        // Best effort: only remove the preceding verified, inactive revision.
++        // Foreign and modified scripts always remain untouched.
++        if (previous.name) {
++          try {
++            const list = await listScripts(send);
++            if (list.active === next.name && list.names.has(previous.name) && await matches(send,previous.name,previous.hash)) {
++              await send('DELETESCRIPT ' + quoted(previous.name));
++            }
++          } catch { /* The new active configuration has already been verified. */ }
++        }
++        return status(next,caps);
++      },transport);
++    } catch (problem) {
++      if (switching) throw uncertain();
++      if (problem?.expose) throw problem;
++      throw error('CONNECTION','ManageSieve is niet bereikbaar op de IMAP-server via poort 4190. Controleer dit bij je mailprovider.',502);
++    } finally {
++      profileState.activeMailActions--;
++      pending.delete(id);
++    }
++  }
++  return {
++    busy:id => pending.has(id),
++    load:id => run(id,'load'),
++    saveVacation:(id,input) => run(id,'vacation',input),
++    createRule:(id,input) => run(id,'add',input),
++    removeRule:(id,input) => run(id,'remove',input)
++  };
++}
+diff --git a/test/gmail-settings.test.mjs b/test/gmail-settings.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/test/gmail-settings.test.mjs
+@@ -0,0 +1,188 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {createGmailSettings} from '../server/gmail-settings.mjs';
++
++const api='https://gmail.googleapis.com/gmail/v1/users/me/settings/';
++const text={enabled:true,subject:'Afwezig',body:'Terug op 3 januari.',startTime:1893452400000,endTime:1893711600000,contactsOnly:true,domainOnly:false};
++const identity='team@example.nl';
++function setup(){
++  const cfg={id:'link-1',identity};
++  const store={data:{preferences:{},googleTools:{a:{gmailSettings:cfg}}},update(fn){fn(this.data);}};
++  const profileState={activeMailActions:0};
++  const account={email:'Team@example.nl',provider:'imap'};
++  const fixture={account,cfg,store,profileState,vacation:{enableAutoReply:false},rules:[],calls:[],
++    auth:{identity,linkId:cfg.id,token:'never-print-this'}};
++  const service=createGmailSettings({store,profileState,
++    accountFor(id){assert.equal(id,'a');return account;},
++    async access(...args){assert.deepEqual(args,['a','gmailSettings',true]);return fixture.auth;},
++    async fetchImpl(url,{headers,method,body,redirect,signal}){
++      assert.ok(url.startsWith(api));
++      assert.ok(signal);
++      assert.equal(redirect,'error');
++      assert.equal(headers.Authorization,'Bearer never-print-this');
++      assert.equal(profileState.activeMailActions,1);
++      const path=url.slice(api.length),data=body?JSON.parse(body):undefined;
++      fixture.calls.push({method,path,data});
++      const override=await fixture.override?.({method,path,data});
++      if(override)return override;
++      if(path==='vacation'){
++        if(method==='PUT')fixture.vacation=data;
++        return Response.json(fixture.vacation);
++      }
++      if(path==='filters'){
++        if(method==='POST'){
++          const created={id:'created_1-',...data};
++          fixture.rules.push(created);
++          return Response.json(created);
++        }
++        return Response.json(fixture.rules.length?{filter:fixture.rules}:{});
++      }
++      assert.equal(method,'DELETE');
++      fixture.rules=fixture.rules.filter(r=>r.id!==path.slice(8));
++      return new Response(null,{status:204});
++    }
++  });
++  return {...service,fixture};
++}
++
++test('Gmail reads settings for the verified Workspace identity and sends epoch strings, not local dates',async()=>{
++  const {fixture:f,load,saveVacation}=setup();
++  const original=await load('a');
++  assert.equal(original.vacation.enabled,false);
++  assert.deepEqual(original.rules,[]);
++  const result=await saveVacation('a',{...original.vacation,...text});
++  assert.notEqual(result.vacation.version,original.vacation.version);
++  assert.deepEqual(f.calls.map(x=>x.method),['GET','GET','GET','PUT','GET','GET']);
++  assert.deepEqual(f.calls[3].data,{enableAutoReply:true,responseSubject:text.subject,responseBodyPlainText:text.body,
++    restrictToContacts:true,restrictToDomain:false,startTime:String(text.startTime),endTime:String(text.endTime)});
++  assert.equal(result.vacation.startTime,text.startTime);
++  assert.equal(result.vacation.endTime,text.endTime);
++  assert.equal(result.vacation.contactsOnly,true);
++  assert.doesNotMatch(JSON.stringify(f.store.data),/Terug|never-print/);
++  const next=await saveVacation('a',{...result.vacation,startTime:null,endTime:null,domainOnly:true});
++  assert.equal(next.vacation.startTime,null);
++  assert.equal(next.vacation.endTime,null);
++  assert.equal(next.vacation.domainOnly,true);
++  assert.ok(!('startTime' in f.vacation)&&!('endTime' in f.vacation));
++});
++
++test('Disabling existing Gmail HTML keeps HTML, audience, text and schedule, replacing HTML requires explicit consent',async()=>{
++  const {fixture:f,load,saveVacation}=setup();
++  const external=f.vacation={enableAutoReply:true,responseSubject:'Oorspronkelijk',responseBodyHtml:'<img src="x"><b>Afwezig</b>',
++    responseBodyPlainText:'Afwezig',restrictToDomain:true,restrictToContacts:false,startTime:'1234',endTime:'9876'};
++  const {vacation}=await load('a');
++  assert.equal(vacation.hasHtml,true);
++  assert.doesNotMatch(JSON.stringify(vacation),/<img/);
++  await assert.rejects(saveVacation('a',{...vacation,...text}),{code:'GMAIL_VACATION_HTML'});
++  assert.equal(f.calls.filter(x=>x.method==='PUT').length,0);
++  const disabled=await saveVacation('a',{...vacation,enabled:false,body:'vervang mij'});
++  assert.deepEqual(f.vacation,{...external,enableAutoReply:false});
++  assert.equal(disabled.vacation.hasHtml,true);
++  const result=await saveVacation('a',{...disabled.vacation,...text,replaceHtml:true});
++  assert.equal(result.vacation.hasHtml,false);
++  assert.equal(result.vacation.body,text.body);
++});
++
++test('Stale vacation text or schedule, bad dates, header breaks and unconfirmed audience do not cause any Gmail write',async()=>{
++  const {fixture:f,load,saveVacation}=setup();
++  const {vacation}=await load('a');
++  for(const change of [{endTime:12},{startTime:Infinity},{endTime:'123'},{body:'',subject:' '},{subject:'X\nY'},{contactsOnly:'yes'},{enabled:1}]){
++    await assert.rejects(saveVacation('a',{...vacation,...text,...change}),{code:'GMAIL_SETTINGS_INVALID'});
++  }
++  f.vacation.responseBodyHtml='<b>Intussen gewijzigd</b>';
++  await assert.rejects(saveVacation('a',{...vacation,...text,replaceHtml:true}),{code:'GMAIL_VACATION_CHANGED'});
++  assert.ok(f.calls.every(x=>x.method==='GET'));
++});
++
++test('Gmail combines sender and subject, limits actions and only deletes filters created in this connection',async()=>{
++  const {fixture:f,createRule,removeRule}=setup();
++  f.rules=[{id:'external',criteria:{from:'Foo',hasAttachment:true,query:'label:work'},action:{forward:'private@example.nl'}}];
++  const result=await createRule('a',{from:'  team@example.nl ',subject:' ontvangst ',archive:true,markRead:true,star:true});
++  assert.deepEqual(f.calls.find(x=>x.method==='POST').data,{
++    criteria:{from:'team@example.nl',subject:'ontvangst'},action:{addLabelIds:['STARRED'],removeLabelIds:['INBOX','UNREAD']}});
++  assert.deepEqual(f.cfg.ruleIds,['created_1-']);
++  assert.equal(result.rules[1].removable,true);
++  assert.equal(result.rules[0].removable,false);
++  assert.match(result.rules[0].summary,/doorsturen/);
++  assert.doesNotMatch(result.rules[0].summary,/private/);
++  assert.match(result.rules[1].summary,/archiveren/);
++  await assert.rejects(removeRule('a',{id:'external'}),{code:'GMAIL_SETTINGS_EXTERNAL'});
++  await assert.rejects(removeRule('a',{id:'..'}),{code:'GMAIL_SETTINGS_EXTERNAL'});
++  const after=await removeRule('a',{id:'created_1-'});
++  assert.deepEqual(f.cfg.ruleIds,[]);
++  assert.equal(after.rules.length,1);
++  assert.deepEqual(f.calls.filter(x=>x.method==='DELETE'),[{method:'DELETE',path:'filters/created_1-',data:undefined}]);
++});
++
++test('Gmail accepts no match-all, passive, malformed or forwarding rule',async()=>{
++  const {fixture:f,createRule}=setup();
++  for(const rule of [{from:' ' ,archive:true},{subject:'A'},{from:'a',markRead:1},
++    {subject:'O\nK',star:true},{from:'sender',archive:true,forward:'attacker@example.nl'}]){
++    await assert.rejects(createRule('a',rule),{code:'GMAIL_SETTINGS_INVALID'});
++  }
++  assert.equal(f.calls.length,0);
++});
++
++test('Disconnect, wrong account, offline and profile changes block remote writes',async()=>{
++  const {fixture:f,load,createRule}=setup();
++  f.store.data.preferences.offlineOnly=true;
++  await assert.rejects(load('a'),{code:'OFFLINE_ACTION'});
++  f.store.data.preferences.offlineOnly=false;
++  f.profileState.busy=true;
++  await assert.rejects(load('a'),{code:'PROFILE_BUSY'});
++  f.profileState.busy=false;
++  f.auth.identity='other@example.nl';
++  await assert.rejects(load('a'),{code:'GMAIL_SETTINGS_IDENTITY'});
++  assert.equal(f.calls.length,0);
++  f.auth.identity=identity;
++  f.override=()=>{f.cfg.id='new-link';};
++  await assert.rejects(createRule('a',{from:'sender',star:true}),{code:'GMAIL_SETTINGS_CHANGED'});
++  assert.deepEqual(f.calls.map(x=>x.method),['GET']);
++  assert.equal(f.profileState.activeMailActions,0);
++});
++
++test('Gmail mutations cannot overlap and an incomplete readback warns against retrying blindly',async()=>{
++  const {fixture:f,load,createRule,isBusy}=setup();
++  const hold=Promise.withResolvers();
++  f.override=async({path})=>{
++    if(path==='vacation')throw Error('never-print-this');
++    await hold.promise;
++  };
++  const mutation=createRule('a',{from:'sender',star:true});
++  assert.equal(isBusy('a'),true);
++  await assert.rejects(load('a'),{code:'GMAIL_SETTINGS_BUSY'});
++  hold.resolve();
++  await assert.rejects(mutation,{code:'GMAIL_SETTINGS_VERIFY',message:/Vernieuw/});
++  assert.deepEqual(f.cfg.ruleIds,['created_1-']);
++  assert.equal(isBusy(),false);
++  assert.equal(f.calls.filter(x=>x.method==='POST').length,1);
++});
++
++test('Gmail rejects oversized or malformed data and does not expose raw API errors or credentials',async()=>{
++  const {fixture:f,load}=setup();
++  for(const [response,code] of [[new Response('never-print-this',{status:401}),'GOOGLE_TOOLS_RECONNECT'],
++    [new Response('never-print-this',{status:403}),'GMAIL_SETTINGS_PERMISSION'],
++    [new Response('never-print-this',{status:429}),'GMAIL_SETTINGS_NETWORK'],
++    [new Response('never-print-this'),'GMAIL_SETTINGS_RESPONSE'],
++    [new Response('{}',{headers:{'Content-Length':'9999999'}}),'GMAIL_SETTINGS_RESPONSE']]){
++    f.override=()=>response;
++    await assert.rejects(load('a'),e=>e.code===code&&e.expose&&!e.message.includes('never-print'));
++  }
++  assert.equal(f.profileState.activeMailActions,0);
++});
++
++test('A matching external filter does not become editable or get duplicated on retry',async()=>{
++  const {fixture:f,createRule}=setup();
++  f.rules=[{id:'ext',criteria:{from:'Newsletter',subject:'New   offers'},action:{removeLabelIds:['UNREAD','INBOX']}}];
++  await assert.rejects(createRule('a',{from:'newsletter',subject:'New offers',archive:true,markRead:true}),{code:'GMAIL_SETTINGS_DUPLICATE'});
++  assert.equal(f.calls.length,1);
++  assert.equal(f.cfg.ruleIds,undefined);
++});
++
++test('Success response with an unchanged audience is not called a verified update',async()=>{
++  const {fixture:f,load,saveVacation}=setup();
++  f.vacation={enableAutoReply:true,restrictToContacts:false};
++  const {vacation}=await load('a');
++  f.override=({method,data})=>method==='PUT'?Response.json(data):undefined;
++  await assert.rejects(saveVacation('a',{...vacation,...text}),{code:'GMAIL_SETTINGS_VERIFY'});
++});
+diff --git a/test/google-contacts.test.mjs b/test/google-contacts.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/test/google-contacts.test.mjs
+@@ -0,0 +1,249 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {createGoogleContacts} from '../server/google-contacts.mjs';
++import {EncryptedStore} from '../server/store.mjs';
++import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
++import {join} from 'node:path';
++import {tmpdir} from 'node:os';
++import {randomBytes} from 'node:crypto';
++
++const fixturePerson=(id='c1',etag='revision-1')=>({
++  resourceName:'people/'+id,etag:'merged-person-revision',
++  metadata:{sources:[{type:'CONTACT',id,etag}]},
++  names:[{givenName:'Anna',middleName:'de',familyName:'Wit',displayName:'Anna de Wit'}],
++  emailAddresses:[
++    {value:'business@example.org',type:'work',displayName:'Anna W.'},
++    {value:'primary@example.org',metadata:{sourcePrimary:true,verified:true},type:'home'}
++  ],
++  phoneNumbers:[{value:'06-12345678',type:'mobile',canonicalForm:'+31612345678'},{value:'0572 123456'}],
++  biographies:[{value:'private note'}],photos:[{url:'https://example.org/photo'}]
++});
++const firstPage={connections:[fixturePerson()]};
++const empty={contacts:[],lastSyncedAt:null};
++function fixture(store={data:{},update(fn){fn(this.data);}}){
++  const profileState={},requests=[],authorizations=[],queue=[];
++  const data=store.data;
++  data.accounts=[{id:'a'},{id:'b'}];
++  data.googleTools={a:{contacts:{id:'link-a'}},b:{contacts:{id:'link-b'}}};
++  data.preferences={};
++  const accountFor=id=>{
++    const account=store.data.accounts.find(a=>a.id===id);
++    if(!account)throw Object.assign(new Error('Account verdwenen'),{code:'ACCOUNT_NOT_FOUND'});
++    return account;
++  };
++  const access=async(id,purpose,write)=>{
++    authorizations.push([id,purpose,write]);
++    return {linkId:'link-'+id,token:'secret-token',identity:'test@example.org'};
++  };
++  const fetchImpl=async(raw,options)=>{
++    requests.push({url:new URL(raw),...options,body:options.body&&JSON.parse(options.body)});
++    const next=queue.shift();
++    if(typeof next==='function')return next();
++    if(next instanceof Response)return next;
++    if(next===undefined)throw Error('Missing fixture');
++    return Response.json(next);
++  };
++  const service=createGoogleContacts({store,profileState,access,accountFor,fetchImpl});
++  return {service,requests,authorizations,queue,store,profileState};
++}
++
++test('People API sync follows escaped page tokens, reads only contacts and stores only display fields',async()=>{
++  const f=fixture(),{service,queue,requests}=f;
++  queue.push({...firstPage,nextPageToken:'a+b/?='},{connections:[
++    {...fixturePerson('c1'),metadata:{sources:[{type:'CONTACT',id:'c1',etag:'revision-2'}]}},
++    {resourceName:'people/c2',names:[{unstructuredName:'Zola'}]},
++    {resourceName:'people/c3',organizations:[{name:'Bakkerij'}]},
++    {resourceName:'people/c4',metadata:{deleted:true}}
++  ]});
++  const result=await service.sync('a');
++  assert.equal(requests.length,2);
++  assert.deepEqual(f.authorizations,[['a','contacts',false]]);
++  for(const req of requests){
++    assert.equal(req.method,'GET');
++    assert.equal(req.url.origin+req.url.pathname,'https://people.googleapis.com/v1/people/me/connections');
++    assert.equal(req.url.searchParams.get('sources'),'READ_SOURCE_TYPE_CONTACT');
++    assert.equal(req.url.searchParams.get('personFields'),'metadata,names,emailAddresses,phoneNumbers,organizations');
++    assert.equal(req.headers.Authorization,'Bearer secret-token');
++    assert.equal(req.redirect,'error');
++  }
++  assert.equal(requests[1].url.searchParams.get('pageToken'),'a+b/?=');
++  assert.deepEqual(result.contacts.map(x=>x.name),['Anna de Wit','Bakkerij','Zola']);
++  assert.deepEqual(result.contacts[0],{resourceName:'people/c1',etag:'revision-2',name:'Anna de Wit',givenName:'Anna',familyName:'Wit',
++    emails:['primary@example.org','business@example.org'],phones:['06-12345678','0572 123456']});
++  assert.equal(result.contacts[2].givenName,'Zola');
++  assert.ok(Number.isFinite(Date.parse(result.lastSyncedAt)));
++  assert.doesNotMatch(JSON.stringify(f.store.data.googleContacts),/secret-token|test@example|private note|photo|nextPageToken|merged-person-revision/);
++  assert.deepEqual(service.list('a'),result);
++  assert.deepEqual(service.list('b'),empty);
++  queue.push({});
++  assert.deepEqual((await service.sync('a')).contacts,[]);
++});
++
++test('contacts persist encrypted on disk and remain available offline without contacting Google',async t=>{
++  const dir=mkdtempSync(join(tmpdir(),'contacts-'));
++  t.after(()=>rmSync(dir,{recursive:true,force:true}));
++  const file=join(dir,'profile'),key=randomBytes(32).toString('hex');
++  const f=fixture(new EncryptedStore(file,key));
++  f.queue.push(firstPage);
++  const old=await f.service.sync('a');
++  assert.doesNotMatch(readFileSync(file,'utf8'),/primary@example|Wit|googleContacts|revision-1/);
++  const fresh=fixture(new EncryptedStore(file,key));
++  fresh.store.data.preferences.offlineOnly=true;
++  assert.deepEqual(fresh.service.list('a'),old);
++  for(const fn of ['sync','create','update'])await assert.rejects(fresh.service[fn]('a',{}),{code:'GOOGLE_CONTACTS_OFFLINE'});
++  fresh.store.data.preferences.offlineOnly=false;
++  for(const key of ['busy','installing','pendingProfileDir']){
++    fresh.profileState[key]=true;
++    await assert.rejects(fresh.service.create('a',{givenName:'A'}),{code:'PROFILE_BUSY'});
++    fresh.profileState[key]=false;
++  }
++  assert.equal(fresh.requests.length+fresh.authorizations.length,0);
++  fresh.store.data.googleTools.a.contacts.id='other-link';
++  assert.deepEqual(fresh.service.list('a'),empty);
++  delete fresh.store.data.googleTools.a;
++  assert.deepEqual(fresh.service.list('a'),empty);
++  assert.throws(()=>fresh.service.list('missing'),{code:'ACCOUNT_NOT_FOUND'});
++});
++
++test('failed or oversized pagination never replaces a good local cache or exposes response details',async()=>{
++  const f=fixture();
++  f.queue.push(firstPage);
++  const old=await f.service.sync('a');
++  for(const [response,code] of [
++    [{connections:[],nextPageToken:'same'},'GOOGLE_CONTACTS_RESPONSE'],
++    [{connections:[{resourceName:'people/../../me'}]},'GOOGLE_CONTACTS_RESPONSE'],
++    [{unexpectedField:'not a contact list'},'GOOGLE_CONTACTS_RESPONSE'],
++    [new Response('not json'),'GOOGLE_CONTACTS_RESPONSE'],
++    [new Response('secret',{headers:{'content-length':'100000000'}}),'GOOGLE_CONTACTS_LIMIT'],
++    [new Response('secret',{status:401}),'GOOGLE_CONTACTS_RECONNECT'],
++    [new Response('secret',{status:403}),'GOOGLE_CONTACTS_PERMISSION'],
++    [new Response('secret',{status:429}),'GOOGLE_CONTACTS_QUOTA'],
++    [()=>{throw Error('secret');},'GOOGLE_CONTACTS_NETWORK']
++  ]){
++    f.queue.push({connections:[fixturePerson('c8')],nextPageToken:'same'},response);
++    await assert.rejects(f.service.sync('a'),e=>e.code===code&&e.status!==401&&!e.message.includes('secret'));
++    assert.deepEqual(f.service.list('a'),old);
++    assert.equal(f.profileState.activeMailActions,0);
++  }
++});
++
++test('create submits only supported fields once and uses the returned record without a delayed resync',async()=>{
++  const f=fixture();
++  f.queue.push(fixturePerson());
++  const result=await f.service.create('a',{givenName:' Anna ',familyName:'Wit',email:'primary@example.org',phone:'06-12345678',photos:['ignore'],resourceName:'ignore',expectedIdentity:'test@example.org'});
++  assert.deepEqual(f.authorizations,[['a','contacts',true]]);
++  const req=f.requests[0];
++  assert.equal(f.requests.length,1);
++  assert.equal(req.method,'POST');
++  assert.equal(req.url.pathname,'/v1/people:createContact');
++  assert.deepEqual(req.body,{names:[{givenName:'Anna',familyName:'Wit'}],emailAddresses:[{value:'primary@example.org',metadata:{sourcePrimary:true}}],phoneNumbers:[{value:'06-12345678',metadata:{sourcePrimary:true}}]});
++  assert.equal(result.contacts[0].resourceName,'people/c1');
++  assert.equal(result.lastSyncedAt,null);
++  assert.deepEqual(f.service.list('a'),result);
++  assert.deepEqual(f.service.list('b'),empty);
++});
++
++test('update uses the CONTACT source revision, preserves extra values and writes only changed fields',async()=>{
++  const f=fixture(),updated=fixturePerson('c1','revision-2');
++  updated.names[0].givenName='Anne';
++  updated.emailAddresses[1].value='changed@example.org';
++  f.queue.push(firstPage,fixturePerson(),updated);
++  const old=await f.service.sync('a');
++  const result=await f.service.update('a',{...old.contacts[0],givenName:'Anne',email:'changed@example.org',phone:'06-12345678'});
++  assert.equal(f.requests[1].method,'GET');
++  assert.equal(f.requests[1].url.pathname,'/v1/people/c1');
++  const req=f.requests[2];
++  assert.equal(req.method,'PATCH');
++  assert.equal(req.url.pathname,'/v1/people/c1:updateContact');
++  assert.equal(req.url.searchParams.get('updatePersonFields'),'names,emailAddresses');
++  assert.deepEqual(req.body,{resourceName:'people/c1',etag:'merged-person-revision',metadata:{sources:[{type:'CONTACT',id:'c1',etag:'revision-1'}]},
++    names:[{givenName:'Anne',middleName:'de',familyName:'Wit'}],
++    emailAddresses:[{value:'business@example.org',type:'work',displayName:'Anna W.'},{metadata:{sourcePrimary:true},value:'changed@example.org',type:'home'}]});
++  assert.equal(result.lastSyncedAt,old.lastSyncedAt);
++  assert.equal(result.contacts[0].etag,'revision-2');
++  assert.equal(result.contacts[0].emails[0],'changed@example.org');
++  f.queue.push(updated,{...updated,phoneNumbers:[{value:'0572 123456'}]});
++  await f.service.update('a',{...result.contacts[0],phone:''});
++  assert.deepEqual(f.requests.at(-1).body.phoneNumbers,[{value:'0572 123456',metadata:{sourcePrimary:true}}]);
++  assert.equal(f.requests.at(-1).url.searchParams.get('updatePersonFields'),'phoneNumbers');
++});
++
++test('an edit rejects stale form revisions, remote changes and server-side race conditions',async()=>{
++  const f=fixture();
++  f.queue.push(firstPage);
++  const old=await f.service.sync('a'),edit={...old.contacts[0],givenName:'Anne'};
++  for(const change of [{etag:'another'},{resourceName:'people/me'},{resourceName:'people/c1?query=replaced'}]){
++    await assert.rejects(f.service.update('a',{...edit,...change}),{code:'GOOGLE_CONTACTS_CONFLICT'});
++  }
++  await assert.rejects(f.service.update('b',edit),{code:'GOOGLE_CONTACTS_CONFLICT'});
++  assert.equal(f.requests.length,1);
++  f.queue.push(fixturePerson('c1','revision-2'));
++  await assert.rejects(f.service.update('a',edit),{code:'GOOGLE_CONTACTS_CONFLICT'});
++  assert.equal(f.requests.length,2);
++  f.queue.push(fixturePerson(),Response.json({error:{status:'FAILED_PRECONDITION',message:'secret'}},{status:400}));
++  await assert.rejects(f.service.update('a',edit),{code:'GOOGLE_CONTACTS_CONFLICT'});
++  assert.deepEqual(f.service.list('a'),old);
++});
++
++test('invalid primary email cannot replace existing alternate addresses or phone numbers',async()=>{
++  const f=fixture();
++  f.queue.push(firstPage,fixturePerson());
++  const old=await f.service.sync('a');

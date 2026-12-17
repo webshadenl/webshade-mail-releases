@@ -1,0 +1,655 @@
++    hasHtml:!!source.responseBodyHtml,contactsOnly:source.restrictToContacts,domainOnly:source.restrictToDomain,
++    startTime:source.startTime,endTime:source.endTime,
++    version:createHash('sha256').update(JSON.stringify([linkId,source])).digest('base64url')
++  };
++}
++
++function line(value,max){
++  if(value===undefined)return '';
++  if(typeof value!=='string'||value.length>max||/[\x00-\x1f\x7f]/.test(value))throw failure('Gebruik één regel van maximaal '+max+' tekens.');
++  return value.trim();
++}
++
++function vacationUpdate(input,raw,linkId){
++  const latest=vacationView(raw,linkId);
++  if(latest.version!==input?.version)throw failure('De afwezigheidsmelding is intussen gewijzigd. Vernieuw en controleer de huidige tekst.',409,'GMAIL_VACATION_CHANGED');
++  if(typeof input.enabled!=='boolean')throw failure('Geef aan of de afwezigheidsmelding aan moet staan.');
++  if(!input.enabled){
++    // Retain the original formatting, dates and audience when switching off,
++    // including an HTML signature configured outside Webshade Mail.
++    return {...raw,enableAutoReply:false};
++  }
++  if(latest.hasHtml&&input.replaceHtml!==true)throw failure('Bevestig eerst dat je de opgemaakte tekst van Gmail door gewone tekst wilt vervangen.',409,'GMAIL_VACATION_HTML');
++  const subject=line(input.subject,255),body=input.body??'';
++  if(typeof body!=='string'||body.length>20000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(body))throw failure('Gebruik maximaal 20.000 tekens voor de afwezigheidsmelding.');
++  if(!subject&&!body.trim())throw failure('Vul een onderwerp of een afwezigheidsbericht in.');
++  if(typeof input.contactsOnly!=='boolean'||typeof input.domainOnly!=='boolean')throw failure('Controleer voor wie de afwezigheidsmelding is bedoeld.');
++  const start=moment(input.startTime),end=moment(input.endTime);
++  if(start!==null&&end!==null&&start>=end)throw failure('De eindtijd moet na de begintijd liggen.');
++  return {
++    enableAutoReply:true,responseSubject:subject,responseBodyPlainText:body,
++    restrictToContacts:input.contactsOnly,restrictToDomain:input.domainOnly,
++    ...(start!==null?{startTime:String(start)}:{}),...(end!==null?{endTime:String(end)}:{})
++  };
++}
++
++function filterInput(input){
++  if(!object(input)||Object.keys(input).some(k=>!['from','subject','archive','markRead','star'].includes(k)))throw failure('Deze regel bevat onbekende instellingen.');
++  const from=line(input.from,254),subject=line(input.subject,255);
++  if(!from&&!subject)throw failure('Vul een afzender of een deel van het onderwerp in.');
++  if(['archive','markRead','star'].some(key=>key in input&&typeof input[key]!=='boolean'))throw failure('Controleer de gekozen acties.');
++  if(!input.archive&&!input.markRead&&!input.star)throw failure('Kies ten minste één actie voor deze regel.');
++  const remove=[...(input.archive?['INBOX']:[]),...(input.markRead?['UNREAD']:[])];
++  return {criteria:{...(from?{from}:{}),...(subject?{subject}:{})},
++    action:{...(remove.length?{removeLabelIds:remove}:{}),...(input.star?{addLabelIds:['STARRED']}:{})}};
++}
++
++// A retry after an interrupted POST must not create another copy or claim a
++// matching rule the user had already configured directly in Gmail.
++function sameFilter(rule,value){
++  const c=rule.criteria,a=rule.action;
++  if(!object(c)||!object(a))return false;
++  if(Object.keys(c).some(k=>!['from','subject'].includes(k)&&c[k]))return false;
++  if(Object.keys(a).some(k=>!['addLabelIds','removeLabelIds'].includes(k)&&a[k]))return false;
++  const normalize=s=>lower(s).replace(/\s+/g,' ');
++  const labels=values=>JSON.stringify([...(values||[])].sort());
++  return normalize(c.from)===normalize(value.criteria.from)&&normalize(c.subject)===normalize(value.criteria.subject)&&
++    labels(a.addLabelIds)===labels(value.action.addLabelIds)&&labels(a.removeLabelIds)===labels(value.action.removeLabelIds);
++}
++
++function filterView(filter,managed){
++  if(!object(filter)||typeof filter.id!=='string'||!filter.id||filter.id.length>1024)throw malformed();
++  const c=filter.criteria||{},a=filter.action||{},add=a.addLabelIds||[],remove=a.removeLabelIds||[];
++  if(!object(c)||!object(a)||!Array.isArray(add)||!Array.isArray(remove))throw malformed();
++  const short=s=>String(s).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,255);
++  const conditions=[],actions=[];
++  if(c.from)conditions.push('Van '+short(c.from));
++  if(c.subject)conditions.push('Onderwerp bevat “'+short(c.subject)+'”');
++  if(c.to)conditions.push('Aan '+short(c.to));
++  if(c.hasAttachment)conditions.push('met bijlage');
++  if(c.query)conditions.push('Zoekopdracht “'+short(c.query)+'”');
++  if(Object.keys(c).some(k=>!['from','subject','to','hasAttachment','query'].includes(k)&&c[k]))conditions.push('extra voorwaarden');
++  if(remove.includes('INBOX'))actions.push('archiveren');
++  if(remove.includes('UNREAD'))actions.push('als gelezen markeren');
++  if(add.includes('STARRED'))actions.push('ster toevoegen');
++  if(add.includes('TRASH'))actions.push('verwijderen');
++  if(a.forward)actions.push('doorsturen');
++  if(add.some(x=>!['TRASH','STARRED'].includes(x))||remove.some(x=>!['INBOX','UNREAD'].includes(x)))actions.push('labels wijzigen');
++  return {id:filter.id,summary:(conditions.join(' en ')||'Gmail-filter')+' → '+(actions.join(', ')||'overige Gmail-actie'),
++    removable:validId(filter.id)&&managed.includes(filter.id)};
++}
++
++export function createGmailSettings({store,accountFor,profileState={},access,fetchImpl=fetch}){
++  const busy=new Set();
++  function online(){
++    if(store.data.preferences?.offlineOnly)throw failure('Zet Alleen lokale mail gebruiken uit om Gmail-instellingen te beheren.',409,'OFFLINE_ACTION');
++    if(profileState.busy||profileState.installing||profileState.pendingProfileDir)throw failure('Wacht tot de profielbewerking klaar is.',409,'PROFILE_BUSY');
++  }
++  async function run(id,operation){
++    online();
++    if(busy.has(id))throw failure('Wacht tot de huidige Gmail-actie klaar is.',409,'GMAIL_SETTINGS_BUSY');
++    busy.add(id);
++    profileState.activeMailActions=(profileState.activeMailActions||0)+1;
++    try{
++      const account=accountFor(id);
++      const {token,identity,linkId}=await access(id,'gmailSettings',true);
++      function link(){
++        online();
++        const current=store.data.googleTools?.[id]?.gmailSettings;
++        if(!linkId||current?.id!==linkId||!token)throw changed();
++        if(!lower(identity)||lower(account.email)!==lower(identity)||lower(accountFor(id).email)!==lower(identity)||
++          (current.identity&&lower(current.identity)!==lower(identity))){
++          throw failure('Kies bij Google het e-mailadres van dit mailaccount.',409,'GMAIL_SETTINGS_IDENTITY');
++        }
++        return current;
++      }
++      async function request(path,method='GET',body){
++        link();
++        const headers={Authorization:'Bearer '+token};
++        if(body)headers['Content-Type']='application/json';
++        let response;
++        try{
++          response=await fetchImpl(ROOT+path,{method,headers,body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});
++        }catch{
++          if(method!=='GET')throw uncertain();
++          throw failure('Gmail is niet bereikbaar. Controleer je internetverbinding en probeer opnieuw.',503,'GMAIL_SETTINGS_NETWORK');
++        }
++        if(!response.ok){
++          await response.body?.cancel?.().catch(()=>{});
++          if(response.status===401)throw failure('Meld je opnieuw aan om de instellingen van Gmail te beheren.',409,'GOOGLE_TOOLS_RECONNECT');
++          if(response.status===403)throw failure('Controleer de toestemming voor Gmail-instellingen en of de Gmail API is ingeschakeld.',403,'GMAIL_SETTINGS_PERMISSION');
++          if(response.status===404)throw failure('Deze mailbox of regel is niet gevonden. Vernieuw het overzicht.',404,'GMAIL_SETTINGS_MISSING');
++          if(response.status===429||response.status>=500){
++            if(method!=='GET'&&response.status>=500)throw uncertain();
++            throw failure('Gmail is tijdelijk niet beschikbaar. Probeer het later opnieuw.',503,'GMAIL_SETTINGS_NETWORK');
++          }
++          throw failure('Gmail heeft deze instelling geweigerd. Controleer de invoer en je accounttype.',400,'GMAIL_SETTINGS_REJECTED');
++        }
++        if(method==='DELETE'){await response.body?.cancel?.().catch(()=>{});return;}
++        try{return await readObject(response);}
++        catch{throw method==='GET'?malformed():uncertain();}
++      }
++      async function filters(){
++        const data=await request('filters');
++        if(!('filter' in data))return [];
++        if(!Array.isArray(data.filter)||data.filter.length>1000||data.filter.some(item=>!object(item)||
++          typeof item.id!=='string'||!item.id||item.id.length>1024||
++          !Array.isArray(item.action?.addLabelIds??[])||!Array.isArray(item.action?.removeLabelIds??[])))throw malformed();
++        return data.filter;
++      }
++      async function load(){
++        const vacation=vacationView(await request('vacation'),linkId);
++        const rules=await filters(),ids=link().ruleIds||[];
++        return {vacation,rules:rules.map(item=>filterView(item,ids))};
++      }
++      async function verify(check){
++        try{
++          const view=await load();
++          if(!check(view))throw uncertain();
++          return view;
++        }catch{
++          throw failure('Gmail heeft de wijziging ontvangen. Het resultaat is niet bevestigd. Vernieuw voordat je nog iets wijzigt.',502,'GMAIL_SETTINGS_VERIFY');
++        }
++      }
++      function saveManaged(ruleIds){
++        try{link();store.update(data=>{data.googleTools[id].gmailSettings.ruleIds=ruleIds;});}
++        catch{throw failure('De regel is bij Gmail gewijzigd. Webshade Mail kon de koppeling met deze regel niet opslaan. Controleer je regels in Gmail.',502,'GMAIL_SETTINGS_LOCAL');}
++      }
++      return await operation({request,filters,link,linkId,load,verify,saveManaged});
++    }finally{
++      busy.delete(id);
++      profileState.activeMailActions--;
++    }
++  }
++  return {
++    isBusy:id=>id?busy.has(id):busy.size>0,
++    load:id=>run(id,({load})=>load()),
++    saveVacation:(id,input)=>run(id,async({request,linkId,verify})=>{
++      const update=vacationUpdate(input,await request('vacation'),linkId);
++      await request('vacation','PUT',update);
++      const expected=vacationView(update,linkId);
++      return verify(({vacation})=>vacation.enabled===expected.enabled&&(!expected.enabled||
++        (vacation.startTime===expected.startTime&&vacation.endTime===expected.endTime&&
++        vacation.contactsOnly===expected.contactsOnly&&vacation.domainOnly===expected.domainOnly&&
++        vacation.subject===expected.subject&&vacation.body.replace(/\r\n/g,'\n')===expected.body.replace(/\r\n/g,'\n'))));
++    }),
++    createRule:(id,input)=>run(id,async({request,filters,link,verify,saveManaged})=>{
++      const value=filterInput(input);
++      const existing=await filters(),ids=new Set(existing.map(rule=>rule.id));
++      if(existing.some(item=>sameFilter(item,value)))throw failure('Deze regel bestaat al in Gmail. Vernieuw het overzicht.',409,'GMAIL_SETTINGS_DUPLICATE');
++      if(existing.length>=1000)throw failure('Gmail staat maximaal 1.000 regels toe. Verwijder eerst een regel.');
++      const managed=(link().ruleIds||[]).filter(ruleId=>ids.has(ruleId));
++      const created=await request('filters','POST',value);
++      if(!validId(created.id)||ids.has(created.id))throw uncertain();
++      saveManaged([...managed,created.id]);
++      return verify(({rules})=>rules.some(rule=>rule.id===created.id));
++    }),
++    removeRule:(id,input)=>run(id,async({request,filters,link,verify,saveManaged})=>{
++      const ruleId=input?.id;
++      if(!validId(ruleId)||!link().ruleIds?.includes(ruleId))throw failure('Verwijder deze regel rechtstreeks in Gmail. Alleen regels uit deze koppeling kun je hier verwijderen.',403,'GMAIL_SETTINGS_EXTERNAL');
++      if(!(await filters()).some(rule=>rule.id===ruleId))throw failure('De regel bestaat niet meer. Vernieuw het overzicht.',409,'GMAIL_SETTINGS_MISSING');
++      const managed=link().ruleIds.filter(value=>value!==ruleId);
++      await request('filters/'+encodeURIComponent(ruleId),'DELETE');
++      saveManaged(managed);
++      return verify(({rules})=>!rules.some(rule=>rule.id===ruleId));
++    })
++  };
++}
+diff --git a/server/google-contacts.mjs b/server/google-contacts.mjs
+new file mode 100644
+--- /dev/null
++++ b/server/google-contacts.mjs
+@@ -0,0 +1,238 @@
++// The encrypted profile keeps address-book fields only. An explicit sync
++// replaces the entire cache after the last page, never a partial snapshot.
++const API='https://people.googleapis.com/v1/';
++const FIELDS='metadata,names,emailAddresses,phoneNumbers,organizations';
++const LIMIT=25_000, MAX_PAGE=8*1024*1024, MAX_CACHE=12*1024*1024;
++const failure=(message,status=400,code='GOOGLE_CONTACTS_INVALID')=>Object.assign(new Error(message),{status,code,expose:true});
++const conflict=()=>failure('Dit contact is gewijzigd of verwijderd. Synchroniseer Google Contacten en open het opnieuw.',409,'GOOGLE_CONTACTS_CONFLICT');
++const invalid=()=>failure('Google gaf geen geldige contactenlijst terug. De lokale kopie is ongewijzigd.',502,'GOOGLE_CONTACTS_RESPONSE');
++const full=()=>failure('De contactenlijst is te groot voor de lokale opslag. De vorige kopie blijft bewaard.',413,'GOOGLE_CONTACTS_LIMIT');
++const busy=()=>failure('Wacht tot de vorige actie voor Google Contacten is afgerond.',409,'GOOGLE_CONTACTS_BUSY');
++const unknown=()=>failure('Google heeft de opslag niet bevestigd. Controleer eerst bij Google of het contact al is opgeslagen.',502,'GOOGLE_CONTACTS_UNCONFIRMED');
++const warning='Google heeft het contact opgeslagen. Synchroniseer Google Contacten om de lokale kopie te vernieuwen.';
++const bytes=value=>Buffer.byteLength(JSON.stringify(value));
++const plain=value=>typeof value==='string'?value.replace(/[\x00-\x1f\x7f]/g,' ').trim():'';
++const validId=value=>typeof value==='string'&&value!=='people/me'&&/^people\/[a-zA-Z0-9_-]{1,256}$/.test(value);
++const validTag=value=>typeof value==='string'&&value.length>0&&value.length<4096&&!/[\x00-\x1f\x7f]/.test(value);
++const empty=()=>({contacts:[],lastSyncedAt:null});
++const byName=new Intl.Collator('nl',{sensitivity:'base',numeric:true});
++
++function contactSource(person){
++  const raw=person?.metadata?.sources;
++  if(raw!==undefined&&!Array.isArray(raw))throw invalid();
++  const sources=raw?.filter(s=>s?.type==='CONTACT')||[];
++  return sources.length===1?sources[0]:null;
++}
++function primary(items=[]){
++  const i=items.findIndex(v=>v.metadata?.sourcePrimary===true);
++  return i>=0?i:Math.max(0,items.findIndex(v=>v.metadata?.primary===true));
++}
++function values(items=[]){
++  const first=primary(items);
++  return [items[first],...items.filter((_,i)=>i!==first)].map(item=>plain(item?.value)).filter(Boolean);
++}
++function contact(person){
++  if(!validId(person?.resourceName)||person.metadata?.deleted)throw invalid();
++  for(const key of ['names','organizations','phoneNumbers','emailAddresses']){
++    const items=person[key];
++    if(items!==undefined&&(!Array.isArray(items)||items.some(item=>!item||typeof item!=='object'||Array.isArray(item))))throw invalid();
++  }
++  const names=person.names||[],name=names[primary(names)]||{},org=person.organizations||[];
++  const givenName=plain(name.givenName)||(!name.familyName&&plain(name.unstructuredName))||'';
++  const familyName=plain(name.familyName),emails=values(person.emailAddresses),phones=values(person.phoneNumbers);
++  const title=plain(name.displayName)||[givenName,familyName].filter(Boolean).join(' ')||plain(org[primary(org)]?.name)||emails[0]||phones[0];
++  const tag=contactSource(person)?.etag;
++  return {resourceName:person.resourceName,etag:validTag(tag)?tag:'',givenName,familyName,name:title||'Zonder naam',emails,phones};
++}
++
++function fields(input,previous){
++  if(!input||typeof input!=='object'||Array.isArray(input))throw failure('Controleer de contactgegevens.');
++  const result={};
++  for(const [key,max] of Object.entries({givenName:256,familyName:256,email:254,phone:100})){
++    const value=input[key]===undefined?(previous?.[key]||''):input[key];
++    if(typeof value!=='string'||value.length>max||/[\x00-\x1f\x7f]/.test(value))throw failure('Controleer de lengte en inhoud van de contactgegevens.');
++    result[key]=value.trim();
++  }
++  if(!Object.values(result).some(Boolean))throw failure('Vul een naam, e-mailadres of telefoonnummer in.');
++  if(result.email&&!/^[^\s<>,;@]+@[^\s<>,;@]+\.[^\s<>,;@]+$/.test(result.email))throw failure('Vul één geldig e-mailadres in.');
++  return result;
++}
++
++// People replaces every field listed in updatePersonFields in full. Fetch the
++// current person before editing and keep extra values, labels and name details.
++function changes(input,person={}){
++  const old=person.resourceName?contact(person):null;
++  const previous={givenName:old?.givenName||'',familyName:old?.familyName||'',email:old?.emails[0]||'',phone:old?.phones[0]||''};
++  const next=fields(input,previous),body={};
++  if(next.givenName!==previous.givenName||next.familyName!==previous.familyName){
++    if(person.names?.length>1)throw conflict();
++    const {metadata,displayName,displayNameLastFirst,unstructuredName,...name}=person.names?.[0]||{};
++    name.givenName=next.givenName;
++    name.familyName=next.familyName;
++    body.names=Object.values(name).some(Boolean)?[name]:[];
++  }
++  for(const [key,field] of [['email','emailAddresses'],['phone','phoneNumbers']]){
++    if(next[key]===previous[key])continue;
++    const items=person[field]||[],index=primary(items);
++    // Never edit a different underlying value than the one the form showed.
++    if(items.length&&plain(items[index].value)!==previous[key])throw conflict();
++    const updated=items.map(({metadata,formattedType,canonicalForm,...item})=>item);
++    if(next[key])updated[index]={...updated[index],value:next[key]};
++    else updated.splice(index,1);
++    if(updated.length)updated[next[key]?index:0].metadata={sourcePrimary:true};
++    body[field]=updated;
++  }
++  return body;
++}
++
++async function readJSON(response){
++  if(Number(response.headers.get('content-length'))>MAX_PAGE){await response.body?.cancel();throw full();}
++  let length=0;
++  const chunks=[];
++  for await(const chunk of response.body){
++    length+=chunk.byteLength;
++    if(length>MAX_PAGE)throw full();
++    chunks.push(chunk);
++  }
++  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
++  if(!value||typeof value!=='object'||Array.isArray(value))throw invalid();
++  return value;
++}
++
++function request(token,path,params={},method='GET',body){
++  const query=new URLSearchParams({personFields:FIELDS,sources:'READ_SOURCE_TYPE_CONTACT',...params});
++  const headers={Authorization:'Bearer '+token};
++  if(body)headers['Content-Type']='application/json';
++  return {url:API+path+'?'+query,options:{method,headers,redirect:'error',signal:AbortSignal.timeout(20000),body:body?JSON.stringify(body):undefined}};
++}
++
++export function createGoogleContacts({store,accountFor,profileState={},access,fetchImpl=fetch}){
++  const locks=new Set(),users=new Set();
++  function linked(id){accountFor(id);return store.data.googleTools?.[id]?.contacts?.id;}
++  function check(id,linkId){
++    if(profileState.busy||profileState.installing||profileState.pendingProfileDir)throw failure('Wacht tot de profielbewerking klaar is.',409,'PROFILE_BUSY');
++    if(store.data.preferences?.offlineOnly)throw failure('Zet Alleen lokale mail gebruiken uit om Google Contacten bij te werken.',409,'GOOGLE_CONTACTS_OFFLINE');
++    if(!linkId||linked(id)!==linkId)throw failure('Controleer de koppeling met Google Contacten en probeer opnieuw.',409,'GOOGLE_CONTACTS_CHANGED');
++  }
++  function list(id){
++    const linkId=linked(id),cache=store.data.googleContacts?.[id];
++    return linkId&&cache?.linkId===linkId?{contacts:cache.contacts,lastSyncedAt:cache.lastSyncedAt}:empty();
++  }
++  function save(ctx,{contacts,lastSyncedAt}){
++    check(ctx.id,ctx.linkId);
++    if(contacts.length>LIMIT)throw full();
++    contacts.sort((a,b)=>byName.compare(a.name,b.name));
++    const value={linkId:ctx.linkId,contacts,lastSyncedAt};
++    const size=bytes(value);
++    let total=size;
++    for(const [id,cache] of Object.entries(store.data.googleContacts||{}))if(id!==ctx.id)total+=bytes(cache);
++    if(size>MAX_CACHE||total>MAX_CACHE*2)throw full();
++    store.update(data=>{
++      if(data.googleTools?.[ctx.id]?.contacts?.id!==ctx.linkId)throw conflict();
++      data.googleContacts||={};
++      data.googleContacts[ctx.id]=value;
++    });
++    return {contacts,lastSyncedAt};
++  }
++  async function run(id,write,action){
++    const linkId=linked(id);
++    check(id,linkId);
++    if(locks.has(id))throw busy();
++    locks.add(id);
++    profileState.activeMailActions=(profileState.activeMailActions||0)+1;
++    try{
++      const ctx=await access(id,'contacts',write);
++      if(ctx.linkId!==linkId)throw conflict();
++      check(id,linkId);
++      const key=String(ctx.identity||linkId).toLowerCase();
++      if(users.has(key))throw busy();
++      users.add(key);
++      try{return await action({...ctx,id});}finally{users.delete(key);}
++    }finally{
++      locks.delete(id);
++      profileState.activeMailActions--;
++    }
++  }
++  async function call(ctx,path,params,method='GET',body){
++    const write=method!=='GET';
++    const {url,options}=request(ctx.token,path,params,method,body);
++    check(ctx.id,ctx.linkId);
++    let response;
++    try{response=await fetchImpl(url,options);}
++    catch{throw write?unknown():failure('Google Contacten is niet bereikbaar. Probeer het later opnieuw.',503,'GOOGLE_CONTACTS_NETWORK');}
++    let data;
++    try{data=await readJSON(response);}catch(error){
++      if(response.ok){
++        if(write)return null; // A confirmed change must never trigger a second create.
++        throw error.code==='GOOGLE_CONTACTS_LIMIT'?error:invalid();
++      }
++    }
++    if(response.ok)return data;
++    const status=response.status;
++    if(status===401)throw failure('Meld je opnieuw aan bij Google Contacten.',409,'GOOGLE_CONTACTS_RECONNECT');
++    if(status===403)throw failure('Controleer de toegang tot Google Contacten en of de People API is ingeschakeld.',403,'GOOGLE_CONTACTS_PERMISSION');
++    if(status===429)throw failure('Google ontvangt te veel verzoeken. Probeer het later opnieuw.',429,'GOOGLE_CONTACTS_QUOTA');
++    const precondition=data?.error?.status==='FAILED_PRECONDITION'||(Array.isArray(data?.error?.errors)&&data.error.errors.some(e=>e?.reason==='failedPrecondition'));
++    if([404,409,412].includes(status)||status===400&&precondition)throw conflict();
++    if(write&&status>=500)throw unknown();
++    throw failure('Google kon dit verzoek niet verwerken. Controleer de contactgegevens en probeer later opnieuw.',502,'GOOGLE_CONTACTS_RESPONSE');
++  }
++  async function sync(ctx){
++    const people=new Map(),pages=new Set();
++    let pageToken='',size=0;
++    for(let i=0;i<100;i++){
++      const data=await call(ctx,'people/me/connections',{pageSize:'500',...(pageToken?{pageToken}:{})});
++      // An empty protobuf response can omit both the repeated field and
++      // zero-valued counters. Do not mistake unrelated JSON for an empty book.
++      if(!Array.isArray(data.connections)&&Object.entries(data).some(([k,v])=>!['totalPeople','totalItems'].includes(k)||v!==0))throw invalid();
++      for(const row of data.connections||[]){
++        if(row?.metadata?.deleted)continue;
++        const item=contact(row);
++        size+=bytes(item);
++        if(size>MAX_CACHE||people.size>=LIMIT)throw full();
++        people.set(item.resourceName,item);
++      }
++      pageToken=data.nextPageToken;
++      if(pageToken===undefined||pageToken==='')return save(ctx,{contacts:[...people.values()],lastSyncedAt:new Date().toISOString()});
++      if(typeof pageToken!=='string'||pageToken.length>4096||pages.has(pageToken))throw invalid();
++      pages.add(pageToken);
++    }
++    throw full();
++  }
++  async function mutate(ctx,input,update){
++    if(input?.expectedIdentity!==undefined&&input.expectedIdentity!==ctx.identity){
++      throw failure('Het gekoppelde Google-account is gewijzigd. Open Google Contacten opnieuw.',409,'GOOGLE_CONTACTS_CHANGED');
++    }
++    const cache=list(ctx.id);
++    let saved;
++    if(update){
++      const {resourceName,etag}=input||{};
++      if(!validId(resourceName)||!validTag(etag)||!cache.contacts.some(c=>c.resourceName===resourceName&&c.etag===etag))throw conflict();
++      const person=await call(ctx,resourceName),source=contactSource(person);
++      if(person.resourceName!==resourceName||source?.etag!==etag)throw conflict();
++      const changed=changes(input,person),mask=Object.keys(changed).join(',');
++      if(!mask)return cache;
++      const metadata={sources:[{type:'CONTACT',id:source.id,etag}]};
++      const body={resourceName,metadata,...changed};
++      if(validTag(person.etag))body.etag=person.etag;
++      saved=await call(ctx,resourceName+':updateContact',{updatePersonFields:mask},'PATCH',body);
++    }else{
++      saved=await call(ctx,'people:createContact',{},'POST',changes(input));
++    }
++    try{
++      const item=contact(saved);
++      const contacts=cache.contacts.filter(c=>c.resourceName!==item.resourceName&&(!update||c.resourceName!==input.resourceName));
++      contacts.push(item);
++      return save(ctx,{...cache,contacts});
++    }catch{
++      let current=empty();
++      try{if(linked(ctx.id)===ctx.linkId)current=list(ctx.id);}catch{}
++      return {...current,warning};
++    }
++  }
++  return {
++    list,sync:id=>run(id,false,sync),
++    create:(id,input)=>run(id,true,ctx=>mutate(ctx,input,false)),
++    update:(id,input)=>run(id,true,ctx=>mutate(ctx,input,true))
++  };
++}
+diff --git a/server/google-tools.mjs b/server/google-tools.mjs
+new file mode 100644
+--- /dev/null
++++ b/server/google-tools.mjs
+@@ -0,0 +1,177 @@
++// Independent, mailbox-bound consent grants. The existing Calendar client can
++// be reused without changing its tokens, permissions or redirect URI.
++import {createHash,randomBytes,randomUUID} from 'node:crypto';
++import {fail} from './security.mjs';
++
++const root='https://www.googleapis.com/auth/';
++const scopes={contacts:root+'contacts.readonly',manageContacts:root+'contacts',gmailSettings:root+'gmail.settings.basic'};
++const emailScope=root+'userinfo.email';
++const kindOf=(key,write)=>key==='gmailSettings'?key:write?'manageContacts':'contacts';
++const goodToken=t=>typeof t==='string'&&/^[!-~]{8,16384}$/.test(t);
++const reconnect=()=>fail('Meld je opnieuw aan bij Google om deze koppeling te gebruiken.',409,'GOOGLE_TOOLS_RECONNECT');
++const changed=()=>fail('De koppeling of het account is gewijzigd. Open de instellingen opnieuw.',409,'GOOGLE_TOOLS_CHANGED');
++const denied=()=>fail('Google heeft de gevraagde toegang niet bevestigd. Controleer het account en de toestemmingen.',403,'GOOGLE_TOOLS_DENIED');
++const invalid=()=>fail('Deze aanmelding is verlopen of geannuleerd. Probeer opnieuw.',409,'GOOGLE_TOOLS_FLOW');
++const tokenUrl='https://oauth2.googleapis.com/token';
++const keyOK=key=>key==='contacts'||key==='gmailSettings';
++export function createGoogleTools({store,profileState={},accountFor,config,sessionValid,fetchImpl=fetch,now=Date.now}){
++  const flows=new Map(),native=!!config.androidLauncher;
++  function online(){
++    if(profileState.busy||profileState.installing||profileState.pendingProfileDir||store.data.preferences?.offlineOnly)
++      throw fail('Maak verbinding en wacht tot de profielbewerking klaar is.',409,'OFFLINE_ACTION');
++  }
++  function client(){
++    const settings=store.data.googleCalendarConfig;
++    if(!settings)return null;
++    const url=new URL(config.origin);
++    if(settings.clientType==='desktop'){
++      if(url.protocol!=='http:'||!['localhost','127.0.0.1','[::1]'].includes(url.hostname))return null;
++      if(url.hostname==='localhost')url.hostname='127.0.0.1';
++    }
++    return {...settings,redirect:url.origin+'/api/oauth/calendar/callback'};
++  }
++  function link(id,key){
++    if(!keyOK(key))throw invalid();
++    accountFor(id);
++    return store.data.googleTools?.[id]?.[key];
++  }
++  function status(id,key){
++    const l=link(id,key),cl=native?null:client();
++    return {configured:native||!!cl,platform:native?'android':config.origin.startsWith('https:')?'web':'desktop',
++      connected:!!l,identity:l?.identity||'',write:l?.write===true,
++      needsAuthorization:!!l&&(!!l.reconnect||l.native!==native||(!native&&cl?.clientId!==l.clientId)||
++        (native&&l.expiresAt<=now()+60000))};
++  }
++  function prune(){
++    for(const [code,f] of flows)if(f.until<=now())flows.delete(code);
++  }
++  function cancelFor(id,key){
++    for(const [code,f] of flows)if(f.id===id&&(!key||key===f.key))flows.delete(code);
++  }
++  function begin(id,key,session,write=false){
++    online();const old=link(id,key);
++    if(!sessionValid(session))throw invalid();
++    const cl=native?null:client();
++    if(!native&&!cl)throw fail('Stel eerst de Google-client in bij Google Agenda.',409,'GOOGLE_TOOLS_CONFIG');
++    prune();cancelFor(id,key);
++    const flowId=randomBytes(32).toString('base64url'),kind=kindOf(key,write);
++    const f={id,key,kind,session,email:accountFor(id).email,previous:old?.id,flowId,
++      clientId:cl?.clientId,until:now()+600000,state:'waiting'};
++    flows.set(flowId,f);
++    if(native)return {flowId,native:true,kind};
++    f.verifier=randomBytes(48).toString('base64url');f.redirect=cl.redirect;
++    const query=new URLSearchParams({response_type:'code',client_id:cl.clientId,redirect_uri:cl.redirect,
++      scope:['openid',emailScope,scopes[kind]].join(' '),access_type:'offline',prompt:'consent select_account',state:flowId,
++      code_challenge_method:'S256',code_challenge:createHash('sha256').update(f.verifier).digest('base64url')});
++    if(key==='gmailSettings'||old)query.set('login_hint',old?.identity||f.email);
++    return {native:false,flowId,url:'https://accounts.google.com/o/oauth2/v2/auth?'+query};
++  }
++  function current(f){
++    if(!f||flows.get(f.flowId)!==f||f.until<=now()||!sessionValid(f.session))throw invalid();
++    if(accountFor(f.id).email!==f.email||link(f.id,f.key)?.id!==f.previous||(!native&&client()?.clientId!==f.clientId))throw changed();
++    online();
++  }
++  function owned(id,key,session,flowId){
++    prune();const f=flows.get(flowId);
++    if(!f||f.id!==id||f.key!==key||f.session!==session||!sessionValid(session))throw invalid();
++    return f;
++  }
++  function poll(id,key,session,flowId){
++    const f=owned(id,key,session,flowId);
++    if(f.state==='error'||f.state==='done')flows.delete(flowId);
++    if(f.state==='error')throw f.problem;
++    return {done:f.state==='done'};
++  }
++  function cancel(id,key,session,flowId){
++    owned(id,key,session,flowId);flows.delete(flowId);return {ok:true};
++  }
++  async function json(url,fields,accessToken){
++    try{
++      const opt=accessToken?{headers:{authorization:'Bearer '+accessToken}}:
++        {method:'POST',body:new URLSearchParams(fields)};
++      const r=await fetchImpl(url,{...opt,signal:AbortSignal.timeout(20000),redirect:'error'});
++      if(!r.ok){if(r.status>=500||r.status===429)throw Error();return null;}
++      const t=await r.text();
++      if(t.length>65536)throw Error();
++      return JSON.parse(t);
++    }catch{throw fail('Google is niet bereikbaar. Controleer de verbinding en probeer opnieuw.',503,'GOOGLE_TOOLS_NETWORK');}
++  }
++  async function complete(f,input){
++    if(!f||f.state!=='waiting')throw invalid();f.state='processing';
++    try{
++      current(f);if(input.error)throw denied();
++      let tokens;
++      if(native)tokens={access_token:input.accessToken,scope:input.grantedScopes};
++      else{
++        if(!goodToken(input.code))throw invalid();
++        tokens=await json(tokenUrl,{grant_type:'authorization_code',code:input.code,code_verifier:f.verifier,
++          client_id:f.clientId,client_secret:client().clientSecret,redirect_uri:f.redirect});
++      }
++      const granted=new Set(Array.isArray(tokens?.scope)?tokens.scope:String(tokens?.scope||'').split(' '));
++      if(!goodToken(tokens?.access_token)||(!native&&!goodToken(tokens?.refresh_token))||
++        (!granted.has(scopes[f.kind])&&!(f.kind==='contacts'&&granted.has(scopes.manageContacts)))||
++        (!granted.has(emailScope)&&!granted.has('email')))throw denied();
++      current(f);
++      const who=await json('https://www.googleapis.com/oauth2/v2/userinfo',null,tokens.access_token);
++      const identity=String(who?.email||'').toLowerCase();
++      if(who?.verified_email!==true||!/^([^\s@]+)@([^\s@]+)$/.test(identity)||identity.length>254)throw denied();
++      current(f);
++      const old=link(f.id,f.key);
++      if(f.key==='gmailSettings'&&identity!==f.email.toLowerCase())
++        throw fail('Kies in Google hetzelfde e-mailadres als het mailaccount dat je wilt instellen.',409,'GOOGLE_TOOLS_MISMATCH');
++      if(old&&old.identity!==identity)throw fail('Dit is een ander Google-account. Ontkoppel eerst het huidige account.',409,'GOOGLE_TOOLS_MISMATCH');
++      const l={id:old?.id||randomUUID(),identity,write:f.kind!=='contacts',native,clientId:f.clientId,
++        token:tokens.access_token,refresh:native?undefined:tokens.refresh_token,
++        expiresAt:now()+1000*Math.min(3600,Math.max(1,Number(tokens.expires_in)||3600))};
++      if(old?.ruleIds)l.ruleIds=old.ruleIds;
++      store.update(d=>{
++        d.googleTools||={}; d.googleTools[f.id]||={}; d.googleTools[f.id][f.key]=l;
++        if(!old&&f.key==='contacts'&&d.googleContacts)delete d.googleContacts[f.id];
++      });
++      f.state='done';return {done:true};
++    }catch(e){
++      f.problem=e.expose?e:denied();f.state='error';throw f.problem;
++    }finally{delete f.verifier;}
++  }
++  async function finish(id,key,session,input){
++    if(!native)throw invalid();
++    const f=owned(id,key,session,input.flowId);
++    try{return await complete(f,input);}finally{flows.delete(input.flowId);}
++  }
++  function callbackInfo(code){
++    prune();const f=flows.get(code);
++    if(!native&&f?.state==='waiting')return {id:f.id,key:f.key};
++    return null;
++  }
++  function reject(code){
++    const f=flows.get(code);
++    if(f?.state==='waiting'){f.state='error';f.problem=invalid();delete f.verifier;}
++  }
++  function callback(input){return complete(flows.get(input.state),input);}
++  function mark(id,key){
++    if(link(id,key))store.update(d=>{d.googleTools[id][key].reconnect=true;});
++  }
++  async function access(id,key,write=false){
++    online();const l=link(id,key);
++    if(!l||status(id,key).needsAuthorization||write&&!l.write)throw reconnect();
++    if(l.expiresAt<=now()+60000){
++      const cl=client();
++      if(native||!cl||!l.refresh)throw reconnect();
++      const tokens=await json(tokenUrl,{grant_type:'refresh_token',client_id:l.clientId,client_secret:cl.clientSecret,refresh_token:l.refresh});
++      online();
++      if(link(id,key)!==l)throw changed();
++      if(!goodToken(tokens?.access_token)){mark(id,key);throw reconnect();}
++      store.update(d=>{
++        const current=d.googleTools[id][key];current.token=tokens.access_token;
++        current.expiresAt=now()+1000*Math.min(3600,Math.max(1,Number(tokens.expires_in)||3600));
++        if(goodToken(tokens.refresh_token))current.refresh=tokens.refresh_token;
++      });
++    }
++    return {token:l.token,identity:l.identity,linkId:l.id};
++  }
++  function disconnect(id,key){
++    link(id,key); cancelFor(id,key);
++    store.update(d=>{if(d.googleTools?.[id])delete d.googleTools[id][key];if(key==='contacts'&&d.googleContacts)delete d.googleContacts[id];});
++  }
++  return {status,begin,poll,cancel,finish,reject,callbackInfo,callback,mark,access,disconnect,cancelFor};
++}
+diff --git a/server/index.mjs b/server/index.mjs
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -27,6 +27,7 @@
+ import { readConfig } from './config.mjs';
+ import { registerUpdateRoutes } from './updates.mjs';
+ import { registerCalendarRoutes,calendarRecords,deliveredCalendarNotice } from './calendar.mjs';
++import { createMailServices } from './mail-services.mjs';
+ import { createGoogleCalendar,registerGoogleCalendarCallback,registerGoogleCalendarRoutes } from './google-calendar.mjs';
+ import { previewCalendarInvitation } from './calendar-invitations.mjs';
+ import { fail, safeEqual, hashPassword, verifyPassword, cleanText, emailAddress, cleanHtml, validateRecipients, validateAttachments, publicAccount, normalizeSignatures, enforceDraftBudget, MAX_DRAFTS } from './security.mjs';
+@@ -186,6 +187,9 @@
+     if (!await verifyPassword(req.body.password,store.data.owner?.password)) throw fail('Het wachtwoord is onjuist.',401,'LOGIN_FAILED');
+     setSession(req,res);res.json(sessionInfo(req));
+   });
++  const services=createMailServices({store,accountFor,config,profileState,offlineOnly,
++    sessionValid:token=>!!sessions.read(token),listFolders:mail.listFolders});
++  services.callback(app);
+   registerGoogleCalendarCallback(app,googleCalendar);
+   app.use('/api',authenticated,writeLimiter);
+   app.use('/api',(req,_res,next)=>{
+@@ -212,6 +216,7 @@
+   });
+   registerCalendarRoutes(app,{store,accountFor});
+   registerGoogleCalendarRoutes(app,googleCalendar);
++  services.routes(app);
+   app.post('/api/accounts/:id/calendar/invitations/preview',async(req,res)=>{
+     accountFor(req.params.id);
+     const result=await previewCalendarInvitation({ics:req.body?.ics,records:calendarRecords(store,req.params.id),timeZone:req.body?.timeZone,
+@@ -295,7 +300,7 @@
+     if((identityChanged||old.email!==account.email)&&Object.values(store.data.calendarOutbox||{}).some(job=>job.accountId===old.id&&!job.uncertain))throw fail('Verstuur eerst de wachtende agendaberichten voordat je het account wijzigt.',409,'CALENDAR_NOTICE_PENDING');
+     if(identityChanged&&actions.pending(old.id).length)throw fail('Synchroniseer de openstaande berichtacties voordat je van mailserver wisselt.',409,'MAIL_ACTIONS_PENDING');
+     const credentialsChanged=identityChanged||JSON.stringify(account.auth)!==JSON.stringify(old.auth)||JSON.stringify(account.oauth)!==JSON.stringify(old.oauth)||JSON.stringify(account.smtpAuth)!==JSON.stringify(old.smtpAuth)||JSON.stringify(account.smtp)!==JSON.stringify(old.smtp);

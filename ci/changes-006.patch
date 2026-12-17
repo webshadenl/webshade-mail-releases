@@ -1,0 +1,699 @@
++  const edit={...old.contacts[0],email:'not-an-address',phone:'',familyName:'Nieuwe naam'};
++  await assert.rejects(f.service.update('a',edit),{code:'GOOGLE_CONTACTS_INVALID'});
++  assert.equal(f.requests.some(req=>req.method==='PATCH'),false);
++  const saved=f.service.list('a').contacts[0];
++  assert.equal(saved.familyName,'Wit');
++  assert.deepEqual(saved.emails,['primary@example.org','business@example.org']);
++  assert.deepEqual(saved.phones,['06-12345678','0572 123456']);
++});
++
++test('invalid input, concurrent operations and a replaced link cannot corrupt contact storage',async()=>{
++  const f=fixture();
++  await assert.rejects(f.service.create('a',{givenName:'Anne',expectedIdentity:'other@example.org'}),{code:'GOOGLE_CONTACTS_CHANGED'});
++  for(const input of [{},{email:'@invalid'},{givenName:'x'.repeat(257)},{email:'one@example.org,two@example.org'},{phone:'x\nnext-header'}]){
++    await assert.rejects(f.service.create('a',input),{code:'GOOGLE_CONTACTS_INVALID'});
++  }
++  assert.equal(f.requests.length,0);
++  const pending=Promise.withResolvers(),started=Promise.withResolvers();
++  f.queue.push(()=>{started.resolve();return pending.promise;});
++  const sync=f.service.sync('a');
++  await started.promise;
++  assert.equal(f.profileState.activeMailActions,1);
++  await assert.rejects(f.service.create('a',{givenName:'B'}),{code:'GOOGLE_CONTACTS_BUSY'});
++  await assert.rejects(f.service.create('b',{givenName:'B'}),{code:'GOOGLE_CONTACTS_BUSY'});
++  f.store.data.googleTools.a.contacts.id='new-link';
++  pending.resolve(Response.json(firstPage));
++  await assert.rejects(sync,{code:'GOOGLE_CONTACTS_CHANGED'});
++  assert.equal(f.profileState.activeMailActions,0);
++  assert.equal(f.store.data.googleContacts,undefined);
++});
++
++test('switching links or opting into offline mode during a read prevents the subsequent patch',async()=>{
++  for(const [cause,code] of [['offline','GOOGLE_CONTACTS_OFFLINE'],['relink','GOOGLE_CONTACTS_CHANGED']]){
++    const f=fixture();
++    f.queue.push(firstPage,()=>{
++      if(cause==='offline')f.store.data.preferences.offlineOnly=true;
++      else f.store.data.googleTools.a.contacts.id='changed';
++      return Response.json(fixturePerson());
++    });
++    const old=await f.service.sync('a');
++    await assert.rejects(f.service.update('a',{...old.contacts[0],phone:'1234'}),{code});
++    assert.deepEqual(f.requests.map(req=>req.method),['GET','GET']);
++    assert.equal(f.profileState.activeMailActions,0);
++  }
++});
++
++test('confirmed changes with storage failure return a warning, uncertain saves never trigger an automatic retry',async()=>{
++  const f=fixture();
++  f.queue.push(fixturePerson(),new Response('invalid response'),()=>{throw Error('secret');});
++  f.store.update=()=>{throw Error('disk full');};
++  for(let i=0;i<2;i++){
++    const result=await f.service.create('a',{givenName:'Anne'});
++    assert.match(result.warning,/opgeslagen/);
++    assert.deepEqual(result.contacts,[]);
++  }
++  await assert.rejects(f.service.create('a',{givenName:'Anne'}),{code:'GOOGLE_CONTACTS_UNCONFIRMED'});
++  assert.equal(f.requests.length,3);
++  assert.equal(f.profileState.activeMailActions,0);
++});
+diff --git a/test/google-tools.test.mjs b/test/google-tools.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/test/google-tools.test.mjs
+@@ -0,0 +1,423 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {createHash} from 'node:crypto';
++import {createGoogleTools} from '../server/google-tools.mjs';
++import {createMailServices} from '../server/mail-services.mjs';
++
++const api='https://www.googleapis.com/auth/';
++const read=api+'contacts.readonly', manage=api+'contacts', gmail=api+'gmail.settings.basic', email=api+'userinfo.email';
++const directory='directory@example.test', mailbox='a@example.test';
++const who=(address=directory)=>({email:address,verified_email:true});
++const tokens=(scope=read)=>({access_token:'secret-access',refresh_token:'secret-refresh',scope:'openid '+email+' '+scope,expires_in:3600});
++const nativeResult=(flow,scope=read)=>({flowId:flow.flowId,accessToken:'secret-native',grantedScopes:['email',scope]});
++const callback=flow=>({state:flow.flowId,code:'secret-auth-code'});
++const flowError={code:'GOOGLE_TOOLS_FLOW'},denied={code:'GOOGLE_TOOLS_DENIED'},reconnect={code:'GOOGLE_TOOLS_RECONNECT'};
++const noSecrets=value=>assert.doesNotMatch(JSON.stringify(value),/secret-|refresh_token|access_token|code_verifier|client_secret/);
++
++function fixture({native=false,web=false}={}){
++  const data={preferences:{},accounts:[{id:'a',email:mailbox},{id:'b',email:'b@example.test'}]};
++  if(!native)data.googleCalendarConfig={clientType:web?'web':'desktop',clientId:'client.apps.googleusercontent.com',clientSecret:'secret-client'};
++  const store={data,update:fn=>fn(data)},requests=[],queue=[],sessions=new Set(['s','other']);
++  const profileState={activeMailActions:0};
++  let clock=1800000000000;
++  const options={store,profileState,config:{origin:web?'https://mail.example.test':'http://localhost:31697',androidLauncher:native},
++    sessionValid:s=>sessions.has(s),offlineOnly:req=>req.offline,now:()=>clock,
++    accountFor(id){
++      const a=data.accounts.find(a=>a.id===id);
++      if(!a)throw Object.assign(Error('Missing account'),{code:'ACCOUNT_NOT_FOUND'});
++      return a;
++    },
++    async fetchImpl(url,opt){
++      requests.push({url:String(url),...opt});
++      const next=queue.shift();
++      if(typeof next==='function')return next();
++      if(next instanceof Response)return next;
++      if(next===undefined)throw Error('Missing fixture');
++      return Response.json(next);
++    }
++  };
++  const tools=createGoogleTools(options);
++  return {tools,options,data,sessions,requests,queue,profileState,advance:ms=>{clock+=ms;}};
++}
++
++async function link(f,scope=read,identity=directory){
++  const key=scope===gmail?'gmailSettings':'contacts';
++  const flow=f.tools.begin('a',key,'s',scope===manage);
++  if(flow.native){
++    f.queue.push(who(identity));
++    await f.tools.finish('a',key,'s',nativeResult(flow,scope));
++  }else{
++    f.queue.push(tokens(scope),who(identity));
++    await f.tools.callback(callback(flow));
++    assert.deepEqual(f.tools.poll('a',key,'s',flow.flowId),{done:true});
++  }
++  return f.data.googleTools.a[key];
++}
++
++test('desktop and web use the calendar client with separate scopes, an offline grant and PKCE',async()=>{
++  for(const web of [false,true]){
++    const {tools,data,requests,queue}=fixture({web});
++    const redirect=(web?'https://mail.example.test':'http://127.0.0.1:31697')+'/api/oauth/calendar/callback';
++    data.googleCalendars={a:{identity:'calendar@example.test'}};
++    assert.equal(tools.status('a','contacts').platform,web?'web':'desktop');
++    const flow=tools.begin('a','contacts','s');
++    const url=new URL(flow.url),params=url.searchParams;
++    assert.equal(url.origin+url.pathname,'https://accounts.google.com/o/oauth2/v2/auth');
++    assert.equal(params.get('client_id'),data.googleCalendarConfig.clientId);
++    assert.equal(params.get('state'),flow.flowId);
++    assert.equal(params.get('redirect_uri'),redirect);
++    assert.equal(params.get('response_type'),'code');
++    assert.equal(params.get('access_type'),'offline');
++    assert.equal(params.get('code_challenge_method'),'S256');
++    assert.deepEqual(new Set(params.get('scope').split(' ')),new Set(['openid',email,read]));
++    noSecrets(flow);
++    assert.deepEqual(tools.callbackInfo(flow.flowId),{id:'a',key:'contacts'});
++    assert.deepEqual(tools.poll('a','contacts','s',flow.flowId),{done:false});
++    await assert.rejects(tools.finish('a','contacts','s',nativeResult(flow)),flowError);
++    queue.push(tokens(),who());
++    await tools.callback(callback(flow));
++    assert.equal(tools.callbackInfo(flow.flowId),null);
++    await assert.rejects(tools.callback(callback(flow)),flowError);
++    assert.deepEqual(tools.poll('a','contacts','s',flow.flowId),{done:true});
++    assert.throws(()=>tools.poll('a','contacts','s',flow.flowId),flowError);
++    assert.equal(requests.length,2);
++    const [exchange,info]=requests;
++    assert.equal(exchange.url,'https://oauth2.googleapis.com/token');
++    assert.equal(exchange.method,'POST');
++    assert.equal(exchange.body.get('redirect_uri'),redirect);
++    assert.equal(exchange.body.get('client_secret'),'secret-client');
++    assert.equal(exchange.body.get('code'),'secret-auth-code');
++    assert.equal(createHash('sha256').update(exchange.body.get('code_verifier')).digest('base64url'),params.get('code_challenge'));
++    assert.equal(info.url,'https://www.googleapis.com/oauth2/v2/userinfo');
++    assert.equal(info.headers.authorization,'Bearer secret-access');
++    assert.ok(requests.every(req=>req.redirect==='error'&&req.signal instanceof AbortSignal));
++    const status=tools.status('a','contacts');
++    noSecrets(status);
++    assert.equal(status.write,false);
++    assert.equal(status.identity,directory);
++    assert.equal(tools.status('a','gmailSettings').connected,false);
++    assert.deepEqual(data.googleCalendars,{a:{identity:'calendar@example.test'}});
++    await assert.rejects(tools.access('a','contacts',true),reconnect);
++    const upgrade=new URL(tools.begin('a','contacts','s',true).url);
++    assert.equal(upgrade.searchParams.get('login_hint'),directory);
++    assert.ok(upgrade.searchParams.get('scope').split(' ').includes(manage));
++    assert.notEqual(upgrade.searchParams.get('state'),flow.flowId);
++  }
++});
++
++test('missing configuration and desktop redirect on a hosted origin cannot start an OAuth flow',()=>{
++  const {tools,data,requests}=fixture({web:true});
++  for(const config of [{...data.googleCalendarConfig,clientType:'desktop'},null]){
++    data.googleCalendarConfig=config;
++    assert.equal(tools.status('a','contacts').configured,false);
++    assert.throws(()=>tools.begin('a','contacts','s'),{code:'GOOGLE_TOOLS_CONFIG'});
++  }
++  assert.equal(requests.length,0);
++});
++
++test('flows belong to exactly one session, account and service, expire, and cannot be reused after cancellation',async()=>{
++  const {tools,sessions,advance,requests}=fixture();
++  assert.throws(()=>tools.begin('a','contacts','expired'),flowError);
++  assert.throws(()=>tools.begin('a','other','s'),flowError);
++  const a=tools.begin('a','contacts','s'),b=tools.begin('b','contacts','s'),g=tools.begin('a','gmailSettings','s');
++  assert.equal(new URL(g.url).searchParams.get('login_hint'),mailbox);
++  for(const params of [['b','contacts','s'],['a','gmailSettings','s'],['a','contacts','other']]){
++    assert.throws(()=>tools.poll(...params,a.flowId),flowError);
++    assert.throws(()=>tools.cancel(...params,a.flowId),flowError);
++  }
++  tools.begin('a','contacts','s');
++  await assert.rejects(tools.callback(callback(a)),flowError);
++  assert.deepEqual(tools.cancel('a','gmailSettings','s',g.flowId),{ok:true});
++  await assert.rejects(tools.callback(callback(g)),flowError);
++  assert.deepEqual(tools.poll('b','contacts','s',b.flowId),{done:false});
++  sessions.delete('s');
++  await assert.rejects(tools.callback(callback(b)),flowError);
++  const expiring=tools.begin('a','contacts','other');
++  advance(600000);
++  assert.equal(tools.callbackInfo(expiring.flowId),null);
++  await assert.rejects(tools.callback(callback(expiring)),flowError);
++  assert.equal(requests.length,0);
++});
++
++test('Google cancellation, missing scopes, malformed grants and invalid identity never persist or leak credentials',async()=>{
++  for(const [response,identity] of [
++    [{...tokens(),scope:read}],[tokens(gmail)],[{...tokens(),refresh_token:''}],[{...tokens(),access_token:'bad token'}],
++    [tokens(),{...who(),verified_email:false}],[tokens(),who('not-an-email')],[tokens(),who('two @example.test')]
++  ]){
++    const {tools,queue,data}=fixture(),flow=tools.begin('a','contacts','s');
++    queue.push(response,identity);
++    await assert.rejects(tools.callback(callback(flow)),denied);
++    assert.throws(()=>tools.poll('a','contacts','s',flow.flowId),denied);
++    assert.equal(data.googleTools,undefined);
++  }
++  const {tools,queue,requests}=fixture();
++  for(const input of [{error:'secret-denied'},{code:'bad'}]){
++    const flow=tools.begin('a','contacts','s');
++    await assert.rejects(tools.callback({state:flow.flowId,...input}),input.error?denied:flowError);
++  }
++  assert.equal(requests.length,0);
++  for(const response of [new Response('secret-remote',{status:503}),new Response('secret-not-json')]){
++    const flow=tools.begin('a','contacts','s');
++    queue.push(response);
++    await assert.rejects(tools.callback(callback(flow)),e=>{
++      assert.equal(e.code,'GOOGLE_TOOLS_NETWORK');
++      noSecrets(e.message);
++      return true;
++    });
++  }
++});
++
++test('Android verifies the grant and account through userinfo, limits permissions and asks for renewed consent on expiry',async()=>{
++  const f=fixture({native:true}),{tools,requests,queue}=f;
++  assert.equal(tools.status('a','contacts').platform,'android');
++  assert.equal(tools.status('a','contacts').configured,true);
++  const flow=tools.begin('a','contacts','s');
++  assert.equal(flow.kind,'contacts');
++  assert.equal(flow.url,undefined);
++  assert.equal(tools.callbackInfo(flow.flowId),null);
++  await assert.rejects(tools.finish('a','contacts','other',nativeResult(flow)),flowError);
++  queue.push(who());
++  await tools.finish('a','contacts','s',nativeResult(flow,manage));
++  await assert.rejects(tools.finish('a','contacts','s',nativeResult(flow)),flowError);
++  assert.equal(tools.status('a','contacts').write,false);
++  const pending=tools.begin('a','contacts','s',true);
++  assert.equal(pending.kind,'manageContacts');
++  await assert.rejects(tools.finish('a','contacts','s',nativeResult(pending,read)),denied);
++  await link(f,manage);
++  assert.equal((await tools.access('a','contacts',true)).identity,directory);
++  f.advance(3600000);
++  assert.equal(tools.status('a','contacts').needsAuthorization,true);
++  await assert.rejects(tools.access('a','contacts'),reconnect);
++  assert.equal(requests.length,2);
++  assert.ok(requests.every(req=>req.headers.authorization==='Bearer secret-native'));
++});
++
++test('Gmail settings require the exact verified mailbox and retain managed rules across reauthorization',async()=>{
++  for(const native of [true,false]){
++    const f=fixture({native});
++    await assert.rejects(link(f,gmail,directory),{code:'GOOGLE_TOOLS_MISMATCH'});
++    assert.equal(f.tools.status('a','gmailSettings').connected,false);
++    const first=await link(f,gmail,mailbox.toUpperCase());
++    first.ruleIds=['rule-1'];
++    const again=await link(f,gmail,mailbox);
++    assert.equal(again.id,first.id);
++    assert.deepEqual(again.ruleIds,['rule-1']);
++    assert.equal(again.identity,mailbox);
++    assert.equal(f.tools.status('a','gmailSettings').write,true);
++    assert.equal(f.tools.status('a','contacts').connected,false);
++  }
++});
++
++test('switching Google accounts requires disconnect and clears only this address book and its pending consents',async()=>{
++  const f=fixture(),{data,tools}=f;
++  data.googleContacts={a:{old:true},b:{unrelated:true}};
++  const first=await link(f);
++  assert.equal(data.googleContacts.a,undefined);
++  data.googleContacts.a={linkId:first.id,contacts:[]};
++  const settings=await link(f,gmail,mailbox);
++  await assert.rejects(link(f,manage,'different@example.test'),{code:'GOOGLE_TOOLS_MISMATCH'});
++  assert.equal(tools.status('a','contacts').identity,directory);
++  assert.equal(tools.status('a','contacts').write,false);
++  assert.equal((await link(f,manage)).id,first.id);
++  assert.equal(data.googleContacts.a.linkId,first.id);
++  const pending=tools.begin('a','contacts','s');
++  tools.disconnect('a','contacts');
++  await assert.rejects(tools.callback(callback(pending)),flowError);
++  assert.deepEqual(data.googleContacts,{b:{unrelated:true}});
++  assert.equal(data.googleTools.a.gmailSettings,settings);
++  const fresh=await link(f,read,'new@example.test');
++  assert.notEqual(fresh.id,first.id);
++});
++
++test('in-flight OAuth results are discarded if the session, account, client or pending flow has changed',async()=>{
++  for(const change of ['session','email','client','cancel','offline']){
++    const {tools,data,sessions,queue}=fixture();
++    const flow=tools.begin('a','contacts','s');
++    queue.push(tokens(),()=>{
++      if(change==='session')sessions.delete('s');
++      if(change==='email')data.accounts[0].email='changed@example.test';
++      if(change==='client')data.googleCalendarConfig.clientId='changed.apps.googleusercontent.com';
++      if(change==='cancel')tools.cancel('a','contacts','s',flow.flowId);
++      if(change==='offline')data.preferences.offlineOnly=true;
++      return Response.json(who());
++    });
++    await assert.rejects(tools.callback(callback(flow)),{code:change==='offline'?'OFFLINE_ACTION':
++      ['client','email'].includes(change)?'GOOGLE_TOOLS_CHANGED':'GOOGLE_TOOLS_FLOW'});
++    assert.equal(data.googleTools,undefined);
++    assert.equal(tools.callbackInfo(flow.flowId),null);
++  }
++});
++
++test('web refresh uses the stored grant, rotates credentials and requests reconnection only after rejection',async()=>{
++  const f=fixture(),{tools,queue,requests}=f;
++  const first=await link(f);
++  assert.equal((await tools.access('a','contacts')).token,'secret-access');
++  assert.equal(requests.length,2);
++  f.advance(3600000);
++  queue.push(new Response('',{status:503}),{access_token:'secret-new-access',refresh_token:'secret-rotated',expires_in:3600});
++  await assert.rejects(tools.access('a','contacts'),{code:'GOOGLE_TOOLS_NETWORK'});
++  assert.equal(tools.status('a','contacts').needsAuthorization,false);
++  assert.deepEqual(await tools.access('a','contacts'),{token:'secret-new-access',linkId:first.id,identity:directory});
++  assert.equal(requests.at(-1).body.get('grant_type'),'refresh_token');
++  assert.equal(requests.at(-1).body.get('refresh_token'),'secret-refresh');
++  f.advance(3600000);
++  queue.push(new Response('secret-forbidden',{status:400}));
++  await assert.rejects(tools.access('a','contacts'),reconnect);
++  assert.equal(requests.at(-1).body.get('refresh_token'),'secret-rotated');
++  assert.equal(tools.status('a','contacts').needsAuthorization,true);
++  noSecrets(tools.status('a','contacts'));
++});
++
++test('offline mode and profile operations prevent new links, remote reads and token refresh',async()=>{
++  const f=fixture(),{tools,data,requests,profileState}=f;
++  await link(f);
++  f.advance(3600000);
++  for(const [target,key] of [[data.preferences,'offlineOnly'],[profileState,'busy'],[profileState,'installing'],[profileState,'pendingProfileDir']]){
++    target[key]=true;
++    assert.throws(()=>tools.begin('a','gmailSettings','s'),{code:'OFFLINE_ACTION'});
++    await assert.rejects(tools.access('a','contacts'),{code:'OFFLINE_ACTION'});
++    assert.equal(tools.status('a','contacts').connected,true);
++    delete target[key];
++  }
++  assert.equal(requests.length,2);
++  f.queue.push(()=>{tools.disconnect('a','contacts');return Response.json({access_token:'secret-stale'});});
++  await assert.rejects(tools.access('a','contacts'),{code:'GOOGLE_TOOLS_CHANGED'});
++  assert.equal(tools.status('a','contacts').connected,false);
++});
++
++// Exercise the actual public callback and protected route handlers without
++// opening a listener or using the user's Google project.
++function routes(options){
++  const f=fixture(options),service=createMailServices(f.options);
++  const routes=new Map(),app={
++    get:(path,handler)=>routes.set('GET '+path,handler),
++    post:(path,handler)=>routes.set('POST '+path,handler)
++  };
++  service.callback(app);
++  service.routes(app);
++  async function invoke(path,body,extra={}){
++    const handler=routes.get((body?'POST':'GET')+' /api/accounts/:id/'+path);
++    assert.ok(handler,'Missing route '+path);
++    let response;
++    const req={params:{id:'a'},sessionToken:'s',body,...extra};
++    await handler(req,{json(value){response=value;}});
++    noSecrets(response);
++    return response;
++  }
++  async function receive(query){
++    const res={
++      status(n){this.statusCode=n;return this;},
++      type(t){this.typeName=t;return this;},
++      set(name,value){this[name]=value;return this;},
++      send(body){this.body=body;}
++    };
++    await routes.get('GET /api/oauth/calendar/callback')({query},res,()=>{res.fallthrough=true;});
++    noSecrets(res);
++    return res;
++  }
++  return {...f,service,invoke,receive};
++}
++
++const prefix='google-tools/contacts';
++test('the callback shares the calendar redirect and exposes only outcomes to the browser and the initiating session',async()=>{
++  const {queue,invoke,receive,profileState}=routes({web:true});
++  assert.equal((await receive({state:'unrelated'})).fallthrough,true);
++  const flow=await invoke(prefix+'/connect',{write:true});
++  queue.push(tokens(manage),who());
++  const result=await receive(callback(flow));
++  assert.equal(result.statusCode,200);
++  assert.equal(result['Cache-Control'],'no-store');
++  assert.match(result.body,/Google Contacten gekoppeld/);
++  assert.ok(!result.body.includes(directory));
++  assert.equal((await receive(callback(flow))).fallthrough,true);
++  await assert.rejects(invoke(prefix+'/poll',{flowId:flow.flowId},{sessionToken:'other'}),flowError);
++  assert.deepEqual(await invoke(prefix+'/poll',{flowId:flow.flowId}),{done:true});
++  assert.equal((await invoke(prefix)).write,true);
++
++  const gmailPrefix='google-tools/gmailSettings',wrong=await invoke(gmailPrefix+'/connect',{});
++  queue.push(tokens(gmail),who());
++  const failed=await receive(callback(wrong));
++  assert.equal(failed.statusCode,400);
++  assert.match(failed.body,/Gmail-instellingen niet gekoppeld/);
++  await assert.rejects(invoke(gmailPrefix+'/poll',{flowId:wrong.flowId}),{code:'GOOGLE_TOOLS_MISMATCH'});
++  assert.equal((await invoke(gmailPrefix)).connected,false);
++  assert.equal(profileState.activeMailActions,0);
++});
++
++test('native routes protect the local cache, filter recipient addresses per account, and support offline disconnect',async()=>{
++  const {invoke,queue,service,requests,profileState}=routes({native:true});
++  const flow=await invoke(prefix+'/connect',{write:false});
++  queue.push(who(),{connections:[{
++    resourceName:'people/c1',names:[{displayName:'Anna'}],
++    emailAddresses:[{value:'anna@example.test'},{value:'invalid,more@example.test'},{value:'home@example.test'}]
++  }]});
++  await invoke(prefix+'/complete',nativeResult(flow));
++  const result=await invoke(prefix+'/sync',{});
++  assert.equal(result.connected,true);
++  assert.equal(result.contacts.length,1);
++  assert.deepEqual(service.recipients('a'),[
++    {name:'Anna',address:'anna@example.test'},{name:'Anna',address:'home@example.test'}
++  ]);
++  assert.deepEqual(service.recipients('b'),[]);
++  await assert.rejects(invoke(prefix+'/sync',{},{offline:true}),{code:'OFFLINE_ACTION'});
++  assert.equal(requests.length,2);
++  queue.push(new Response('',{status:401}));
++  await assert.rejects(invoke(prefix+'/sync',{}),{code:'GOOGLE_CONTACTS_RECONNECT',status:409});
++  const cached=await invoke(prefix,undefined,{offline:true});
++  assert.equal(cached.needsAuthorization,true);
++  assert.deepEqual(cached.contacts,result.contacts);
++  const gone=await invoke(prefix+'/disconnect',{},{offline:true});
++  assert.equal(gone.connected,false);
++  assert.deepEqual(gone.contacts,[]);
++  assert.deepEqual(service.recipients('a'),[]);
++  assert.equal(profileState.activeMailActions,0);
++});
++
++test('mail actions hold an account lock and forgetting it clears each local service and pending authorization',async()=>{
++  const {invoke,queue,service,profileState,data}=routes({native:true});
++  const flow=await invoke(prefix+'/connect',{});
++  const gate=Promise.withResolvers();
++  queue.push(()=>gate.promise);
++  const finishing=invoke(prefix+'/complete',nativeResult(flow));
++  assert.ok(profileState.activeMailActions>0);
++  assert.throws(()=>service.requireIdle('a'),{code:'SERVICE_BUSY'});
++  assert.doesNotThrow(()=>service.requireIdle('b'));
++  assert.throws(()=>service.forget(data,'a'),{code:'SERVICE_BUSY'});
++  await assert.rejects(invoke(prefix+'/disconnect',{}),{code:'SERVICE_BUSY'});
++  gate.resolve(Response.json(who()));
++  await finishing;
++  assert.equal(profileState.activeMailActions,0);
++  const pending=await invoke(prefix+'/connect',{write:true});
++  for(const key of ['googleContacts','googleTools','sieveSettings','microsoftMail']){
++    data[key]||={a:{}};data[key].b={keep:true};
++  }
++  service.forget(data,'a');
++  for(const key of ['googleContacts','googleTools','sieveSettings','microsoftMail']){
++    assert.deepEqual(data[key],{b:{keep:true}});
++  }
++  await assert.rejects(invoke(prefix+'/complete',nativeResult(pending,manage)),flowError);
++  profileState.busy=true;
++  await assert.rejects(invoke(prefix+'/connect',{}),{code:'PROFILE_BUSY'});
++  assert.equal(profileState.activeMailActions,0);
++});
++
++test('callbacks refused before token exchange report a terminal error instead of leaving polling stuck',async()=>{
++  for(const reason of ['account','client','offline','busy']){
++    const {invoke,receive,data,requests,profileState}=routes({web:true});
++    const flow=await invoke(prefix+'/connect',{});
++    if(reason==='account')data.accounts[0].email='changed@example.test';
++    if(reason==='client')data.googleCalendarConfig.clientId='changed.apps.googleusercontent.com';
++    if(reason==='offline')data.preferences.offlineOnly=true;
++    if(reason==='busy')profileState.busy=true;
++    assert.equal((await receive(callback(flow))).statusCode,400);
++    profileState.busy=false;
++    data.preferences.offlineOnly=false;
++    assert.equal((await receive(callback(flow))).fallthrough,true);
++    const code=reason==='busy'?'GOOGLE_TOOLS_FLOW':reason==='offline'?'OFFLINE_ACTION':'GOOGLE_TOOLS_CHANGED';
++    await assert.rejects(invoke(prefix+'/poll',{flowId:flow.flowId}),{code});
++    await assert.rejects(invoke(prefix+'/poll',{flowId:flow.flowId}),flowError);
++    assert.equal(requests.length,0);
++    assert.equal(data.googleTools,undefined);
++    assert.equal(profileState.activeMailActions,0);
++  }
++});
+diff --git a/test/microsoft-mail.test.mjs b/test/microsoft-mail.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/test/microsoft-mail.test.mjs
+@@ -0,0 +1,277 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {createMicrosoftMail} from '../server/microsoft-mail.mjs';
++
++const clientId='11111111-2222-3333-4444-555555555555';
++const identity='piet@example.nl';
++const login='https://login.microsoftonline.com/';
++const me='https://graph.microsoft.com/v1.0/me';
++const settings=me+'/mailboxSettings',vacation=settings+'/automaticRepliesSetting';
++const rules=me+'/mailFolders/inbox/messageRules';
++const token='access-token-for-tests';
++const grants='User.Read MailboxSettings.ReadWrite';
++const code='private-device-code-for-tests';
++const secret='never-reveal-the-raw-error-or-refresh-token';
++const instant=Date.parse('2026-07-14T09:00:00Z');
++const json=(value,status=200)=>Response.json(value,{status});
++const failure=code=>error=>error.code===code&&!error.message.includes(secret)&&error.expose===true;
++function fixture(){
++  const data={accounts:[{id:'a',email:identity},{id:'b',email:'other@example.nl'}],preferences:{}};
++  const store={data,update(fn){fn(data);}},profileState={};
++  const live=new Set(['s','t']);
++  const f={
++    now:instant,data,store,profileState,live,calls:[],
++    tokens:{access_token:token,refresh_token:secret,expires_in:3600,scope:grants},
++    user:{mail:'Piet@example.nl',userPrincipalName:'upn@example.nl',id:'object-id-a'},
++    replies:{status:'disabled',externalAudience:'none',internalReplyMessage:'',externalReplyMessage:''},
++    rows:[{id:'other=',displayName:'Outlook 1',isEnabled:true,sequence:4,conditions:{},actions:{}}]
++  };
++  const fetchImpl=async(url,options)=>{
++    const payload=options.body instanceof URLSearchParams?Object.fromEntries(options.body):options.body&&JSON.parse(options.body);
++    const call={url,method:options.method,headers:options.headers,payload,redirect:options.redirect};
++    f.calls.push(call);
++    if(f.override){
++      const value=await f.override(call);
++      if(value)return value;
++    }
++    if(url.startsWith(login)){
++      if(url.endsWith('/devicecode'))return json({device_code:code,user_code:'C0DE1234',interval:5,expires_in:800});
++      if(url.endsWith('/token'))return json(f.tokens);
++    }
++    if(url===me+'?$select=id,mail,userPrincipalName')return json(f.user);
++    if(url===vacation&&options.method==='GET')return json(f.replies);
++    if(url===settings&&options.method==='PATCH'){
++      Object.assign(f.replies,payload.automaticRepliesSetting);
++      return json({automaticRepliesSetting:f.replies});
++    }
++    if(url===rules&&options.method==='GET')return json({value:f.rows});
++    if(url===rules&&options.method==='POST'){
++      const created={id:'Qp+0/AA=',...payload};
++      f.rows.push(created);
++      return json(created,201);
++    }
++    if(url===rules+'/Qp%2B0%2FAA%3D'&&options.method==='DELETE'){
++      f.rows=f.rows.filter(row=>row.id!=='Qp+0/AA=');
++      return new Response(null,{status:204});
++    }
++    throw new Error('Unrecognised URL in test '+url);
++  };
++  const service=createMicrosoftMail({store,profileState,fetchImpl,sessionValid:s=>live.has(s),accountFor:id=>{
++    const account=data.accounts.find(a=>a.id===id);
++    if(!account)throw Error('Missing account');
++    return account;
++  },now:()=>f.now});
++  f.s=service;
++  f.start=async(tenant='common')=>{
++    const flow=await service.begin('a','s',{clientId,tenant});f.now+=5000;return flow;
++  };
++  f.connect=async tenant=>service.poll('a','s',await f.start(tenant));
++  return f;
++}
++
++test('device authorization uses delegated, independent scopes for personal and organizational mailboxes',async()=>{
++  for(const tenant of ['common','consumers','organizations',clientId]){
++    const f=fixture(),status=await f.connect(tenant);
++    assert.deepEqual(status,{connected:true,identity,clientId,tenant,needsAuthorization:false});
++    assert.equal(f.calls[0].url,login+tenant+'/oauth2/v2.0/devicecode');
++    assert.deepEqual(f.calls[0].payload,{client_id:clientId,scope:'https://graph.microsoft.com/User.Read https://graph.microsoft.com/MailboxSettings.ReadWrite offline_access'});
++    assert.deepEqual(f.calls[1].payload,{client_id:clientId,grant_type:'urn:ietf:params:oauth:grant-type:device_code',device_code:code});
++    assert.equal(f.calls[2].headers.Authorization,'Bearer '+token);
++    assert.ok(f.calls.every(c=>c.redirect==='error'));
++    assert.equal(f.s.status('b').connected,false);
++    assert.equal(f.data.microsoftTeams,undefined);
++    assert.equal(f.s.disconnect('a').connected,false);
++    assert.equal(f.data.microsoftMail.a,undefined);
++  }
++  const f=fixture();f.user.mail=null;f.user.userPrincipalName=identity;
++  assert.equal((await f.connect()).identity,identity);
++});
++test('rejects invalid tenant, unexpected mailbox, incomplete scopes and untrusted sessions',async()=>{
++  const f=fixture();
++  await assert.rejects(f.start('common/../../wrong'),failure('MICROSOFT_MAIL_INVALID'));
++  await assert.rejects(f.s.begin('a','bad',{clientId}),failure('AUTH_REQUIRED'));
++  assert.equal(f.calls.length,0);
++  f.user.mail='wrong@example.nl';f.user.userPrincipalName=identity;
++  await assert.rejects(f.connect(),failure('MICROSOFT_MAIL_IDENTITY'));
++  delete f.user.mail;
++  for(const scope of ['OnlineMeetings.ReadWrite User.Read','MailboxSettings.ReadWrite','User.Read https://attacker.invalid/MailboxSettings.ReadWrite']){
++    f.tokens.scope=scope;
++    await assert.rejects(f.connect(),failure('MICROSOFT_MAIL_PERMISSION'));
++  }
++  assert.equal(f.data.microsoftMail,undefined);
++});
++test('pending login is rate limited, session-bound, cancellable and cannot be replayed',async()=>{
++  const f=fixture(),flow=await f.s.begin('a','s',{clientId});
++  assert.deepEqual(Object.keys(flow).sort(),['flowId','interval','userCode']);
++  assert.deepEqual(await f.s.poll('a','s',flow),{interval:5});
++  await assert.rejects(f.s.poll('a','t',flow));
++  await assert.rejects(f.s.poll('b','s',flow));
++  assert.equal(f.calls.length,1);
++  f.now+=5000;
++  f.override=c=>c.url.endsWith('/token')?json({error:'slow_down',error_description:secret},400):null;
++  assert.deepEqual(await f.s.poll('a','s',flow),{interval:10});
++  f.now+=9000;
++  f.s.cancel('a','t',flow);
++  assert.deepEqual(await f.s.poll('a','s',flow),{interval:10});
++  assert.equal(f.calls.length,2);
++  f.now+=1000;
++  f.override=c=>c.url.endsWith('/token')?json({error:'authorization_pending'},400):null;
++  assert.deepEqual(await f.s.poll('a','s',flow),{interval:10});
++  f.s.cancel('a','s',flow);
++  await assert.rejects(f.s.poll('a','s',flow));
++  const expired=await f.start();f.now+=900000;
++  await assert.rejects(f.s.poll('a','s',expired));
++  delete f.override;
++  const valid=await f.start();
++  await f.s.poll('a','s',valid);
++  await assert.rejects(f.s.poll('a','s',valid));
++});
++test('late device results are ignored on cancellation, logout and account changes',async()=>{
++  for(const change of ['cancel','logout','edit','replace','forget']){
++    const f=fixture(),flow=await f.start();
++    f.override=async call=>{
++      if(!call.url.startsWith(me+'?'))return;
++      if(change==='cancel')f.s.cancel('a','s',flow);
++      if(change==='logout')f.live.clear();
++      if(change==='edit')f.data.accounts[0].email='other@example.nl';
++      if(change==='replace')await f.s.begin('a','s',{clientId});
++      if(change==='forget')f.s.cancelFor('a');
++    };
++    await assert.rejects(f.s.poll('a','s',flow));
++    assert.equal(f.data.microsoftMail,undefined);
++  }
++});
++test('refresh verifies the same Graph user, rotates refresh token and hides private failures',async()=>{
++  const f=fixture();await f.connect();f.now+=3600000;
++  f.tokens={...f.tokens,access_token:'replacement-token',refresh_token:'new-refresh-token'};
++  await f.s.load('a');
++  assert.equal(f.calls[3].payload.refresh_token,secret);
++  assert.equal(f.data.microsoftMail.a.refresh,'new-refresh-token');
++  assert.equal(f.calls.at(-1).headers.Authorization,'Bearer replacement-token');
++  f.user.id='changed';f.now+=3600000;
++  await assert.rejects(f.s.load('a'),failure('MICROSOFT_MAIL_IDENTITY'));
++  assert.equal(f.s.status('a').needsAuthorization,true);
++  f.user.id='object-id-a';await f.connect();
++  f.override=()=>json({error:{message:secret}},401);
++  await assert.rejects(f.s.load('a'),failure('MICROSOFT_MAIL_RECONNECT'));
++  assert.equal(f.s.status('a').needsAuthorization,true);
++});
++test('switching off only sends status, never replaces original formatted replies',async()=>{
++  const f=fixture();await f.connect();
++  f.replies={status:'alwaysEnabled',externalAudience:'contactsOnly',internalReplyMessage:'<p>Afwezig &amp; terug</p><script>hidden</script>',externalReplyMessage:'<b>Extern</b>'};
++  const v=(await f.s.load('a')).vacation;
++  assert.equal(v.hasHtml,true);assert.equal(v.body,'Afwezig & terug');assert.equal(v.externalBody,'Extern');
++  await assert.rejects(f.s.saveVacation('a',v),failure('MICROSOFT_MAIL_HTML'));
++  const off=await f.s.saveVacation('a',{enabled:false,version:v.version});
++  assert.equal(off.vacation.enabled,false);
++  assert.deepEqual(f.calls.filter(c=>c.method==='PATCH').map(c=>c.payload),[{automaticRepliesSetting:{status:'disabled'}}]);
++  assert.equal(f.replies.externalReplyMessage,'<b>Extern</b>');
++  await assert.rejects(f.s.saveVacation('a',{...v,replaceHtml:true}),failure('MICROSOFT_MAIL_CONFLICT'));
++  const restored=await f.s.saveVacation('a',{...off.vacation,enabled:true,replaceHtml:true});
++  assert.equal(restored.vacation.enabled,true);
++  assert.equal(f.replies.internalReplyMessage,'Afwezig &amp; terug');
++});
++test('scheduled replies use UTC, safe HTML and separate external text, reject invalid inputs before PATCH',async()=>{
++  const f=fixture();await f.connect();
++  const v={...(await f.s.load('a')).vacation,enabled:true,body:'Later <terug> & veilig\nGroet',externalBody:'Vacation',externalAudience:'all',startTime:f.now+60000,endTime:f.now+3600000};
++  for(const patch of [{enabled:1},{body:''},{externalBody:''},{externalAudience:'world'},{startTime:null},{endTime:f.now},{startTime:f.now-1000},{startTime:'bad'}]){
++    await assert.rejects(f.s.saveVacation('a',{...v,...patch}));
++  }
++  assert.equal(f.calls.filter(c=>c.method==='PATCH').length,0);
++  const saved=await f.s.saveVacation('a',v);
++  assert.equal(saved.vacation.startTime,v.startTime);assert.equal(saved.vacation.endTime,v.endTime);
++  assert.equal(f.replies.status,'scheduled');
++  assert.deepEqual(f.replies.scheduledStartDateTime,{dateTime:'2026-07-14T09:01:05.000',timeZone:'UTC'});
++  assert.equal(f.replies.internalReplyMessage,'Later &lt;terug&gt; &amp; veilig<br>Groet');
++  assert.equal(f.replies.externalReplyMessage,'Vacation');
++  assert.equal(saved.vacation.body,v.body);
++});
++test('interprets a Dutch Windows time zone across a DST boundary and flags ambiguous local times',async()=>{
++  const f=fixture();await f.connect();
++  const zoned=dateTime=>({dateTime,timeZone:'W. Europe Standard Time'});
++  f.replies={status:'scheduled',externalAudience:'none',internalReplyMessage:'Zomer',
++    scheduledStartDateTime:zoned('2026-10-24T11:00:00.0000000'),scheduledEndDateTime:zoned('2026-10-25T11:00:00.0000000')};
++  const {vacation:v}=await f.s.load('a');
++  assert.equal(v.endTime-v.startTime,25*3600000);assert.equal(v.timeZoneWarning,'');
++  f.replies.scheduledStartDateTime=zoned('2026-10-25T02:05:00');
++  const ambiguous=(await f.s.load('a')).vacation;
++  assert.ok(ambiguous.timeZoneWarning);assert.equal(ambiguous.startTime,null);
++  await assert.rejects(f.s.saveVacation('a',ambiguous),failure('MICROSOFT_MAIL_SCHEDULE'));
++  const explicit=await f.s.saveVacation('a',{...ambiguous,replaceSchedule:true});
++  assert.equal(explicit.vacation.startTime,null);assert.equal(f.replies.status,'alwaysEnabled');
++});
++test('rules append at lowest priority and only locally registered Graph IDs may be removed',async()=>{
++  const f=fixture();await f.connect();
++  for(const input of [{},{from:'bad',star:true},{subject:'test'},{subject:'test',star:1},{subject:'test',delete:true},{star:true},{subject:'hi\nthere',star:true}]){
++    await assert.rejects(f.s.createRule('a',input));
++  }
++  assert.equal(f.calls.length,3);

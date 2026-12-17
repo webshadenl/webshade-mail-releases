@@ -1,0 +1,599 @@
+-    store.update(data => {if((identityChanged||account.email!==old.email)&&data.googleMeet)delete data.googleMeet[old.id];if(identityChanged&&data.folderSettings)delete data.folderSettings[old.id];data.accounts[data.accounts.findIndex(a=>a.id===old.id)]=account;});
++    store.update(data => {if(identityChanged||account.email!==old.email)services.forget(data,old.id);if((identityChanged||account.email!==old.email)&&data.googleMeet)delete data.googleMeet[old.id];if(identityChanged&&data.folderSettings)delete data.folderSettings[old.id];data.accounts[data.accounts.findIndex(a=>a.id===old.id)]=account;});
+     if(credentialsChanged)await syncManager.accountChanged(account.id);
+     let warning;
+     if(identityChanged)try{await offline.clearAccountCache(account.id);}catch{warning='De accountinstellingen zijn gewijzigd. De oude lokale kopie kon niet volledig worden gewist; synchroniseer opnieuw.';}
+@@ -305,7 +310,7 @@
+   app.delete('/api/accounts/:id',async(req,res) => {
+     accountFor(req.params.id);
+     if(actions.pending(req.params.id).length)throw fail('Synchroniseer de openstaande berichtacties voordat je het account verwijdert.',409,'MAIL_ACTIONS_PENDING');
+-    store.update(data => {if(data.folderSettings)delete data.folderSettings[req.params.id];if(data.actionIssues)delete data.actionIssues[req.params.id];data.accounts=data.accounts.filter(a=>a.id!==req.params.id);delete data.drafts[req.params.id];if(data.recentRecipients)delete data.recentRecipients[req.params.id];if(data.calendarEvents)delete data.calendarEvents[req.params.id];if(data.googleCalendars)delete data.googleCalendars[req.params.id];if(data.googleMeet)delete data.googleMeet[req.params.id];for(const job of Object.values(data.calendarOutbox||{}))if(job.accountId===req.params.id)delete data.calendarOutbox[job.id];if(data.preferences?.calendarViews)delete data.preferences.calendarViews[req.params.id];if(data.preferences?.calendarVisibility)delete data.preferences.calendarVisibility[req.params.id];if(data.preferences?.folderSections)delete data.preferences.folderSections[req.params.id];if(data.preferences?.composeFormat?.accounts)delete data.preferences.composeFormat.accounts[req.params.id];});
++    store.update(data => {services.forget(data,req.params.id);if(data.folderSettings)delete data.folderSettings[req.params.id];if(data.actionIssues)delete data.actionIssues[req.params.id];data.accounts=data.accounts.filter(a=>a.id!==req.params.id);delete data.drafts[req.params.id];if(data.recentRecipients)delete data.recentRecipients[req.params.id];if(data.calendarEvents)delete data.calendarEvents[req.params.id];if(data.googleCalendars)delete data.googleCalendars[req.params.id];if(data.googleMeet)delete data.googleMeet[req.params.id];for(const job of Object.values(data.calendarOutbox||{}))if(job.accountId===req.params.id)delete data.calendarOutbox[job.id];if(data.preferences?.calendarViews)delete data.preferences.calendarViews[req.params.id];if(data.preferences?.calendarVisibility)delete data.preferences.calendarVisibility[req.params.id];if(data.preferences?.folderSections)delete data.preferences.folderSections[req.params.id];if(data.preferences?.composeFormat?.accounts)delete data.preferences.composeFormat.accounts[req.params.id];});
+     await syncManager.accountChanged(req.params.id);
+     let warning;
+     try{await offline.clearAccountCache(req.params.id);}catch{warning='Het account is verwijderd. Een deel van de lokale mailkopie kon niet worden gewist.';}
+@@ -525,7 +530,7 @@
+       const page=await offline.listMessages(account,{folder:'sent',limit:50,offlineOnly:true}).catch(()=>null);
+       older=(page?.messages||[]).flatMap(message=>(message.to||[]).map(recipient=>recipient.address));
+     }
+-    res.json({addresses:recentAddresses([...saved,...older],account.email)});
++    res.json({addresses:recentAddresses([...saved,...older],account.email),contacts:services.recipients(account.id)});
+   });
+   app.post('/api/accounts/:id/send',sendLimiter,async(req,res) => {
+     profileState.activeSends++;
+diff --git a/server/mail-services.mjs b/server/mail-services.mjs
+new file mode 100644
+--- /dev/null
++++ b/server/mail-services.mjs
+@@ -0,0 +1,92 @@
++import {createGoogleTools} from './google-tools.mjs';
++import {createGoogleContacts} from './google-contacts.mjs';
++import {createGmailSettings} from './gmail-settings.mjs';
++import {createMicrosoftMail} from './microsoft-mail.mjs';
++import {createSieveSettings} from './sieve-settings.mjs';
++import {fail} from './security.mjs';
++
++// Each connector has an independent authorization, scoped to one mail account.
++// Mount only the OAuth callback before the app's authenticated middleware.
++export function createMailServices(options){
++  const {store,accountFor,profileState,offlineOnly}=options;
++  const google=createGoogleTools(options);
++  const contacts=createGoogleContacts({...options,access:google.access});
++  const gmail=createGmailSettings({...options,access:google.access});
++  const sieve=createSieveSettings(options),microsoft=createMicrosoftMail(options);
++  const active=new Set();
++  function requireIdle(id){
++    if(active.has(id))throw fail('Wacht tot de lopende accountactie is afgerond.',409,'SERVICE_BUSY');
++  }
++  async function run(id,key,work){
++    accountFor(id);requireIdle(id);
++    if(profileState.busy||profileState.installing||profileState.pendingProfileDir)
++      throw fail('Wacht tot de profielbewerking klaar is.',409,'PROFILE_BUSY');
++    active.add(id);profileState.activeMailActions++;
++    try{return await work();}
++    catch(error){
++      if(['GOOGLE_CONTACTS_RECONNECT','GOOGLE_TOOLS_RECONNECT'].includes(error.code)&&['contacts','gmailSettings'].includes(key)){
++        google.mark(id,key);
++        if(error.status===401)error.status=409;
++      }
++      throw error;
++    }finally{active.delete(id);profileState.activeMailActions--;}
++  }
++  function forget(d,id){
++    requireIdle(id);google.cancelFor(id);microsoft.cancelFor?.(id);
++    for(const name of ['googleContacts','googleTools','sieveSettings','microsoftMail'])if(d[name])delete d[name][id];
++  }
++  function callback(app){
++    app.get('/api/oauth/calendar/callback',async(req,res,next)=>{
++      const info=google.callbackInfo(req.query.state);
++      if(!info)return next();
++      let ok=false;
++      try{await run(info.id,info.key,()=>google.callback(req.query));ok=true;}catch{google.reject(req.query.state);}
++      const title=info.key==='contacts'?'Google Contacten':'Gmail-instellingen';
++      res.status(ok?200:400).type('html').set('Cache-Control','no-store').send(
++        '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Webshade Mail</title><h1>'+
++        title+(ok?' gekoppeld':' niet gekoppeld')+'</h1><p>Je kunt dit venster sluiten en teruggaan naar Webshade Mail.</p></html>');
++    });
++  }
++  function routes(app){
++    const base='/api/accounts/:id/';
++    function post(path,key,action,local=false){
++      app.post(base+path,async(req,res)=>{
++        if(!local&&offlineOnly(req))throw fail('Maak eerst verbinding en schakel de offlinemodus uit.',409,'OFFLINE_ACTION');
++        const result=await run(req.params.id,key,()=>action(req.params.id,req.body||{},req.sessionToken));
++        res.json(result);
++      });
++    }
++    for(const key of ['contacts','gmailSettings']){
++      const prefix='google-tools/'+key;
++      const status=id=>({...google.status(id,key),...(key==='contacts'?contacts.list(id):{})});
++      app.get(base+prefix,(req,res)=>res.json(status(req.params.id)));
++      post(prefix+'/connect',key,(id,body,s)=>google.begin(id,key,s,body.write===true));
++      post(prefix+'/complete',key,(id,body,s)=>google.finish(id,key,s,body));
++      app.post(base+prefix+'/poll',(req,res)=>res.json(google.poll(req.params.id,key,req.sessionToken,req.body?.flowId)));
++      app.post(base+prefix+'/cancel',(req,res)=>res.json(google.cancel(req.params.id,key,req.sessionToken,req.body?.flowId)));
++      post(prefix+'/disconnect',key,id=>{google.disconnect(id,key);return status(id);},true);
++      if(key==='contacts')for(const method of ['sync','create','update']){
++        post(prefix+'/'+method,key,async(id,body)=>({...await contacts[method](id,body),...google.status(id,key)}));
++      }
++    }
++    const mp='server-settings/microsoft';
++    app.get(base+mp,(req,res)=>res.json(microsoft.status(req.params.id)));
++    app.post(base+mp+'/cancel',(req,res)=>res.json(microsoft.cancel(req.params.id,req.sessionToken,req.body||{})));
++    for(const name of ['begin','poll'])post(mp+'/'+name,'microsoft',(id,body,s)=>microsoft[name](id,s,body));
++    post(mp+'/disconnect','microsoft',id=>microsoft.disconnect(id),true);
++    for(const [provider,service] of Object.entries({gmail,sieve,microsoft})){
++      for(const name of ['load','saveVacation','createRule','removeRule']){
++        post('server-settings/'+provider+'/'+name,provider==='gmail'?'gmailSettings':provider,(id,input)=>service[name](id,input));
++      }
++    }
++  }
++  function recipients(id){
++    const list=[];
++    for(const p of contacts.list(id).contacts)for(const address of p.emails){
++      if(!/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(address))continue;
++      list.push({name:p.name||[p.givenName,p.familyName].filter(Boolean).join(' '),address});
++    }
++    return list;
++  }
++  return {callback,routes,forget,recipients,requireIdle};
++}
+diff --git a/server/microsoft-mail.mjs b/server/microsoft-mail.mjs
+new file mode 100644
+--- /dev/null
++++ b/server/microsoft-mail.mjs
+@@ -0,0 +1,412 @@
++import {createHash,randomUUID} from 'node:crypto';
++import {Parser} from 'htmlparser2';
++
++// Delegated mailbox access only. Teams grants, IMAP credentials and OAuth
++// tokens from other mailboxes are deliberately never reused here.
++const SCOPE='https://graph.microsoft.com/User.Read https://graph.microsoft.com/MailboxSettings.ReadWrite offline_access';
++const GRAPH='https://graph.microsoft.com/v1.0/me';
++const SETTINGS=GRAPH+'/mailboxSettings';
++const REPLIES=SETTINGS+'/automaticRepliesSetting';
++const RULES=GRAPH+'/mailFolders/inbox/messageRules';
++const GUID=/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
++const validTenant=t=>typeof t==='string'&&(['common','organizations','consumers'].includes(t)||GUID.test(t));
++const validToken=t=>typeof t==='string'&&t.length>8&&t.length<=32768&&!/[\s\x00-\x1f\x7f]/.test(t);
++const address=v=>typeof v==='string'?v.trim().toLowerCase():'';
++const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
++const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9+/_=-]{1,512}$/.test(id);
++const fail=(message,status=400,code='MICROSOFT_MAIL_INVALID')=>Object.assign(new Error(message),{status,code,expose:true});
++const changed=()=>fail('De Microsoft-koppeling is gewijzigd. Open de instellingen opnieuw.',409,'MICROSOFT_MAIL_CHANGED');
++const malformed=()=>fail('Microsoft stuurde ongeldige gegevens terug. Vernieuw het overzicht.',502,'MICROSOFT_MAIL_RESPONSE');
++const uncertain=()=>fail('Microsoft kan de wijziging al verwerkt hebben. Vernieuw het overzicht voordat je opnieuw probeert.',502,'MICROSOFT_MAIL_VERIFY');
++const reconnect=()=>fail('Koppel dit Microsoft-account opnieuw om de serverinstellingen te beheren.',409,'MICROSOFT_MAIL_RECONNECT');
++const network=()=>fail('Microsoft is tijdelijk niet bereikbaar. Controleer je verbinding en probeer opnieuw.',503,'MICROSOFT_MAIL_NETWORK');
++const audiences=['none','contactsOnly','all'];
++
++async function readJson(response,limit) {
++  if(Number(response.headers?.get('content-length'))>limit){
++    await response.body?.cancel?.().catch(()=>{});
++    throw malformed();
++  }
++  const chunks=[];
++  let size=0;
++  for await(const part of response.body||[]){
++    size+=part.byteLength;
++    if(size>limit)throw malformed();
++    chunks.push(part);
++  }
++  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
++  if(!object(value))throw malformed();
++  return value;
++}
++
++// Microsoft stores the replies as HTML. Return text only to the editor.
++// Do not pass server-supplied markup, links or images to the WebView.
++function bodyView(value) {
++  if(value==null)return {text:'',html:false};
++  if(typeof value!=='string')throw malformed();
++  let text='',html=false,hidden=0;
++  const skip=new Set(['head','style','script','template']);
++  const parser=new Parser({
++    onopentag(name){html=true;if(skip.has(name))hidden++;if(!hidden&&name==='br')text+='\n';},
++    onclosetag(name){
++      if(skip.has(name))hidden=Math.max(0,hidden-1);
++      if(!hidden&&['div','p','li','tr'].includes(name)&&text&&!text.endsWith('\n'))text+='\n';
++    },
++    oncomment(){html=true;},
++    ontext(str){if(!hidden)text+=str;}
++  });
++  parser.end(value);
++  return {text:html?text.trim():text,html};
++}
++function encodeMessage(value) {
++  if(typeof value!=='string'||value.length>20000||!value.trim()||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))throw fail('Vul per doelgroep een afwezigheidsbericht van maximaal 20.000 tekens in.');
++  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/\r\n?|\n/g,'<br>');
++}
++
++// The API returns wall-clock times in a Windows or IANA time zone. Unknown
++// zones and ambiguous/nonexistent wall times must never default to local time.
++const windowsZones=new Map([
++  ['W. Europe Standard Time','Europe/Amsterdam'],['Romance Standard Time','Europe/Brussels'],
++  ['GMT Standard Time','Europe/London'],['Central Europe Standard Time','Europe/Budapest'],
++  ['Eastern Standard Time','America/New_York'],['Pacific Standard Time','America/Los_Angeles']
++]);
++function wallTime(value) {
++  const raw=value?.dateTime,zone=value?.timeZone;
++  if(typeof raw!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,7})?Z?$/.test(raw)||typeof zone!=='string'||!zone||zone.length>100)return null;
++  const epoch=Date.parse(raw.endsWith('Z')?raw:raw+'Z');
++  if(!Number.isFinite(epoch)||new Date(epoch).toISOString().slice(0,19)!==raw.slice(0,19))return null;
++  if(zone==='UTC'||raw.endsWith('Z'))return epoch;
++  try{
++    const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:windowsZones.get(zone)||zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
++    const offset=t=>{
++      const p=Object.fromEntries(fmt.formatToParts(t).map(part=>[part.type,part.value]));
++      return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(t/1000)*1000;
++    };
++    const possible=new Set([-86400000,0,86400000].map(delta=>offset(epoch+delta)));
++    const valid=[...possible].filter(diff=>offset(epoch-diff)===diff);
++    return valid.length===1?epoch-valid[0]:null;
++  }catch{return null;}
++}
++function vacationView(raw,linkId){
++  if(typeof raw.status!=='string'||(raw.externalAudience!=null&&typeof raw.externalAudience!=='string'))throw malformed();
++  const status=['disabled','alwaysEnabled','scheduled'].find(value=>value.toLowerCase()===raw.status.toLowerCase());
++  const audience=audiences.find(value=>value.toLowerCase()===(raw.externalAudience??'none').toLowerCase());
++  if(!status||!audience)throw malformed();
++  const inside=bodyView(raw.internalReplyMessage),outside=bodyView(raw.externalReplyMessage);
++  let startTime=null,endTime=null,timeZoneWarning='';
++  if(status==='scheduled'){
++    startTime=wallTime(raw.scheduledStartDateTime);endTime=wallTime(raw.scheduledEndDateTime);
++    if(startTime==null||endTime==null||endTime<=startTime){
++      startTime=endTime=null;
++      timeZoneWarning='De periode bij Microsoft heeft een onbekende of dubbelzinnige tijd. Stel de periode opnieuw in of wijzig deze in Outlook.';
++    }
++  }
++  const version=createHash('sha256').update(JSON.stringify([linkId,status,audience,raw.internalReplyMessage,raw.externalReplyMessage,
++    ...[raw.scheduledStartDateTime,raw.scheduledEndDateTime].map(d=>[d?.dateTime,d?.timeZone])])).digest('base64url');
++  return {enabled:status!=='disabled',body:inside.text,externalBody:outside.text,externalAudience:audience,startTime,endTime,
++    version,hasHtml:inside.html||outside.html,timeZoneWarning};
++}
++function vacationInput(current,input,now){
++  if(current.version!==input?.version)throw fail('De afwezigheidsmelding is intussen gewijzigd. Vernieuw eerst het overzicht.',409,'MICROSOFT_MAIL_CONFLICT');
++  if(typeof input.enabled!=='boolean')throw fail('Geef aan of de afwezigheidsmelding aan moet staan.');
++  // A PATCH containing only status preserves HTML, schedule and recipients.
++  if(!input.enabled)return {status:'disabled'};
++  if(current.hasHtml&&input.replaceHtml!==true)throw fail('Bevestig het vervangen van de opgemaakte tekst van Outlook.',409,'MICROSOFT_MAIL_HTML');
++  if(!audiences.includes(input.externalAudience))throw fail('Kies voor wie de afwezigheidsmelding bedoeld is.');
++  const setting={status:'alwaysEnabled',externalAudience:input.externalAudience,internalReplyMessage:encodeMessage(input.body)};
++  if(input.externalAudience!=='none')setting.externalReplyMessage=encodeMessage(input.externalBody);
++  else if(input.externalBody!==undefined&&input.externalBody!==current.externalBody){
++    // Keep an existing external signature intact when its audience is disabled
++    // unless the user explicitly changes its text in this same operation.
++    setting.externalReplyMessage=input.externalBody===''?'':encodeMessage(input.externalBody);
++  }
++  const {startTime:start,endTime:end}=input;
++  if(start!=null||end!=null){
++    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<now||start>=end||end>253402300799999)throw fail('Kies een begin- en eindtijd in de toekomst. De eindtijd moet na de begintijd liggen.');
++    const utc=t=>({dateTime:new Date(t).toISOString().slice(0,-1),timeZone:'UTC'});
++    setting.status='scheduled';setting.scheduledStartDateTime=utc(start);setting.scheduledEndDateTime=utc(end);
++  }else if(current.timeZoneWarning&&input.replaceSchedule!==true){
++    throw fail('Bevestig eerst dat je de bestaande periode wilt vervangen door een doorlopende melding.',409,'MICROSOFT_MAIL_SCHEDULE');
++  }
++  return setting;
++}
++
++function ruleInput(input) {
++  if(!object(input)||Object.keys(input).some(k=>!['from','subject','markRead','star'].includes(k)))throw fail('Controleer de regelinstellingen.');
++  const line=v=>{
++    if(v===undefined)return '';
++    if(typeof v!=='string'||v.length>255||/[\x00-\x1f\x7f]/.test(v))throw fail('Gebruik maximaal 255 tekens op één regel.');
++    return v.trim();
++  };
++  const from=line(input.from),subject=line(input.subject);
++  if(!from&&!subject)throw fail('Vul de afzender of een deel van het onderwerp in.');
++  if(from&&(from.length>254||!/^[^\s<>,;@]+@[^\s<>,;@]+\.[^\s<>,;@]+$/.test(from)))throw fail('Vul één volledig e-mailadres in als afzender.');
++  if(['markRead','star'].some(key=>key in input&&typeof input[key]!=='boolean')||(!input.markRead&&!input.star))throw fail('Kies minimaal één actie voor deze regel.');
++  const conditions={},actions={stopProcessingRules:false};
++  if(from)conditions.fromAddresses=[{emailAddress:{address:from}}];
++  if(subject)conditions.subjectContains=[subject];
++  if(input.markRead)actions.markAsRead=true;
++  if(input.star)actions.markImportance='high';
++  const displayName='Webshade Mail · '+[from,subject].filter(Boolean).join(' · ').slice(0,100);
++  return {displayName,isEnabled:true,conditions,actions};
++}
++const short=s=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180):'';
++function ruleView(rule,managed) {
++  const c=rule.conditions||{},a=rule.actions||{};
++  const conditions=[],actions=[];
++  const from=c.fromAddresses?.[0]?.emailAddress?.address,subject=c.subjectContains?.[0];
++  if(from)conditions.push('Van '+short(from));
++  if(subject)conditions.push('Onderwerp bevat “'+short(subject)+'”');
++  if(a.markAsRead)actions.push('als gelezen markeren');
++  if(a.markImportance==='high')actions.push('hoge prioriteit');
++  const own=managed.includes(rule.id);
++  // External Outlook rules can have arbitrary exceptions and actions.
++  const label=own&&conditions.length&&actions.length?conditions.join(' en ')+' → '+actions.join(', '):short(rule.displayName)||'Outlook-regel';
++  return {id:rule.id,summary:(rule.isEnabled===false?'Uitgeschakeld · ':'')+label,removable:own&&validId(rule.id)&&!rule.isReadOnly};
++}
++
++export function createMicrosoftMail({store,accountFor,profileState={},sessionValid,fetchImpl=fetch,now=Date.now}){
++  const pending=new Map(),busy=new Set();
++  const linkFor=id=>store.data.microsoftMail?.[id];
++  const checkSession=session=>{if(!sessionValid(session))throw fail('Meld je opnieuw aan bij Webshade Mail.',401,'AUTH_REQUIRED');};
++  function writable(){
++    if(profileState.busy||profileState.installing||profileState.pendingProfileDir)throw fail('Wacht tot de profielbewerking is afgerond.',409,'PROFILE_BUSY');
++  }
++  function online(){
++    writable();
++    if(store.data.preferences?.offlineOnly)throw fail('Schakel de offlinemodus uit om verbinding met Microsoft te maken.',409,'OFFLINE_ACTION');
++  }
++  function guard(id){
++    if(busy.has(id))throw fail('Wacht tot de huidige Microsoft-actie klaar is.',409,'MICROSOFT_MAIL_BUSY');
++  }
++  function status(id){
++    const account=accountFor(id),link=linkFor(id);
++    return {connected:!!link,identity:link?.identity||'',clientId:link?.clientId||'',tenant:link?.tenant||'common',
++      needsAuthorization:!!link&&(!!link.needsAuthorization||address(link.identity)!==address(account.email)||(!link.refresh&&link.expires<=now()+60000))};
++  }
++  async function postToken(tenant,path,params){
++    if(!validTenant(tenant))throw fail('Controleer de tenant-id.');
++    let response;
++    try{
++      response=await fetchImpl('https://login.microsoftonline.com/'+tenant+'/oauth2/v2.0/'+path,{
++        method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),
++        signal:AbortSignal.timeout(20000),redirect:'error'
++      });
++      const data=await readJson(response,192*1024);
++      if(response.status===429||response.status>=500)throw network();
++      return {data,ok:response.ok};
++    }catch{throw network();}
++  }
++  function tokenData(data,previous){
++    const grants=new Set(String(data.scope||'').toLowerCase().split(/\s+/).map(s=>s.replace(/^https:\/\/graph\.microsoft\.com\//,'')));
++    if(!validToken(data.access_token)||!Number.isFinite(data.expires_in)||data.expires_in<=0||!grants.has('mailboxsettings.readwrite')||!grants.has('user.read')){
++      throw fail('Sta de gedelegeerde machtigingen User.Read en MailboxSettings.ReadWrite toe in de Microsoft-appregistratie.',403,'MICROSOFT_MAIL_PERMISSION');
++    }
++    return {access:data.access_token,refresh:validToken(data.refresh_token)?data.refresh_token:previous?.refresh,
++      expires:now()+Math.min(data.expires_in,86400)*1000,needsAuthorization:false};
++  }
++  async function graph(token,url,method='GET',body){
++    const headers={Authorization:'Bearer '+token};
++    if(body)headers['Content-Type']='application/json';
++    let response;
++    try{response=await fetchImpl(url,{method,headers,body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});}
++    catch{throw method==='GET'?network():uncertain();}
++    if(!response.ok){
++      await response.body?.cancel?.().catch(()=>{});
++      if(response.status===401)throw reconnect();
++      if(response.status===403)throw fail('Microsoft weigert deze actie. Controleer de machtigingen en de toegang tot de mailbox.',403,'MICROSOFT_MAIL_PERMISSION');
++      if(response.status===404)throw fail('Deze mailbox of regel is niet beschikbaar in Microsoft Graph. Controleer het account of vernieuw het overzicht.',404,'MICROSOFT_MAIL_MISSING');
++      if(response.status===429)throw network();
++      if(response.status>=500)throw method==='GET'?network():uncertain();
++      throw fail('Microsoft heeft de wijziging geweigerd. Controleer de invoer en het type mailbox.');
++    }
++    if(method==='DELETE'){
++      await response.body?.cancel?.().catch(()=>{});
++      if(response.status!==204)throw uncertain();
++      return;
++    }
++    try{
++      const data=await readJson(response,4*1024*1024);
++      if(data.error)throw malformed();
++      return data;
++    }catch{throw method==='GET'?malformed():uncertain();}
++  }
++  async function identify(access,expected,subject){
++    const user=await graph(access,GRAPH+'?$select=id,mail,userPrincipalName');
++    if(user.mail!=null&&typeof user.mail!=='string')throw malformed();
++    const identity=address(user.mail)||address(user.userPrincipalName);
++    if(!identity||identity!==expected||typeof user.id!=='string'||!user.id||user.id.length>256||(subject&&user.id!==subject)){
++      throw fail('Meld je aan met het Microsoft-account dat bij het gekozen e-mailadres hoort.',403,'MICROSOFT_MAIL_IDENTITY');
++    }
++    return {identity,subject:user.id};
++  }
++  function active(id,flow){
++    checkSession(flow.session);online();
++    if(pending.get(id)!==flow||flow.until<=now()||address(accountFor(id).email)!==flow.email||(linkFor(id)?.id||null)!==flow.previous)throw changed();
++  }
++  async function begin(id,session,{clientId,tenant}={}){
++    checkSession(session);online();guard(id);
++    const email=address(accountFor(id).email);
++    tenant=tenant||'common';
++    if(typeof clientId!=='string'||!GUID.test(clientId)||!validTenant(tenant))throw fail('Controleer de toepassings-id en de eventuele tenant-id.');
++    for(const [key,value] of pending)if(value.until<=now())pending.delete(key);
++    const flow={id:randomUUID(),clientId,tenant,session,email,previous:linkFor(id)?.id||null,until:now()+900000};
++    pending.set(id,flow);
++    try{
++      const {ok,data}=await postToken(tenant,'devicecode',{client_id:clientId,scope:SCOPE});
++      active(id,flow);
++      if(!ok||!validToken(data.device_code)||typeof data.user_code!=='string'||!/^[A-Z\d-]{5,24}$/i.test(data.user_code)||!Number.isFinite(data.expires_in)||data.expires_in<=0)throw fail('Aanmelden bij Microsoft kon niet starten. Controleer de appregistratie en de toestemming voor aanmelding met een apparaatcode.');
++      if(data.interval!=null&&(!Number.isFinite(data.interval)||data.interval<0||data.interval>900))throw malformed();
++      flow.code=data.device_code;flow.interval=Math.max(5,Math.ceil(data.interval||5));
++      flow.until=now()+Math.min(900,data.expires_in)*1000;flow.next=now()+1000*flow.interval;
++      return {flowId:flow.id,userCode:data.user_code,interval:flow.interval};
++    }catch(error){if(pending.get(id)===flow)pending.delete(id);throw error;}
++  }
++  async function poll(id,session,{flowId}={}){
++    checkSession(session);online();
++    const flow=pending.get(id);
++    if(!flow?.code||flow.session!==session||flow.id!==flowId||flow.until<=now())throw fail('Deze aanmelding is verlopen. Start de koppeling opnieuw.');
++    active(id,flow);
++    if(flow.busy||now()<flow.next)return {interval:flow.interval};
++    flow.busy=true;
++    try{
++      const {ok,data}=await postToken(flow.tenant,'token',{grant_type:'urn:ietf:params:oauth:grant-type:device_code',client_id:flow.clientId,device_code:flow.code});
++      active(id,flow);
++      if(!ok&&['authorization_pending','slow_down'].includes(data.error)){
++        if(data.error==='slow_down')flow.interval+=5;
++        flow.next=now()+flow.interval*1000;
++        return {interval:flow.interval};
++      }
++      if(!ok)throw fail('Microsoft heeft de aanmelding niet bevestigd. Start de koppeling opnieuw.');
++      const tokens=tokenData(data);
++      const identity=await identify(tokens.access,flow.email);
++      active(id,flow);guard(id);
++      const previous=linkFor(id);
++      const ruleIds=previous?.subject===identity.subject?previous.ruleIds||[]:[];
++      const link={id:randomUUID(),clientId:flow.clientId,tenant:flow.tenant,...tokens,...identity,ruleIds};
++      store.update(d=>{d.microsoftMail||={};d.microsoftMail[id]=link;});
++      pending.delete(id);return status(id);
++    }catch(error){if(pending.get(id)===flow)pending.delete(id);throw error;}
++    finally{flow.busy=false;}
++  }
++  function cancel(id,session,{flowId}={}){
++    checkSession(session);
++    const flow=pending.get(id);
++    if(flow?.session===session&&flow.id===flowId)pending.delete(id);
++    return {ok:true};
++  }
++  function cancelFor(id){pending.delete(id);}
++  function disconnect(id){
++    accountFor(id);writable();guard(id);cancelFor(id);
++    store.update(d=>{if(d.microsoftMail)delete d.microsoftMail[id];});
++    return status(id);
++  }
++
++  // Serialise operations per mailbox. Check that the selected account and
++  // encrypted link still match after every await, including token refresh.
++  async function run(id,operation){
++    online();guard(id);
++    const initial=linkFor(id);
++    if(!initial||initial.needsAuthorization)throw reconnect();
++    function current(){
++      online();
++      const link=linkFor(id);
++      if(!link||link.id!==initial.id||!link.identity||link.identity!==address(accountFor(id).email))throw changed();
++      return link;
++    }
++    function save(fields){
++      current();
++      store.update(d=>Object.assign(d.microsoftMail[id],fields));
++    }
++    busy.add(id);
++    try{
++      const link=current();
++      if(!validToken(link.access)||link.expires<=now()+60000){
++        if(!validToken(link.refresh))throw reconnect();
++        const reply=await postToken(link.tenant,'token',{grant_type:'refresh_token',client_id:link.clientId,refresh_token:link.refresh,scope:SCOPE});
++        current();
++        if(!reply.ok)throw reconnect();
++        const tokens=tokenData(reply.data,link);
++        await identify(tokens.access,link.identity,link.subject);
++        save(tokens);
++      }
++      async function request(url,method,body){
++        const result=await graph(current().access,url,method,body);
++        current();
++        return result;
++      }
++      const vacation=async()=>vacationView(await request(REPLIES),initial.id);
++      async function rules(){
++        const rows=[],ids=new Set(),visited=new Set();
++        let url=RULES;
++        while(url){
++          if(visited.has(url)||visited.size>=50)throw malformed();
++          visited.add(url);
++          const data=await request(url);
++          if(!Array.isArray(data.value)||rows.length+data.value.length>2000)throw malformed();
++          for(const row of data.value){
++            if(!object(row)||typeof row.id!=='string'||!row.id||row.id.length>1024||ids.has(row.id))throw malformed();
++            ids.add(row.id);rows.push(row);
++          }
++          // The opaque pagination token may change, never the API destination.
++          url=data['@odata.nextLink'];
++          if(url!=null&&(typeof url!=='string'||url.length>8192||!url.toLowerCase().startsWith(RULES.toLowerCase()+'?')||url.includes('#')))throw malformed();
++        }
++        return rows;
++      }
++      async function load(){
++        const setting=await vacation(),rows=await rules(),managed=current().ruleIds||[];
++        return {vacation:setting,rules:rows.map(row=>ruleView(row,managed))};
++      }
++      async function verify(predicate){
++        try{
++          const view=await load();
++          if(predicate(view))return view;
++        }catch(error){
++          if(error.code==='MICROSOFT_MAIL_RECONNECT')save({needsAuthorization:true});
++        }
++        throw uncertain();
++      }
++      const saveManaged=ruleIds=>{try{save({ruleIds});}catch{throw uncertain();}};
++      return await operation({request,current,vacation,rules,load,verify,saveManaged});
++    }catch(error){
++      if(['MICROSOFT_MAIL_RECONNECT','MICROSOFT_MAIL_IDENTITY'].includes(error.code))save({needsAuthorization:true});
++      throw error;
++    }finally{busy.delete(id);}
++  }
++  return {
++    status,begin,poll,cancel,cancelFor,disconnect,isBusy:id=>id?busy.has(id):busy.size>0,
++    load:id=>run(id,({load})=>load()),
++    saveVacation:(id,input)=>run(id,async({request,vacation,verify})=>{
++      const previous=await vacation(),setting=vacationInput(previous,input,now());
++      await request(SETTINGS,'PATCH',{automaticRepliesSetting:setting});
++      // Exchange may wrap the message with its own HTML and whitespace.
++      const normal=s=>s.trim().replace(/\s+/gu,' ').normalize('NFC');
++      const expected=setting.internalReplyMessage===undefined?previous.body:input.body;
++      const expectedExternal=setting.externalReplyMessage===undefined?previous.externalBody:input.externalBody;
++      return verify(({vacation:v})=>v.enabled===input.enabled&&normal(v.body)===normal(expected)&&
++        normal(v.externalBody)===normal(expectedExternal)&&(!input.enabled||
++        (v.externalAudience===input.externalAudience&&v.startTime===(input.startTime??null)&&v.endTime===(input.endTime??null))));
++    }),
++    createRule:(id,input)=>run(id,async({request,current,rules,verify,saveManaged})=>{
++      const rule=ruleInput(input),rows=await rules();
++      if(rows.some(row=>!Number.isInteger(row.sequence)||row.sequence<0||row.sequence>=2147483647))throw malformed();
++      rule.sequence=1+Math.max(0,...rows.map(row=>row.sequence));
++      const ids=new Set(rows.map(row=>row.id)),managed=(current().ruleIds||[]).filter(ruleId=>ids.has(ruleId));
++      const created=await request(RULES,'POST',rule);
++      if(!validId(created.id)||ids.has(created.id))throw uncertain();
++      saveManaged([...managed,created.id]);
++      return verify(view=>view.rules.some(row=>row.id===created.id));
++    }),
++    removeRule:(id,input)=>run(id,async({request,current,rules,verify,saveManaged})=>{
++      const ruleId=input?.id;
++      if(!validId(ruleId)||!current().ruleIds?.includes(ruleId))throw fail('Alleen regels die via deze koppeling zijn aangemaakt kun je hier verwijderen.',403,'MICROSOFT_MAIL_EXTERNAL');
++      const row=(await rules()).find(r=>r.id===ruleId);
++      if(!row||row.isReadOnly)throw fail('Deze regel ontbreekt of kan alleen in Outlook worden beheerd. Vernieuw het overzicht.',409,'MICROSOFT_MAIL_MISSING');
++      const managed=current().ruleIds.filter(value=>value!==ruleId);
++      await request(RULES+'/'+encodeURIComponent(ruleId),'DELETE');
++      saveManaged(managed);
++      return verify(view=>!view.rules.some(r=>r.id===ruleId));
++    })
++  };
++}
+diff --git a/server/security.mjs b/server/security.mjs
+--- a/server/security.mjs
++++ b/server/security.mjs
+@@ -160,10 +160,10 @@
+   return false;
+ }
+ 
+-export async function validateMailEndpoint(host, port, { lookupFn = lookup } = {}) {
++export async function validateMailEndpoint(host, port, { lookupFn = lookup, service } = {}) {
+   if (typeof host !== 'string' || host.length > 253 || !/^[a-zA-Z0-9.:-]+$/.test(host) || host.includes('..')) throw fail('Vul een geldige mailservernaam in.');
+   const additional = (process.env.MAIL_ALLOWED_PORTS || '').split(',').map(Number).filter(Boolean);
+-  if (!Number.isInteger(port) || ![143,993,465,587,2525,...additional].includes(port)) throw fail('Gebruik een geldige IMAP- of SMTP-poort.');
++  if (!Number.isInteger(port) || !(service === 'sieve' ? port === 4190 : [143,993,465,587,2525,...additional].includes(port))) throw fail('Gebruik een geldige IMAP- of SMTP-poort.');
+   const allowPrivate = (process.env.MAIL_ALLOWED_PRIVATE_HOSTS || '').toLowerCase().split(',').map(v => v.trim()).includes(host.toLowerCase());
+   const addresses = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookupFn(host, { all: true, verbatim: true });
+   if (!addresses.length || (!allowPrivate && addresses.some(a => !isPublicIp(a.address)))) throw fail('Deze mailserver verwijst naar een afgeschermd netwerkadres. Stel zo nodig een expliciete serveruitzondering in.', 400, 'PRIVATE_ENDPOINT');
+diff --git a/server/sieve-settings.mjs b/server/sieve-settings.mjs
+new file mode 100644
+--- /dev/null
++++ b/server/sieve-settings.mjs
+@@ -0,0 +1,394 @@
++import { createHash, randomUUID } from 'node:crypto';
++import { once } from 'node:events';
++import { connect as connectTCP, isIP } from 'node:net';
++import { connect as connectTLS, checkServerIdentity } from 'node:tls';
++import { fail, validateMailEndpoint } from './security.mjs';
++
++const PORT = 4190, MAX_SCRIPT = 128 * 1024, MAX_REPLY = MAX_SCRIPT + 65536;
++const error = (code, text, status = 409) => fail(text, status, 'SIEVE_' + code);
++const protocol = () => error('PROTOCOL', 'De server gaf een ongeldige of te grote ManageSieve-reactie.', 502);
++const changed = () => error('CHANGED', 'De serverinstellingen zijn gewijzigd. Haal ze opnieuw op voordat je verdergaat.');
++const foreign = () => error('EXTERNAL', 'Er zijn al regels actief die dit profiel niet beheert. Webshade laat ze intact. Beheer ze via webmail of het oorspronkelijke profiel.');
++const uncertain = () => error('UNCERTAIN', 'De wijziging is niet bevestigd. Controleer eerst opnieuw de serverinstellingen of kijk in webmail.');
++const digest = value => createHash('sha256').update(value, 'utf8').digest('hex');
++const quoted = value => '"' + value.replace(/["\\]/g, '\\$&') + '"';
++const literal = script => '{' + Buffer.byteLength(script) + '+}\r\n' + script;
++
++// RFC 5804 strings are octet-counted. Do not decode a partial UTF-8 character,
++// interpret a line within a literal as a status, or copy server text to errors.
++function reader(socket) {
++  let buffer = Buffer.alloc(0), closed = false, wake;
++  const signal = () => { wake?.(); wake = null; };
++  const stop = () => { closed = true; signal(); };
++  const receive = chunk => {
++    if (closed) return;
++    if (buffer.length + chunk.length > MAX_REPLY) { stop(); socket.destroy(); return; }
++    buffer = buffer.length ? Buffer.concat([buffer,chunk]) : chunk;
++    signal();
++  };
++  socket.on('data',receive).on('error',stop).on('end',stop).on('close',stop);
++  const decoder = new TextDecoder('utf-8', { fatal:true, ignoreBOM:true });
++  async function response(failure) {
++    let count = 0;
++    async function read(size) {
++      for (;;) {
++        const length = size ?? buffer.indexOf('\r\n');
++        const total = length + (size === undefined ? 2 : 0);
++        if (length >= 0 && buffer.length >= total) {
++          if ((count += total) > MAX_REPLY) throw protocol();
++          let value;
++          try { value = decoder.decode(buffer.subarray(0,length)); } catch { throw protocol(); }
++          buffer = buffer.subarray(total);
