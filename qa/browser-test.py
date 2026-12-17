@@ -76,6 +76,9 @@ class MockMail:
         if not request.url.startswith(ORIGIN + "/"):
             return route.abort()
         path = urlparse(request.url).path
+        if path == "/config.js" and getattr(self,"android",False):
+            return route.fulfill(content_type="application/javascript",
+                                 body="window.MAIL_CONFIG = {demo:false,platform:'android'};")
         if path == "/config.js":
             return route.fulfill(content_type="application/javascript", body="window.MAIL_CONFIG = {demo:false};")
         if self.gestures:
@@ -491,6 +494,49 @@ def test_input(page, mock):
     cdp.detach()
 
 
+def test_android_back(page, mock):
+    # Exercise the shipped WebView bridge with a local substitute for the native host.
+    mock.android = True
+    mock.opened.clear()
+    page.set_viewport_size({"width":360,"height":800})
+    open_list(page)
+    page.evaluate("""async () => {
+        const channel = new MessageChannel();
+        window.hostPort = channel.port1;
+        window.backReplies = [];
+        hostPort.onmessage = ({data}) => {
+            const {id,method,args} = JSON.parse(data);
+            if(method==='app.backResult') backReplies.push(args);
+            hostPort.postMessage(JSON.stringify({id,result:{}}));
+        };
+        window.postMessage('webshade-native-port',location.origin,[channel.port2]);
+        await window.WebshadeNative.ready;
+    }""")
+    session = page.context.new_cdp_session(page)
+    rows = page.locator('#mail-items [data-message]')
+    top = rows.nth(1).locator('.mail-subject')
+    top.scroll_into_view_if_needed()
+    box = top.bounding_box()
+    point = dict(x=box['x'] + 30,y=box['y'] + box['height']/2,id=1)
+    session.send('Input.dispatchTouchEvent', dict(type='touchStart',touchPoints=[point]))
+    page.wait_for_timeout(800)
+    session.send('Input.dispatchTouchEvent', dict(type='touchEnd',touchPoints=[]))
+    expect(page.locator('#selected-count')).to_have_text('1 geselecteerd')
+    rows.nth(2).locator('.mail-subject').tap()
+    expect(page.locator('#selected-count')).to_have_text('2 geselecteerd')
+    page.wait_for_timeout(450)
+    page.screenshot(path='proof/android-selection.png', animations='disabled')
+    page.evaluate("hostPort.postMessage(JSON.stringify({event:'app.back',detail:{sequence:1}}))")
+    page.wait_for_function('backReplies.length===1')
+    assert page.evaluate('backReplies') == [dict(sequence=1,handled=True)]
+    expect(page.locator('input[data-select-message]:checked')).to_have_count(0)
+    expect(page.locator('[data-action="phone-select-end"]')).to_be_hidden()
+    expect(page.locator('.message-menu, #workspace.reading')).to_have_count(0)
+    assert not mock.opened, mock.opened
+    session.detach()
+    print("Android bridge: Back cleared multi-selection and stayed in Inbox")
+
+
 def main():
     assert (DIST / "app.js").is_file(), DIST
     failed = False
@@ -517,6 +563,8 @@ def main():
                 test_list(page, mock)
                 test_settings(page, mock)
                 test_input(page, mock)
+                if width == 390:
+                    test_android_back(page, mock)
             except Exception:
                 failed = True
                 traceback.print_exc()
