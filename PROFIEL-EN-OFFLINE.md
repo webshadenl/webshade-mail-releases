@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.84 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.85 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -129,7 +129,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.84 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.85 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Zijn er al accounts ingesteld? Open dan **Instellingen → Accounts**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
@@ -191,3 +191,10 @@ Webshade Mail heeft een eigen profielformaat. Het principe van een verplaatsbare
 | Te weinig opslagruimte | Maak ruimte voor tijdelijke upload, nieuwe map en bestaand profiel. Verwijder je enige werkende kopie niet vooraf. |
 | Verhuizen via de app is uitgeschakeld | Controleer of de installatie bewust een vast `PROFILE_DIR` gebruikt. |
 | Verzenden lukt na verhuizen niet | Controleer internet, providerinstellingen en eventuele opnieuw vereiste Google-toestemming. Lokaal opgeslagen mail kan daarvan onafhankelijk leesbaar blijven. |
+
+
+## Maildiensten en Google Contacten
+
+Je lokale, versleutelde profiel bevat de gekoppelde adresboeken en de verwijzingen naar regels die Webshade beheert. Neem het profiel mee bij een verhuizing. Een losse nieuwe installatie kan een bestaand Sieve-script niet zomaar vervangen. Google of Microsoft kan opnieuw om toestemming vragen.
+
+Ook zonder netwerk kun je de opgehaalde contacten doorzoeken en adressuggesties gebruiken. Contacten wijzigen en regels of afwezigheidsmeldingen opslaan vereist internet. Zie [Maildiensten](MAILDIENSTEN.md).

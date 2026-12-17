@@ -1,10 +1,19 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.84](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84) · [Wijzigingen](RELEASE-NOTES-0.6.84.md) · [Testresultaten](TESTSTATUS-0.6.84.md)
+[Download Webshade Mail 0.6.85](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.85) · [Wijzigingen](RELEASE-NOTES-0.6.85.md) · [Testresultaten](TESTSTATUS-0.6.85.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
-## Nieuw in 0.6.84
+## Nieuw in 0.6.85
+
+Bij **Instellingen → Accounts** vind je twee nieuwe knoppen per e-mailadres.
+
+- **Regels en afwezigheid** laat de maildienst nieuwe berichten verwerken, ook wanneer je computer uitstaat. De app ondersteunt Gmail, Microsoft en eigen mailservers met ManageSieve. De beschikbare acties verschillen per dienst.
+- **Google Contacten** geeft je adressuggesties bij Aan, Cc en Bcc. Kies zelf of je ook namen, adressen en telefoonnummers wilt kunnen wijzigen.
+
+Bekijk [de handleiding voor mailregels, automatische antwoorden en Google Contacten](MAILDIENSTEN.md) voor de vereiste rechten en een proef met een tweede e-mailadres.
+
+## Standaardopmaak per account
 
 **Kies een vaste opmaak voor je e-mails.** Ga naar **Instellingen → Opstellen** en kies **Alle accounts**. Stel het lettertype, de grootte en de tekstkleur apart in voor **Nieuwe berichten** en **Antwoorden en doorsturen**. Controleer het voorbeeld en kies **Opslaan**.
 
@@ -104,23 +113,23 @@ De keuze staat standaard uit en geldt voor alle agenda’s in je lokale profiel.
 
 ## Installatiebestanden
 
-Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84). Gebruik voor een handmatige installatie het pakket uit de tabel.
+Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.85). Gebruik voor een handmatige installatie het pakket uit de tabel.
 
 | Apparaat | Bestand | Uitleg |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.84-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/Webshade-Mail-Setup-0.6.84-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.84-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/Webshade-Mail-0.6.84-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.84.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/Webshade-Mail-ChromeOS-0.6.84.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.84.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/webshade-mail-0.6.84.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
+| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.85-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.85/Webshade-Mail-Setup-0.6.85-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.85-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.85/Webshade-Mail-0.6.85-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.85.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.85/Webshade-Mail-ChromeOS-0.6.85.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.85.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.85/webshade-mail-0.6.85.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
 
 > [!WARNING]
-> **Windows 0.6.84 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.85 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De nieuwe MSI bevat het installatiehulpprogramma uit 0.6.67 niet. De eerste overstap van EXE naar MSI gaat handmatig. Zie [Windows installeren](WINDOWS-INSTALLER.md).
 
 ## Mac met Intel of Apple Silicon
 
-De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.84-macos-preview.1) vraagt de beschikbare lettertypefamilies rechtstreeks op bij macOS. Werk de Mac-testversie handmatig bij. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.85-macos-preview.1) vraagt de beschikbare lettertypefamilies rechtstreeks op bij macOS. Werk de Mac-testversie handmatig bij. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
 
 ## Bijwerken en je profiel bewaren
 
@@ -133,4 +142,3 @@ Maak waar mogelijk eerst een versleutelde export via **Instellingen → Offline 
 - [Google Agenda inrichten](GOOGLE-AGENDA.md) en [Google-aanmelding voor Gmail](GOOGLE-OAUTH.md)
 
 Voor Google Agenda is een eigen appregistratie nodig. Een Gmail-appwachtwoord regelt die koppeling niet.
-

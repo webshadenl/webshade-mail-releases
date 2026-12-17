@@ -1,17 +1,17 @@
-# Webshade Mail 0.6.84 voor Windows x64
+# Webshade Mail 0.6.85 voor Windows x64
 
 > [!WARNING]
-> **Windows 0.6.84 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.85 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 ## Het installatiebestand controleren
 
-Download [Webshade-Mail-Setup-0.6.84-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.84/Webshade-Mail-Setup-0.6.84-x64.msi) van de officiële releasepagina. Open PowerShell in de downloadmap. Controleer de SHA-256 van het bestand.
+Download [Webshade-Mail-Setup-0.6.85-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.85/Webshade-Mail-Setup-0.6.85-x64.msi) van de officiële releasepagina. Open PowerShell in de downloadmap. Controleer de SHA-256 van het bestand.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.84-x64.msi
+Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.85-x64.msi
 ```
 
-De verwachte waarde is `73f23ce1d215be0cfd66d4f313498ab7ff4159ca7c6d98fa282a839a1ad9e48b`. Bij een afwijkende waarde stop je de installatie. De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
+De verwachte waarde is `8db12d34cc30492dc4c6e97af429f13c63fc34b57e033ec04ace8faa735e79d2`. Bij een afwijkende waarde stop je de installatie. De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
 
 ## Een bestaande MSI bijwerken
 
