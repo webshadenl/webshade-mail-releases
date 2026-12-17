@@ -674,6 +674,7 @@ def test_editor(page, mock):
     expect(compose).to_be_visible()
     page.wait_for_timeout(120)
     expect(page.locator('#compose-recent-to option')).to_have_count(2)
+    expect(page.locator('#compose-size')).to_have_value('')
     expect(subject).to_have_value('')
     to.fill('redactie@example.test, beh')
     expect(page.locator('#compose-recent-to option')).to_have_count(1)
@@ -716,7 +717,9 @@ def test_editor(page, mock):
     page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => resolve(true)))')
     page.locator('#compose-font').select_option(value='Georgia')
     page.locator('#compose-size').select_option(value='24')
+    page.locator('[data-palette="color"]').click()
     page.locator('#compose-color').fill('#1b499b')
+    page.locator('[data-palette="highlight"]').click()
     page.locator('#compose-highlight').fill('#ffeb99')
     bold = page.locator('[data-rich-command="bold"]')
     if not bold.is_visible():
@@ -763,14 +766,21 @@ def test_editor(page, mock):
     editor.click()
     page.locator('#compose-font').select_option(value='Arial')
     page.locator('#compose-size').select_option(value='18')
-    page.locator('#compose-color').fill('#b32447')
+    page.locator('[data-palette="color"]').click()
+    page.locator('[data-swatch="#b91c1c"]').click()
     editor.focus()
     page.keyboard.type('Goedemorgen')
     print('Typed into empty editor',editor.inner_html())
     typed=inspect_word(editor,'Goedemorgen')
     for entry in typed:
         assert 'Arial' in entry['family'] and entry['size']=='18px',entry
-        assert entry['color']=='rgb(179, 36, 71)',entry
+        assert entry['color']=='rgb(185, 28, 28)',entry
+    with page.expect_response(lambda r: '/accounts/a/drafts/' in r.url and r.request.method=='PUT'):
+        page.locator('[data-action="save-draft"]').click()
+    saved=next(iter(mock.drafts.values()))['html']
+    print('Typed draft',saved)
+    for entry in inspect_word(editor,'Goedemorgen',saved):
+        assert 'Arial' in entry['family'] and entry['size']=='18px' and entry['color']=='rgb(185, 28, 28)', entry
     print('Text typed after choosing a font, size and color in an empty editor OK')
     page.once('dialog',lambda dialog:dialog.accept())
     page.locator('[data-action="discard-compose"]').click()

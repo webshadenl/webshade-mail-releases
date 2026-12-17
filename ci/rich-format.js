@@ -5,6 +5,7 @@ window.MailRichFormat=(()=>{
   const fonts=['Arial','Calibri','Courier New','Georgia','Helvetica','Tahoma','Times New Roman','Trebuchet MS','Verdana'];
   const sizes=[10,12,14,16,18,20,22,24,28,32,36,40,48];
   const colors=['#172b4d','#000000','#606c80','#ffffff','#b91c1c','#c2410c','#a16207','#15803d','#0e7490','#1d4ed8','#6d28d9','#be185d','#fecdd3','#ffed99','#bbf7d0','#bfdbfe'];
+  const names=['Marineblauw','Zwart','Grijs','Wit','Rood','Oranje','Oker','Groen','Petrol','Blauw','Paars','Roze','Lichtroze','Geel','Lichtgroen','Lichtblauw'];
   const draw=d=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="'+d+'"/></svg>';
   const commands=[
     ['bold','Vet'],['italic','Cursief'],['underline','Onderstrepen','M6 3v7a6 6 0 0 0 12 0V3M4 21h16'],
@@ -20,16 +21,19 @@ window.MailRichFormat=(()=>{
   const options=(values,unit='')=>values.map(v=>'<option value="'+v+'">'+v+unit+'</option>').join('');
   function toolbar(icon){
     const button=([name,label,path])=>'<button type="button" class="btn-icon" data-rich-command="'+name+'" title="'+label+'" aria-label="'+label+'"'+(toggles.has(name)?' aria-pressed="false"':'')+'>'+(path?draw(path):icon(name==='createLink'?'link':name))+'</button>';
-    const picker=(id,label,value,path)=>'<label class="rich-color" title="'+label+'">'+draw(path)+'<span aria-hidden="true" style="background-color:'+value+'"></span><input type="color" list="compose-colors" id="compose-'+id+'" value="'+value+'" aria-label="'+label+'"></label>';
+    const picker=(id,label,value,path)=>'<button type="button" class="rich-color" title="'+label+'" aria-label="'+label+'" aria-controls="compose-palette" aria-expanded="false" data-palette="'+id+'">'+draw(path)+'<span aria-hidden="true" style="background-color:'+value+'"></span></button>';
+    const palette='<div id="compose-palette" role="group" hidden><strong></strong>'+
+      colors.map((color,i)=>'<button type="button" data-swatch="'+color+'" style="--swatch:'+color+'" title="'+names[i]+'" aria-label="'+names[i]+'"></button>').join('')+
+      '<label>Andere kleur <input type="color" id="compose-color" value="#172b4d" aria-label="Andere tekstkleur"><input type="color" id="compose-highlight" value="#ffed99" aria-label="Andere markeerkleur"></label></div>';
     return '<div class="rich-format" role="group" aria-label="Tekstopmaak">'+
-      '<div class="rich-main"><select id="compose-font" aria-label="Lettertype" title="Lettertype"><option value="" disabled>Lettertype</option>'+options(fonts)+'</select>'+
-      '<select id="compose-size" aria-label="Lettergrootte in pixels" title="Lettergrootte in pixels"><option value="" disabled>Grootte</option>'+options(sizes,' px')+'</select>'+
+      '<div class="rich-main"><select id="compose-font" aria-label="Lettertype" title="Lettertype"><option value="" disabled selected>Lettertype</option>'+options(fonts)+'</select>'+
+      '<select id="compose-size" aria-label="Lettergrootte in pixels" title="Lettergrootte in pixels"><option value="" disabled selected>Grootte</option>'+options(sizes,' px')+'</select>'+
       picker('color','Tekstkleur','#172b4d','M5 20 12 3l7 17M8 14h8')+
       picker('highlight','Markeerkleur','#ffed99','M16 3 5 14l5 5L21 8ZM6 15l-4 5h6l1-2')+
       '<datalist id="compose-colors">'+options(colors)+'</datalist>'+
       '<button class="btn-icon" type="button" data-more-format aria-controls="compose-formats" aria-expanded="false" aria-label="Meer opmaak" title="Meer opmaak">'+icon('more')+'</button></div>'+
       '<div id="compose-formats">'+[[0,4],[4,7],[7,9],[9,11]].map(([i,j])=>'<div class="rich-set">'+commands.slice(i,j).map(button).join('')+'</div>').join('')+'</div>'+
-      '<button type="button" class="rich-preview" aria-pressed="false">Werkelijke opmaak</button></div>';
+      '<button type="button" class="rich-preview" aria-pressed="false">Werkelijke opmaak</button>'+palette+'</div>';
   }
 
   // Native fontSize understands only seven legacy steps. Use a distinct step
@@ -62,6 +66,37 @@ window.MailRichFormat=(()=>{
     const get=id=>bar.querySelector('#compose-'+id);
     const font=get('font'),size=get('size'),color=get('color'),highlight=get('highlight');
     const more=bar.querySelector('[data-more-format]'),preview=bar.querySelector('.rich-preview');
+    const palette=get('palette'),pickers=[...bar.querySelectorAll('[data-palette]')];
+    let picker=null;
+    function openPalette(trigger){
+      picker=trigger;
+      palette.hidden=!trigger;
+      for(const b of pickers)b.setAttribute('aria-expanded',String(b===trigger));
+      if(!trigger)return;
+      const label=trigger.getAttribute('aria-label');
+      palette.setAttribute('aria-label',label);
+      palette.querySelector('strong').textContent=label;
+      color.hidden=trigger.dataset.palette!=='color';
+      palette.querySelector('label').htmlFor=color.hidden?highlight.id:color.id;
+      highlight.hidden=!color.hidden;
+    }
+    for(const trigger of pickers)on(trigger,'click',()=>openPalette(picker===trigger?null:trigger));
+    on(palette,'click',event=>{
+      const value=event.target.closest('[data-swatch]')?.dataset.swatch;
+      if(!picker||!colors.includes(value))return;
+      const control=get(picker.dataset.palette);
+      swatch(control,value);
+      control.dispatchEvent(new Event('change'));
+    });
+    on(dialog,'keydown',event=>{
+      if(event.key==='Escape'&&picker){
+        event.preventDefault();event.stopPropagation();
+        const trigger=picker;openPalette(null);trigger.focus();
+      }
+    });
+    on(dialog,'pointerdown',event=>{
+      if(picker&&!palette.contains(event.target)&&!event.target.closest('[data-palette]'))openPalette(null);
+    });
     const root=document.documentElement;
     const showPaper=on=>{
       editor.classList.toggle('rich-paper',on);
@@ -105,7 +140,7 @@ window.MailRichFormat=(()=>{
     }
     function swatch(control,value){
       if(value)control.value=value;
-      control.previousElementSibling.style.backgroundColor=control.value;
+      bar.querySelector('[data-palette="'+(control===color?'color':'highlight')+'"] span').style.backgroundColor=control.value;
     }
     function display(){
       if(!selected())return;
@@ -184,7 +219,7 @@ window.MailRichFormat=(()=>{
     on(size,'change',()=>{if(sizes.includes(+size.value))format('fontSize',+size.value);});
     for(const [control,name] of [[color,'foreColor'],[highlight,'hiliteColor']]){
       on(control,'input',()=>swatch(control));
-      on(control,'change',()=>{if(hex(control.value))format(name,control.value);});
+      on(control,'change',()=>{const value=control.value;openPalette(null);if(hex(value))format(name,value);});
     }
     on(editor,'beforeinput',e=>{
       if(editing||!e.inputType?.startsWith('insert')||!sameCaret(saved,selected())||!Object.keys(pending).length)return;

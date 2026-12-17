@@ -33,10 +33,6 @@
   width:1.2rem; height:4px; border-radius:2px;
   box-shadow:0 0 0 1px rgb(87 106 133 / .38);
 }
-#compose .rich-format .rich-color input {
-  cursor:pointer; position:absolute; inset:0; width:100%; height:100%; opacity:0;
-  margin:0; padding:0; border:0; min-height:0; min-width:0;
-}
 #compose .rich-format :is(.rich-color:focus-within,button:focus-visible,select:focus-visible) {
   outline:2px solid var(--blue,#185fc4); outline-offset:1px;
 }
@@ -69,4 +65,29 @@ html:is([data-high-contrast="true"],[data-text-size="large"],[data-text-size="xl
 }
 @media (forced-colors:active){
   #compose .rich-color span {forced-color-adjust:none;}
+}
+
+#compose-palette:not([hidden]) {
+  display:flex; flex:1 0 100%; align-items:center; flex-wrap:wrap; gap:.2rem;
+  padding:.4rem 0 .1rem; border-top:1px solid var(--line); font-size:.875rem;
+}
+#compose-palette strong { margin-inline:.35rem; }
+#compose #compose-palette button {
+  position:relative; background:none; border:none; padding:0; border-radius:.45rem;
+  min-inline-size:0; inline-size:2.1rem; block-size:2.1rem; min-block-size:0;
+}
+#compose-palette [data-swatch]::before {
+  content:""; position:absolute; inset:.25rem; border-radius:50%;
+  background:var(--swatch); box-shadow:0 0 0 1px rgb(87 106 133 / .38);
+  forced-color-adjust:none;
+}
+#compose #compose-palette button:hover {outline:1px solid var(--blue);}
+#compose-palette label {
+  display:inline-flex; gap:.4rem; align-items:center; margin-inline-start:.35rem;
+  cursor:pointer; padding:.2rem .4rem; border-radius:.4rem; background:var(--surface);
+}
+#compose #compose-palette input {width:2.25rem; height:2rem; min-width:0; min-height:0; padding:0; border:0; cursor:pointer;}
+@media (max-width:680px){
+  #compose-palette strong { flex-basis:100%; }
+  #compose #compose-palette button { inline-size:38px; block-size:38px; }
 }
