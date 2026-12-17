@@ -26,7 +26,10 @@ try {
   $checkFonts = @'
 import assert from 'node:assert/strict';
 import {listLocalFonts} from './server/local-fonts.mjs';
+console.time('Windows lettertypen');
 const families = await listLocalFonts();
+console.timeEnd('Windows lettertypen');
+console.log('Aantal Windows-families', families.length);
 assert.ok(Array.isArray(families) && families.includes('Arial'), 'Windows-lettertypen ontbreken');
 assert.ok(families.every(f => typeof f === 'string' && f.trim() && !/[\\/]/.test(f)));
 assert.equal(new Set(families).size, families.length);

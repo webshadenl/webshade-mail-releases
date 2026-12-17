@@ -493,7 +493,7 @@
    registerProfileRoutes(app,{config,store,offline,profileState,onRestart,onStop,onPreferencesChanged:()=>{if(!store.data.preferences?.offlineOnly)actions.wake();return syncManager.reconcile();},version:VERSION});
 --- /dev/null
 +++ b/server/local-fonts.mjs
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,108 @@
 +import { execFile } from 'node:child_process';
 +import { win32 } from 'node:path';
 +import { promisify } from 'node:util';
@@ -561,13 +561,20 @@
 +  const invocation = command(platform);
 +  let pending, cached = [], expires = 0;
 +  async function refresh() {
-+    try {
-+      const {stdout} = await execute(...invocation, {
-+        encoding:'utf8', windowsHide:true, shell:false, timeout:8000, killSignal:'SIGKILL', maxBuffer:2*1024*1024
-+      });
-+      cached = familyNames(stdout);
-+    } catch {
-+      cached = [];
++    // A cold Windows desktop can take several seconds to start PowerShell
++    // and initialize WPF. A failed first run must not mask installed fonts.
++    const timeouts = platform === 'win32' ? [25000, 8000] : [8000];
++    cached = [];
++    for (const timeout of timeouts) {
++      try {
++        const {stdout} = await execute(...invocation, {
++          encoding:'utf8', windowsHide:true, shell:false, timeout, killSignal:'SIGKILL', maxBuffer:2*1024*1024
++        });
++        cached = familyNames(stdout);
++        if (cached.length) break;
++      } catch {
++        // No diagnostics or unvalidated, partial output in the picker.
++      }
 +    }
 +    expires = now() + (cached.length ? 60000 : 10000);
 +    return cached;
@@ -726,7 +733,7 @@
 +});
 --- /dev/null
 +++ b/test/local-fonts.test.mjs
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,136 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { randomBytes } from 'node:crypto';
@@ -757,8 +764,31 @@
 +  assert.equal(options.encoding, 'utf8');
 +  assert.equal(options.shell, false);
 +  assert.equal(options.windowsHide, true);
-+  assert.ok(options.timeout > 0 && options.timeout <= 10000);
++  assert.equal(options.timeout, 25000);
 +  assert.ok(options.maxBuffer > 0 && options.maxBuffer <= 2*1024*1024);
++});
++
++test('a slow or empty first Windows query gets one shared retry before the cache is populated', async () => {
++  for (const coldStart of ['timeout', 'empty']) {
++    const timeouts = [];
++    const list = createLocalFontList({platform:'win32', execute:async (_exe, _args, options) => {
++      timeouts.push(options.timeout);
++      if (timeouts.length === 1) {
++        if (coldStart === 'timeout') throw Object.assign(Error('timed out'), {killed:true, stdout:'Partial'});
++        return {stdout:''};
++      }
++      return {stdout:'Arial\r\nBahnschrift\r\n'};
++    }});
++    const expected = ['Arial','Bahnschrift'];
++    assert.deepEqual(await Promise.all([list(),list()]), [expected,expected]);
++    assert.deepEqual(await list(), expected);
++    assert.deepEqual(timeouts,[25000,8000]);
++  }
++  let calls=0;
++  const noFonts=createLocalFontList({platform:'win32',execute:async()=>{calls++;throw Error('unavailable');}});
++  assert.deepEqual(await noFonts(), []);
++  assert.deepEqual(await noFonts(), []);
++  assert.equal(calls,2);
 +});
 +
 +test('Linux and Mac use family-only system queries, without invoking a shell', async () => {
