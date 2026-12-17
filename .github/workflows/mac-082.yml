@@ -5,7 +5,9 @@ on:
     paths: ['apple/**','.github/workflows/mac-082.yml']
 permissions:
   contents: read
-concurrency: webshade-mac-preview-082
+concurrency:
+  group: webshade-mac-preview-082
+  cancel-in-progress: true
 jobs:
   mac:
     runs-on: macos-26-intel

@@ -2,7 +2,7 @@ name: Webshade Mail 0.6.82 · Adresvelden en opmaak in de berichteditor
 on:
   push:
     branches: ['test/editor-0.6.82']
-    paths: ['qa/**', '.github/workflows/browser-082.yml']
+    paths: ['ci/rich-format.js', 'qa/**', '.github/workflows/browser-082.yml']
 permissions:
   contents: read
 jobs:

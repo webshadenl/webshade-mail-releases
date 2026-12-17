@@ -30,7 +30,6 @@ window.MailRichFormat=(()=>{
       '<select id="compose-size" aria-label="Lettergrootte in pixels" title="Lettergrootte in pixels"><option value="" disabled selected>Grootte</option>'+options(sizes,' px')+'</select>'+
       picker('color','Tekstkleur','#172b4d','M5 20 12 3l7 17M8 14h8')+
       picker('highlight','Markeerkleur','#ffed99','M16 3 5 14l5 5L21 8ZM6 15l-4 5h6l1-2')+
-      '<datalist id="compose-colors">'+options(colors)+'</datalist>'+
       '<button class="btn-icon" type="button" data-more-format aria-controls="compose-formats" aria-expanded="false" aria-label="Meer opmaak" title="Meer opmaak">'+icon('more')+'</button></div>'+
       '<div id="compose-formats">'+[[0,4],[4,7],[7,9],[9,11]].map(([i,j])=>'<div class="rich-set">'+commands.slice(i,j).map(button).join('')+'</div>').join('')+'</div>'+
       '<button type="button" class="rich-preview" aria-pressed="false">Werkelijke opmaak</button>'+palette+'</div>';
@@ -42,7 +41,7 @@ window.MailRichFormat=(()=>{
     const selection=window.getSelection();
     if(!sizes.includes(px)||!selection?.rangeCount)return;
     const range=selection.getRangeAt(0);
-    for(const node of root.querySelectorAll('span[style],font[size]')){
+    for(const node of root.querySelectorAll('[style],font[size]')){
       if(!range.intersectsNode(node))continue;
       if(['xxx-large','-webkit-xxx-large','xx-large'].includes(node.style.fontSize)||/^[67]$/.test(node.getAttribute('size')||'')){
         node.style.fontSize=px+'px';
@@ -145,8 +144,8 @@ window.MailRichFormat=(()=>{
     function display(){
       if(!selected())return;
       const start=selected().startContainer;
-      const element=start.nodeType===1?start:start.parentElement;
-      const style=getComputedStyle(element);
+      const element=start.nodeType===1?start.childNodes[selected().startOffset]||start:start;
+      const style=getComputedStyle(element.nodeType===1?element:element.parentElement);
       const family=(pending.fontName||style.fontFamily).split(',')[0].replace(/["']/g,'').trim();
       font.value=fonts.find(f=>f.toLowerCase()===family.toLowerCase())||'';
       const px=pending.fontSize||parseFloat(style.fontSize);
@@ -160,9 +159,9 @@ window.MailRichFormat=(()=>{
     }
     function run(name,value){
       if(name==='fontSize'){
-        const current=parseFloat(getComputedStyle(selected().startContainer.parentElement||editor).fontSize);
+        const current=document.queryCommandValue('fontSize');
         // Avoid a no-op if the selected run already has the marker's size.
-        return document.execCommand(name,false,current===48?'6':'7');
+        return document.execCommand(name,false,String(current)==='7'?'6':'7');
       }
       return document.execCommand(name,false,value??null);
     }
