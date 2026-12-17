@@ -1,4 +1,4 @@
-name: Webshade Mail 0.6.85 · Google Contacten in de browser
+name: Webshade Mail 0.6.85 · Google Contacten en serverregels in de browser
 on:
   push:
     branches: ['test/google-0.6.85']

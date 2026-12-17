@@ -1,6 +1,7 @@
 """Reproduce the 0.6.85 changes on the verified 0.6.84 source."""
 from pathlib import Path
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -17,7 +18,10 @@ def apply_changes():
         assert not p.is_absolute() and '..' not in p.parts
         p.write_bytes(p.read_text(encoding='utf-8').encode('utf-8'))
     subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--no-index', '--whitespace=nowarn', '-'],
-                   input=patch.encode('utf-8'), check=True)
+                   input=patch.encode('utf-8'), check=True,
+                   env={**os.environ,'GIT_CEILING_DIRECTORIES':str(Path.cwd().parent)})
+    assert Path('dist/google-contacts.js').is_file()
+    assert Path('server/sieve-settings.mjs').is_file()
 
 if '--version-only' not in sys.argv:
     apply_changes()
