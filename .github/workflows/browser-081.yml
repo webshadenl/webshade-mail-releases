@@ -1,0 +1,31 @@
+name: Webshade Mail 0.6.81 · Berichten selecteren op de telefoon
+on:
+  push:
+    branches: ['test/longpress-0.6.81']
+    paths: ['qa/**', '.github/workflows/browser-081.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Broncode voorbereiden
+        run: bash ci/prepare.sh
+      - name: Playwright en Chrome controleren
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install playwright==1.56.0
+          google-chrome --version
+      - name: Controleer lang indrukken, tikken, vegen, scrollen en het desktopmenu
+        run: .venv/bin/python -u qa/browser-test.py webshade-mail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selection-proof
+          path: proof/*.png
+          retention-days: 1
+          if-no-files-found: warn

@@ -1,0 +1,259 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -1532,3 +1532,3 @@
+   function edgeContext(){
+-    if(S.mode!=='mail'||!S.session?.authenticated||!S.accountId||appDrafts()||bulkOperation||document.querySelector('dialog[open]'))return null;
++    if(S.mode!=='mail'||!S.session?.authenticated||!S.accountId||appDrafts()||bulkOperation||selectingOnPhone()||document.querySelector('dialog[open]'))return null;
+     const key=mailViews.key(mailboxView());
+@@ -2044,3 +2044,13 @@
+   const pendingMoves=new WeakSet();
+-  const messageMenu=window.MailMessageMenu?.bind({icon,esc,error:msg=>toast(msg,true),model:key=>{
++  function selectOnHold(key){
++    if(!mobileNavViewport.matches||S.mode!=='mail'||!S.accountId||appDrafts()||bulkOperation||
++       !S.viewKey||S.viewKey!==selectionContext()||document.querySelector('dialog[open]'))return;
++    const row=findRow(key);
++    if(!row||pendingMoves.has(row))return;
++    if(!mailSelection.has(row))mailSelection.toggle(row);
++    if(!mailSelection.has(row))return;
++    phoneSelection=S.viewKey;
++    selectionStatus();updateSelection();
++  }
++  const messageMenu=window.MailMessageMenu?.bind({icon,esc,isPhone:()=>mobileNavViewport.matches,selectOnHold,error:msg=>toast(msg,true),model:key=>{
+     const model=messageCommands(key);
+@@ -2393,2 +2403,3 @@
+         <p>Maak een map via het plusje naast Mappen. Voor meer opties klik je met de rechtermuisknop, houd je een map ingedrukt of kies je de drie puntjes.</p>
++        <p>Houd op je telefoon een bericht in de lijst even ingedrukt om het te selecteren. Tik op andere berichten om ze aan of uit te vinken. Tik op Klaar om de selectiestand te verlaten.</p>
+         <p>Gebruik de selectievakjes om meerdere berichten tegelijk te bewerken. Alles selecteren geldt voor de geladen berichten. Later geladen berichten worden niet automatisch geselecteerd.</p>
+--- a/dist/message-menu.js
++++ b/dist/message-menu.js
+@@ -3,4 +3,6 @@
+ window.MailMessageMenu=(()=>{
+-  function bind({model,icon,esc,error}){
+-    let active,hold,secondary,swallow;
++  function bind({model,icon,esc,error,isPhone=()=>false,selectOnHold}){
++    let active,hold,secondary,swallow,phonePress;
++    const control=target=>target.closest('button,a,input,label');
++    const recentPress=()=>phonePress&&phonePress.until>Date.now();
+     const find=target=>target?.closest?.('#mail-items .mail-item[data-message]');
+@@ -83,2 +85,17 @@
+     }
++    function finishHold(press){
++      if(!press||press!==hold)return;
++      cancelHold();
++      const {row,x,y}=press;
++      if(!row.isConnected||document.hidden||document.querySelector('dialog[open]'))return;
++      if(press===phonePress){
++        // A native contextmenu and the timer can both fire for one finger.
++        // Consume its release even if the selection toolbar moves the rows.
++        swallow={row,phone:true,until:press.until};
++        if(isPhone())selectOnHold(row.dataset.message);
++      }else if(!isPhone()){
++        swallow={row,until:Date.now()+1800};
++        open(row,x,y);
++      }
++    }
+     document.addEventListener('contextmenu',e=>{
+@@ -88,2 +105,12 @@
+       secondary=null;
++      if(recentPress()){
++        if(phonePress.row===row)finishHold(phonePress);
++        return;
++      }
++      // A WebView may deliver only the native long-press event.
++      if(isPhone()&&(e.pointerType==='touch'||e.pointerType==='pen'||e.sourceCapabilities?.firesTouchEvents)){
++        if(control(e.target))return;
++        phonePress=hold={row,until:Date.now()+900};
++        finishHold(hold);return;
++      }
+       if(hold||e.pointerType==='touch')swallow={row,until:Date.now()+1400};
+@@ -98,4 +125,4 @@
+       cancelHold();secondary=null;
+-      if(!e.isPrimary){return;}
+-      swallow=null;
++      if(!e.isPrimary)return;
++      swallow=null;phonePress=null;
+       if(active?.panel.contains(e.target))return;
+@@ -105,8 +132,10 @@
+       if(e.button===2){secondary={row,x:e.clientX,y:e.clientY};return;}
+-      if(e.pointerType==='mouse'||e.button!==0||e.target.closest('button,a,input,label'))return;
+-      const x=e.clientX,y=e.clientY;
+-      hold={row,x,y,timer:setTimeout(()=>{
+-        swallow={row,until:Date.now()+1800};
+-        open(row,x,y);
+-      },550)};
++      if(e.pointerType==='mouse'||e.button!==0)return;
++      const press={row,x:e.clientX,y:e.clientY,until:Infinity};
++      // Keep tracking cancelled touches until release so a late contextmenu
++      // after a swipe, scroll or second finger never opens the message menu.
++      if(isPhone())phonePress=press;
++      if(control(e.target))return;
++      hold=press;
++      press.timer=setTimeout(()=>finishHold(press),550);
+     },true);
+@@ -115,6 +144,10 @@
+     },true);
+-    document.addEventListener('pointercancel',()=>{cancelHold();secondary=null;},true);
++    function endPress(){
++      cancelHold();
++      if(phonePress)phonePress.until=Date.now()+900;
++      if(swallow)swallow.until=Date.now()+900;
++    }
++    document.addEventListener('pointercancel',()=>{endPress();secondary=null;},true);
+     document.addEventListener('pointerup',e=>{
+-      cancelHold();
+-      if(swallow)swallow.until=Date.now()+900;
++      endPress();
+       // Some WebViews report a secondary pointer without a contextmenu.
+@@ -128,3 +161,3 @@
+       const row=find(e.target);
+-      if(e.button===2&&row&&active?.row!==row)open(row,e.clientX,e.clientY);
++      if(e.button===2&&row&&!recentPress()&&active?.row!==row)open(row,e.clientX,e.clientY);
+     },true);
+@@ -132,7 +165,5 @@
+       const row=find(e.target);
+-      // Releasing a long press can generate a click on the menu that just
+-      // appeared under the finger. A new pointerdown clears swallow, so a
+-      // deliberate tap still works immediately. Keyboard clicks have detail 0.
+-      const release=swallow&&swallow.until>Date.now()&&
+-        (swallow.row.dataset.message===row?.dataset.message||e.detail>0&&active?.panel.contains(e.target));
++      // A new pointerdown clears swallow. Keyboard activation has detail 0.
++      const release=swallow&&swallow.until>Date.now()&&e.detail!==0&&
++        (swallow.phone||swallow.row.dataset.message===row?.dataset.message||active?.panel.contains(e.target));
+       if((row&&e.button===2)||release){
+@@ -147,3 +178,3 @@
+     window.addEventListener('resize',position);
+-    window.addEventListener('blur',()=>{cancelHold();dismiss();});
++    window.addEventListener('blur',()=>{endPress();secondary=null;dismiss();});
+     return {dismiss};
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -140,3 +140,3 @@
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js"></script>
++  <script src="/message-menu.js?ui=0.6.80"></script>
+   <script src="/folder-ui.js"></script>
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -44,3 +44,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.80' && ['/todo.css','/todo.js','/appearance.js','/app.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.80' && ['/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+--- a/README.md
++++ b/README.md
+@@ -100,4 +100,7 @@
+ 
+-Houd een bericht ingedrukt en kies Opvolgen om een vlaggetje toe te
+-voegen. Actieve vlaggetjes en sterren blijven in de lijst zichtbaar.
++Houd op je telefoon een bericht even ingedrukt om het te selecteren.
++Tik daarna op andere berichten om ze aan of uit te vinken. Tik op
++**Klaar** om te stoppen. Je kunt ook via de drie puntjes **Berichten
++selecteren** kiezen. Voor **Opvolgen** open je het bericht en kies je
++de berichtacties. Actieve vlaggetjes en sterren blijven zichtbaar.
+ In Alle inboxen betekent een volle kleurstip ongelezen en een open
+@@ -129,4 +132,4 @@
+ Verwijderen staat standaard bovenaan het berichtmenu en het submenu
+-Meerdere bewerken. Open het menu met de rechtermuisknop, door een
+-bericht ingedrukt te houden of met Shift+F10. Verwijderen verplaatst
++Meerdere bewerken. Open het menu met de rechtermuisknop of met
++Shift+F10. Verwijderen verplaatst
+ de gekozen mail naar de prullenbak.
+@@ -175,4 +178,5 @@
+ 
+-Open het berichtmenu met de rechtermuisknop, door een bericht lang
+-ingedrukt te houden of met Shift+F10. Je kunt een bericht lezen of
++Open het berichtmenu met de rechtermuisknop of met Shift+F10.
++Op een groot aanraakscherm kun je een bericht ook ingedrukt houden.
++In de mobiele weergave selecteer je daarmee het bericht. Je kunt een bericht lezen of
+ ongelezen maken, een ster toevoegen of verwijderen, direct antwoorden,
+--- a/test/message-menu.test.mjs
++++ b/test/message-menu.test.mjs
+@@ -60 +60,64 @@
+ });
++
++const phoneAdapter=await readFile(new URL('../dist/message-menu.js',import.meta.url),'utf8');
++function touchList(){
++  const handlers={},selected=[],noop=()=>{};
++  const row={dataset:{message:'7'},isConnected:true,closest:s=>s.includes('data-message')?row:null};
++  const control={closest:s=>s.includes('data-message')?row:control};
++  const document={addEventListener:(key,handler)=>handlers[key]=handler,
++    querySelector:()=>null,createElement:()=>assert.fail('Unexpected context menu')};
++  let timer;
++  const window={addEventListener:(key,handler)=>handlers[key]=handler};
++  vm.runInNewContext(phoneAdapter,{window,document,setTimeout:(fn,delay)=>{
++    assert.equal(delay,550);timer=fn;return 1;
++  },clearTimeout:()=>timer=null});
++  window.MailMessageMenu.bind({model:()=>assert.fail('Unexpected menu request'),
++    isPhone:()=>true,selectOnHold:key=>selected.push(key)});
++  function fire(name,props={}){
++    let blocked=false;
++    handlers[name]({target:row,isPrimary:true,pointerType:'touch',button:0,detail:1,
++      clientX:50,clientY:100,preventDefault:()=>blocked=true,stopPropagation:noop,
++      stopImmediatePropagation:noop,...props});
++    return blocked;
++  }
++  return {fire,selected,row,control,tick:()=>timer?.()};
++}
++
++test('phone hold selects once and suppresses the release even if the toolbar moved the list',()=>{
++  const h=touchList();
++  h.fire('pointerdown');h.tick();
++  assert.deepEqual(h.selected,['7']);
++  h.fire('pointerup');
++  assert.equal(h.fire('contextmenu',{pointerType:'mouse'}),true);
++  assert.equal(h.fire('click',{target:{closest:()=>null}}),true);
++  assert.deepEqual(h.selected,['7']);
++  h.fire('pointerdown');h.fire('pointerup');
++  assert.equal(h.fire('click'),false);
++  assert.deepEqual(h.selected,['7']);
++});
++
++test('early native contextmenu and WebView contextmenu without pointerdown both select once',()=>{
++  for(const down of [true,false]){
++    const h=touchList();
++    if(down)h.fire('pointerdown',{pointerType:'pen'});
++    assert.equal(h.fire('contextmenu',{pointerType:'pen'}),true);
++    h.fire('pointercancel');h.tick();h.fire('contextmenu');
++    assert.deepEqual(h.selected,['7']);
++    assert.equal(h.fire('click'),true);
++  }
++});
++
++test('movement, scroll, interrupted gestures and controls never select a message or open a menu',()=>{
++  for(const [name,props] of [['pointermove',{clientX:65}],['pointermove',{clientY:130}],
++    ['scroll'],['blur'],['pointercancel'],['pointerdown',{isPrimary:false}],['pointerup']]){
++    const h=touchList();
++    h.fire('pointerdown');h.fire(name,props);h.tick();
++    assert.equal(h.fire('contextmenu'),true);
++    assert.deepEqual(h.selected,[],name);
++  }
++  const h=touchList();
++  h.fire('pointerdown',{target:h.control});h.tick();h.fire('contextmenu',{target:h.control});
++  h.fire('pointerup');assert.equal(h.fire('click',{target:h.control}),false);
++  h.fire('pointerdown');h.row.isConnected=false;h.tick();h.fire('contextmenu');
++  assert.deepEqual(h.selected,[]);
++});
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -63,3 +63,3 @@
+   context.window=context;vm.createContext(context);for(const source of sources.slice(0,-1))vm.runInContext(source,context);
+-  const exposed=sources.at(-1).replace('  start();\n})();','  window.testMail={S,mailViews,messageBodies,mailStates,mailSelection,start,loadAccounts,activateAccount,openFolder,loadMessages,renderShell,bulkAction,api,showAuth,clearMailMemory,openMessage,openToDo,openCompose,frameDoc,preferenceSnapshot,loadPreferences,flushPreferences,openCalendar,pollMailState,refreshMailbox,installApp,actionMessage};\n})();');
++  const exposed=sources.at(-1).replace('  start();\n})();','  window.testMail={S,selectOnHold,mailViews,messageBodies,mailStates,mailSelection,start,loadAccounts,activateAccount,openFolder,loadMessages,renderShell,bulkAction,api,showAuth,clearMailMemory,openMessage,openToDo,openCompose,frameDoc,preferenceSnapshot,loadPreferences,flushPreferences,openCalendar,pollMailState,refreshMailbox,installApp,actionMessage};\n})();');
+   assert.notEqual(exposed,sources.at(-1));vm.runInContext(exposed,context);
+@@ -1331 +1331,16 @@
+ }
++
++test('phone hold enters selection directly and keeps earlier selections without opening mail',async()=>{
++  const h=harness();h.context.innerWidth=390;
++  const init=h.app.activateAccount('a');
++  h.take('a').respond(list(message(1,'Eerste'),message(2,'Tweede')));await init;
++  const pane=h.nodes.get('mail-list-pane');
++  h.app.selectOnHold('missing');
++  assert.equal(pane.classList.contains('phone-selecting'),false);
++  h.app.selectOnHold('1');
++  assert.equal(pane.classList.contains('phone-selecting'),true);
++  assert.equal(h.app.mailSelection.count(),1);
++  h.app.selectOnHold('1');h.app.selectOnHold('2');
++  assert.equal(h.app.mailSelection.count(),2);
++  assert.equal(h.app.S.selected,null);
++});
