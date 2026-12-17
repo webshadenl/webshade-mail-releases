@@ -1,0 +1,93 @@
+name: Webshade Mail 0.6.82 · Installatie op Windows met bijgewerkte Defender
+on:
+  push:
+    branches: ['test/editor-0.6.82']
+    paths: ['.github/workflows/verify-windows-082.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          github-token: ${{ github.token }}
+          run-id: 50063836772
+      - name: Controleer de beveiliging en werk Defender zo nodig bij
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $status = Get-MpComputerStatus
+          $status | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if (!$status.AMServiceEnabled) { Start-Service -Name WinDefend }
+          if (!$status.RealTimeProtectionEnabled) { Set-MpPreference -DisableRealtimeMonitoring $false }
+          # Require full scanning of installers and archives on this disposable runner.
+          Set-MpPreference -DisableArchiveScanning $false
+          $prefs = Get-MpPreference
+          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
+            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
+            if ($entries.Count) {
+              $params = @{}
+              $params[$kind] = $entries
+              Remove-MpPreference @params
+            }
+          }
+          Start-Sleep -Seconds 15
+          if ($status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1 -or !$status.AntivirusSignatureVersion) {
+            # Use Microsoft's standalone x64 definitions when the update service is unavailable.
+            $package = Join-Path $env:RUNNER_TEMP 'mpam-fe.exe'
+            try {
+              curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 150 'https://go.microsoft.com/fwlink/?LinkID=121721&arch=x64' -o $package
+              if ($LASTEXITCODE -ne 0) {throw 'Geen definitiepakket ontvangen'}
+              $auth = Get-AuthenticodeSignature -FilePath $package
+              if ($auth.Status -ne 'Valid' -or $auth.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {throw 'Onbekende handtekening van het definitiepakket'}
+              $result = Start-Process -FilePath $package -Wait -PassThru
+              Write-Output "Microsoft Defender update exit $($result.ExitCode)"
+              if ($result.ExitCode -ne 0) {throw 'Zelfstandige update niet afgerond'}
+            } catch {
+              Write-Warning $_
+              try {Update-MpSignature -UpdateSource MMPC -ErrorAction Stop}
+              catch {Write-Warning $_; Update-MpSignature -UpdateSource MicrosoftUpdateServer -ErrorAction Stop}
+            }
+          }
+          for ($i=0; $i -lt 24; $i++) {
+            $s = Get-MpComputerStatus
+            if ($s.AntivirusEnabled -and $s.RealTimeProtectionEnabled -and $s.AMServiceEnabled -and !$s.DefenderSignaturesOutOfDate -and $s.AntivirusSignatureAge -le 1 -and $s.AntivirusSignatureVersion) { break }
+            Start-Sleep -Seconds 5
+          }
+          $s | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if ($i -eq 24) { throw 'Geen actuele, actieve Defender op deze testrunner.' }
+      - name: Test met Defender, snelkoppelingen, systeemvak, profiel en upgrade van 0.6.81
+        shell: pwsh
+        env:
+          MSI_SHA256: b23d7c2698c5c4171d88f50cf5df7989eace95d3fac1fb2bbed3cd9dcc8d9702
+          SOURCE_SHA256: 57e7b28f0a3acc5025a755fd2a52bf5e307b591b7d45820a2a83b0c93db033f5
+        run: |
+          $ErrorActionPreference='Stop'
+          $msi = 'Webshade-Mail-Setup-0.6.82-x64.msi'
+          $source = 'webshade-mail-0.6.82.zip'
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronbestand wijkt af'}
+          # Test on the system drive, outside the build folder.
+          $testDir = Join-Path $env:SystemDrive ('WebshadeQA-' + [guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          Copy-Item $msi, $source -Destination $testDir
+          Copy-Item -Recurse windows -Destination $testDir
+          Set-Location $testDir
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronkopie wijkt af'}
+          Expand-Archive -Path $source -DestinationPath .
+          .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $env:MSI_SHA256 -Report report.json
+          Get-Content report.json
+          .\windows\upgrade.ps1
+          Copy-Item report.json -Destination $env:GITHUB_WORKSPACE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-report
+          path: report.json
+          if-no-files-found: error
+          retention-days: 7
