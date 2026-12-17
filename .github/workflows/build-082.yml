@@ -85,7 +85,12 @@ jobs:
           # prepare_program voert npm ci met alleen productiepakketten uit.
           runpy.run_path(str(root/'scripts/build-android.py'))['prepare_program'](version, None)
           PY
-          ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.82 :app:assembleRelease
+          # A transient Maven lookup can be cached as a missing dependency.
+          # Retry with a fresh resolution against the project's own repositories.
+          if ! ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.82 :app:assembleRelease; then
+            sleep 15
+            ./gradle-8.13/bin/gradle --no-daemon --refresh-dependencies -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.82 :app:assembleRelease
+          fi
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/zipalign" -P 16 -f 4 webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
           "$tools/zipalign" -P 16 -c 4 unsigned.apk
