@@ -7,7 +7,7 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 lib="$ANDROID_HOME/platforms/android-36/android.jar"
 src=webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeFonts.java
 out=$(mktemp -d)
-sdkmanager "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$image"
+sdkmanager "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$image" >"$out/sdkmanager.log" || { tail -c 1024 "$out/sdkmanager.log"; exit 1; }
 avdmanager create avd --name fontcheck --package "$image" --force <<<no
 accel=off
 if [[ -c /dev/kvm ]]; then
@@ -21,7 +21,7 @@ emu=$!
 trap 'kill "$emu" 2>/dev/null || true' EXIT
 
 mkdir "$out/classes"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$lib" -d "$out/classes" "$src" device-test/FontProbe.java
+javac -encoding UTF-8 --release 8 -classpath "$lib" -d "$out/classes" "$src" device-test/FontProbe.java
 jar cf "$out/classes.jar" -C "$out/classes" .
 "$tools/d8" --lib "$lib" --min-api 26 --output "$out" "$out/classes.jar"
 "$tools/aapt2" link -I "$lib" --manifest device-test/AndroidManifest.xml -o "$out/check.apk"
