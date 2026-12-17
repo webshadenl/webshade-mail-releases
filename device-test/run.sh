@@ -2,13 +2,22 @@
 set -euo pipefail
 export JAVA_HOME="$JAVA_HOME_17_X64"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-image='system-images;android-33;google_apis;x86_64'
+image='system-images;android-34;google_apis;x86_64'
 tools="$ANDROID_HOME/build-tools/36.0.0"
 lib="$ANDROID_HOME/platforms/android-36/android.jar"
 src=webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeFonts.java
 out=$(mktemp -d)
 sdkmanager "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$image" >"$out/sdkmanager.log" || { tail -c 1024 "$out/sdkmanager.log"; exit 1; }
-avdmanager create avd --name fontcheck --package "$image" --force <<<no
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --name fontcheck --package "$image" --device pixel_4 --force --path "$ANDROID_AVD_HOME/fontcheck.avd" <<<no
+avdmanager list avd
+test -s "$ANDROID_AVD_HOME/fontcheck.avd/config.ini"
+if [[ ! -s "$ANDROID_AVD_HOME/fontcheck.ini" ]]; then
+    printf 'avd.ini.encoding=UTF-8\npath=%s/fontcheck.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" >"$ANDROID_AVD_HOME/fontcheck.ini"
+fi
+"$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx fontcheck
 accel=off
 if [[ -c /dev/kvm ]]; then
     sudo chgrp "$(id -gn)" /dev/kvm
