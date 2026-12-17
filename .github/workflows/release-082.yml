@@ -1,0 +1,105 @@
+name: Publiceer en verifieer Webshade Mail 0.6.82
+on:
+  push:
+    branches: ['test/editor-0.6.82']
+    paths: ['publish/**', '.github/workflows/release-082.yml']
+concurrency: webshade-stable-082
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BUILD_RUN: '50063836772'
+      BUILD_SHA: '46013a3230d97337b77301c33839b513fa4d0241'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw en Windows-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN"
+          gh api "$run" | jq -e --arg sha "$BUILD_SHA" '
+            .head_sha == $sha and .status == "completed" and
+            .head_branch == "test/editor-0.6.82" and .event == "push" and
+            .path == ".github/workflows/build-082.yml"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50063500921" | jq -e '.head_sha=="bc8d2f4b434b8170b1d55d87a661bf5f7721ec8f" and .conclusion=="success" and .head_branch=="test/editor-0.6.82" and .path==".github/workflows/browser-082.yml"'
+          # The original Windows runner stopped before the test because its definitions
+          # could not be updated. Check all four producers plus the separate scan and
+          # installation job on the very same MSI, verified again by digest below.
+          gh api "$run/jobs" | jq -e '([.jobs[] | select(.conclusion == "success") | .name] | contains(["checks","build","tray","android"])) and ([.jobs[] | select(.conclusion != "success") | .name] == ["test"])'
+          windows="repos/$GITHUB_REPOSITORY/actions/runs/50064795151"
+          gh api "$windows" | jq -e '.head_sha=="bd5ae2d187f0ae5e6e0f758f038b197eaad3d1b5" and .conclusion=="success" and .head_branch=="test/editor-0.6.82" and .path==".github/workflows/verify-windows-082.yml"'
+          gh api "$windows/jobs" | jq -e 'any(.jobs[]; .name=="test" and .conclusion=="success")'
+          gh api "$run/artifacts" | jq -e 'any(.artifacts[]; .name=="desktop-candidate" and .digest=="sha256:ecce2179fa93763f5dac0dfaf2a480c80e1cb82ae09ca0d8e8deb876ccc81065")'
+          gh api "$run/artifacts" | jq -e 'any(.artifacts[]; .name=="android-unsigned" and .expired==false)' 
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.81
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: android
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: files
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          github-token: ${{ github.token }}
+          run-id: 50064795151
+          path: windows-test
+      - name: Controleer de pakketten, berichtopmaak en Android-handtekening
+        run: |
+          set -euo pipefail
+          echo '41f5eb376ce313786d96c7230c8148169da3ba2c93ff22aef6a79a84a675dc2c  files/Webshade-Mail-ChromeOS-0.6.82.zip
+          b23d7c2698c5c4171d88f50cf5df7989eace95d3fac1fb2bbed3cd9dcc8d9702  files/Webshade-Mail-Setup-0.6.82-x64.msi
+          57e7b28f0a3acc5025a755fd2a52bf5e307b591b7d45820a2a83b0c93db033f5  files/webshade-mail-0.6.82.zip' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/verify.py
+          echo "a38591827f555dc5aac612e8edaa5b78f6ffecf43ec04b6762990c00f3a3b6d3  files/Webshade-Mail-0.6.82-Android.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          grep -E '^Verified using v2 scheme .*: true$' certificate.txt
+          grep -E '^Verified using v3 scheme .*: true$' certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6085' versionName='0.6.82'" badging.txt
+          cd files
+          sha256sum *.msi *.apk *.zip | tee SHA256SUMS.txt
+      - name: Geef de gecontroleerde bestanden vrij op het stabiele kanaal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd files
+          sha256sum -c SHA256SUMS.txt
+          cd ..
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.81
+          gh release create v0.6.82 --repo "$GITHUB_REPOSITORY" --target main --latest --title "Webshade Mail 0.6.82 — Meer opmaakopties voor e-mail en verbeterde tekstweergave" --notes-file RELEASE-NOTES-0.6.82.md files/*.apk files/*.msi files/*.zip files/SHA256SUMS.txt
+      - name: Download de vrijgegeven bestanden en vergelijk de SHA-256-waarden
+        run: |
+          set -euo pipefail
+          mkdir confirm
+          cd confirm
+          for file in ../files/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.82/$name" -o "$name"
+            cmp "$name" "$file"
+          done
+          sha256sum -c SHA256SUMS.txt
