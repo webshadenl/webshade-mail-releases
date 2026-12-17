@@ -1,6 +1,6 @@
 # Webshade Mail installeren en gebruiken op Windows
 
-Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.81. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
+Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.82. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
@@ -12,7 +12,7 @@ Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je
 
 De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
 
-Zie de [teststatus](TESTSTATUS-0.6.81.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+Zie de [teststatus](TESTSTATUS-0.6.82.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.82) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Installeer Node.js
 
@@ -20,7 +20,7 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.81](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/webshade-mail-0.6.81.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [Webshade Mail 0.6.82](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.82/webshade-mail-0.6.82.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
@@ -82,16 +82,17 @@ Bij **Serverinstellingen zoeken** kan de app de instellingen voor je e-maildomei
 
 ## 5. Een eerste proef
 
-Gebruik een tweede adres dat je beheert:
+Gebruik voor deze proef een tweede adres dat je zelf beheert.
 
 1. Open je toegevoegde account en controleer de inbox.
 2. Maak bij **Handtekeningen** een handtekening en kies de standaard voor nieuwe berichten en antwoorden.
-3. Maak een testbericht en controleer bij **Van** het juiste account.
+3. Maak een testbericht en controleer bij **Van** het juiste account. Vul **Aan** en **Onderwerp** in. Klik op **Cc / Bcc** om de extra adresvelden te tonen.
 4. Typ `berciht` en een spatie. Met automatische typehulp aan hoort dat `bericht` te worden. Probeer **Ongedaan maken** en **Controleer spelling**.
 5. Beoordeel **A+**, **A−**, **Meer contrast** en de luidsprekerknop voor voorlezen. Stem en tempo staan in Instellingen. Het ontbreken van een lokale Nederlandse stem blokkeert mailgebruik niet; zie [Voorlezen](VOORLEZEN.md).
-6. Verstuur het testbericht zelf naar je tweede adres. Controleer ontvangst, afzender, handtekening en Verzonden.
-7. Beantwoord de mail vanuit dat tweede account en controleer of het antwoord aankomt.
-8. Voeg eventueel een tweede account toe en wissel links tussen de afzonderlijke inboxen en handtekeningen.
+6. Typ een datum en selecteer die. Kies **Georgia**, **18 px** en een tekstkleur via de **A**. Bij **Meer contrast** kun je met **Werkelijke opmaak** de kleur controleren en met **Leesweergave** terug naar je eigen instellingen. [Meer over de opmaakbalk](INSTALLATIE.md#een-bericht-opmaken).
+7. Verstuur het testbericht zelf naar je tweede adres. Controleer ontvangst, opmaak, afzender, handtekening en Verzonden.
+8. Beantwoord de mail vanuit dat tweede account en controleer of het antwoord aankomt.
+9. Voeg eventueel een tweede account toe en wissel links tussen de afzonderlijke inboxen en handtekeningen.
 
 ## 6. Mail voorbereiden voor offline gebruik
 

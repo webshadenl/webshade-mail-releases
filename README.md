@@ -1,10 +1,20 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.81](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81) · [Wijzigingen](RELEASE-NOTES-0.6.81.md) · [Testresultaten](TESTSTATUS-0.6.81.md)
+[Download Webshade Mail 0.6.82](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.82) · [Wijzigingen](RELEASE-NOTES-0.6.82.md) · [Testresultaten](TESTSTATUS-0.6.82.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
-## Nieuw in 0.6.81
+## Nieuw in 0.6.82
+
+**Geef je e-mail kleur.** Selecteer bijvoorbeeld een datum, kies **18 px** en maak de tekst blauw met de **A**. Gebruik de markeerstift voor een kleur achter de tekst. Je kunt ook eerst de opmaak kiezen en daarna typen.
+
+Boven de berichttekst staan negen lettertypen en dertien groottes van 10 tot 48 pixels. Op je telefoon vind je onder **Meer opmaak (⋯)** ook vet, cursief, onderstrepen, doorhalen, uitlijnen, lijsten, links en **Tekstopmaak wissen**.
+
+Kies een van de zestien kleuren of gebruik **Andere kleur** voor een eigen tint. Bij **Meer contrast**, **Groot** of **Extra groot** kun je tijdens het schrijven wisselen tussen **Werkelijke opmaak** en **Leesweergave**. Zo controleer je de gekozen kleuren en groottes zonder je eigen leesinstellingen te veranderen. De mailapp van de ontvanger kan een ontbrekend lettertype vervangen.
+
+**Aan**, **Cc**, **Bcc** en **Onderwerp** hebben elk een eigen rij. Kies **Cc / Bcc** om de extra adresvelden te openen. In een laag venster kun je door het formulier scrollen. [Lees hoe je een bericht opmaakt](INSTALLATIE.md#een-bericht-opmaken).
+
+## Berichten selecteren op je telefoon
 
 **Houd in de mobiele berichtenlijst een bericht ingedrukt.** Zodra het vinkje verschijnt, kun je loslaten. Tik op andere berichten om ze ook te selecteren. Tik nogmaals op een geselecteerd bericht om het vinkje weg te halen.
 
@@ -82,23 +92,23 @@ De keuze staat standaard uit en geldt voor alle agenda’s in je lokale profiel.
 
 ## Installatiebestanden
 
-Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81). Gebruik voor een handmatige installatie het pakket uit de tabel.
+Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.82). Gebruik voor een handmatige installatie het pakket uit de tabel.
 
 | Apparaat | Bestand | Uitleg |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.81-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/Webshade-Mail-Setup-0.6.81-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.81-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/Webshade-Mail-0.6.81-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.81.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/Webshade-Mail-ChromeOS-0.6.81.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.81.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.81/webshade-mail-0.6.81.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
+| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.82-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.82/Webshade-Mail-Setup-0.6.82-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.82-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.82/Webshade-Mail-0.6.82-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.82.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.82/Webshade-Mail-ChromeOS-0.6.82.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.82.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.82/webshade-mail-0.6.82.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
 
 > [!WARNING]
-> **Windows 0.6.81 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.82 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De nieuwe MSI bevat het installatiehulpprogramma uit 0.6.67 niet. De eerste overstap van EXE naar MSI gaat handmatig. Zie [Windows installeren](WINDOWS-INSTALLER.md).
 
 ## Mac met Intel of Apple Silicon
 
-De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.81-macos-preview.1) behoudt het contextmenu bij een klik met de rechtermuisknop en controleert de mail per kwartier. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.82-macos-preview.1) heeft dezelfde opmaakbalk voor e-mail. Werk de Mac-testversie handmatig bij. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
 
 ## Bijwerken en je profiel bewaren
 

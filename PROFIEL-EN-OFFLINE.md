@@ -1,6 +1,6 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.81 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail 0.6.82 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
@@ -24,6 +24,8 @@ Het **appwachtwoord** opent Webshade Mail. Mailboxgegevens verbinden de app met 
 De profielmap bevat de sleutel tot de versleutelde bestanden. Iemand met de volledige map heeft daardoor ook de informatie waarmee ze kunnen worden ontsleuteld. Bewaar een mapkopie als gevoelige informatie. De wachtzinbeveiliging van een `.wmprofile`-bestand beschermt het bestand dat je wilt overdragen of als reservekopie bewaren.
 
 De mailbox blijft bij Gmail of je IMAP-provider bestaan. De lokale bestanden bevatten de mail die de app heeft opgehaald. Een nieuwe volledige synchronisatie kan de kopie bijwerken op basis van wijzigingen of verwijderingen bij de provider. Gebruik een exportbestand als je een blijvend herstelpunt wilt bewaren.
+
+Tijdens het schrijven bepaal je de opmaak van de e-mail met de [opmaakbalk](INSTALLATIE.md#een-bericht-opmaken). Bij **Meer contrast** of de tekstgrootte **Groot** of **Extra groot** wissel je met **Werkelijke opmaak** en **Leesweergave** alleen van weergave. De gekozen lettertypen kunnen op een ander apparaat anders ogen als ze daar ontbreken.
 
 De keuze voor **Leesbare opmaak** of **Originele opmaak** als standaard voor mail staat bij **Instellingen → Leesbaarheid & typen**. Deze voorkeur hoort bij het lokale profiel en gaat mee met een volledige profielexport en -import. Zonder eigen keuze gebruikt de app Leesbare opmaak; bij een geopend bericht wissel je afzonderlijk met het opmaakicoon naast de luidsprekerknop.
 
@@ -125,7 +127,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.81 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.82 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Zijn er al accounts ingesteld? Open dan **Instellingen → Accounts**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
