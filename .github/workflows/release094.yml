@@ -1,0 +1,62 @@
+name: Testversie Webshade Mail 0.6.94
+on:
+  push:
+    branches: ['test/desktop-0.6.94']
+    paths: ['.github/workflows/release094.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: preview-webshade-094
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50314725410" | jq -e '.head_sha=="f759cf7bdcaf5d7fdb505794fb12bedf3afbd74b" and .conclusion=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50314725232" | jq -e '.head_sha=="f759cf7bdcaf5d7fdb505794fb12bedf3afbd74b" and .conclusion=="success"'
+          echo '4c4e50917a36a9167bc8570d99cc937b7a32a3fb04c6b9f2ced50da317a8f152  ci/android094.patch' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 50314725410
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 50314725410
+      - name: Controleer pakketten en Windows-testverslag
+        run: |
+          set -euo pipefail
+          python3 publish/validate094.py
+          cd files
+          echo '101d605d09d4b14d59eae2c9e8bec50ff7fbc8124a665eca6752876aaca65ae9  Webshade-Mail-Setup-0.6.94-x64.msi
+          f7b7911459d889a1bab418ee8d6124282874ccc894cdd47fb213244e752568fd  Webshade-Mail-ChromeOS-0.6.94.zip
+          df49e47134424a8de33b07dcead329101cdc37adac9ab618eddc7ada4d2c2b2c  webshade-mail-0.6.94.zip' > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Publiceer en controleer de testversie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.6.94-preview.1 --target f759cf7bdcaf5d7fdb505794fb12bedf3afbd74b --prerelease --latest=false --title 'Webshade Mail 0.6.94 testversie — Schrijven naast de oorspronkelijke mail' --notes-file publish/notes094.md files/*.msi files/*.zip files/SHA256SUMS.txt
+          mkdir confirm
+          cd confirm
+          for file in ../files/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.94-preview.1/$name" -o "$name"
+            cmp "$name" "$file"
+          done
+          sha256sum -c SHA256SUMS.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.6.94-preview.1" --jq '{tag_name,draft,prerelease}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name
