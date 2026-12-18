@@ -1,0 +1,95 @@
+name: Reguliere release Webshade Mail 0.6.92
+on:
+  push:
+    branches: ['test/desktop-0.6.92']
+    paths: ['.github/workflows/release092.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: stable-webshade-092
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 50294430352 50294430356; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e '.head_sha == "d42e5cc71c8c492f18e087726c898d4ecf045ece" and .conclusion == "success"'
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 50294430352
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 50294430352
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50294430356
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50294430356
+      - name: Vergelijk appbestanden, Windows-rapport en controlesommen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.6.92-preview.1 -p '*.apk' -D files
+          cd files
+          echo 'ae21e0288c0e2b0873a085c6db8132794e9968181a4021e9796c0d2033f21311  Webshade-Mail-Setup-0.6.92-x64.msi
+          432a00ea9a46d009042ed749c3dc03039cc45303309125fa03accf59845f9e96  Webshade-Mail-ChromeOS-0.6.92.zip
+          4781e3883d5eaa7c6e26bdc6575fc7f56d30ea6af356ac4416abe21eb6887a37  webshade-mail-0.6.92.zip
+          e6f4906a50056ee296ad9751c3703e84e5f15d54b40036261c88bf86082332d8  Webshade-Mail-0.6.92-Android.apk' | sha256sum -c -
+          cd ../mac
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          cd ..
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/validate092.py
+          cp mac/*.zip mac/*.dmg files/
+          (cd files && sha256sum *.zip *.msi *.dmg *.apk > SHA256SUMS-0.6.92.txt)
+      - name: Voeg downloads toe en controleer alle bestanden voor activering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$current" == v0.6.90 || "$current" == v0.6.92 ]]
+          if ! gh release view v0.6.92 >/dev/null 2>&1; then
+            gh release create v0.6.92 --draft --target d42e5cc71c8c492f18e087726c898d4ecf045ece --title 'Webshade Mail 0.6.92 — Reactiepijlen en mobiele contacten' --notes-file RELEASE-NOTES-0.6.92.md
+          fi
+          gh release view v0.6.92 --json assets --jq '.assets[].name' > existing
+          for path in files/*; do
+            if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.92 "$path"; fi
+          done
+          gh release edit v0.6.92 --draft=false --latest=false
+          mkdir confirm
+          for path in files/*; do
+            name=$(basename "$path")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.92/$name" -o "confirm/$name"
+            cmp "confirm/$name" "$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-0.6.92.txt)
+          gh release edit v0.6.92 --title 'Webshade Mail 0.6.92 — Reactiepijlen en mobiele contacten' --notes-file RELEASE-NOTES-0.6.92.md --prerelease=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.92" and .prerelease==false and .draft==false) | {tag_name,assets:[.assets[]|{name,digest,size}]}'
