@@ -6,6 +6,7 @@ src=Path('test/api.test.mjs').read_text()
 head=src[:src.index("test('native startup")].replace('http://localhost:3000','http://127.0.0.1:3086').replace("app.listen(0,","app.listen(3086,").replace('return {store,mail,calls,request,','return {cookie:()=>cookie,store,mail,calls,request,')
 case=src[src.index("test('historical replies"):]
 case=case[case.index('  const f=await fixture'):case.index('  const page=')].replace(",b=await f.add('other@example.com')","")
+case=case.replace("async(account,{folder})=>({messages:","async(account,{folder})=>{folder=folder==='inbox'?'INBOX':folder;return ({messages:").replace("hasMore:false});","hasMore:false})};")
 Path('test/browser-fixture.mjs').write_text(head+"const t={after(){}};\n"+case+"""
 f.mail.recentSent=async(account,messageId)=>({messageId,to:[{address:'sender@example.com'}],text:f.calls.filter(r=>r.kind==='send').at(-1).payload.text,subject:'Re: Dezelfde titel'});
 await f.synchronize(a);
