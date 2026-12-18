@@ -85,7 +85,11 @@ try:
     pane.locator('button').click()
   assert p.locator('#compose-editor').inner_text()=='Mijn nieuwe antwoord'
   print('Slepen, schalen, maximaliseren, scrollen en behoud van invoer geslaagd')
-  p.locator('#send-button').click()
+  with p.expect_request(lambda r:r.url.endswith('/send') and r.method=='POST') as req:
+   p.locator('#send-button').click()
+  sent=req.value.post_data_json['html']
+  assert sent.count('Mijn nieuwe antwoord')==1 and sent.count('Regel van het oorspronkelijke bericht')==120
+  print('Oorspronkelijk bericht exact eenmaal meegestuurd')
   p.locator('#compose').wait_for(state='hidden')
   p.reload()
   p.locator('.mail-item .sender-name').first.click()
@@ -93,6 +97,17 @@ try:
   p.locator('.sent-text').wait_for()
   assert 'Mijn nieuwe antwoord' in p.locator('.sent-text').inner_text()
   print('Oud antwoord, ontvanger, wisselen, verzenden en opnieuw openen na herladen geslaagd')
+  p.locator('#modal [data-action=close-modal]').first.click()
+  for mode in ['reply-all','forward']:
+   p.locator('#reader .reply-actions [data-action='+mode+']').click()
+   p.locator('#compose-editor').fill('Bewaren bij '+mode)
+   check()
+   with p.expect_request(lambda r:'/drafts/' in r.url and r.method=='PUT') as draft:
+    p.locator('[data-action=close-compose]').click()
+   p.locator('#compose').wait_for(state='hidden')
+   data=draft.value.post_data_json
+   assert 'Bewaren bij '+mode in data['html'] and data['quoteHtml'].count('Regel van het oorspronkelijke bericht')==120
+  print('Allen beantwoorden, doorsturen en concepten bewaren geslaagd')
 finally:
  proc.terminate()
  proc.wait()
