@@ -72,7 +72,7 @@ jobs:
           cd webshade-mail
           npm ci --ignore-scripts --no-audit --no-fund
           npm run check
-          node --test --test-concurrency=1 test/sieve-settings.test.mjs test/gmail-settings.test.mjs test/microsoft-mail.test.mjs test/message-menu.test.mjs test/mail-selection.test.mjs test/mail-swipe.test.mjs test/todo-windows.test.mjs test/profile-ui.test.mjs test/list-navigation.test.mjs test/sync-manager.test.mjs test/windows-tray.test.mjs test/windows-start.test.mjs
+          node --test --test-concurrency=1 test/sieve-settings.test.mjs test/gmail-settings.test.mjs test/microsoft-mail.test.mjs test/message-menu.test.mjs test/mail-selection.test.mjs test/mail-swipe.test.mjs test/todo-windows.test.mjs test/profile-ui.test.mjs test/list-navigation.test.mjs test/sync-manager.test.mjs test/windows-tray.test.mjs test/windows-start.test.mjs test/directadmin.test.mjs
           python3 scripts/build-windows-installer.py --tray ../WebshadeMail.exe --tray-sha256 "$TRAY_SHA256"
           msi=Webshade-Mail-Setup-0.6.87-x64.msi
           source=webshade-mail-0.6.87.zip
