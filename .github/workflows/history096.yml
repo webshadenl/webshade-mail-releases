@@ -1,0 +1,36 @@
+name: Regel testen op Windows en mobiel
+on:
+  push:
+    branches: ['test/desktop-0.6.96']
+    paths: ['ci/browser96.py','ci/android096.patch','.github/workflows/history096.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.95/webshade-mail-0.6.95.zip -o source.zip
+          echo 'e23192f7f7f86d49000f2ea13d53ec7e4d9a78c5efe93bebfba9d42eb3abfece  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 --fuzz=0 < ../ci/android096.patch
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python ../ci/browser96.py
