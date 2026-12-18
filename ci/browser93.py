@@ -22,6 +22,10 @@ try:
   p.on('pageerror',lambda e:print('Page error',e))
   p.on('response',lambda r:print('API error',r.status,r.url) if r.status>=400 else None)
   p.goto('http://127.0.0.1:3086')
+  p.wait_for_timeout(2400)
+  print('UI',p.locator('body').inner_text()[:1000])
+  print('Rows',p.locator('.mail-item').count())
+  print('History',p.evaluate("""async()=>{let a=await (await fetch('/api/accounts')).json();let id=a.accounts?.[0]?.id;return id?(await (await fetch('/api/accounts/'+id+'/messages?folder=INBOX')).json()).messages.map(m=>[m.uid,m.responseCount]):'no account'}"""))
   p.locator('.mail-item .response-icon').first.click()
   p.locator('.sent-text').wait_for()
   assert p.locator('.sent-text').inner_text()=='Mijn antwoord 4'
