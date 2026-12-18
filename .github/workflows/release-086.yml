@@ -1,0 +1,104 @@
+name: Publiceer en verifieer Webshade Mail 0.6.86
+on:
+  push:
+    branches: ['test/server-0.6.86']
+    paths: ['publish/**', '.github/workflows/release-086.yml']
+concurrency: webshade-stable-086
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BUILD_RUN: '50249918660'
+      BUILD_SHA: '42de69637f6fdb7e8098c10f7ef87d88839d914c'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw, browsertest en Windows-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN"
+          gh api "$run" | jq -e --arg sha "$BUILD_SHA" '
+            .head_sha == $sha and .conclusion == "success" and
+            .head_branch == "test/server-0.6.86" and .event == "push" and
+            .path == ".github/workflows/build-086.yml"'
+          browser="repos/$GITHUB_REPOSITORY/actions/runs/50249918551"
+          gh api "$browser" | jq -e '
+            .head_sha == "42de69637f6fdb7e8098c10f7ef87d88839d914c" and .conclusion == "success" and
+            .head_branch == "test/server-0.6.86" and .event == "push" and
+            .path == ".github/workflows/browser-086.yml"'
+          gh api "$browser/jobs" | jq -e 'any(.jobs[]; .name == "browser" and .conclusion == "success")'
+          gh api "$run/jobs" | jq -e '[.jobs[] | select(.conclusion == "success") | .name] | contains(["checks","build","tray","android","test"])'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.85
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: android
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: files
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          path: windows-test
+      - name: Controleer de pakketten, mailinstellingen, Google Contacten en Android-handtekening
+        run: |
+          set -euo pipefail
+          echo '35fd7e598e89bd97d22eb13dc896f264f1bed1261459c71c534d5797209e9fc0  files/Webshade-Mail-ChromeOS-0.6.86.zip
+          9061da01bc4d0f5402b4789266fd6a96b8da638449446202115207e51c6d9d7f  files/Webshade-Mail-Setup-0.6.86-x64.msi
+          70e63b6a406ea63917a1087cc6f01cac3334345574d49b2ea625fa7c6849a24c  files/webshade-mail-0.6.86.zip' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/verify.py
+          echo "dd544e562208d6719c5ccff6c8a07f3fa68c75f374d9a782293eb96d5d59c2d0  files/Webshade-Mail-0.6.86-Android.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          grep -E '^Verified using v2 scheme .*: true$' certificate.txt
+          grep -E '^Verified using v3 scheme .*: true$' certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6089' versionName='0.6.86'" badging.txt
+          cd files
+          sha256sum *.msi *.apk *.zip | tee SHA256SUMS.txt
+      - name: Geef de gecontroleerde bestanden vrij op het stabiele kanaal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd files
+          sha256sum -c SHA256SUMS.txt
+          cd ..
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.6.85
+          sed -i -e "s|](INSTALLATIE.md|](https://github.com/$GITHUB_REPOSITORY/blob/main/INSTALLATIE.md|g" -e "s|](TESTSTATUS-0.6.86.md|](https://github.com/$GITHUB_REPOSITORY/blob/main/TESTSTATUS-0.6.86.md|g" RELEASE-NOTES-0.6.86.md
+          sed -i '/^- \*\*Mac\*\*/d' RELEASE-NOTES-0.6.86.md
+          gh release create v0.6.86 --repo "$GITHUB_REPOSITORY" --target main --latest --title "Webshade Mail 0.6.86 — Regels en afwezigheid op al je apparaten" --notes-file RELEASE-NOTES-0.6.86.md files/*.apk files/*.msi files/*.zip files/SHA256SUMS.txt
+      - name: Download de vrijgegeven bestanden en vergelijk de SHA-256-waarden
+        run: |
+          set -euo pipefail
+          mkdir confirm
+          cd confirm
+          for file in ../files/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.86/$name" -o "$name"
+            cmp "$name" "$file"
+          done
+          sha256sum -c SHA256SUMS.txt
