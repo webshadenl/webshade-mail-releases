@@ -1,0 +1,28 @@
+name: Webshade Mail 0.6.90 Contactbeheer
+on:
+  push:
+    branches: ['test/android-0.6.90']
+    paths: ['ci/book.py','.github/workflows/checkbook.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.86/webshade-mail-0.6.86.zip -o source.zip
+          echo '70e63b6a406ea63917a1087cc6f01cac3334345574d49b2ea625fa7c6849a24c  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 --fuzz=0 < ../ci/android090.patch
+          python3 -m pip install playwright
+          python3 ../ci/book.py
+          python3 scripts/package-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: webshade-mail/dist/downloads/webshade-mail-0.6.90.zip

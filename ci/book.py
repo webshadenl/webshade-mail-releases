@@ -8,7 +8,8 @@ with sync_playwright() as pw:
  for width in [390,1280]:
   p=b.new_page(viewport=dict(width=width,height=820))
   p.set_default_timeout(4000)
-  p.on('pageerror',lambda err:print(str(err)))
+  errors=[]
+  p.on('pageerror',lambda err:errors.append(str(err)))
   p.set_content('<dialog id="modal" open></dialog>')
   for sheet in re.findall(r'href="/([^"?]+\.css)',Path('dist/index.html').read_text()):
    p.add_style_tag(path='dist/'+sheet)
@@ -20,7 +21,7 @@ with sync_playwright() as pw:
     const accounts=[{id:'a',email:'example@example.org'},{id:'b',email:'imap@example.org'}];
     const contacts=[{id:'a/people/c1',owner:'a',source:accounts[0].email,name:'Ada Lovelace',emails:['ada@example.org'],phones:['0123']}];
     await MailAddressBook.open({accounts,accountId:'b',esc,icon,modal:(title,html)=>{document.querySelector('#modal').innerHTML='<div class="modal-head"><h2>Contacten</h2></div>'+html},
-      api:async(path,method,body)=>method?{contact:body.remove?null:{...body,id:body.id||'created'}}:{contacts},
+      api:async(path,method,body)=>method?{contact:body.remove?null:{...contacts.find(c=>c.id===body.id),...body,id:body.id||'created'}}:{contacts},
       closeModal:()=>true,compose:(id,email)=>window.target=[id,email]});
   }""")
   assert p.eval_on_selector_all('#app-navigation button','bs=>bs.map(b=>b.dataset.action)')==['mail','calendar','contacts','notes']
@@ -45,4 +46,5 @@ with sync_playwright() as pw:
   p.on('dialog',lambda dialog:dialog.accept())
   p.click('[data-ab=remove]')
   assert p.locator('.ab-list').inner_text().find('Piet')<0
+  assert not errors,errors
   print(width,'Navigation, shared book, sender, favourite, local contacts and groups OK')
