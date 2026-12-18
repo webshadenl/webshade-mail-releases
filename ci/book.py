@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import re
 src=Path('dist/app.js').read_text()
-fn=src[src.index('function appNavigation()'):src.index('function updateAppNavigation()')]
+fn=src[src.index('function appNavigation('):src.index('function updateAppNavigation()')]
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
  for width in [390,1280]:
