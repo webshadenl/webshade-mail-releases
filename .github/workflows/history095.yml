@@ -1,0 +1,33 @@
+name: Test versleepbaar schrijfvenster en oorspronkelijke mail
+on:
+  push:
+    branches: ['test/android-0.6.95']
+    paths: ['ci/browser95.py','ci/android095.patch','.github/workflows/history095.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - run: |
+          curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.86/webshade-mail-0.6.86.zip -o source.zip
+          echo '70e63b6a406ea63917a1087cc6f01cac3334345574d49b2ea625fa7c6849a24c  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 --fuzz=0 < ../ci/android095.patch
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m venv ../.venv
+          ../.venv/bin/python -m pip install playwright==1.56.0
+          ../.venv/bin/python ../ci/browser95.py
+          python3 scripts/package-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: webshade-mail/dist/downloads/webshade-mail-0.6.95.zip
