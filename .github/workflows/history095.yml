@@ -22,11 +22,12 @@ jobs:
           unzip -q source.zip
           cd webshade-mail
           patch -p1 --fuzz=0 < ../ci/android095.patch
+          python3 scripts/package-release.py
+          sha256sum dist/downloads/*.zip
           npm ci --ignore-scripts --no-audit --no-fund
           python3 -m venv ../.venv
           ../.venv/bin/python -m pip install playwright==1.56.0
           ../.venv/bin/python ../ci/browser95.py
-          python3 scripts/package-release.py
       - uses: actions/upload-artifact@v4
         with:
           name: source

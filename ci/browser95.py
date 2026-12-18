@@ -138,6 +138,10 @@ try:
   buttons.first.click()
   pane.wait_for()
   assert pane.bounding_box()['y']<win.bounding_box()['y']
+  pane.locator('button').click()
+  assert not p.locator('#compose-quote-frame').is_visible()
+  pane.locator('button').click()
+  assert p.locator('#compose-quote-frame').is_visible()
   print('Mobiele knoppen, citaat en bewaarde voorkeur geslaagd')
 finally:
  proc.terminate()
