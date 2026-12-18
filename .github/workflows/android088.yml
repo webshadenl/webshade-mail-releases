@@ -55,7 +55,7 @@ jobs:
           "$tools/apksigner" verify --print-certs previous.apk > certificate.txt
           awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($NF)}' certificate.txt > previous-cert.sha256
           test "$(wc -l < previous-cert.sha256)" -eq 1
-          grep -Ex '[0-9a-f]{64}' previous-cert.sha256
+          grep -Fx '553d109112d03a12545664f4268d7f1c5d9a4396afe8981efd1fe4a28b912ad4' previous-cert.sha256
       - name: Hergebruik alleen de gecontroleerde native runtime en bouw de nieuwe app
         shell: bash
         run: |
