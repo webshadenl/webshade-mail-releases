@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     const contacts=[{name:'Téstpersoon',phones:[],emails:['person@example.org']}];
     await MailServices.open({account,base:id=>'/'+id,api:async(path,method)=>{
       calls.push(path);
-      if(path.startsWith('/imap/'))return {connected:false,books};
+      if(path.startsWith('/imap/'))return {connected:false,configured:true,platform:'android',books};
       return {books,identity:books[0].identity,connected:true,configured:true,lastSyncedAt:Date.now(),contacts};
     },esc:String,icon:()=>'',modal:(title,html)=>{document.querySelector('#modal').innerHTML=html},
     offline:true,closeModal:()=>true,composeTo:address=>window.sent=[account.id,address]},true)
