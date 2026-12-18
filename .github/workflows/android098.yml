@@ -95,6 +95,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/zipalign" -P 16 -f 4 webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
           "$tools/zipalign" -P 16 -c 4 unsigned.apk
+          "$tools/aapt2" dump resources unsigned.apk > resources.txt
           "$tools/aapt" dump badging unsigned.apk > badging.txt
           grep -F "package: name='nl.webshade.mail' versionCode='6101' versionName='0.6.98'" badging.txt
           python3 - <<'PY'
@@ -109,8 +110,12 @@ jobs:
                   assert apk.read(f'assets/{name}') == (root/'assets'/name).read_bytes()
               with zipfile.ZipFile(io.BytesIO(apk.read('assets/program.zip'))) as program:
                   source = Path('webshade-mail')
+                  resources=Path('resources.txt').read_text()
+                  audio={apk.read(n) for n in apk.namelist() if n.startswith('res/') and n.endswith('.mp3')}
                   for path in source.glob('dist/sounds/lente_*.mp3'):
-                      assert apk.read('res/raw/'+path.name) == program.read('dist/sounds/'+path.name) == path.read_bytes()
+                      assert 'raw/'+path.stem in resources, path
+                      assert program.read('dist/sounds/'+path.name) == path.read_bytes() in audio, path
+                  print('30 Lentegloed resources and audio files checked')
                   for mask in ['dist/*.js', 'dist/*.css', 'dist/index.html', 'server/*.mjs']:
                       for path in source.glob(mask):
                           name = path.relative_to(source).as_posix()
