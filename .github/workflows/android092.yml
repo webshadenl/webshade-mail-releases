@@ -86,6 +86,7 @@ jobs:
           PY
           # A transient Maven lookup can be cached as a missing dependency.
           # Retry with a fresh resolution against the project's own repositories.
+          sed -i "s@mavenCentral()@maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }; mavenCentral()@g" webshade-mail/packaging/android/settings.gradle
           if ! ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.92 :app:assembleRelease; then
             sleep 15
             ./gradle-8.13/bin/gradle --no-daemon --refresh-dependencies -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.92 :app:assembleRelease
