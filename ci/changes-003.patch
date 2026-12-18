@@ -1,0 +1,451 @@
++  ];
++  f.cfg.ruleIds=f.rules.map(r=>r.id);
++  const {rules,version}=await load('a');
++  assert.equal(rules.length,f.rules.length);
++  for(const row of rules){
++    assert.ok(!row.editable&&!row.removable&&!('from' in row));
++    const input={id:row.id,version};
++    await assert.rejects(removeRule('a',input),{code:'GMAIL_SETTINGS_EXTERNAL'});
++    await assert.rejects(updateRule('a',{...input,...offer}),{code:'GMAIL_SETTINGS_EXTERNAL'});
++  }
++  assert.doesNotMatch(JSON.stringify(rules),/private@example.nl|secret/);
++  assert.ok(f.calls.every(c=>c.method==='GET'));
++  f.rules=[sample(),sample()];
++  await assert.rejects(load('a'),{code:'GMAIL_SETTINGS_RESPONSE'});
++});
++
++test('Replacing a Gmail rule creates and checks its successor before deleting the original',async()=>{
++  const {fixture:f,load,updateRule}=setup();
++  const external={id:'untouched',criteria:{from:'Foo'},action:{forward:'external@example.nl'}};
++  f.rules=[external,sample()];
++  const {version}=await load('a');
++  f.calls.length=0;
++  const result=await updateRule('a',{id:'first',version,subject:'Café “acties”',star:true});
++  assert.deepEqual(f.calls.map(c=>c.method+' '+c.path),[
++    'GET filters','POST filters','GET filters','DELETE filters/first','GET vacation','GET filters'
++  ]);
++  assert.deepEqual(f.rules,[external,{id:'created_1-',criteria:{subject:'Café “acties”'},action:{addLabelIds:['STARRED']}}]);
++  assert.equal(result.rules[1].editable,true);
++  assert.deepEqual(result.rules[1],{id:'created_1-',from:'',subject:'Café “acties”',star:true,markRead:false,
++    archive:false,editable:true,removable:true,summary:result.rules[1].summary});
++  assert.equal(result.rules[0].removable,false);
++});
++
++test('Ambiguous Gmail creation, stale reads and concurrent changes never trigger a delete during replacement',async()=>{
++  for(const reason of ['timeout','reusedId','notFound','newChanged','oldChanged','anotherRule','withExtraLabels']){
++    const {fixture:f,load,updateRule}=setup();
++    f.rules=[sample()];
++    const {version}=await load('a');
++    f.override=({method,path,data})=>{
++      if(method==='POST'){
++        if(reason==='timeout')throw Error('secret data');
++        if(reason==='reusedId')return Response.json({id:'first',...data});
++      }
++      if(method==='GET'&&path==='filters'&&f.rules.length===2){
++        if(reason==='notFound')return Response.json({filter:[sample()]});
++        if(reason==='newChanged')f.rules[1].criteria.subject='concurrent';
++        if(reason==='oldChanged')f.rules[0].action.forward='another@example.nl';
++        if(reason==='anotherRule')f.rules.push(sample('third'));
++        if(reason==='withExtraLabels')f.rules[1].action.addLabelIds.push('Label_1');
++      }
++    };
++    await assert.rejects(updateRule('a',{version,id:'first',subject:'Acties',star:true}),
++      {code:'GMAIL_REPLACEMENT_VERIFY',message:/allebei actief/},reason);
++    assert.ok(!f.calls.some(c=>c.method==='DELETE'),reason);
++    assert.equal(f.rules[0].id,'first');
++    assert.equal(f.calls.filter(c=>c.method==='POST').length,1);
++  }
++});
++
++test('Gmail partial replacement explicitly warns of duplicates and never rolls back another rule',async()=>{
++  for(const reason of ['deleteFailure','lostConfirmation','deleteNotApplied']){
++    const {fixture:f,load,updateRule}=setup();
++    f.rules=[sample()];
++    const {version}=await load('a');
++    f.override=({method,path})=>{
++      if(method==='DELETE'){
++        if(reason==='deleteFailure')return new Response('',{status:403});
++        if(reason==='deleteNotApplied')return new Response(null,{status:204});
++      }
++      if(path==='vacation'&&reason==='lostConfirmation')throw Error('never-print-this');
++    };
++    await assert.rejects(updateRule('a',{version,id:'first',subject:'Acties',star:true}),
++      {code:'GMAIL_REPLACEMENT_VERIFY',message:/Vernieuw/});
++    assert.deepEqual(f.calls.filter(c=>c.method==='DELETE').map(c=>c.path),['filters/first']);
++    assert.ok(f.rules.some(r=>r.id==='created_1-'));
++    assert.equal(f.rules.some(r=>r.id==='first'),reason!=='lostConfirmation');
++  }
++});
++
++test('At the Gmail filter limit a replacement never deletes first to make space',async()=>{
++  const {fixture:f,load,updateRule}=setup();
++  f.rules=Array.from({length:1000},(_,i)=>sample(String(i)));
++  const {version}=await load('a');
++  await assert.rejects(updateRule('a',{version,id:'0',subject:'Acties',star:true}),{message:/1.000/});
++  assert.ok(f.calls.every(c=>c.method==='GET'));
++});
+diff --git a/test/google-tools.test.mjs b/test/google-tools.test.mjs
+--- a/test/google-tools.test.mjs
++++ b/test/google-tools.test.mjs
+@@ -192,7 +192,7 @@
+   assert.ok(requests.every(req=>req.headers.authorization==='Bearer secret-native'));
+ });
+ 
+-test('Gmail settings require the exact verified mailbox and retain managed rules across reauthorization',async()=>{
++test('Gmail settings require the exact verified mailbox and discard obsolete local rule IDs on reauthorization',async()=>{
+   for(const native of [true,false]){
+     const f=fixture({native});
+     await assert.rejects(link(f,gmail,directory),{code:'GOOGLE_TOOLS_MISMATCH'});
+@@ -201,7 +201,7 @@
+     first.ruleIds=['rule-1'];
+     const again=await link(f,gmail,mailbox);
+     assert.equal(again.id,first.id);
+-    assert.deepEqual(again.ruleIds,['rule-1']);
++    assert.equal(again.ruleIds,undefined);
+     assert.equal(again.identity,mailbox);
+     assert.equal(f.tools.status('a','gmailSettings').write,true);
+     assert.equal(f.tools.status('a','contacts').connected,false);
+diff --git a/test/microsoft-mail.test.mjs b/test/microsoft-mail.test.mjs
+--- a/test/microsoft-mail.test.mjs
++++ b/test/microsoft-mail.test.mjs
+@@ -50,8 +50,13 @@
+       f.rows.push(created);
+       return json(created,201);
+     }
++    if(url===rules+'/Qp%2B0%2FAA%3D'&&options.method==='PATCH'){
++      const row=f.rows.find(row=>row.id==='Qp+0/AA=');
++      Object.assign(row,payload);
++      return json(row);
++    }
+     if(url===rules+'/Qp%2B0%2FAA%3D'&&options.method==='DELETE'){
+-      f.rows=f.rows.filter(row=>row.id!=='Qp+0/AA=');
++      f.rows.splice(f.rows.findIndex(row=>row.id==='Qp+0/AA='),1);
+       return new Response(null,{status:204});
+     }
+     throw new Error('Unrecognised URL in test '+url);
+@@ -200,26 +205,28 @@
+   const explicit=await f.s.saveVacation('a',{...ambiguous,replaceSchedule:true});
+   assert.equal(explicit.vacation.startTime,null);assert.equal(f.replies.status,'alwaysEnabled');
+ });
+-test('rules append at lowest priority and only locally registered Graph IDs may be removed',async()=>{
++test('rules append at lowest priority and only simple active Webshade rules can be removed',async()=>{
+   const f=fixture();await f.connect();
+   for(const input of [{},{from:'bad',star:true},{subject:'test'},{subject:'test',star:1},{subject:'test',delete:true},{star:true},{subject:'hi\nthere',star:true}]){
+     await assert.rejects(f.s.createRule('a',input));
+   }
+   assert.equal(f.calls.length,3);
+-  const saved=await f.s.createRule('a',{from:identity,subject:'Factuur',markRead:true,star:true});
++  const {version}=await f.s.load('a');
++  const saved=await f.s.createRule('a',{from:identity,subject:'Factuur',markRead:true,star:true,version});
+   assert.equal(saved.rules.length,2);assert.equal(saved.rules[0].removable,false);assert.equal(saved.rules[1].removable,true);
+   assert.equal(f.rows[1].sequence,5);
+   assert.deepEqual(f.rows[1].conditions,{fromAddresses:[{emailAddress:{address:identity}}],subjectContains:['Factuur']});
+   assert.deepEqual(f.rows[1].actions,{stopProcessingRules:false,markAsRead:true,markImportance:'high'});
+   const id=saved.rules[1].id;
+-  await assert.rejects(f.s.removeRule('a',{id:'other='}),failure('MICROSOFT_MAIL_EXTERNAL'));
+-  await assert.rejects(f.s.removeRule('a',{id:'../'}),failure('MICROSOFT_MAIL_EXTERNAL'));
++  await assert.rejects(f.s.removeRule('a',{id:'other=',version:saved.version}),failure('MICROSOFT_MAIL_EXTERNAL'));
++  await assert.rejects(f.s.removeRule('a',{id:'../',version:saved.version}),failure('MICROSOFT_MAIL_EXTERNAL'));
+   f.rows[1].isReadOnly=true;
+-  await assert.rejects(f.s.removeRule('a',{id}),failure('MICROSOFT_MAIL_MISSING'));
++  await assert.rejects(f.s.removeRule('a',{id,version:saved.version}),failure('MICROSOFT_MAIL_CONFLICT'));
++  await assert.rejects(f.s.removeRule('a',{id,version:(await f.s.load('a')).version}),failure('MICROSOFT_MAIL_EXTERNAL'));
+   f.rows[1].isReadOnly=false;
+   await f.connect();
+-  const deleted=await f.s.removeRule('a',{id});
+-  assert.equal(deleted.rules.length,1);assert.deepEqual(f.data.microsoftMail.a.ruleIds,[]);
++  const deleted=await f.s.removeRule('a',{id,version:(await f.s.load('a')).version});
++  assert.equal(deleted.rules.length,1);assert.equal(f.data.microsoftMail.a.ruleIds,undefined);
+   assert.equal(f.calls.filter(c=>c.method==='DELETE').length,1);
+ });
+ test('pagination never forwards a bearer token outside the user’s messageRules endpoint',async()=>{
+@@ -246,7 +253,7 @@
+   await assert.rejects(f.s.saveVacation('a',{version:current.vacation.version,enabled:false}),failure('MICROSOFT_MAIL_VERIFY'));
+   assert.equal(f.calls.filter(c=>c.method==='PATCH').length,1);
+   f.override=c=>{if(c.url===rules)f.data.accounts[0].email='other@example.nl';};
+-  await assert.rejects(f.s.createRule('a',{subject:'Nieuws',star:true}),failure('MICROSOFT_MAIL_CHANGED'));
++  await assert.rejects(f.s.createRule('a',{subject:'Nieuws',star:true,version:current.version}),failure('MICROSOFT_MAIL_CHANGED'));
+   assert.equal(f.calls.filter(c=>c.url===rules&&c.method==='POST').length,0);
+ });
+ test('a disabled external audience keeps its original HTML unless the text is explicitly edited',async()=>{
+@@ -266,8 +273,8 @@
+   f.override=c=>c.method==='PATCH'?json({automaticRepliesSetting:{status:'alwaysEnabled'}}):null;
+   await assert.rejects(f.s.saveVacation('a',{...v,enabled:true,body:'Afwezig'}),failure('MICROSOFT_MAIL_VERIFY'));
+   f.override=c=>c.method==='POST'?json({id:'other='},201):null;
+-  await assert.rejects(f.s.createRule('a',{subject:'Test',markRead:true}),failure('MICROSOFT_MAIL_VERIFY'));
+-  assert.deepEqual(f.data.microsoftMail.a.ruleIds,[]);
++  await assert.rejects(f.s.createRule('a',{subject:'Test',markRead:true,version:(await f.s.load('a')).version}),failure('MICROSOFT_MAIL_VERIFY'));
++  assert.equal(f.data.microsoftMail.a.ruleIds,undefined);
+   for(const [status,problem] of [[403,'MICROSOFT_MAIL_PERMISSION'],[404,'MICROSOFT_MAIL_MISSING'],[429,'MICROSOFT_MAIL_NETWORK'],[500,'MICROSOFT_MAIL_NETWORK']]){
+     f.override=()=>json({error:secret},status);
+     await assert.rejects(f.s.load('a'),failure(problem));
+@@ -275,3 +282,114 @@
+   f.override=()=>new Response(secret,{headers:{'content-length':'100000000'}});
+   await assert.rejects(f.s.load('a'),failure('MICROSOFT_MAIL_RESPONSE'));
+ });
++
++async function linkedDevices(){
++  const phone=fixture(),laptop=fixture();
++  laptop.rows=phone.rows;
++  laptop.replies=phone.replies;
++  await phone.connect();
++  const original=await phone.s.load('a');
++  const added=await phone.s.createRule('a',{version:original.version,subject:'Bestellingen',star:true});
++  await laptop.connect();
++  assert.notEqual(phone.data.microsoftMail.a.id,laptop.data.microsoftMail.a.id);
++  return {phone,laptop,original,added,id:added.rules[1].id};
++}
++
++test('two independent Microsoft profiles can edit each other’s server rules and replies without copying IDs',async()=>{
++  const {phone,laptop,added,id}=await linkedDevices();
++  assert.deepEqual(await laptop.s.load('a'),added);
++  assert.equal(added.rules[1].editable,true);
++  const external=structuredClone(phone.rows[0]);
++  const afterReply=await laptop.s.saveVacation('a',{...added.vacation,enabled:true,body:'Vandaag afwezig'});
++  assert.equal(afterReply.version,added.version);
++  assert.deepEqual(await phone.s.load('a'),afterReply);
++  await assert.rejects(phone.s.saveVacation('a',added.vacation),failure('MICROSOFT_MAIL_CONFLICT'));
++  const changed=await laptop.s.updateRule('a',{id,version:added.version,from:identity,markRead:true,star:false});
++  assert.notEqual(changed.version,added.version);
++  assert.equal(changed.vacation.version,afterReply.vacation.version);
++  assert.deepEqual(changed.rules[1],{id,from:identity,subject:'',markRead:true,star:false,
++    editable:true,removable:true,summary:'Van '+identity+' → als gelezen markeren'});
++  assert.deepEqual(await phone.s.load('a'),changed);
++  const writes=laptop.calls.filter(call=>call.url.startsWith(rules)&&call.method!=='GET');
++  assert.equal(writes.length,1);assert.equal(writes[0].method,'PATCH');
++  assert.deepEqual(writes[0].payload,{displayName:'Webshade Mail · '+identity,
++    conditions:{fromAddresses:[{emailAddress:{address:identity}}]},
++    actions:{stopProcessingRules:false,markAsRead:true}});
++  assert.equal(phone.rows[1].sequence,5);
++  assert.deepEqual(phone.rows[0],external);
++  const removed=await phone.s.removeRule('a',{version:changed.version,id});
++  assert.deepEqual(await laptop.s.load('a'),removed);
++  assert.equal(removed.rules.length,1);
++  assert.equal(removed.vacation.body,'Vandaag afwezig');
++  assert.equal(laptop.data.microsoftMail.a.ruleIds,undefined);
++});
++
++test('missing or stale versions on create, edit and delete stop before the Graph mutation',async()=>{
++  const {phone,laptop,added,original,id}=await linkedDevices();
++  await laptop.s.updateRule('a',{version:added.version,id,from:identity,markRead:true});
++  for(const version of [undefined,null,original.version,added.version]){
++    const input={version,subject:'Volgende',star:true};
++    await assert.rejects(phone.s.createRule('a',input),failure('MICROSOFT_MAIL_CONFLICT'));
++    await assert.rejects(phone.s.updateRule('a',{...input,id}),failure('MICROSOFT_MAIL_CONFLICT'));
++    await assert.rejects(phone.s.removeRule('a',{version,id}),failure('MICROSOFT_MAIL_CONFLICT'));
++  }
++  assert.equal(phone.calls.filter(c=>c.url.startsWith(rules)&&c.method!=='GET').length,1);
++  assert.equal(phone.rows[1].conditions.fromAddresses[0].emailAddress.address,identity);
++});
++
++test('Graph empty defaults and name metadata round trip, object and page order do not affect the version',async()=>{
++  const {phone,laptop,id}=await linkedDevices();
++  const row=phone.rows[1];
++  row.conditions={subjectContains:['Bestellingen'],isEncrypted:false,fromAddresses:[],senderContains:[],importance:null};
++  row.actions={delete:false,moveToFolder:null,stopProcessingRules:false,markImportance:'high',markAsRead:false,forwardTo:[]};
++  row.exceptions={subjectContains:[],hasAttachments:false};
++  const old=await phone.s.load('a');
++  assert.equal(old.rules[1].editable,true);
++  laptop.rows=[Object.fromEntries(Object.entries(row).reverse()),phone.rows[0]];
++  assert.equal((await laptop.s.load('a')).version,old.version);
++  row.sequence=2;
++  await assert.rejects(phone.s.removeRule('a',{version:old.version,id}),failure('MICROSOFT_MAIL_CONFLICT'));
++  await phone.s.updateRule('a',{version:(await phone.s.load('a')).version,id,from:identity,star:true});
++  row.conditions.fromAddresses[0].emailAddress.name='Piet';
++  assert.equal((await phone.s.load('a')).rules[1].editable,true);
++});
++
++test('a local id or Webshade prefix alone never allows a destructive operation on a nonrepresentable rule',async()=>{
++  const {phone,laptop,id}=await linkedDevices();
++  const original=structuredClone(phone.rows[1]);
++  laptop.data.microsoftMail.a.ruleIds=[id];
++  const conditions=original.conditions,actions=original.actions;
++  for(const extra of [
++    {displayName:'Persoonlijk'}, {displayName:'Webshade Mail · Facturen'}, {hasError:true}, {isReadOnly:true}, {isEnabled:false},
++    {conditions:{...conditions,subjectContains:['Bestellingen','Offertes']}},
++    {conditions:{...conditions,bodyContains:['extra']}},
++    {conditions:{...conditions,isSigned:true}},
++    {actions:{...actions,permanentDelete:true}},
++    {actions:{...actions,markImportance:'normal',markAsRead:true}},
++    {actions:{...actions,stopProcessingRules:true}},
++    {actions:{...actions,forwardTo:[{emailAddress:{address:identity}}]}},
++    {exceptions:{hasAttachments:true}},{exceptions:{senderContains:['klant']}}
++  ]){
++    phone.rows[1]={...original,...extra};
++    const view=await laptop.s.load('a');
++    assert.equal(view.rules[1].editable,false);
++    assert.equal(view.rules[1].removable,false);
++    const input={version:view.version,id};
++    await assert.rejects(laptop.s.removeRule('a',input),failure('MICROSOFT_MAIL_EXTERNAL'));
++    await assert.rejects(laptop.s.updateRule('a',{...input,subject:'Nieuwe regel',star:true}),failure('MICROSOFT_MAIL_EXTERNAL'));
++  }
++  assert.equal(laptop.calls.filter(c=>c.url.startsWith(rules)&&c.method!=='GET').length,0);
++});
++
++test('duplicate creates and edits stop before writing; an unverified Graph edit is never retried',async()=>{
++  const {phone,laptop,id,added}=await linkedDevices();
++  await assert.rejects(laptop.s.createRule('a',{subject:'bestellingen',star:true,version:added.version}),failure('MICROSOFT_MAIL_DUPLICATE'));
++  const duplicate={...phone.rows[1],id:'different',sequence:1,conditions:{subjectContains:['Zelfde']},displayName:'Webshade Mail · Zelfde'};
++  phone.rows.push(duplicate);
++  const {version}=await laptop.s.load('a');
++  await assert.rejects(laptop.s.updateRule('a',{id,version,subject:'Zelfde',star:true}),failure('MICROSOFT_MAIL_DUPLICATE'));
++  laptop.override=call=>call.method==='PATCH'?json({id,...call.payload}):null;
++  await assert.rejects(laptop.s.updateRule('a',{version,id,from:identity,star:true}),failure('MICROSOFT_MAIL_VERIFY'));
++  assert.equal(laptop.calls.filter(c=>c.url.startsWith(rules)&&c.method!=='GET').length,1);
++  assert.equal(phone.rows[1].conditions.subjectContains[0],'Bestellingen');
++});
+diff --git a/test/sieve-settings.test.mjs b/test/sieve-settings.test.mjs
+--- a/test/sieve-settings.test.mjs
++++ b/test/sieve-settings.test.mjs
+@@ -14,7 +14,11 @@
+ // parser and the application's DNS / TLS identity checks run for every command.
+ function fixture(options = {}) {
+   const account = {id:'a',provider:'imap',auth:{user:'me@example.org',pass:'private-test'},imap:{host,port:993}};
+-  const store = {data:{accounts:[account],preferences:{}},update:fn => fn(store.data)};
++  const deviceStore = acc => {
++    const local = {data:{accounts:[acc],preferences:{}},update:fn => fn(local.data)};
++    return local;
++  };
++  const store = deviceStore(account);
+   const state = {active:'',scripts:new Map(),commands:[],plain:[],profile:{activeMailActions:0},server:[],cert:host};
+   const transport = {
+     lookup:async name => {
+@@ -84,14 +88,16 @@
+       return tls;
+     }
+   };
+-  const make = () => createSieveSettings({
+-    store,profileState:state.profile,accountFor:id=>store.data.accounts.find(a=>a.id===id),transport,
++  const make = (local=store,profileState=state.profile) => createSieveSettings({
++    store:local,profileState,accountFor:id=>local.data.accounts.find(a=>a.id===id),transport,
+     listFolders:async a => {
+-      assert.equal(a,account);
++      assert.equal(a,local.data.accounts[0]);
+       return [{path:folder},{path:'Vuilnisbak',specialUse:'\\Trash'},{path:'Onzichtbaar',disabled:true}];
+     }
+   });
+-  return {state,store,service:make(),make,account};
++  // Only the simulated mail server is shared across devices.
++  const anotherDevice = () => make(deviceStore(structuredClone(account)),{});
++  return {state,store,service:make(),make,account,anotherDevice};
+ }
+ 
+ test('ManageSieve uses a pinned public address and verified STARTTLS for the configured IMAP host only',async () => {
+@@ -131,7 +137,7 @@
+   }
+ });
+ test('ManageSieve creates scheduled server vacation, reads it back and preserves it when filing rules change',async () => {
+-  const {make,state,service} = fixture({fragment:true});
++  const {make,state,service,anotherDevice} = fixture({fragment:true});
+   state.scripts.set('roundcube','keep;');
+   const initial = await service.load('a');
+   const first = await service.saveVacation('a',{...vacation,version:initial.version});
+@@ -152,10 +158,106 @@
+   assert.ok(!state.scripts.get(state.active).includes('vacation'));
+   const empty = await service.removeRule('a',{id:both.rules[0].id,version:rulesOnly.version});
+   assert.equal(state.active,'');
+-  assert.deepEqual([...state.scripts],[['roundcube','keep;']]);
++  assert.equal(state.scripts.get('roundcube'),'keep;');
++  assert.equal(state.scripts.size,2);
++  const [paused] = [...state.scripts.keys()].filter(name=>name!=='roundcube');
++  assert.match(paused,/^Webshade-Uit-/);
++  const inert = state.scripts.get(paused);
++  assert.match(inert,/# Uit /);
++  assert.ok(inert.trimEnd().split('\r\n').every(line=>line.startsWith('# ')));
+   assert.equal(empty.rules.length,0);
++  assert.deepEqual(empty.vacation,{...vacation,enabled:false,version:empty.version});
+   assert.deepEqual(await service.load('a'),empty);
+-});
++  const chromebook = anotherDevice();
++  const recovered = await chromebook.load('a');
++  assert.deepEqual(recovered,empty);
++  const resumed = await chromebook.saveVacation('a',{...recovered.vacation,enabled:true});
++  assert.deepEqual(resumed.vacation,{...vacation,version:resumed.version});
++  assert.deepEqual(await service.load('a'),resumed);
++  assert.equal(state.scripts.get(state.active),script);
++  assert.equal(state.scripts.has(paused),false);
++  assert.equal(state.scripts.get('roundcube'),'keep;');
++  assert.equal(state.scripts.size,2);
++});
++
++// Fixed 0.6.85 output, including the UTC schedule, CRLF and non-ASCII text.
++// This fixture must not call the current renderer to generate its input.
++const legacyName = 'Webshade-57847909-2201-406a-80c5-b0283a03f405';
++const legacyScript = [
++  '# Webshade Mail',
++  'require ["vacation", "date", "relational", "fileinto"];',
++  'if allof(currentdate :value "ge" :zone "+0000" "iso8601" "2027-01-09T00:00:00Z", currentdate :value "lt" :zone "+0000" "iso8601" "2027-01-10T00:00:00Z") {',
++  'vacation :days 1 :subject "Afwezig" "Vandaag niet aanwezig.',
++  'Groeten, André!";',
++  '}',
++  'if allof(address :contains "From" "winkel.nl", header :contains "Subject" "factuur") { fileinto "INBOX/Boekhouding"; stop; }',
++  'if allof(header :contains "Subject" "overig") { fileinto "INBOX/Boekhouding"; stop; }',
++  ''
++].join('\r\n');
++
++test('ManageSieve reads 0.6.85 on two devices, edits in place and rejects stale versions',async () => {
++  const {state,store,service:phone,anotherDevice} = fixture();
++  state.active=legacyName;
++  state.scripts.set(legacyName,legacyScript);
++  // An old local profile, including a different reply, cannot take precedence.
++  store.data.sieveSettings={a:{current:{name:legacyName,rules:[],vacation:{enabled:true,body:'local'}}}};
++  const chromebook=anotherDevice();
++  const first=await phone.load('a');
++  const second=await chromebook.load('a');
++  assert.deepEqual(first,second);
++  assert.deepEqual(first.vacation,{...vacation,version:first.version});
++  assert.deepEqual(first.rules.map(({from,subject,folder})=>({from,subject,folder})),[
++    filter,{from:'',subject:'overig',folder}
++  ]);
++  assert.ok(first.rules.every(r=>r.id&&r.editable&&r.removable));
++  assert.equal(state.commands.includes('PUTSCRIPT'),false);
++  const edited=await chromebook.updateRule('a',{...second.rules[0],subject:'betaling',version:second.version});
++  assert.notEqual(edited.version,first.version);
++  assert.deepEqual(edited.rules.map(r=>r.subject),['betaling','overig']);
++  assert.deepEqual(edited.vacation,{...vacation,version:edited.version});
++  assert.equal(state.scripts.get(state.active),legacyScript.replace('"factuur"','"betaling"'));
++  const commands=state.commands.length;
++  for (const write of [
++    ()=>phone.updateRule('a',{...first.rules[0],subject:'te laat',version:first.version}),
++    ()=>phone.createRule('a',{...filter,version:first.version}),
++    ()=>phone.removeRule('a',{id:first.rules[1].id,version:first.version}),
++    ()=>phone.saveVacation('a',{enabled:false,version:first.version})
++  ]) await assert.rejects(write(),{code:'SIEVE_CHANGED'});
++  assert.ok(!state.commands.slice(commands).some(v=>['PUTSCRIPT','SETACTIVE','DELETESCRIPT'].includes(v)));
++  assert.deepEqual(await phone.load('a'),edited);
++  const removed=await phone.removeRule('a',{id:edited.rules[1].id,version:edited.version});
++  assert.deepEqual(await chromebook.load('a'),removed);
++  assert.deepEqual(removed.rules.map(r=>r.subject),['betaling']);
++  state.scripts.delete(state.active);
++  state.active='';
++  const cleared=await chromebook.load('a');
++  assert.deepEqual(cleared.rules,[]);
++  assert.equal(cleared.vacation.body,'');
++  assert.equal(cleared.vacation.enabled,false);
++  await assert.rejects(phone.saveVacation('a',{...removed.vacation}),{code:'SIEVE_CHANGED'});
++  assert.equal(state.scripts.size,0);
++});
++
++test('ManageSieve leaves externally modified Webshade scripts untouched on both devices',async () => {
++  const {state,service,anotherDevice}=fixture();
++  state.active=legacyName;
++  state.scripts.set(legacyName,legacyScript);
++  const before=await service.load('a');
++  for(const unsafe of [
++    legacyScript+'discard;\r\n',
++    legacyScript.replace('stop;','redirect "other@example.org"; stop;'),
++    legacyScript.replace('"2027-01-10T00:00:00Z"','"invalid"'),
++    legacyScript.replace('"fileinto"','"fileinto", "variables"')
++  ]){
++    state.scripts.set(legacyName,unsafe);
++    await assert.rejects(anotherDevice().load('a'),{code:'SIEVE_EXTERNAL'});
++    await assert.rejects(service.updateRule('a',{...before.rules[0],version:before.version}),{code:'SIEVE_EXTERNAL'});
++    assert.equal(state.active,legacyName);
++    assert.deepEqual([...state.scripts],[[legacyName,unsafe]]);
++  }
++  assert.ok(!state.commands.some(v=>['PUTSCRIPT','SETACTIVE','DELETESCRIPT'].includes(v)));
++});
++
+ test('ManageSieve escapes quotes, slashes, newlines and dot lines as Sieve data and rejects header control characters',async () => {
+   const {state,service} = fixture();
+   const {version} = await service.load('a');

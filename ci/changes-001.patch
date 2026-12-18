@@ -1,0 +1,604 @@
+# webshade patch parts=3 sha256=d4e04e75fccf60e69ced9dd5585159b455c1e8b776dfe977d7e213b0f19dc1d8
+# webshade file 6efc457d310e085408e8721000ea90385ee066ec4ea09b71490947b3f31adaf0 dist/app.js
+# webshade file a9077a0a5058c289649456cb0567be795e47d1197adf078ffa7bbcd3b5b8fc58 dist/mail-services.js
+# webshade file 311a8593855b402dd18000aa9ade50d250675635a79d0f1f9e86e0bd8e836de8 dist/server-forms.css
+# webshade file beffa7b244f6ef389a705460cf9256aa46bdac26ba269582c919281b3ec5b8f0 dist/server-forms.js
+# webshade file e33010a4b0f65f14107b9ff536677f0c1caa58938509093d68b1148b29c869ec server/gmail-settings.mjs
+# webshade file 6e782ffbf551b719d48226883924928b94a0dc4429b58c993c79f4b740b77717 server/google-tools.mjs
+# webshade file f79afd51bae665c89f85dcb617cbd7c8833f19152c2987dcc556354b72436867 server/mail-services.mjs
+# webshade file e96926388a7d14684184cfedf63ea63297cf76a0563486afd039e1b24a837944 server/microsoft-mail.mjs
+# webshade file 572ed49ec7964870cff2df8a3e89fb8421bb835793f4c54f5b75a80d9c43533f server/sieve-settings.mjs
+# webshade file de5d48d2b21096fb54264cb6f2ca0bdbf2d379327480253afe72c63da5659eb1 test/gmail-settings.test.mjs
+# webshade file 50ab1e5002f5e4d58da6960187403aeda0bca974e1f7fa75effe216f9a385397 test/google-tools.test.mjs
+# webshade file ca57129b9e982ced1821960e063d5b6503e59929f11eadf8ae174f73d8ae8caa test/microsoft-mail.test.mjs
+# webshade file bafcedab29a424684f6615c9cd55564b7029b7748e223db6009f2473e2c0ff1a test/sieve-settings.test.mjs
+diff --git a/dist/app.js b/dist/app.js
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2551,7 +2551,7 @@
+     try{const r=await api(ctx.editId?base(ctx.editId):'/api/accounts',ctx.editId?'PATCH':'POST',payload);const i=S.accounts.findIndex(a=>a.id===r.account.id);if(i>=0)S.accounts[i]=r.account;else S.accounts.push(r.account);closeModal();if(!ctx.editId||!S.accountId)await activateAccount(r.account.id);else{if(S.accountId===r.account.id){S.selected=null;S.readToken++;S.hasView=false;S.viewKey=null;await loadMessages();refreshFolders();}renderSidebar();renderReader();}toast(DEMO?'Voorbeeldaccount opgeslagen.':'Account opgeslagen en verbonden.');}
+     catch(e){$('#account-error').textContent=e.message;btn.disabled=false;$('#account-progress').innerHTML='';}
+   }
+-  function removeAccount(accountId){const a=S.accounts.find(x=>x.id===accountId);if(!a)return;modal('Account verwijderen',`<div class="modal-body"><p class="help-copy">Wil je <strong>${esc(a.label)} (${esc(a.email)})</strong> uit deze app verwijderen? Je mail blijft op de server. Regels en afwezigheidsmeldingen blijven actief. Schakel ze zo nodig eerst uit, want dit profiel verliest het beheer ervan. De lokale kopie van je Google-contacten, handtekeningen en appconcepten voor dit account worden verwijderd.</p><div class="confirm-actions"><button class="btn" data-action="settings">Annuleren</button><button class="btn danger" data-confirm-remove="${esc(accountId)}">Account verwijderen</button></div></div>`);}
++  function removeAccount(accountId){const a=S.accounts.find(x=>x.id===accountId);if(!a)return;modal('Account verwijderen',`<div class="modal-body"><p class="help-copy">Wil je <strong>${esc(a.label)} (${esc(a.email)})</strong> uit deze app verwijderen? Je mail blijft op de server. Regels en afwezigheidsmeldingen blijven actief. Schakel ze zo nodig eerst uit. Als je dit account opnieuw koppelt, haalt Webshade de serverinstellingen weer op. De lokale kopie van je Google-contacten, handtekeningen en appconcepten voor dit account worden verwijderd.</p><div class="confirm-actions"><button class="btn" data-action="settings">Annuleren</button><button class="btn danger" data-confirm-remove="${esc(accountId)}">Account verwijderen</button></div></div>`);}
+ 
+   /* Signature editor: separate collections and defaults for every account. */
+   function signatureSettings(accountId,selectedId){
+diff --git a/dist/mail-services.js b/dist/mail-services.js
+--- a/dist/mail-services.js
++++ b/dist/mail-services.js
+@@ -53,7 +53,7 @@
+     const provider=()=>select.value;
+     const path=()=>accountPath+'/server-settings/'+provider();
+     const setup=()=>provider()==='gmail'?googlePath+'gmailSettings':path();
+-    let busy=false,data=null,connection=null,dirty='',folders=[],authStop=null;
++    let busy=false,data=null,connection=null,dirty='',folders=[],authStop=null,lastRead=0;
+     const button=(act,title,main=false)=>'<button type="button" class="btn'+(main?' primary':'')+'" data-service="'+act+'">'+title+'</button>';
+     function show(message='',error=false){
+       notice.hidden=!message;notice.textContent=message;notice.classList.toggle('ms-err',error);pane.scrollTop=0;
+@@ -69,9 +69,26 @@
+     close?.addEventListener('click',guard,true);
+     const onCancel=event=>{if(active())guard(event);};
+     root.addEventListener('cancel',onCancel);
+-    root.addEventListener('close',()=>{root.removeEventListener('cancel',onCancel);authStop?.();},{once:true});
++    function refreshOnReturn(){
++      if(!active()){detach();return;}
++      if(!data||busy||dirty||offline()||document.hidden||Date.now()-lastRead<15000||
++        view.querySelector('[data-mail-action="updateRule"]')||view.contains(document.activeElement))return;
++      const scroll=pane.scrollTop;
++      void run(async()=>{await load();if(active())pane.scrollTop=scroll;},'Serverinstellingen ophalen…');
++    }
++    function detach(){
++      root.removeEventListener('cancel',onCancel);
++      document.removeEventListener('visibilitychange',refreshOnReturn);
++      window.removeEventListener('focus',refreshOnReturn);
++      root.removeEventListener('close',detach);
++      authStop?.();authStop=null;
++    }
++    root.addEventListener('close',detach);
++    document.addEventListener('visibilitychange',refreshOnReturn);
++    window.addEventListener('focus',refreshOnReturn);
+     function toolbar(){
+       return '<div class="ms-tools">'+button('load',data?'Vernieuwen':'Instellingen ophalen',!data)+
++        (data?'<span class="ms-sub">Opgehaald om '+new Date(lastRead).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+'</span>':'')+
+         (provider()==='sieve'?'':'<button type="button" class="action-link" data-service="unlink">Ontkoppelen</button>')+'</div>';
+     }
+     function explanation(){
+@@ -114,7 +131,7 @@
+         catch{folders=[];note='De doelmappen konden niet worden opgehaald. Vernieuw om opnieuw te proberen.';}
+       }
+       if(!active())return;
+-      data=result;dirty='';render();show(note,!!note);
++      data=result;lastRead=Date.now();dirty='';render();show(note,!!note);
+     }
+     async function run(task,message){
+       if(busy||!active())return;
+@@ -124,13 +141,21 @@
+         if(!active())return;
+         if(/RECONNECT/.test(e.code||'')&&connection){data=null;dirty='';connection.needsAuthorization=true;render();}
+         if(!view.childElementCount)view.innerHTML=button('reload','Opnieuw proberen');
+-        show(e.message||'De maildienst is niet bereikbaar.',true);
++        const stale=data&&/^(SIEVE_CHANGED|GMAIL_(SETTINGS|VACATION)_CHANGED|MICROSOFT_MAIL_CONFLICT)$/.test(e.code||'');
++        show(stale?'De instellingen zijn intussen gewijzigd. Je invoer staat nog in het formulier. Kopieer wat je wilt bewaren en kies Vernieuwen om de actuele servergegevens te zien.':e.message||'De maildienst is niet bereikbaar.',true);
+       }finally{if(active())lock(false);}
+     }
+     async function init(){
+       data=null;connection=null;dirty='';folders=[];view.replaceChildren();
+       if(provider()!=='sieve')connection=await api(setup());
+-      if(active()){render();show();}
++      if(!active())return;
++      render();show();
++      const available=provider()==='sieve'?host&&account.authType!=='oauth'&&account.provider!=='gmail':
++        connection?.connected&&!connection.needsAuthorization;
++      if(available&&!offline()){
++        show('Serverinstellingen ophalen…');
++        await load();
++      }
+     }
+     async function signInMicrosoft(){
+       const {flowId,userCode,interval}=await post(path()+'/begin',{clientId:view.querySelector('#ms-client').value.trim(),tenant:view.querySelector('#ms-tenant').value.trim()});
+@@ -167,28 +192,40 @@
+       try{payload=window.MailServerForms.collect(provider(),f,data);}
+       catch(problem){show(problem.message,true);return;}
+       if(!allowLoss(kind))return;
+-      let msg=isAway?(payload.enabled?'De afwezigheidsmelding opslaan op de server':'Automatische antwoorden uitzetten en de berichttekst bewaren'):'Deze regel inschakelen voor nieuwe berichten';
++      let msg=isAway?(payload.enabled?'De afwezigheidsmelding opslaan op de server':'Automatische antwoorden uitzetten en de berichttekst bewaren'):kind==='updateRule'?'Deze regel op de server aanpassen':'Deze regel inschakelen voor nieuwe berichten';
+       msg+=' voor '+account.email+'?';
++      if(kind==='updateRule'&&provider()==='gmail')msg+='\nWebshade maakt eerst het nieuwe filter aan en verwijdert daarna het oude. Beide filters kunnen kort tegelijk actief zijn.';
+       if(payload.replaceHtml)msg+='\nJe vervangt de bestaande opmaak door gewone tekst.';
+       if(payload.replaceSchedule)msg+='\nJe vervangt ook de bestaande planning.';
+       if(!confirm(msg))return;
+       void run(async()=>{
+-        const result=await post(path()+'/'+(isAway?'saveVacation':'createRule'),payload);
++        const result=await post(path()+'/'+(isAway?'saveVacation':kind),payload);
+         if(!active())return;
+-        data=result;dirty='';render();show(isAway?'Afwezigheidsmelding opgeslagen op de server.':'Regel opgeslagen op de server.');
++        data=result;lastRead=Date.now();dirty='';render();show(isAway?'Afwezigheidsmelding opgeslagen op de server.':'Regel opgeslagen op de server.');
+       },'Opslaan op de server…');
+     });
+     view.onclick=e=>{
+       const target=e.target.closest('button');
+       if(!target||busy)return;
+       const action=target.dataset.service,id=target.dataset.removeRule;
++      if(target.matches('[data-edit-rule],[data-cancel-rule]')){
++        const form=view.querySelector('.sf-rule-form');
++        const rule=target.hasAttribute('data-edit-rule')?data?.rules.find(r=>r.id===target.dataset.editRule&&r.editable):null;
++        if(!form||rule===undefined||!allowLoss('vacation'))return;
++        if(dirty==='both')dirty='vacation';
++        else if(dirty!=='vacation')dirty='';
++        window.MailServerForms.edit(provider(),form,rule);
++        form.scrollIntoView({block:'nearest'});
++        if(rule)form.elements.namedItem('from')?.focus({preventScroll:true});
++        return;
++      }
+       if(!action&&!id||!allowLoss())return;
+       if(id){
+         const rule=data?.rules.find(r=>r.id===id&&r.removable);
+         if(!rule||!confirm('Regel verwijderen op de server voor '+account.email+'?\n'+rule.summary))return;
+         void run(async()=>{
+           data=await post(path()+'/removeRule',{id,version:data.version});
+-          if(active()){dirty='';render();show('Regel verwijderd van de server.');}
++          if(active()){lastRead=Date.now();dirty='';render();show('Regel verwijderd van de server.');}
+         },'Regel verwijderen…');
+       }else if(action==='load')void run(load,'Serverinstellingen ophalen…');
+       else if(action==='reload')void run(init,'Instellingen openen…');
+@@ -197,7 +234,6 @@
+         else await signInMicrosoft();
+         if(!active())return;
+         await init();
+-        if(active()&&connection?.connected)await load();
+       },'Wachten op toestemming…');
+       else if(action==='unlink'&&confirm('De koppeling voor '+account.email+' lokaal verwijderen? De afwezigheidsmelding en regels blijven op de server werken.')){
+         void run(async()=>{await post(setup()+'/disconnect');await init();},'Ontkoppelen…');
+diff --git a/dist/server-forms.css b/dist/server-forms.css
+--- a/dist/server-forms.css
++++ b/dist/server-forms.css
+@@ -29,10 +29,17 @@
+   gap:.8rem;
+   margin:0;
+ }
+-.sf-panels form[data-mail-action="createRule"] {
++.sf-panels .sf-rule-form {
+   margin-top:1rem;
+   padding-top:1rem;
+   border-top:1px solid var(--line,#d6dfec);
++  scroll-margin-block:1rem;
++}
++.sf-rule-form[data-mail-action="updateRule"] {
++  border-top-color:var(--blue);
++}
++.sf-rule-form[data-mail-action="updateRule"] h4 {
++  color:var(--ui-accent-ink,var(--blue));
+ }
+ .sf-hint,.sf-off,.sf-warning { margin:0; color:var(--muted,#526681); }
+ .sf-warning {
+@@ -104,11 +111,20 @@
+ .sf-rules li { padding-block:.55rem; }
+ .sf-rules li+li { border-top:1px solid var(--line); }
+ .sf-rules li span { flex:1 1 12rem; min-width:0; }
++.sf-rule-tools {
++  display:flex;
++  flex-wrap:wrap;
++  gap:.45rem;
++  min-width:0;
++  max-width:100%;
++}
++.sf-rule-tools .btn { flex:1 1 auto; min-width:0; }
+ .sf-panels summary { padding-block:.6rem; color:var(--blue); cursor:pointer; font-weight:600; }
+ @container (max-width:34rem) {
+   .sf-panels section { padding:.85rem; }
+   .sf-times { grid-template-columns:minmax(0,1fr); }
+   .sf-check,.sf-panels .btn { min-height:44px; }
++  .sf-rule-tools { width:100%; }
+   .sf-panels .field :is(input,textarea,select) { font-size:max(1rem,var(--mail-secondary-size,14px)); }
+ }
+ @container (max-width:22rem) {
+diff --git a/dist/server-forms.js b/dist/server-forms.js
+--- a/dist/server-forms.js
++++ b/dist/server-forms.js
+@@ -67,36 +67,74 @@
+     return folder?.path&&!folder.disabled&&!/^\\?(?:Trash|Junk|Spam|Drafts|Sent|Inbox)$/i.test(folder.specialUse||'')&&
+       !/^(?:inbox|trash|junk|spam|prullenbak|verwijderde items|ongewenste e-mail|drafts|sent|verzonden|concepten)$/i.test(folder.name||folder.path);
+   }
+-  function ruleForm(provider,data,folders,esc){
++  function ruleForm(provider,data,choices,esc){
+     const ms=provider==='microsoft',sieve=provider==='sieve';
+     if(sieve&&!data.canFile)return hint('Deze mailserver kan via Sieve geen berichten verplaatsen.');
+-    const choices=sieve?(folders||[]).filter(destination):[];
+     if(sieve&&!choices.length)return hint('Er is nog geen doelmap beschikbaar. Maak een eigen mailmap aan en vernieuw de lijst.');
+     const move='<select name="folder"><option value="">Kies een map</option>'+choices.map(f=>
+       '<option value="'+esc(f.path)+'">'+esc(f.path)+'</option>').join('')+'</select>';
+-    return '<form data-mail-action="createRule" aria-labelledby="sf-rule-title" novalidate>'+
+-      '<h4 id="sf-rule-title">Nieuwe regel</h4>'+
++    return '<form class="sf-rule-form" data-mail-action="createRule" aria-labelledby="sf-rule-title" novalidate>'+
++      '<h4 id="sf-rule-title" aria-live="polite">Nieuwe regel</h4>'+
+       hint('Vul een afzender of een deel van het onderwerp in. Vul je beide in, dan moeten ze allebei overeenkomen.')+
+-      '<div class="sf-times">'+field(ms?'E-mailadres afzender':sieve?'Afzender bevat':'Afzender',blank('from',254,ms?'email':'text'))+
++      '<div class="sf-times">'+field(ms?'E-mailadres afzender':sieve?'Afzender bevat':'Afzender',blank('from',sieve?255:254,ms?'email':'text'))+
+       field('Onderwerp bevat',blank('subject'))+'</div>'+
+-      (sieve?field('Verplaatsen naar',move):'<div class="sf-actions">'+
++      (sieve?field('Verplaatsen naar',move)+'<p class="sf-warning" data-missing-folder hidden></p>':'<div class="sf-actions">'+
+         (ms?'':check('archive','Archiveren'))+check('markRead','Als gelezen markeren')+check('star',ms?'Hoge prioriteit geven':'Ster toevoegen')+'</div>')+
+-      '<div class="sf-foot">'+button('Regel toevoegen')+'</div></form>';
++      (provider==='gmail'?'<p class="sf-warning" data-replace-filter hidden>Webshade maakt eerst het nieuwe Gmail-filter aan en verwijdert daarna het oude. Beide filters kunnen kort tegelijk actief zijn.</p>':'')+
++      '<div class="sf-foot"><button type="button" class="btn" data-cancel-rule hidden>Annuleren</button>'+
++      button('Regel toevoegen')+'</div></form>';
+   }
+ 
+-  function rulesList(rules,esc){
++  function rulesList(provider,rules,canEdit,esc){
+     if(!rules?.length)return hint('Er zijn nog geen regels op de server.');
+-    const render=items=>'<ul class="sf-rules">'+items.map(rule=>'<li class="sf-row"><span>'+esc(rule.summary)+'</span>'+
+-      (rule.removable?'<button type="button" class="btn small danger" aria-label="Regel verwijderen · '+esc(rule.summary)+'" data-remove-rule="'+esc(rule.id)+'">Verwijderen</button>':'')+'</li>').join('')+'</ul>';
++    const render=items=>'<ul class="sf-rules">'+items.map(rule=>{
++      const summary=esc(rule.summary),id=esc(rule.id);
++      const actions=(rule.editable&&canEdit?'<button type="button" class="btn small" aria-label="Regel bewerken · '+summary+'" data-edit-rule="'+id+'">Bewerken</button>':'')+
++        (rule.removable?'<button type="button" class="btn small danger" aria-label="Regel verwijderen · '+summary+'" data-remove-rule="'+id+'">Verwijderen</button>':'');
++      return '<li class="sf-row"><span>'+summary+'</span>'+(actions?'<div class="sf-rule-tools">'+actions+'</div>':'')+'</li>';
++    }).join('')+'</ul>';
++    const help=provider==='gmail'?'Filters zonder bewerkknop beheer je in Gmail.':
++      provider==='microsoft'?'Regels zonder bewerkknop beheer je in Outlook.':'';
+     return render(rules.slice(0,4))+(rules.length>4?'<details><summary>Meer regels ('+(rules.length-4)+')</summary>'+render(rules.slice(4))+'</details>':'')+
+-      (rules.some(rule=>!rule.removable)?hint('Regels zonder verwijderknop beheer je bij je mailprovider.'):'');
++      (help&&rules.some(rule=>!rule.editable)?hint(help):'');
+   }
+ 
+   function form(provider,data,folders,esc){
++    const choices=provider==='sieve'?(folders||[]).filter(destination):[];
++    const canEdit=provider!=='sieve'||(data.canFile&&choices.length>0);
+     return '<div class="sf-panels"><section><h3 id="sf-vac-title">Afwezigheidsmelding</h3>'+
+       vacationForm(provider,data,esc)+'</section><section><h3>Regels voor inkomende mail</h3>'+
+       (provider==='sieve'&&data.canFile?hint('De eerste passende regel bepaalt naar welke map het bericht gaat.'):'')+
+-      rulesList(data.rules,esc)+ruleForm(provider,data,folders,esc)+'</section></div>';
++      rulesList(provider,data.rules,canEdit,esc)+ruleForm(provider,data,choices,esc)+'</section></div>';
++  }
++
++  // Change only the rule editor. Leave any unsaved vacation text in place.
++  function edit(provider,form,rule){
++    const editing=!!rule;
++    form.dataset.mailAction=editing?'updateRule':'createRule';
++    if(editing)form.dataset.ruleId=rule.id;
++    else delete form.dataset.ruleId;
++    form.querySelector('#sf-rule-title').textContent=editing?'Regel bewerken':'Nieuwe regel';
++    form.querySelector('[type="submit"]').textContent=editing?'Wijzigingen opslaan':'Regel toevoegen';
++    form.querySelector('[data-cancel-rule]').hidden=!editing;
++    const el=name=>form.elements.namedItem(name);
++    el('from').value=rule?.from||'';
++    el('subject').value=rule?.subject||'';
++    if(provider==='sieve'){
++      const folder=el('folder'),note=form.querySelector('[data-missing-folder]');
++      folder.value=rule?.folder||'';
++      const missing=editing&&!folder.value;
++      if(missing)folder.value='';
++      note.hidden=!missing;
++      note.textContent=missing?'De doelmap “'+rule.folder+'” is niet meer beschikbaar. Kies een andere map.':'';
++    }else{
++      el('markRead').checked=!!rule?.markRead;
++      el('star').checked=!!rule?.star;
++      if(provider==='gmail'){
++        el('archive').checked=!!rule?.archive;
++        form.querySelector('[data-replace-filter]').hidden=!editing;
++      }
++    }
+   }
+ 
+   function collect(provider,form,data){
+@@ -104,18 +142,21 @@
+     const get=name=>el(name)?.value??'';
+     const checked=name=>el(name)?.checked===true;
+     const ms=provider==='microsoft',sieve=provider==='sieve';
+-    if(form.dataset.mailAction==='createRule'){
++    const editing=form.dataset.mailAction==='updateRule';
++    if(form.dataset.mailAction==='createRule'||editing){
+       const from=get('from').trim(),subject=get('subject').trim();
+       if(!from&&!subject)throw new Error('Vul een afzender of een deel van het onderwerp in.');
+       if(ms&&from&&el('from').validity?.typeMismatch)throw new Error('Controleer het e-mailadres van de afzender.');
++      const result={from,subject,version:data.version};
++      if(editing)result.id=form.dataset.ruleId;
+       if(sieve){
+         const folder=get('folder');
+         if(!folder)throw new Error('Kies een doelmap voor de regel.');
+-        return {from,subject,folder,version:data.version};
++        return {...result,folder};
+       }
+       const markRead=checked('markRead'),star=checked('star'),archive=checked('archive');
+       if(!markRead&&!star&&!archive)throw new Error('Kies minstens één actie voor de regel.');
+-      return {from,subject,markRead,star,...(ms?{}:{archive})};
++      return {...result,markRead,star,...(ms?{}:{archive})};
+     }
+     if(form.dataset.mailAction!=='vacation')throw new Error('Kies een geldige serveractie.');
+     const v=data.vacation||{},enabled=checked('enabled'),version=v.version??data.version;
+@@ -138,5 +179,5 @@
+     if(sieve)return {...result,subject};
+     return {...result,subject,contactsOnly:checked('contactsOnly'),domainOnly:checked('domainOnly')};
+   }
+-  return {form,collect};
++  return {form,edit,collect};
+ })();
+diff --git a/server/gmail-settings.mjs b/server/gmail-settings.mjs
+--- a/server/gmail-settings.mjs
++++ b/server/gmail-settings.mjs
+@@ -4,6 +4,9 @@
+ const ROOT='https://gmail.googleapis.com/gmail/v1/users/me/settings/';
+ const failure=(message,status=400,code='GMAIL_SETTINGS_INVALID')=>Object.assign(new Error(message),{status,code,expose:true});
+ const changed=()=>failure('De Gmail-koppeling is gewijzigd. Open de instellingen opnieuw.',409,'GMAIL_SETTINGS_CHANGED');
++const stale=()=>failure('De Gmail-regels zijn intussen gewijzigd. Vernieuw het overzicht en controleer de regels opnieuw.',409,'GMAIL_SETTINGS_CHANGED');
++const external=()=>failure('Deze regel bevat instellingen die je alleen in Gmail kunt beheren.',403,'GMAIL_SETTINGS_EXTERNAL');
++const partial=()=>failure('Gmail kon de vervanging niet bevestigen. De oude en de nieuwe regel kunnen allebei actief zijn. Vernieuw het overzicht voordat je verdergaat.',502,'GMAIL_REPLACEMENT_VERIFY');
+ const malformed=()=>failure('Gmail gaf geen bruikbare instellingen terug. Vernieuw het overzicht.',502,'GMAIL_SETTINGS_RESPONSE');
+ const uncertain=()=>failure('De wijziging is mogelijk al verwerkt door Gmail. Vernieuw de instellingen voordat je opnieuw probeert.',502,'GMAIL_SETTINGS_VERIFY');
+ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+@@ -34,7 +37,7 @@
+   return value;
+ }
+ 
+-function vacationView(raw,linkId){
++function vacationView(raw,mailbox){
+   // The endpoint provides no update ETag. Compare the latest values just before PUT.
+   const source={};
+   for(const key of ['enableAutoReply','restrictToContacts','restrictToDomain']){
+@@ -54,7 +57,7 @@
+     enabled:source.enableAutoReply,subject:source.responseSubject,body:source.responseBodyPlainText,
+     hasHtml:!!source.responseBodyHtml,contactsOnly:source.restrictToContacts,domainOnly:source.restrictToDomain,
+     startTime:source.startTime,endTime:source.endTime,
+-    version:createHash('sha256').update(JSON.stringify([linkId,source])).digest('base64url')
++    version:createHash('sha256').update(JSON.stringify([mailbox,source])).digest('base64url')
+   };
+ }
+ 
+@@ -64,8 +67,8 @@
+   return value.trim();
+ }
+ 
+-function vacationUpdate(input,raw,linkId){
+-  const latest=vacationView(raw,linkId);
++function vacationUpdate(input,raw,mailbox){
++  const latest=vacationView(raw,mailbox);
+   if(latest.version!==input?.version)throw failure('De afwezigheidsmelding is intussen gewijzigd. Vernieuw en controleer de huidige tekst.',409,'GMAIL_VACATION_CHANGED');
+   if(typeof input.enabled!=='boolean')throw failure('Geef aan of de afwezigheidsmelding aan moet staan.');
+   if(!input.enabled){
+@@ -87,8 +90,8 @@
+   };
+ }
+ 
+-function filterInput(input){
+-  if(!object(input)||Object.keys(input).some(k=>!['from','subject','archive','markRead','star'].includes(k)))throw failure('Deze regel bevat onbekende instellingen.');
++function filterInput(input,update){
++  if(!object(input)||Object.keys(input).some(k=>!['from','subject','archive','markRead','star','version'].includes(k)&&!(update&&k==='id')))throw failure('Deze regel bevat onbekende instellingen.');
+   const from=line(input.from,254),subject=line(input.subject,255);
+   if(!from&&!subject)throw failure('Vul een afzender of een deel van het onderwerp in.');
+   if(['archive','markRead','star'].some(key=>key in input&&typeof input[key]!=='boolean'))throw failure('Controleer de gekozen acties.');
+@@ -98,23 +101,50 @@
+     action:{...(remove.length?{removeLabelIds:remove}:{}),...(input.star?{addLabelIds:['STARRED']}:{})}};
+ }
+ 
+-// A retry after an interrupted POST must not create another copy or claim a
+-// matching rule the user had already configured directly in Gmail.
+-function sameFilter(rule,value){
++// The Gmail API supplies neither a collection ETag nor an ownership marker.
++// Version the complete mailbox state, independent of local profile, property
++// order, list order and the order of the labels in an action.
++function rulesVersion(rows,mailbox){
++  const sorted=[...rows].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
++  const canonical=JSON.stringify([mailbox,sorted],(key,v)=>{
++    if(object(v))return Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]]));
++    if(Array.isArray(v)&&(key==='addLabelIds'||key==='removeLabelIds'))return [...v].sort();
++    return v;
++  });
++  return createHash('sha256').update(canonical).digest('base64url');
++}
++
++// A filter can be managed on any authorized device exactly when all of its
++// conditions and actions can be shown and reproduced. Fail closed on new fields.
++function editableFields(rule){
+   const c=rule.criteria,a=rule.action;
+-  if(!object(c)||!object(a))return false;
+-  if(Object.keys(c).some(k=>!['from','subject'].includes(k)&&c[k]))return false;
+-  if(Object.keys(a).some(k=>!['addLabelIds','removeLabelIds'].includes(k)&&a[k]))return false;
+-  const normalize=s=>lower(s).replace(/\s+/g,' ');
+-  const labels=values=>JSON.stringify([...(values||[])].sort());
+-  return normalize(c.from)===normalize(value.criteria.from)&&normalize(c.subject)===normalize(value.criteria.subject)&&
+-    labels(a.addLabelIds)===labels(value.action.addLabelIds)&&labels(a.removeLabelIds)===labels(value.action.removeLabelIds);
+-}
+-
+-function filterView(filter,managed){
+-  if(!object(filter)||typeof filter.id!=='string'||!filter.id||filter.id.length>1024)throw malformed();
++  if(!validId(rule.id)||!object(c)||!object(a)||
++    Object.keys(rule).some(k=>!['id','criteria','action'].includes(k))||
++    Object.keys(c).some(k=>!['from','subject'].includes(k))||
++    Object.keys(a).some(k=>!['addLabelIds','removeLabelIds'].includes(k)))return null;
++  const {from='',subject=''}=c,{addLabelIds:add=[],removeLabelIds:remove=[]}=a;
++  if(!Array.isArray(add)||!Array.isArray(remove)||!add.length&&!remove.length||
++     add.some(v=>v!=='STARRED')||remove.some(v=>!['INBOX','UNREAD'].includes(v))||
++     new Set(add).size!==add.length||new Set(remove).size!==remove.length)return null;
++  for(const [text,max] of [[from,254],[subject,255]]){
++    if(typeof text!=='string'||text.trim()!==text||text.length>max||/[\x00-\x1f\x7f]/.test(text))return null;
++  }
++  if(!from&&!subject)return null;
++  return {from,subject,archive:remove.includes('INBOX'),markRead:remove.includes('UNREAD'),star:add.includes('STARRED')};
++}
++
++function sameFilter(fields,value,exact=false){
++  if(!fields)return false;
++  const normalize=s=>exact?s:lower(s).replace(/\s+/g,' ');
++  const {criteria:c,action:a}=value;
++  return normalize(fields.from)===normalize(c.from||'')&&normalize(fields.subject)===normalize(c.subject||'')&&
++    fields.archive===!!a.removeLabelIds?.includes('INBOX')&&fields.markRead===!!a.removeLabelIds?.includes('UNREAD')&&
++    fields.star===!!a.addLabelIds?.includes('STARRED');
++}
++
++function filterView(filter){
+   const c=filter.criteria||{},a=filter.action||{},add=a.addLabelIds||[],remove=a.removeLabelIds||[];
+-  if(!object(c)||!object(a)||!Array.isArray(add)||!Array.isArray(remove))throw malformed();
++  const fields=editableFields(filter);
+   const short=s=>String(s).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,255);
+   const conditions=[],actions=[];
+   if(c.from)conditions.push('Van '+short(c.from));
+@@ -130,7 +160,7 @@
+   if(a.forward)actions.push('doorsturen');
+   if(add.some(x=>!['TRASH','STARRED'].includes(x))||remove.some(x=>!['INBOX','UNREAD'].includes(x)))actions.push('labels wijzigen');
+   return {id:filter.id,summary:(conditions.join(' en ')||'Gmail-filter')+' → '+(actions.join(', ')||'overige Gmail-actie'),
+-    removable:validId(filter.id)&&managed.includes(filter.id)};
++    removable:!!fields,editable:!!fields,...fields};
+ }
+ 
+ export function createGmailSettings({store,accountFor,profileState={},access,fetchImpl=fetch}){
+@@ -147,6 +177,7 @@
+     try{
+       const account=accountFor(id);
+       const {token,identity,linkId}=await access(id,'gmailSettings',true);
++      const mailbox=lower(identity);
+       function link(){
+         online();
+         const current=store.data.googleTools?.[id]?.gmailSettings;
+@@ -185,16 +216,29 @@
+       }
+       async function filters(){
+         const data=await request('filters');
++        link();
+         if(!('filter' in data))return [];
+         if(!Array.isArray(data.filter)||data.filter.length>1000||data.filter.some(item=>!object(item)||
+           typeof item.id!=='string'||!item.id||item.id.length>1024||
+-          !Array.isArray(item.action?.addLabelIds??[])||!Array.isArray(item.action?.removeLabelIds??[])))throw malformed();
++          !object(item.criteria)||!object(item.action)||
++          !Array.isArray(item.action.addLabelIds??[])||!Array.isArray(item.action.removeLabelIds??[]))||
++          new Set(data.filter.map(r=>r.id)).size!==data.filter.length)throw malformed();
+         return data.filter;
+       }
+       async function load(){
+-        const vacation=vacationView(await request('vacation'),linkId);
+-        const rules=await filters(),ids=link().ruleIds||[];
+-        return {vacation,rules:rules.map(item=>filterView(item,ids))};
++        const vacation=vacationView(await request('vacation'),mailbox);
++        const rules=await filters();
++        return {vacation,rules:rules.map(filterView),version:rulesVersion(rules,mailbox)};
++      }
++      async function currentRules(input,target){
++        if(!input?.version||typeof input.version!=='string')throw stale();
++        const rows=await filters();
++        if(rulesVersion(rows,mailbox)!==input.version)throw stale();
++        if(target){
++          const original=rows.find(row=>row.id===input.id);
++          if(!original||!editableFields(original))throw external();
++        }
++        return rows;
+       }
+       async function verify(check){
+         try{
+@@ -205,11 +249,31 @@
+           throw failure('Gmail heeft de wijziging ontvangen. Het resultaat is niet bevestigd. Vernieuw voordat je nog iets wijzigt.',502,'GMAIL_SETTINGS_VERIFY');
+         }
+       }
+-      function saveManaged(ruleIds){
+-        try{link();store.update(data=>{data.googleTools[id].gmailSettings.ruleIds=ruleIds;});}
+-        catch{throw failure('De regel is bij Gmail gewijzigd. Webshade Mail kon de koppeling met deze regel niet opslaan. Controleer je regels in Gmail.',502,'GMAIL_SETTINGS_LOCAL');}
+-      }
+-      return await operation({request,filters,link,linkId,load,verify,saveManaged});
++      // Gmail has no PATCH/PUT for rules. Create first and read back the
++      // complete result before deleting anything. Never retry a write or
++      // remove an unrelated rule when the result is ambiguous.
++      async function putRule(input,update){
++        const value=filterInput(input,update);
++        const rows=await currentRules(input,update);
++        if(update&&sameFilter(editableFields(rows.find(r=>r.id===input.id)),value,true))return load();
++        if(rows.some(r=>(!update||r.id!==input.id)&&sameFilter(editableFields(r),value)))
++          throw failure('Deze regel bestaat al in Gmail. Vernieuw het overzicht.',409,'GMAIL_SETTINGS_DUPLICATE');
++        if(rows.length>=1000)throw failure('Gmail staat maximaal 1.000 regels toe. Maak eerst ruimte voor de nieuwe regel.');
++        let created;
++        try{created=await request('filters','POST',value);}
++        catch(e){if(update&&e.code==='GMAIL_SETTINGS_VERIFY')throw partial();throw e;}
++        if(!validId(created.id)||rows.some(row=>row.id===created.id))throw update?partial():uncertain();
++        const matches=row=>row.id===created.id&&sameFilter(editableFields(row),value,true);
++        const verified=view=>view.rules.some(rule=>rule.id===created.id&&rule.editable&&sameFilter(rule,value,true));
++        if(!update)return verify(verified);
++        try{
++          const after=await filters();
++          if(!after.some(matches)||rulesVersion(after.filter(r=>r.id!==created.id),mailbox)!==input.version)throw partial();
++          await request('filters/'+encodeURIComponent(input.id),'DELETE');
++          return await verify(view=>verified(view)&&!view.rules.some(r=>r.id===input.id));
++        }catch{throw partial();}
++      }
++      return await operation({request,mailbox,load,verify,putRule,currentRules});
+     }finally{
+       busy.delete(id);
+       profileState.activeMailActions--;
+@@ -218,34 +282,21 @@
+   return {
+     isBusy:id=>id?busy.has(id):busy.size>0,
+     load:id=>run(id,({load})=>load()),
+-    saveVacation:(id,input)=>run(id,async({request,linkId,verify})=>{
+-      const update=vacationUpdate(input,await request('vacation'),linkId);
++    saveVacation:(id,input)=>run(id,async({request,mailbox,verify})=>{
++      const update=vacationUpdate(input,await request('vacation'),mailbox);
+       await request('vacation','PUT',update);
+-      const expected=vacationView(update,linkId);
++      const expected=vacationView(update,mailbox);
+       return verify(({vacation})=>vacation.enabled===expected.enabled&&(!expected.enabled||
+         (vacation.startTime===expected.startTime&&vacation.endTime===expected.endTime&&
+         vacation.contactsOnly===expected.contactsOnly&&vacation.domainOnly===expected.domainOnly&&
+         vacation.subject===expected.subject&&vacation.body.replace(/\r\n/g,'\n')===expected.body.replace(/\r\n/g,'\n'))));
+     }),
+-    createRule:(id,input)=>run(id,async({request,filters,link,verify,saveManaged})=>{
+-      const value=filterInput(input);
+-      const existing=await filters(),ids=new Set(existing.map(rule=>rule.id));
+-      if(existing.some(item=>sameFilter(item,value)))throw failure('Deze regel bestaat al in Gmail. Vernieuw het overzicht.',409,'GMAIL_SETTINGS_DUPLICATE');
+-      if(existing.length>=1000)throw failure('Gmail staat maximaal 1.000 regels toe. Verwijder eerst een regel.');
+-      const managed=(link().ruleIds||[]).filter(ruleId=>ids.has(ruleId));
+-      const created=await request('filters','POST',value);
+-      if(!validId(created.id)||ids.has(created.id))throw uncertain();
+-      saveManaged([...managed,created.id]);
+-      return verify(({rules})=>rules.some(rule=>rule.id===created.id));
+-    }),
+-    removeRule:(id,input)=>run(id,async({request,filters,link,verify,saveManaged})=>{
+-      const ruleId=input?.id;
+-      if(!validId(ruleId)||!link().ruleIds?.includes(ruleId))throw failure('Verwijder deze regel rechtstreeks in Gmail. Alleen regels uit deze koppeling kun je hier verwijderen.',403,'GMAIL_SETTINGS_EXTERNAL');
+-      if(!(await filters()).some(rule=>rule.id===ruleId))throw failure('De regel bestaat niet meer. Vernieuw het overzicht.',409,'GMAIL_SETTINGS_MISSING');
+-      const managed=link().ruleIds.filter(value=>value!==ruleId);
+-      await request('filters/'+encodeURIComponent(ruleId),'DELETE');
+-      saveManaged(managed);
+-      return verify(({rules})=>!rules.some(rule=>rule.id===ruleId));
++    createRule:(id,input)=>run(id,({putRule})=>putRule(input,false)),
++    updateRule:(id,input)=>run(id,({putRule})=>putRule(input,true)),
++    removeRule:(id,input)=>run(id,async({request,currentRules,verify})=>{
++      await currentRules(input,true);
++      await request('filters/'+encodeURIComponent(input.id),'DELETE');
++      return verify(({rules})=>!rules.some(rule=>rule.id===input.id));
+     })
+   };
+ }
+diff --git a/server/google-tools.mjs b/server/google-tools.mjs
+--- a/server/google-tools.mjs
++++ b/server/google-tools.mjs
+@@ -123,7 +123,6 @@
+       const l={id:old?.id||randomUUID(),identity,write:f.kind!=='contacts',native,clientId:f.clientId,
+         token:tokens.access_token,refresh:native?undefined:tokens.refresh_token,
+         expiresAt:now()+1000*Math.min(3600,Math.max(1,Number(tokens.expires_in)||3600))};
+-      if(old?.ruleIds)l.ruleIds=old.ruleIds;
+       store.update(d=>{
+         d.googleTools||={}; d.googleTools[f.id]||={}; d.googleTools[f.id][f.key]=l;
+         if(!old&&f.key==='contacts'&&d.googleContacts)delete d.googleContacts[f.id];
+diff --git a/server/mail-services.mjs b/server/mail-services.mjs
+--- a/server/mail-services.mjs
++++ b/server/mail-services.mjs
+@@ -75,7 +75,7 @@
+     for(const name of ['begin','poll'])post(mp+'/'+name,'microsoft',(id,body,s)=>microsoft[name](id,s,body));
+     post(mp+'/disconnect','microsoft',id=>microsoft.disconnect(id),true);
+     for(const [provider,service] of Object.entries({gmail,sieve,microsoft})){
+-      for(const name of ['load','saveVacation','createRule','removeRule']){
++      for(const name of ['load','saveVacation','createRule','updateRule','removeRule']){
+         post('server-settings/'+provider+'/'+name,provider==='gmail'?'gmailSettings':provider,(id,input)=>service[name](id,input));
+       }
+     }
+diff --git a/server/microsoft-mail.mjs b/server/microsoft-mail.mjs
+--- a/server/microsoft-mail.mjs
++++ b/server/microsoft-mail.mjs
+@@ -87,7 +87,7 @@
+     return valid.length===1?epoch-valid[0]:null;
+   }catch{return null;}
+ }
+-function vacationView(raw,linkId){
++function vacationView(raw,mailbox){
+   if(typeof raw.status!=='string'||(raw.externalAudience!=null&&typeof raw.externalAudience!=='string'))throw malformed();
+   const status=['disabled','alwaysEnabled','scheduled'].find(value=>value.toLowerCase()===raw.status.toLowerCase());
+   const audience=audiences.find(value=>value.toLowerCase()===(raw.externalAudience??'none').toLowerCase());
+@@ -101,7 +101,7 @@

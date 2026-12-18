@@ -1,0 +1,690 @@
+       timeZoneWarning='De periode bij Microsoft heeft een onbekende of dubbelzinnige tijd. Stel de periode opnieuw in of wijzig deze in Outlook.';
+     }
+   }
+-  const version=createHash('sha256').update(JSON.stringify([linkId,status,audience,raw.internalReplyMessage,raw.externalReplyMessage,
++  const version=createHash('sha256').update(JSON.stringify([mailbox,status,audience,raw.internalReplyMessage,raw.externalReplyMessage,
+     ...[raw.scheduledStartDateTime,raw.scheduledEndDateTime].map(d=>[d?.dateTime,d?.timeZone])])).digest('base64url');
+   return {enabled:status!=='disabled',body:inside.text,externalBody:outside.text,externalAudience:audience,startTime,endTime,
+     version,hasHtml:inside.html||outside.html,timeZoneWarning};
+@@ -150,19 +150,64 @@
+   const displayName='Webshade Mail · '+[from,subject].filter(Boolean).join(' · ').slice(0,100);
+   return {displayName,isEnabled:true,conditions,actions};
+ }
+-const short=s=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180):'';
+-function ruleView(rule,managed) {
+-  const c=rule.conditions||{},a=rule.actions||{};
+-  const conditions=[],actions=[];
+-  const from=c.fromAddresses?.[0]?.emailAddress?.address,subject=c.subjectContains?.[0];
+-  if(from)conditions.push('Van '+short(from));
+-  if(subject)conditions.push('Onderwerp bevat “'+short(subject)+'”');
+-  if(a.markAsRead)actions.push('als gelezen markeren');
+-  if(a.markImportance==='high')actions.push('hoge prioriteit');
+-  const own=managed.includes(rule.id);
+-  // External Outlook rules can have arbitrary exceptions and actions.
+-  const label=own&&conditions.length&&actions.length?conditions.join(' en ')+' → '+actions.join(', '):short(rule.displayName)||'Outlook-regel';
+-  return {id:rule.id,summary:(rule.isEnabled===false?'Uitgeschakeld · ':'')+label,removable:own&&validId(rule.id)&&!rule.isReadOnly};
++// The list, including external rules and priority, belongs to the mailbox.
++// Ignore JSON property and page order. Never use a local installation's IDs.
++function rulesVersion(mailbox,rows){
++  const sorted=[...rows].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
++  const stable=(_,v)=>object(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v;
++  return createHash('sha256').update(JSON.stringify([mailbox,sorted],stable)).digest('base64url');
++}
++const inactive=value=>value==null||value===false||(Array.isArray(value)&&value.length===0);
++const noExtras=(record,allowed=[])=>record==null||object(record)&&Object.entries(record)
++  .every(([key,value])=>allowed.includes(key)||key==='@odata.type'||inactive(value));
++
++// Graph may add empty arrays, null or false for predicates that don't apply.
++// A Webshade prefix alone is insufficient to identify a manageable rule.
++function ruleFields(rule){
++  const c=rule.conditions,a=rule.actions;
++  if(rule.isEnabled!==true||rule.hasError||!object(c)||!object(a)||
++     !noExtras(rule.exceptions)||!noExtras(c,['fromAddresses','subjectContains'])||
++     !noExtras(a,['markAsRead','markImportance']))return null;
++  const senders=c.fromAddresses??[],subjects=c.subjectContains??[];
++  if(!Array.isArray(senders)||senders.length>1||!Array.isArray(subjects)||subjects.length>1)return null;
++  const from=senders.length?senders[0]?.emailAddress?.address:'',subject=subjects.length?subjects[0]:'';
++  if(senders.length&&(!from||!noExtras(senders[0],['emailAddress'])||
++      !noExtras(senders[0].emailAddress,['address','name'])))return null;
++  if(subjects.length&&!subject)return null;
++  if(typeof from!=='string'||typeof subject!=='string'||from!==from.trim()||subject!==subject.trim()||
++     (a.markAsRead!=null&&typeof a.markAsRead!=='boolean')||
++     (a.markImportance!=null&&a.markImportance!=='high'))return null;
++  const fields={from,subject,markRead:a.markAsRead===true,star:a.markImportance==='high'};
++  try{return {fields,rendered:ruleInput(fields)};}catch{return null;}
++}
++function ruleView(rule){
++  const mapped=ruleFields(rule);
++  const editable=!!mapped&&validId(rule.id)&&Number.isSafeInteger(rule.sequence)&&rule.sequence>=0&&
++    !rule.isReadOnly&&rule.displayName===mapped.rendered.displayName;
++  const short=typeof rule.displayName==='string'?rule.displayName.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180):'';
++  const row={id:rule.id,editable,removable:editable};
++  if(!editable)return {...row,summary:(rule.isEnabled===false?'Uitgeschakeld · ':'')+(short||'Outlook-regel')};
++  const {from,subject,markRead,star}=mapped.fields;
++  const conditions=[from&&'Van '+from,subject&&'Onderwerp bevat “'+subject+'”'].filter(Boolean);
++  const actions=[markRead&&'als gelezen markeren',star&&'hoge prioriteit'].filter(Boolean);
++  return {...row,...mapped.fields,summary:conditions.join(' en ')+' → '+actions.join(', ')};
++}
++function sameRule(rule,expected){
++  const values=ruleFields(rule)?.fields;
++  if(!values)return false;
++  return address(values.from)===address(expected.conditions.fromAddresses?.[0]?.emailAddress.address)&&
++    values.subject.toLowerCase()===(expected.conditions.subjectContains?.[0]||'').toLowerCase()&&
++    values.markRead===!!expected.actions.markAsRead&&values.star===(expected.actions.markImportance==='high');
++}
++function avoidDuplicate(rows,expected,except){
++  if(rows.some(row=>row.id!==except&&sameRule(row,expected))){
++    throw fail('Deze regel bestaat al bij Microsoft. Vernieuw het overzicht.',409,'MICROSOFT_MAIL_DUPLICATE');
++  }
++}
++function requireManaged(rows,id){
++  const row=rows.find(item=>item.id===id);
++  if(!row||!ruleView(row).editable)throw fail('Deze regel kun je alleen in Outlook beheren. Vernieuw het overzicht.',403,'MICROSOFT_MAIL_EXTERNAL');
++  return row;
+ }
+ 
+ export function createMicrosoftMail({store,accountFor,profileState={},sessionValid,fetchImpl=fetch,now=Date.now}){
+@@ -281,9 +326,7 @@
+       const tokens=tokenData(data);
+       const identity=await identify(tokens.access,flow.email);
+       active(id,flow);guard(id);
+-      const previous=linkFor(id);
+-      const ruleIds=previous?.subject===identity.subject?previous.ruleIds||[]:[];
+-      const link={id:randomUUID(),clientId:flow.clientId,tenant:flow.tenant,...tokens,...identity,ruleIds};
++      const link={id:randomUUID(),clientId:flow.clientId,tenant:flow.tenant,...tokens,...identity};
+       store.update(d=>{d.microsoftMail||={};d.microsoftMail[id]=link;});
+       pending.delete(id);return status(id);
+     }catch(error){if(pending.get(id)===flow)pending.delete(id);throw error;}
+@@ -335,7 +378,8 @@
+         current();
+         return result;
+       }
+-      const vacation=async()=>vacationView(await request(REPLIES),initial.id);
++      const mailbox=initial.subject||initial.identity;
++      const vacation=async()=>vacationView(await request(REPLIES),mailbox);
+       async function rules(){
+         const rows=[],ids=new Set(),visited=new Set();
+         let url=RULES;
+@@ -354,21 +398,33 @@
+         }
+         return rows;
+       }
+-      async function load(){
+-        const setting=await vacation(),rows=await rules(),managed=current().ruleIds||[];
+-        return {vacation:setting,rules:rows.map(row=>ruleView(row,managed))};
++      async function load(check){
++        const setting=await vacation(),rows=await rules();
++        const view={vacation:setting,rules:rows.map(ruleView),version:rulesVersion(mailbox,rows)};
++        if(check&&!check(view,rows))throw uncertain();
++        return view;
++      }
++      async function fresh(version){
++        if(typeof version==='string'&&version){
++          const rows=await rules();
++          if(version===rulesVersion(mailbox,rows))return rows;
++        }
++        throw fail('De regels bij Microsoft zijn gewijzigd. Vernieuw het overzicht voordat je verdergaat.',409,'MICROSOFT_MAIL_CONFLICT');
+       }
+       async function verify(predicate){
+         try{
+-          const view=await load();
+-          if(predicate(view))return view;
++          return await load(predicate);
+         }catch(error){
+           if(error.code==='MICROSOFT_MAIL_RECONNECT')save({needsAuthorization:true});
+         }
+         throw uncertain();
+       }
+-      const saveManaged=ruleIds=>{try{save({ruleIds});}catch{throw uncertain();}};
+-      return await operation({request,current,vacation,rules,load,verify,saveManaged});
++      const verifyRule=(id,rule,sequence)=>verify((view,rows)=>{
++        const row=rows.find(item=>item.id===id);
++        return row&&(sequence===undefined||row.sequence===sequence)&&sameRule(row,rule)&&
++          row.displayName===rule.displayName&&view.rules.some(item=>item.id===id&&item.editable);
++      });
++      return await operation({request,vacation,load,verify,verifyRule,fresh});
+     }catch(error){
+       if(['MICROSOFT_MAIL_RECONNECT','MICROSOFT_MAIL_IDENTITY'].includes(error.code))save({needsAuthorization:true});
+       throw error;
+@@ -388,24 +444,32 @@
+         normal(v.externalBody)===normal(expectedExternal)&&(!input.enabled||
+         (v.externalAudience===input.externalAudience&&v.startTime===(input.startTime??null)&&v.endTime===(input.endTime??null))));
+     }),
+-    createRule:(id,input)=>run(id,async({request,current,rules,verify,saveManaged})=>{
+-      const rule=ruleInput(input),rows=await rules();
++    createRule:(id,input)=>run(id,async({request,fresh,verifyRule})=>{
++      const {version,...fields}=input??{};
++      const rule=ruleInput(fields),rows=await fresh(version);
++      avoidDuplicate(rows,rule);
+       if(rows.some(row=>!Number.isInteger(row.sequence)||row.sequence<0||row.sequence>=2147483647))throw malformed();
+       rule.sequence=1+Math.max(0,...rows.map(row=>row.sequence));
+-      const ids=new Set(rows.map(row=>row.id)),managed=(current().ruleIds||[]).filter(ruleId=>ids.has(ruleId));
++      const ids=new Set(rows.map(row=>row.id));
+       const created=await request(RULES,'POST',rule);
+       if(!validId(created.id)||ids.has(created.id))throw uncertain();
+-      saveManaged([...managed,created.id]);
+-      return verify(view=>view.rules.some(row=>row.id===created.id));
++      return verifyRule(created.id,rule);
+     }),
+-    removeRule:(id,input)=>run(id,async({request,current,rules,verify,saveManaged})=>{
++    updateRule:(id,input)=>run(id,async({request,fresh,verifyRule})=>{
++      const {version,id:ruleId,...fields}=input??{};
++      const next=ruleInput(fields),rows=await fresh(version),original=requireManaged(rows,ruleId);
++      avoidDuplicate(rows,next,ruleId);
++      // Graph replaces each supplied complex property. Omit sequence, exceptions
++      // and enabled state, so this is a single edit in its existing position.
++      const {displayName,conditions,actions}=next;
++      const result=await request(RULES+'/'+encodeURIComponent(ruleId),'PATCH',{displayName,conditions,actions});
++      if(result.id!==ruleId)throw uncertain();
++      return verifyRule(ruleId,next,original.sequence);
++    }),
++    removeRule:(id,input)=>run(id,async({request,fresh,verify})=>{
+       const ruleId=input?.id;
+-      if(!validId(ruleId)||!current().ruleIds?.includes(ruleId))throw fail('Alleen regels die via deze koppeling zijn aangemaakt kun je hier verwijderen.',403,'MICROSOFT_MAIL_EXTERNAL');
+-      const row=(await rules()).find(r=>r.id===ruleId);
+-      if(!row||row.isReadOnly)throw fail('Deze regel ontbreekt of kan alleen in Outlook worden beheerd. Vernieuw het overzicht.',409,'MICROSOFT_MAIL_MISSING');
+-      const managed=current().ruleIds.filter(value=>value!==ruleId);
++      requireManaged(await fresh(input?.version),ruleId);
+       await request(RULES+'/'+encodeURIComponent(ruleId),'DELETE');
+-      saveManaged(managed);
+       return verify(view=>!view.rules.some(r=>r.id===ruleId));
+     })
+   };
+diff --git a/server/sieve-settings.mjs b/server/sieve-settings.mjs
+--- a/server/sieve-settings.mjs
++++ b/server/sieve-settings.mjs
+@@ -8,7 +8,7 @@
+ const error = (code, text, status = 409) => fail(text, status, 'SIEVE_' + code);
+ const protocol = () => error('PROTOCOL', 'De server gaf een ongeldige of te grote ManageSieve-reactie.', 502);
+ const changed = () => error('CHANGED', 'De serverinstellingen zijn gewijzigd. Haal ze opnieuw op voordat je verdergaat.');
+-const foreign = () => error('EXTERNAL', 'Er zijn al regels actief die dit profiel niet beheert. Webshade laat ze intact. Beheer ze via webmail of het oorspronkelijke profiel.');
++const foreign = () => error('EXTERNAL', 'Op de server staat een ander of aangepast script. Webshade laat het intact. Beheer het via webmail.');
+ const uncertain = () => error('UNCERTAIN', 'De wijziging is niet bevestigd. Controleer eerst opnieuw de serverinstellingen of kijk in webmail.');
+ const digest = value => createHash('sha256').update(value, 'utf8').digest('hex');
+ const quoted = value => '"' + value.replace(/["\\]/g, '\\$&') + '"';
+@@ -229,8 +229,9 @@
+     if (subject) tests.push('header :contains "Subject" ' + quoted(subject));
+     lines.push('if allof(' + tests.join(', ') + ') { fileinto ' + quoted(folder) + '; stop; }');
+   }
+-  if (!required.length) return '';
+-  const script = ['# Webshade Mail','require [' + required.map(quoted).join(', ') + '];',...lines,''].join('\r\n');
++  if (!required.length && !v.body) return '';
++  const script = ['# Webshade Mail',...(required.length?['require [' + required.map(quoted).join(', ') + '];']:[]),
++    ...(!v.enabled&&v.body?[pausedText(v)]:[]),...lines,''].join('\r\n');
+   if (Buffer.byteLength(script) > MAX_SCRIPT) throw error('SIZE','De regels en de afwezigheidsmelding zijn samen te groot.',413);
+   return script;
+ }
+@@ -238,12 +239,110 @@
+ function empty() {
+   return {name:'',hash:'',rules:[],vacation:{enabled:false,subject:'',body:'',startTime:null,endTime:null}};
+ }
+-const versionOf = config => digest(JSON.stringify(config));
++// An active script is the only source of executable rules. The name, header,
++// grammar AND a byte-for-byte regeneration must all match Webshade. Never
++// execute server input or skip an unknown statement. This also reads 0.6.85
++// scripts from another installation without having to rewrite them first.
++const uuid = '[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
++const activeName = new RegExp('^Webshade-' + uuid + '$');
++const pausedName = new RegExp('^Webshade-Uit-' + uuid + '$');
++const versionOf = ({name,hash}) => digest(JSON.stringify([name,hash]));
++const enabled = config => config.vacation.enabled || config.rules.length > 0;
++const selection = config => enabled(config) ? config.name : '';
++
++// A disabled reply is inert. Store only its values, not an executable copy.
++// If it is the last action, the new script is stored but NOT activated. A
++// second device can recover the text without taking up the active slot.
++function pausedText(v) {
++  const values = [v.subject,v.body,v.startTime,v.endTime];
++  const encoded = Buffer.from(JSON.stringify(values),'utf8').toString('base64url');
++  return encoded.match(/.{1,76}/g).map(part => '# Uit ' + part).join('\r\n');
++}
++
++function parseWebshade(name,raw) {
++  if (typeof raw !== 'string' || Buffer.byteLength(raw)>MAX_SCRIPT) throw foreign();
++  const script=raw.replace(/\r?\n/g,'\r\n');
++  let pos=0;
++  const has=text=>script.startsWith(text,pos);
++  function take(text) {
++    if(!has(text))return false;
++    pos+=text.length;
++    return true;
++  }
++  function expect(text) { if(!take(text))throw foreign(); }
++  function string(limit) {
++    expect('"');
++    let value='';
++    while(pos<script.length && value.length<=limit){
++      const ch=script[pos++];
++      if(ch==='"')return value;
++      if(ch==='\\'){
++        if(!['"','\\'].includes(script[pos]))throw foreign();
++        value+=script[pos++];
++      }else value+=ch;
++    }
++    throw foreign();
++  }
++  function line(max) {
++    const end=script.indexOf('\r\n',pos);
++    if(end<0||end-pos>max)throw foreign();
++    const value=script.slice(pos,end);pos=end+2;return value;
++  }
++  function condition(op) {
++    expect('currentdate :value "'+op+'" :zone "+0000" "iso8601" ');
++    const when=Date.parse(string(32));
++    return moment(when);
++  }
++  const config={...empty(),name,hash:digest(raw)};
++  try{
++    expect('# Webshade Mail\r\n');
++    if(has('require ['))line(100); // compared in full during canonical check below
++    if(has('# Uit ')){
++      const blocks=[];
++      while(take('# Uit '))blocks.push(line(76));
++      const [subject,body,startTime,endTime]=JSON.parse(Buffer.from(blocks.join(''),'base64url').toString('utf8'));
++      config.vacation={...vacation({enabled:true,subject,body,startTime,endTime},null,{canVacation:true,canSchedule:true}),enabled:false};
++    }else if(has('vacation ')||has('if allof(currentdate ')){
++      let startTime=null,endTime=null;
++      const scheduled=take('if allof(');
++      if(scheduled){
++        if(has('currentdate :value "ge" '))startTime=condition('ge');
++        if(startTime===null||take(', '))endTime=condition('lt');
++        expect(') {\r\n');
++      }
++      expect('vacation :days 1 ');
++      const subject=take(':subject ')?string(255):'';
++      if(subject)expect(' ');
++      const body=string(40000);
++      expect(';\r\n');
++      if(scheduled)expect('}\r\n');
++      config.vacation=vacation({enabled:true,subject,body,startTime,endTime},null,{canVacation:true,canSchedule:true});
++    }
++    while(pos<script.length){
++      if(config.rules.length>=100)throw foreign();
++      expect('if allof(');
++      const from=take('address :contains "From" ')?string(255):'';
++      let subject='';
++      if(!from||take(', ')){
++        expect('header :contains "Subject" ');
++        subject=string(255);
++      }
++      expect(') { fileinto ');
++      const folder=string(1024);
++      expect('; stop; }\r\n');
++      const fields=ruleFields({from,subject,folder});
++      const id=digest(JSON.stringify([config.rules.length,fields]));
++      config.rules.push({id,...fields});
++    }
++    if(!script||render(config)!==script||!(enabled(config)?activeName:pausedName).test(name))throw foreign();
++    return config;
++  }catch{throw foreign();}
++}
+ function status(config,caps) {
+   const version = versionOf(config);
+   const rules = config.rules.map(({id,from,subject,folder}) => {
+     const criteria = [from && 'Afzender bevat “' + from + '”',subject && 'Onderwerp bevat “' + subject + '”'].filter(Boolean);
+-    return {id,removable:true,summary:criteria.join(' en ') + ' → ' + folder};
++    return {id,from,subject,folder,removable:true,editable:caps.canFile,summary:criteria.join(' en ') + ' → ' + folder};
+   });
+   return {...caps,version,rules,vacation:{...config.vacation,version}};
+ }
+@@ -258,27 +357,34 @@
+   }
+   return {active,names};
+ }
+-async function matches(send,name,hash) {
+-  if (!/^Webshade-[a-f0-9-]{36}$/.test(name)) throw foreign();
+-  const result = await send('GETSCRIPT ' + quoted(name),changed());
+-  return result.length === 1 && result[0].length === 1 && digest(result[0][0]) === hash;
+-}
+-async function current(send,record) {
+-  const {active} = await listScripts(send);
+-  // A crash between SETACTIVE and the final encrypted save leaves a pending
+-  // record. Resolve it by reading the actual server state, never by replaying it.
+-  if (!active) {
+-    if (record?.pending?.name === '') return record.pending;
+-    return record?.current?.name === '' ? record.current : empty();
+-  }
+-  const config = [record?.current,record?.pending].find(c => c?.name === active);
+-  if (!config || !(await matches(send,active,config.hash)) || digest(render(config)) !== config.hash) throw foreign();
+-  return config;
++async function getScript(send,name) {
++  if (!activeName.test(name)&&!pausedName.test(name))throw foreign();
++  const rows=await send('GETSCRIPT '+quoted(name),changed());
++  if(rows.length!==1||rows[0].length!==1||typeof rows[0][0]!=='string')throw protocol();
++  return rows[0][0];
++}
++function selectedName({active,names}) {
++  if(active){
++    if(!activeName.test(active))throw foreign();
++    return active;
++  }
++  const paused=[...names].filter(name=>pausedName.test(name));
++  if(paused.length>1)throw error('CONFLICT','Er staan meerdere inactieve Webshade-teksten op de server. Controleer de scripts in webmail.');
++  return paused[0]||'';
++}
++async function current(send) {
++  const name=selectedName(await listScripts(send));
++  if(!name)return empty();
++  const state=parseWebshade(name,await getScript(send,name));
++  // Another device may have changed the active revision during GETSCRIPT.
++  if(selectedName(await listScripts(send))!==name)throw changed();
++  return state;
+ }
+ async function assertCurrent(send,config) {
+-  const {active,names} = await listScripts(send);
+-  if (active !== config.name || (active && !await matches(send,active,config.hash))) throw changed();
+-  return names;
++  const list=await listScripts(send);
++  if(list.active!==selection(config)||(!list.active&&selectedName(list)!==config.name))throw changed();
++  if(config.name&&digest(await getScript(send,config.name))!==config.hash)throw changed();
++  return list.names;
+ }
+ 
+ function safeAccount(account) {
+@@ -307,7 +413,7 @@
+     }
+     check();
+     if (action !== 'load' && (typeof input?.version !== 'string' || !/^[a-f0-9]{64}$/.test(input.version))) throw changed();
+-    const rule = action === 'add' ? {id:randomUUID(),...ruleFields(input)} : null;
++    const rule = ['add','edit'].includes(action) ? ruleFields(input) : null;
+     pending.add(id);
+     profileState.activeMailActions = (profileState.activeMailActions || 0) + 1;
+     let switching = false;
+@@ -320,60 +426,80 @@
+         check();
+       }
+       return await session(account,check,async (send,caps) => {
+-        const previous = await current(send,store.data.sieveSettings?.[id]);
++        const previous = await current(send);
+         if (action === 'load') return status(previous,caps);
+         if (versionOf(previous) !== input.version) throw changed();
+         const next = structuredClone(previous);
+         if (action === 'vacation') next.vacation = vacation(input,previous.vacation,caps);
+-        if (rule) {
+-          if (!caps.canFile) throw error('FILEINTO','De mailserver kan geen berichten via Sieve verplaatsen.');
++        if (rule && !caps.canFile) throw error('FILEINTO','De mailserver kan geen berichten via Sieve verplaatsen.');
++        if (action === 'add') {
+           if (next.rules.length >= 100) throw error('LIMIT','Webshade Mail kan maximaal 100 serverregels per account beheren.');
+           next.rules.push(rule);
+         }
+-        if (action === 'remove') {
++        if (action === 'remove' || action === 'edit') {
+           const index = next.rules.findIndex(rule => rule.id === input.id);
+           if (index < 0) throw changed();
+-          next.rules.splice(index,1);
+-        }
+-        if (versionOf(previous) === versionOf(next)) return status(previous,caps);
++          if(action==='edit')next.rules[index]=rule;
++          else next.rules.splice(index,1);
++        }
+         const script = render(next);
+-        next.name = script ? 'Webshade-' + randomUUID() : '';
++        if (script===render(previous)) return status(previous,caps);
++        const inactive=!!script&&!enabled(next);
++        next.name = script ? (inactive?'Webshade-Uit-':'Webshade-') + randomUUID() : '';
+         next.hash = script ? digest(script) : '';
++        let upload=!!script;
+         if (script) {
+           await send('CHECKSCRIPT ' + literal(script),error('CHECK','De server kon deze regels niet controleren of keurde ze af. Er is niets geactiveerd.',422));
+-          if ((await assertCurrent(send,previous)).has(next.name)) throw changed();
++          const names=await assertCurrent(send,previous);
++          if(names.has(next.name))throw changed();
++          if(inactive){
++            // Recover an interrupted upload of the exact same paused text.
++            // Never replace another template on the strength of its name.
++            const saved=[...names].filter(name=>pausedName.test(name));
++            if(saved.length){
++              if(saved.length!==1||digest(await getScript(send,saved[0]))!==next.hash)throw changed();
++              next.name=saved[0];upload=false;
++            }
++          }
+         }
+         check();
++        // Keep only a small receipt for interrupted writes. Rules, identities
++        // and status are always derived from the server, never from this data.
++        const receipt=({name,hash})=>({name,hash});
+         try {
+           store.update(data => {
+             data.sieveSettings ||= {};
+-            data.sieveSettings[id] = {current:previous,pending:next};
++            data.sieveSettings[id] = {current:receipt(previous),pending:receipt(next)};
+           });
+         } catch {
+           throw error('STORAGE','De instellingen konden niet in je profiel worden bewaard. Er is op de mailserver niets gewijzigd.',500);
+         }
+-        if (script) {
++        if (upload) {
+           await send('PUTSCRIPT ' + quoted(next.name) + ' ' + literal(script),error('PUT','De server kon de nieuwe regels niet opslaan. Controleer de beschikbare ruimte.',422));
+-          if (!await matches(send,next.name,next.hash)) throw changed();
+-        }
+-        await assertCurrent(send,previous);
++          if (digest(await getScript(send,next.name))!==next.hash) throw changed();
++        }
++        const names=await assertCurrent(send,previous);
++        if(inactive&&[...names].some(n=>pausedName.test(n)&&n!==next.name))throw changed();
+         switching = true;
+-        await send('SETACTIVE ' + quoted(next.name),uncertain());
+-        await assertCurrent(send,next);
++        await send('SETACTIVE ' + quoted(selection(next)),uncertain());
++        const confirmed=await current(send);
++        if (versionOf(confirmed)!==versionOf(next))throw uncertain();
+         check();
+-        store.update(data => { data.sieveSettings[id] = {current:next}; });
++        store.update(data => { data.sieveSettings[id] = {current:receipt(confirmed)}; });
+         switching = false;
+-        // Best effort: only remove the preceding verified, inactive revision.
+-        // Foreign and modified scripts always remain untouched.
++        // Only clean up a verified, superseded revision. Never delete
++        // foreign scripts, concurrent edits or active server content.
+         if (previous.name) {
+           try {
+             const list = await listScripts(send);
+-            if (list.active === next.name && list.names.has(previous.name) && await matches(send,previous.name,previous.hash)) {
++            if (list.active===selection(confirmed)&&list.names.has(previous.name)&&
++                digest(await getScript(send,previous.name))===previous.hash) {
+               await send('DELETESCRIPT ' + quoted(previous.name));
+             }
+           } catch { /* The new active configuration has already been verified. */ }
+         }
+-        return status(next,caps);
++        return status(confirmed,caps);
++
+       },transport);
+     } catch (problem) {
+       if (switching) throw uncertain();
+@@ -389,6 +515,7 @@
+     load:id => run(id,'load'),
+     saveVacation:(id,input) => run(id,'vacation',input),
+     createRule:(id,input) => run(id,'add',input),
++    updateRule:(id,input) => run(id,'edit',input),
+     removeRule:(id,input) => run(id,'remove',input)
+   };
+ }
+diff --git a/test/gmail-settings.test.mjs b/test/gmail-settings.test.mjs
+--- a/test/gmail-settings.test.mjs
++++ b/test/gmail-settings.test.mjs
+@@ -5,12 +5,14 @@
+ const api='https://gmail.googleapis.com/gmail/v1/users/me/settings/';
+ const text={enabled:true,subject:'Afwezig',body:'Terug op 3 januari.',startTime:1893452400000,endTime:1893711600000,contactsOnly:true,domainOnly:false};
+ const identity='team@example.nl';
+-function setup(){
+-  const cfg={id:'link-1',identity};
++function setup(server={vacation:{enableAutoReply:false},rules:[],next:1},linkId='link-1'){
++  const cfg={id:linkId,identity};
+   const store={data:{preferences:{},googleTools:{a:{gmailSettings:cfg}}},update(fn){fn(this.data);}};
+   const profileState={activeMailActions:0};
+   const account={email:'Team@example.nl',provider:'imap'};
+-  const fixture={account,cfg,store,profileState,vacation:{enableAutoReply:false},rules:[],calls:[],
++  const fixture={account,cfg,store,profileState,calls:[],server,
++    get vacation(){return server.vacation;},set vacation(value){server.vacation=value;},
++    get rules(){return server.rules;},set rules(value){server.rules=value;},
+     auth:{identity,linkId:cfg.id,token:'never-print-this'}};
+   const service=createGmailSettings({store,profileState,
+     accountFor(id){assert.equal(id,'a');return account;},
+@@ -31,7 +33,7 @@
+       }
+       if(path==='filters'){
+         if(method==='POST'){
+-          const created={id:'created_1-',...data};
++          const created={id:'created_'+server.next+++'-',...data};
+           fixture.rules.push(created);
+           return Response.json(created);
+         }
+@@ -94,22 +96,22 @@
+   assert.ok(f.calls.every(x=>x.method==='GET'));
+ });
+ 
+-test('Gmail combines sender and subject, limits actions and only deletes filters created in this connection',async()=>{
+-  const {fixture:f,createRule,removeRule}=setup();
++test('Gmail combines sender and subject, limits actions and allows removal of compatible filters while protecting advanced filters',async()=>{
++  const {fixture:f,load,createRule,removeRule}=setup();
+   f.rules=[{id:'external',criteria:{from:'Foo',hasAttachment:true,query:'label:work'},action:{forward:'private@example.nl'}}];
+-  const result=await createRule('a',{from:'  team@example.nl ',subject:' ontvangst ',archive:true,markRead:true,star:true});
++  const result=await createRule('a',{version:(await load('a')).version,from:'  team@example.nl ',subject:' ontvangst ',archive:true,markRead:true,star:true});
+   assert.deepEqual(f.calls.find(x=>x.method==='POST').data,{
+     criteria:{from:'team@example.nl',subject:'ontvangst'},action:{addLabelIds:['STARRED'],removeLabelIds:['INBOX','UNREAD']}});
+-  assert.deepEqual(f.cfg.ruleIds,['created_1-']);
++  assert.equal(f.cfg.ruleIds,undefined);
+   assert.equal(result.rules[1].removable,true);
+   assert.equal(result.rules[0].removable,false);
+   assert.match(result.rules[0].summary,/doorsturen/);
+   assert.doesNotMatch(result.rules[0].summary,/private/);
+   assert.match(result.rules[1].summary,/archiveren/);
+-  await assert.rejects(removeRule('a',{id:'external'}),{code:'GMAIL_SETTINGS_EXTERNAL'});
+-  await assert.rejects(removeRule('a',{id:'..'}),{code:'GMAIL_SETTINGS_EXTERNAL'});
+-  const after=await removeRule('a',{id:'created_1-'});
+-  assert.deepEqual(f.cfg.ruleIds,[]);
++  await assert.rejects(removeRule('a',{id:'external',version:result.version}),{code:'GMAIL_SETTINGS_EXTERNAL'});
++  await assert.rejects(removeRule('a',{id:'..',version:result.version}),{code:'GMAIL_SETTINGS_EXTERNAL'});
++  const after=await removeRule('a',{id:'created_1-',version:result.version});
++  assert.equal(f.cfg.ruleIds,undefined);
+   assert.equal(after.rules.length,1);
+   assert.deepEqual(f.calls.filter(x=>x.method==='DELETE'),[{method:'DELETE',path:'filters/created_1-',data:undefined}]);
+ });
+@@ -135,25 +137,28 @@
+   await assert.rejects(load('a'),{code:'GMAIL_SETTINGS_IDENTITY'});
+   assert.equal(f.calls.length,0);
+   f.auth.identity=identity;
++  const {version}=await load('a');
++  f.calls.length=0;
+   f.override=()=>{f.cfg.id='new-link';};
+-  await assert.rejects(createRule('a',{from:'sender',star:true}),{code:'GMAIL_SETTINGS_CHANGED'});
++  await assert.rejects(createRule('a',{from:'sender',star:true,version}),{code:'GMAIL_SETTINGS_CHANGED'});
+   assert.deepEqual(f.calls.map(x=>x.method),['GET']);
+   assert.equal(f.profileState.activeMailActions,0);
+ });
+ 
+ test('Gmail mutations cannot overlap and an incomplete readback warns against retrying blindly',async()=>{
+   const {fixture:f,load,createRule,isBusy}=setup();
++  const {version}=await load('a');
+   const hold=Promise.withResolvers();
+   f.override=async({path})=>{
+     if(path==='vacation')throw Error('never-print-this');
+     await hold.promise;
+   };
+-  const mutation=createRule('a',{from:'sender',star:true});
++  const mutation=createRule('a',{from:'sender',star:true,version});
+   assert.equal(isBusy('a'),true);
+   await assert.rejects(load('a'),{code:'GMAIL_SETTINGS_BUSY'});
+   hold.resolve();
+   await assert.rejects(mutation,{code:'GMAIL_SETTINGS_VERIFY',message:/Vernieuw/});
+-  assert.deepEqual(f.cfg.ruleIds,['created_1-']);
++  assert.equal(f.cfg.ruleIds,undefined);
+   assert.equal(isBusy(),false);
+   assert.equal(f.calls.filter(x=>x.method==='POST').length,1);
+ });
+@@ -171,10 +176,12 @@
+   assert.equal(f.profileState.activeMailActions,0);
+ });
+ 
+-test('A matching external filter does not become editable or get duplicated on retry',async()=>{
+-  const {fixture:f,createRule}=setup();
++test('A matching Gmail filter cannot be duplicated by retrying a create',async()=>{
++  const {fixture:f,createRule,load}=setup();
+   f.rules=[{id:'ext',criteria:{from:'Newsletter',subject:'New   offers'},action:{removeLabelIds:['UNREAD','INBOX']}}];
+-  await assert.rejects(createRule('a',{from:'newsletter',subject:'New offers',archive:true,markRead:true}),{code:'GMAIL_SETTINGS_DUPLICATE'});
++  const {version}=await load('a');
++  f.calls.length=0;
++  await assert.rejects(createRule('a',{version,from:'newsletter',subject:'New offers',archive:true,markRead:true}),{code:'GMAIL_SETTINGS_DUPLICATE'});
+   assert.equal(f.calls.length,1);
+   assert.equal(f.cfg.ruleIds,undefined);
+ });
+@@ -186,3 +193,164 @@
+   f.override=({method,data})=>method==='PUT'?Response.json(data):undefined;
+   await assert.rejects(saveVacation('a',{...vacation,...text}),{code:'GMAIL_SETTINGS_VERIFY'});
+ });
++
++const offer={from:'Nieuws@voorbeeld.nl',subject:'Dagelijks nieuws',archive:true,markRead:true,star:false};
++const sample=(id='first')=>({id,criteria:{from:offer.from,subject:offer.subject},action:{removeLabelIds:['INBOX','UNREAD']}});
++
++test('Two independent Gmail profiles share rules and vacation without local IDs or a writable rule cache',async()=>{
++  const phone=setup(),laptop=setup(phone.fixture.server,'independent-link');
++  phone.fixture.cfg.ruleIds=['old-id-from-085'];
++  for(const s of [phone,laptop])s.fixture.store.update=()=>{throw Error('Local rule storage unavailable');};
++  const initial=await phone.load('a');
++  const first=await phone.createRule('a',{...offer,version:initial.version});
++  assert.notEqual(first.version,initial.version);
++  assert.deepEqual(await laptop.load('a'),first);
++  assert.deepEqual(first.rules[0],{id:'created_1-',...offer,editable:true,removable:true,summary:first.rules[0].summary});
++  const scheduled=await laptop.saveVacation('a',{...text,version:first.vacation.version});
++  assert.equal(scheduled.version,first.version);
++  assert.deepEqual(await phone.load('a'),scheduled);
++  await assert.rejects(phone.saveVacation('a',{enabled:false,version:first.vacation.version}),{code:'GMAIL_VACATION_CHANGED'});
++  const replacement=await laptop.updateRule('a',{...offer,id:first.rules[0].id,subject:'Wekelijks nieuws',star:true,version:scheduled.version});
++  assert.equal(replacement.rules.length,1);
++  assert.equal(replacement.rules[0].subject,'Wekelijks nieuws');
++  assert.equal(replacement.rules[0].id,'created_2-');
++  assert.deepEqual(phone.fixture.rules,[{id:'created_2-',criteria:{from:offer.from,subject:'Wekelijks nieuws'},
++    action:{addLabelIds:['STARRED'],removeLabelIds:['INBOX','UNREAD']}}]);
++  assert.deepEqual(await phone.load('a'),replacement);
++  assert.deepEqual(replacement.vacation,scheduled.vacation);
++  const stale={id:first.rules[0].id,version:scheduled.version};
++  const writes=phone.fixture.calls.filter(r=>r.method!=='GET').length;
++  for(const request of [()=>phone.createRule('a',{...offer,version:stale.version}),()=>phone.updateRule('a',{...stale,...offer}),
++    ()=>phone.removeRule('a',stale),()=>phone.createRule('a',offer),()=>phone.removeRule('a',{id:'created_2-'})]){
++    await assert.rejects(request(),{code:'GMAIL_SETTINGS_CHANGED'});
++  }
++  assert.equal(phone.fixture.calls.filter(r=>r.method!=='GET').length,writes);
++  const cleared=await phone.removeRule('a',{id:'created_2-',version:replacement.version});
++  assert.deepEqual(cleared.rules,[]);
++  assert.deepEqual(await laptop.load('a'),cleared);
++  assert.equal(cleared.version,initial.version);
++  assert.deepEqual(phone.fixture.cfg.ruleIds,['old-id-from-085']);
++  assert.equal(laptop.fixture.cfg.ruleIds,undefined);
++});
++
++test('Stable Gmail versions cover all server fields but ignore list, object key and label order',async()=>{
++  const {fixture:f,load,updateRule,removeRule}=setup();
++  const second={id:'second',criteria:{from:'Second'},action:{addLabelIds:['STARRED']}};
++  f.rules=[sample(),second];
++  const initial=await load('a');
++  f.rules=[second,{action:{removeLabelIds:['UNREAD','INBOX']},criteria:{subject:offer.subject,from:offer.from},id:'first'}];
++  assert.equal((await load('a')).version,initial.version);
++  const {version}=await updateRule('a',{id:'first',version:initial.version,...offer});
++  assert.equal(version,initial.version);
++  await assert.rejects(updateRule('a',{id:'first',version,from:'second',star:true}),{code:'GMAIL_SETTINGS_DUPLICATE'});
++  f.rules[1].criteria.hasAttachment=true;
++  const advanced=await load('a');
++  assert.notEqual(advanced.version,version);
++  await assert.rejects(removeRule('a',{id:'second',version}),{code:'GMAIL_SETTINGS_CHANGED'});
++  assert.ok(f.calls.every(c=>c.method==='GET'));
++  await removeRule('a',{id:'second',version:advanced.version});
++  assert.equal(f.rules[0].id,'first');
++  assert.equal(f.rules[0].criteria.hasAttachment,true);
++});
++
++test('Unknown Gmail filter fields, hidden actions and malformed IDs are never editable, even when in a 0.6.85 local list',async()=>{
++  const {fixture:f,load,updateRule,removeRule}=setup();
++  f.rules=[
++    {...sample('unknown'),extra:'secret'},
++    {...sample('advanced'),criteria:{from:'example',query:'label:work'}},
++    {...sample('attachment'),criteria:{from:'example',hasAttachment:true}},
++    {...sample('forward'),action:{forward:'private@example.nl',removeLabelIds:['INBOX']}},
++    {...sample('other'),action:{addLabelIds:['Label_111','STARRED']}},
++    {...sample('important'),action:{removeLabelIds:['IMPORTANT']}},
++    {...sample('invalid'),criteria:{from:'A\nB'}},
++    {...sample('long'),criteria:{subject:'X'.repeat(256)}},
++    {...sample('whitespace'),criteria:{subject:' end '}},
++    {...sample('duplicate'),action:{removeLabelIds:['INBOX','INBOX']}},
++    {...sample('all'),criteria:{}},
++    sample('../outside')
