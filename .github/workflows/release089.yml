@@ -1,0 +1,91 @@
+name: Reguliere release Webshade Mail 0.6.89
+on:
+  push:
+    branches: ['test/desktop-0.6.89']
+    paths: ['.github/workflows/release089.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: stable-webshade-089
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 50285009034 50285008944; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e '.head_sha == "01fa7b23ff8d64866afc212e7e117f7ebbc70601" and .conclusion == "success"'
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 50285009034
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 50285009034
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50285008944
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50285008944
+      - name: Vergelijk appbestanden, Windows-rapport en controlesommen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.6.89 -p '*.apk' -D files
+          cd files
+          echo '2d6f059f53645587113d1cf60af256c0c6acf1b512629e0b2bc6ff92f0ee8c78  Webshade-Mail-Setup-0.6.89-x64.msi
+          5a877d3792163a1ec666bc298b80577841349a28d2c039e88b8c4417b58f3d75  Webshade-Mail-ChromeOS-0.6.89.zip
+          9f684f7820846850288d59bc6df865021abcbe81e626b4b942900a6c6b987fea  webshade-mail-0.6.89.zip
+          e58ab87aefe2a67ef6058fa39c853d191075c678f823b59bd246e03fe0ae6436  Webshade-Mail-0.6.89-Android.apk' | sha256sum -c -
+          cd ../mac
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          cd ..
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/validate089.py
+          cp mac/*.zip mac/*.dmg files/
+          (cd files && sha256sum *.zip *.msi *.dmg *.apk > SHA256SUMS-0.6.89.txt)
+      - name: Voeg downloads toe en controleer alle bestanden voor activering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$current" == v0.6.86 || "$current" == v0.6.87 || "$current" == v0.6.89 ]]
+          gh release view v0.6.89 --json assets --jq '.assets[].name' > existing
+          for path in files/*; do
+            if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.89 "$path"; fi
+          done
+          mkdir confirm
+          for path in files/*; do
+            name=$(basename "$path")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.89/$name" -o "confirm/$name"
+            cmp "confirm/$name" "$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-0.6.89.txt)
+          gh release edit v0.6.89 --title 'Webshade Mail 0.6.89 — Google Contacten voor alle accounts' --notes-file RELEASE-NOTES-0.6.89.md --prerelease=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.89" and .prerelease==false and .draft==false) | {tag_name,assets:[.assets[]|{name,digest,size}]}'
