@@ -12,7 +12,7 @@ for bin in "$app/Contents/Helpers/node" "$app/Contents/MacOS/WebshadeMail"; do
 done
 "$app/Contents/Helpers/node" --version
 test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = 0.6.95
-test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" = 69401
+test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" = 69501
 for file in webshade-mail/{package.json,dist/index.html,dist/*.js,dist/*.css,server/*.mjs}; do
   cmp "$file" "$app/Contents/Resources/mail/${file#webshade-mail/}"
 done
