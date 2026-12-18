@@ -1,6 +1,6 @@
 import subprocess as sp,time,re,xml.etree.ElementTree as ET
 def find(names,tap=True,exact=False):
- for i in range(22):
+ for i in range(12):
   time.sleep(2)
   sp.run(['adb','shell','uiautomator','dump','/sdcard/tree.xml'],stdout=sp.DEVNULL,timeout=22)
   try:tree=ET.fromstring(sp.check_output(['adb','exec-out','cat','/sdcard/tree.xml']))
@@ -14,6 +14,14 @@ def find(names,tap=True,exact=False):
    x,y,r,b=map(int,re.findall(r'\d+',field.attrib['bounds']))
    sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
    time.sleep(1)
+   return
+  if names==['mail-select']:
+   controls=[n.attrib for n in tree.iter('node') if 'Mailgeluid' in (n.attrib.get('text') or n.attrib.get('content-desc') or '') and 'beluisteren' not in (n.attrib.get('text') or n.attrib.get('content-desc') or '')]
+   if not controls:continue
+   print('Keuzelijsten',[(c['class'],c['bounds']) for c in controls],flush=True)
+   field=next((c for c in controls if c['class']=='android.widget.Spinner'), controls[-1])
+   x,y,r,b=map(int,re.findall(r'\d+',field['bounds']))
+   sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
    return
   for node in tree.iter('node'):
    a=node.attrib
@@ -44,10 +52,10 @@ find(['Zoek in instellingen'],False)
 find(['Weergave & bediening'],False)
 find(['Geluid en herinneringen'])
 find(['Meldingen'],exact=True)
-find(['Systeemgeluid'])
+find(['mail-select'])
 find(['Lentegloed · Zijde'])
 find(['Geluid laten meewisselen met het logo'])
-find(['Lentegloed · Zijde'])
+find(['mail-select'])
 find(['Lentegloed · Parel'])
 find(['Alle thema’s beluisteren'])
 find(['Afspelen'])
