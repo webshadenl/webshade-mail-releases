@@ -2281,6 +2281,24 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-ma
 +  service.forget(data,'a');
 +  assert.deepEqual(service.recipients('b'),[]);
 +});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/list-navigation.test.mjs webshade-mail/test/list-navigation.test.mjs
+--- origin86/webshade-mail/test/list-navigation.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/list-navigation.test.mjs	2026-12-18 14:23:23.537843044 +0000
+@@ -1272,7 +1272,14 @@
+   assert.equal(h.app.S.selected.flagged,true);assert.equal(h.app.S.messages[0].flagged,false);
+   assert.equal(h.app.S.messages[0].subject,'Ander account');
+   assert.ok(h.calls.some(c=>c.path==='/api/accounts/b/messages/1/action'&&c.body.action==='star'));
++  // This DOM stub doesn't parse innerHTML. Model the composer title and controls.
++  const doc=h.context.document,dialog=doc.querySelector('#compose'),head=doc.createElement('div'),tools=doc.createElement('div');
++  head.firstElementChild=doc.createElement('div');
++  tools.prepend=button=>{tools.restore=button;};
++  head.querySelector=selector=>selector==='.compose-heading-actions'?tools:null;
++  dialog.querySelector=selector=>selector==='.modal-head'?head:selector==='#compose-form'?doc.querySelector(selector):null;
+   h.app.openCompose('reply');
++  assert.ok(head.firstElementChild.classList.contains('compose-handle'));
+   assert.equal(h.app.S.compose.accountId,'b');
+ });
+ 
 diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/mail.test.mjs webshade-mail/test/mail.test.mjs
 --- origin86/webshade-mail/test/mail.test.mjs	2026-12-08 00:00:00.000000000 +0000
 +++ webshade-mail/test/mail.test.mjs	2026-12-18 12:45:38.171523810 +0000

@@ -2,7 +2,7 @@ name: Windows, ChromeOS en Linux 0.6.94
 on:
   push:
     branches: ['test/desktop-0.6.94']
-    paths: ['windows/**','.github/workflows/desktop094.yml']
+    paths: ['ci/android094.patch','windows/**','.github/workflows/desktop094.yml']
 permissions:
   contents: read
 jobs:
