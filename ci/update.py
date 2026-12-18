@@ -91,3 +91,71 @@ edit('dist/mail-services.js',[
       }
       e.preventDefault();if(!data||busy)return;""")])
 edit('dist/server-forms.js',[("return hint('Er zijn nog geen regels op de server.');","return hint(provider==='sieve'?'Geen actieve Webshade-regels gevonden. Kies bij Maildienst de optie DirectAdmin voor domeinfilters.':'Er zijn nog geen regels op de server.');")])
+
+edit('server/sieve-settings.mjs',[
+("if (action !== 'load' &&", "if (action !== 'inspect' && action !== 'load' &&"),
+("        const previous = await current(send);",r"""        if (action === 'inspect') {
+          const {active}=await listScripts(send);
+          if(!active)throw changed();
+          if(/[\x00-\x1f\x7f]/.test(active)||Buffer.byteLength(active)>512)throw protocol();
+          const rows=await send('GETSCRIPT '+quoted(active),changed());
+          if(rows.length!==1||rows[0].length!==1||typeof rows[0][0]!=='string')throw protocol();
+          if((await listScripts(send)).active!==active)throw changed();
+          check();
+          return {external:true,name:active,script:rows[0][0],rules:[]};
+        }
+        const previous = await current(send);"""),
+("    load:id => run(id,'load'),","    inspect:id => run(id,'inspect'),\n    load:id => run(id,'load'),")])
+edit('server/mail-services.mjs',[("    post('server-settings/directadmin/load'", """    post('server-settings/sieve/inspect','sieve',id=>sieve.inspect(id));
+    post('server-settings/directadmin/load'""")])
+edit('dist/mail-services.js',[
+("      const result=await post(path()+'/load');","""      let result;
+      try{result=await post(path()+'/load');}
+      catch(e){
+        if(!active()||provider()!=='sieve'||e.code!=='SIEVE_EXTERNAL')throw e;
+        result=await post(path()+'/inspect');
+      }"""),
+("        view.innerHTML=toolbar()+explanation()",r"""        if(data.external){
+          view.innerHTML=toolbar()+'<h3>Actieve serverregels · alleen lezen</h3>'+
+            '<p class="ms-sub">Script <strong>'+esc(data.name)+'</strong> wordt buiten Webshade beheerd. Wijzig de regels in de oorspronkelijke webmail. Webshade laat dit script actief.</p>'+
+            '<div class="sf-panels" data-script></div>';
+          const list=view.querySelector('[data-script]');
+          const parts=data.script.split(/(?=^#\s*rule:\s*\[)/gmi);
+          for(const part of parts.slice(0,200)){
+            if(!part.trim())continue;
+            const title=part.match(/^#\s*rule:\s*\[([^\r\n]*)\]/i)?.[1];
+            const section=document.createElement('section');
+            const heading=document.createElement('h4');
+            heading.textContent=title||'Sieve-script';
+            const pre=document.createElement('pre');
+            pre.className='ms-script';
+            pre.textContent=part.trim();
+            section.append(heading,pre);list.append(section);
+          }
+          if(parts.length>200)list.textContent=data.script;
+          if(!data.script.trim())list.textContent='Het actieve script is leeg.';
+          return;
+        }
+        view.innerHTML=toolbar()+explanation()""")])
+with open('dist/mail-services.css','a',encoding='utf8') as f:
+    f.write('\n.ms-script,[data-script]{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.ms-script{font-size:.93em;line-height:1.55;user-select:text}\n')
+with open('test/sieve-settings.test.mjs','a',encoding='utf8') as f:
+    f.write(r"""
+test('Read the active third-party script without changing the mailbox',async()=>{
+  const {state,service}=fixture();
+  const script='# rule:[Facturen]\r\nif header :contains "Subject" "test" { fileinto "Facturen"; }\r\n';
+  state.scripts.set('roundcube',script);
+  state.active='roundcube';
+  await assert.rejects(service.load('a'),{code:'SIEVE_EXTERNAL'});
+  assert.deepEqual(await service.inspect('a'),{external:true,name:'roundcube',script,rules:[]});
+  assert.equal(state.active,'roundcube');
+  assert.ok(!state.commands.some(c=>['PUTSCRIPT','SETACTIVE','DELETESCRIPT'].includes(c)));
+});
+test('Reject an inspection when another client activates a new script',async()=>{
+  const {state,service}=fixture({hook(verb,s){if(verb==='GETSCRIPT')s.active='other'}});
+  state.scripts.set('roundcube','keep;');
+  state.scripts.set('other','keep;');
+  state.active='roundcube';
+  await assert.rejects(service.inspect('a'),{code:'SIEVE_CHANGED'});
+});
+""")
