@@ -26,7 +26,7 @@ try:
    p.context.add_cookies([{'name':cookie[0],'value':cookie[1],'url':'http://127.0.0.1:3086'}])
    p.set_default_timeout(12000)
    errors=[]
-   p.on('pageerror',lambda e:errors.append(str(e)))
+   p.on('pageerror',lambda e:(print(e,flush=True),errors.append(str(e))))
    p.on('dialog',lambda d:(errors.append(d.message),d.dismiss()))
    calls=[]
    def respond(route):
@@ -49,6 +49,15 @@ try:
     q('.settings-index > summary').click()
    else:q('.top-actions [data-action=settings]').click()
    assert q('.settings-group').count()==6
+   q('.settings-query').fill('oorspronkelijk')
+   q('.settings-group [data-settings=appearance]').click()
+   name='mobileOriginal' if mobile else 'desktopOriginal'
+   option=q('[data-appearance-setting='+name+']')
+   old=option.is_checked()
+   option.click()
+   assert option.is_checked()!=old
+   option.click()
+   if mobile:q('.settings-index > summary').click()
    q('.settings-query').fill('regel testen')
    assert q('.settings-group:visible').count()==1
    q('.settings-group [data-settings=rules]').click()
@@ -74,7 +83,7 @@ try:
    if not mobile:
     q('.todo-toggle').click()
     q('#todo-pane [data-history]').first.click()
-    q('#modal .sent-history').wait_for()
+    q('#modal .sent-history .sent-text').wait_for()
     q('#modal [data-action=close-modal]').first.click()
     q('.todo-toggle').click()
    if mobile:q('.mobile-menu').first.click()

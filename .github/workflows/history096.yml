@@ -30,9 +30,10 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.95/webshade-mail-0.6.95.zip -o source.zip
           echo 'e23192f7f7f86d49000f2ea13d53ec7e4d9a78c5efe93bebfba9d42eb3abfece  source.zip' | sha256sum -c -
-          unzip -q source.zip
+          python -m zipfile -e source.zip .
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/android096.patch
           cd webshade-mail
-          patch --binary -p1 --fuzz=0 < ../ci/android096.patch
+          grep -q 'data-rule-preview' dist/server-forms.js
           npm ci --ignore-scripts --no-audit --no-fund
           python -m pip install playwright==1.56.0
           python ../ci/browser96.py
