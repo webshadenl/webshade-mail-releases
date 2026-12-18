@@ -1,4 +1,4 @@
-# Google Agenda koppelen — Webshade Mail 0.6.85
+# Google Agenda koppelen — Webshade Mail 0.6.86
 
 Je kunt de ingestelde OAuth-client ook gebruiken voor [Google Contacten en Gmail-instellingen](MAILDIENSTEN.md). Deze functies vragen afzonderlijk toestemming. Je hoeft geen agenda te koppelen om ze te gebruiken.
 

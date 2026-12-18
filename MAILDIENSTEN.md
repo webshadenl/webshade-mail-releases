@@ -33,7 +33,11 @@ Vul een afzender, een deel van het onderwerp of beide in. Bij twee ingevulde voo
 
 Bijvoorbeeld, vul bij een nieuwsbrief het afzenderadres in en kies op je eigen mailserver de map **Nieuwsbrieven**. Maak de map zo nodig eerst aan en vernieuw de instellingen. De eerste passende Webshade-regel op een Sieve-server bepaalt de doelmap. Bij Gmail kun je in plaats daarvan archiveren. Bij Microsoft kun je belangrijke mail een hoge prioriteit geven.
 
-Bij Google en Microsoft kun je de regels uit dit profiel verwijderen met **Verwijderen**. Beheer andere regels bij de provider. Controleer bij een onduidelijke melding na opslaan eerst via **Vernieuwen** of de bewerking al gelukt is.
+### Op een ander apparaat verder werken
+
+Open hetzelfde account in Webshade Mail 0.6.86. Geef zo nodig per apparaat toestemming voor Google of Microsoft. Kies **Vernieuwen** als het scherm al openstaat. Als de servergegevens intussen zijn gewijzigd, kopieer dan eerst je eigen invoer, vernieuw en pas je wijziging opnieuw toe.
+
+Bij Gmail kun je ook eenvoudige ondersteunde filters uit Gmail zelf beheren. Bij bewerken maakt de app eerst het nieuwe filter aan. Controleer bij een fout of beide filters er nog staan. Bij Microsoft kun je eenvoudige Webshade-regels beheren. Andere regels kunnen alleen ter informatie zichtbaar zijn.
 
 ### Controleren zonder pc
 
@@ -81,6 +85,6 @@ Zie [Microsoft Graph voor automatische antwoorden](https://learn.microsoft.com/g
 
 Het hostingpaneel bepaalt op zichzelf niet of de koppeling werkt. Vraag de beheerder of **ManageSieve op de IMAP-host via poort 4190** beschikbaar is met STARTTLS, een geldig certificaat en SASL PLAIN binnen die beveiligde verbinding. Webshade gebruikt de bestaande mailboxlogin. Er wordt geen wachtwoord voor het beheer van de server gevraagd. Alleen IMAP en SMTP zijn onvoldoende.
 
-Webshade controleert welke functies beschikbaar zijn en laat het script door de server controleren voordat het wordt geactiveerd. Als er al een ander script actief is, beheer dat dan via het bestaande programma, bijvoorbeeld Roundcube. Webshade vervangt het niet. Neem bij een verhuizing het [volledige profiel](PROFIEL-EN-OFFLINE.md) mee om de eigen Sieve-regels te kunnen blijven beheren. Een tweede, los ingericht apparaat neemt het beheer niet vanzelf over.
+Webshade controleert welke functies beschikbaar zijn en laat het script door de server controleren voordat het wordt geactiveerd. Als er al een ander script actief is, beheer dat dan via het bestaande programma, bijvoorbeeld Roundcube. Webshade vervangt het niet. Webshade leest actieve Webshade-scripts uit 0.6.85 ook op een nieuw apparaat. Uitgeschakelde antwoorden die alleen lokaal in 0.6.85 stonden, zijn daar niet beschikbaar.
 
 Een geslaagde controle bevestigt de toegang tot de instellingen. De beheerder moet ook zorgen dat de bezorgdienst de Sieve-regels uitvoert. Doe daarom de proef met een tweede adres. Zie [Dovecot ManageSieve](https://doc.dovecot.org/main/core/config/sieve/managesieve.html).
