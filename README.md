@@ -1,8 +1,25 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.92](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.92) · [Wijzigingen](RELEASE-NOTES-0.6.92.md) · [Testresultaten](TESTSTATUS-0.6.92.md)
+[Download Webshade Mail 0.6.94](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94) · [Wijzigingen](RELEASE-NOTES-0.6.94.md) · [Testresultaten](TESTSTATUS-0.6.94.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Antwoorden met het origineel in beeld
+
+Bij **Beantwoorden**, **Allen beantwoorden** en **Doorsturen** staat het schrijfvenster links en het oorspronkelijke bericht rechts. Je kunt door de oorspronkelijke mail scrollen terwijl je schrijft.
+
+- Sleep de titelbalk om het schrijfvenster te verplaatsen. Sleep de rechteronderhoek om het te vergroten of te verkleinen.
+- Klik op **Naast elkaar** of dubbelklik op de titelbalk om de beginindeling terug te zetten.
+- Met de knop voor maximaliseren gebruik je het hele scherm voor je antwoord. Klik opnieuw om het origineel terug te halen.
+- Met de focus op de titelbalk verplaatsen de pijltjestoetsen het venster. Houd Shift ingedrukt om de grootte te veranderen.
+
+Bij minder dan 930 pixels breed staat het origineel boven je antwoord. Klik op **Oorspronkelijk bericht** om het in of uit te klappen.
+
+## Verzonden reacties teruglezen
+
+Klik op de pijl naast de afzender of op **Beantwoord** onder het onderwerp. Je ziet de tekst, datum, ontvanger en eventuele cc van je verzonden antwoord. Bij meerdere reacties kun je bovenaan wisselen.
+
+Bij de eerste synchronisatie zoekt Webshade Mail in **Verzonden** naar directe verwijzingen naar oudere berichten. De koppelingen blijven versleuteld op je apparaat. Als de verzonden kopie of de verwijzing ontbreekt, kan de app het antwoord niet altijd terugvinden.
 
 ## Zo zie je hoe je op een e-mail hebt gereageerd
 
@@ -14,9 +31,9 @@ Kijk in de berichtenlijst naast de afzender van het **oorspronkelijke bericht**.
 | Dubbele paarse pijl naar links | Allen beantwoord |
 | Blauwe pijl naar rechts | Doorgestuurd |
 
-Open het bericht om onder het onderwerp de actie te zien. Webshade Mail vermeldt per actie de laatste datum en tijd die het op dit apparaat heeft geregistreerd. De markering verschijnt pas na bevestigde verzending. Een bericht kan meerdere pijlen hebben.
+Onder het onderwerp zie je de actie en, indien beschikbaar, de datum en tijd. Een bericht kan meerdere pijlen hebben.
 
-Bij oudere berichten en reacties vanaf andere apparaten hangt de markering af van de mailserver. IMAP maakt doorgaans geen onderscheid tussen beantwoorden en allen beantwoorden. Ook wordt doorsturen niet overal geregistreerd. Zonder pijl kun je in **Verzonden** controleren of je hebt gereageerd.
+Als een verzonden kopie niet te koppelen is, kan de mailserver toch een markering doorgeven. IMAP maakt doorgaans geen onderscheid tussen beantwoorden en allen beantwoorden. Ook wordt doorsturen niet overal geregistreerd. Zonder pijl kun je in **Verzonden** controleren of je hebt gereageerd.
 
 ## Mobiele navigatie
 
@@ -139,23 +156,23 @@ De keuze staat standaard uit en geldt voor alle agenda’s in je lokale profiel.
 
 ## Installatiebestanden
 
-Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.92). Gebruik voor een handmatige installatie het pakket uit de tabel.
+Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94). Gebruik voor een handmatige installatie het pakket uit de tabel.
 
 | Apparaat | Bestand | Uitleg |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.92-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.92/Webshade-Mail-Setup-0.6.92-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.92-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.92/Webshade-Mail-0.6.92-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.92.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.92/Webshade-Mail-ChromeOS-0.6.92.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.92.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.92/webshade-mail-0.6.92.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
+| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.94-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/Webshade-Mail-Setup-0.6.94-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.94-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/Webshade-Mail-0.6.94-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.94.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/Webshade-Mail-ChromeOS-0.6.94.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.94.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/webshade-mail-0.6.94.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
 
 > [!WARNING]
-> **Windows 0.6.92 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.94 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De nieuwe MSI bevat het installatiehulpprogramma uit 0.6.67 niet. De eerste overstap van EXE naar MSI gaat handmatig. Zie [Windows installeren](WINDOWS-INSTALLER.md).
 
 ## Mac met Intel of Apple Silicon
 
-De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.92) vraagt de beschikbare lettertypefamilies rechtstreeks op bij macOS. Werk de Mac-testversie handmatig bij. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
+De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94) vraagt de beschikbare lettertypefamilies rechtstreeks op bij macOS. Werk de Mac-testversie handmatig bij. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
 
 ## Bijwerken en je profiel bewaren
 
