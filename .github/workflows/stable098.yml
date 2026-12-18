@@ -1,0 +1,139 @@
+name: Reguliere release Webshade Mail 0.6.98
+on:
+  push:
+    branches: ['test/desktop-0.6.98']
+    paths: ['.github/workflows/stable098.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: stable-webshade-098
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50408091033" | jq -e '.head_sha == "690fefe46be046f603ce6fe9587e5fa2cb35e228" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50408090985" | jq -e '.head_sha == "690fefe46be046f603ce6fe9587e5fa2cb35e228" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50408091038" | jq -e '.head_sha == "690fefe46be046f603ce6fe9587e5fa2cb35e228" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50405656240" | jq -e '.head_sha == "6bd0b9017a12888bc7953b9eb748e3fb394fbb6c" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50406926823" | jq -e '.head_sha == "7c6d80ee6875eb94e062bbe04b0f04a3bb2d1d35" and .conclusion == "success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 50408091033
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 50408091033
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50408090985
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50408090985
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: 50405656240
+      - name: Vergelijk appbestanden, Windows-rapport en controlesommen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 publish/verify098.py
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6101' versionName='0.6.98'" badging.txt
+          cd files
+          echo 'a2a939b62bf055499601f9376d60415994ca9fb97983d9cfaa3f5411adc3af12  Webshade-Mail-Setup-0.6.98-x64.msi
+          d926f2ddd7d61b91f33a752ef862474f659ea111087813f78baa14aa94861726  Webshade-Mail-ChromeOS-0.6.98.zip
+          0b69fe52e553a18538c7ad2240a6d876475ba9982ec6585cf3374343773a04bb  webshade-mail-0.6.98.zip
+          97d96ffcfc198ec135d432516005c34655b93e53f9d54096629d864cd10b3886  Webshade-Mail-0.6.98-Android.apk' | sha256sum -c -
+          cd ../mac
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          cd ..
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/validate098.py
+          python3 - <<'PY'
+          import zipfile, pathlib
+          with zipfile.ZipFile(next(pathlib.Path("mac").glob("*.zip"))) as mac, zipfile.ZipFile("files/webshade-mail-0.6.98.zip") as source:
+              tracks=[name for name in source.namelist() if '/dist/sounds/lente_' in name and name.endswith('.mp3')]
+              assert len(tracks)==30
+              for track in tracks:
+                  entry,=[f for f in mac.namelist() if f.endswith('/Resources/mail/'+track.split('/',1)[1]) and not f.startswith('__MACOSX/')]
+                  assert mac.read(entry)==source.read(track)
+              print("30 Mac-geluiden vergeleken met het geteste bronpakket")
+          PY
+          cp mac/*.zip mac/*.dmg files/
+          (cd files && sha256sum *.zip *.msi *.dmg *.apk > SHA256SUMS-0.6.98.txt)
+      - name: Voeg downloads toe en controleer alle bestanden voor activering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$current" == v0.6.97 || "$current" == v0.6.98 ]]
+          if ! gh release view v0.6.98 >/dev/null 2>&1; then
+            gh release create v0.6.98 --draft --target 690fefe46be046f603ce6fe9587e5fa2cb35e228 --title 'Webshade Mail 0.6.98 — Zijde, Parel en feestdagengeluiden' --notes-file RELEASE-NOTES-0.6.98.md
+          fi
+          gh release view v0.6.98 --json assets --jq '.assets[].name' > existing
+          for path in files/*; do
+            if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.98 "$path"; fi
+          done
+          gh release edit v0.6.98 --draft=false --latest=false
+          mkdir confirm
+          for path in files/*; do
+            name=$(basename "$path")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.98/$name" -o "confirm/$name"
+            cmp "confirm/$name" "$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-0.6.98.txt)
+          gh release edit v0.6.98 --title 'Webshade Mail 0.6.98 — Zijde, Parel en feestdagengeluiden' --notes-file RELEASE-NOTES-0.6.98.md --prerelease=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.98" and .prerelease==false and .draft==false) | {tag_name,assets:[.assets[]|{name,digest,size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > latest.json
+      - name: Controleer de release met de updater van Webshade Mail
+        run: |
+          set -euo pipefail
+          unzip -p files/*.apk assets/program.zip > program.zip
+          unzip -qo program.zip -d app
+          node --input-type=module <<'JS'
+          import {validateRelease} from './app/server/updates.mjs';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const latest=JSON.parse(readFileSync('latest.json','utf8'));
+          for (const platform of ['windows','android']){
+            const m=validateRelease(latest,process.env.GITHUB_REPOSITORY,platform);
+            if(m.version!=='0.6.98'||createHash('sha256').update(readFileSync('confirm/'+m.fileName)).digest('hex')!==m.sha256)throw Error(platform);
+            console.log('Update gecontroleerd', platform, m.version, m.fileName);
+          }
+          JS
