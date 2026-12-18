@@ -13,9 +13,9 @@ for bin in "$mounted/Helpers/node" "$mounted/MacOS/WebshadeMail"; do
   lipo "$bin" -verify_arch x86_64 arm64
 done
 "$mounted/Helpers/node" --version
-test "$(plutil -extract CFBundleShortVersionString raw -o - "$mounted/Info.plist")" = 0.6.97
-test "$(plutil -extract CFBundleVersion raw -o - "$mounted/Info.plist")" = 69701
-for file in webshade-mail/{package.json,dist/index.html,dist/*.js,dist/*.css,server/*.mjs}; do
+test "$(plutil -extract CFBundleShortVersionString raw -o - "$mounted/Info.plist")" = 0.6.98
+test "$(plutil -extract CFBundleVersion raw -o - "$mounted/Info.plist")" = 69801
+for file in webshade-mail/{package.json,dist/index.html,dist/*.js,dist/*.css,dist/sounds/*.mp3,dist/sounds/bronnen.txt,server/*.mjs}; do
   cmp "$file" "$mounted/Resources/mail/${file#webshade-mail/}"
 done
 grep -Fq 'selectOnHold' "$mounted/Resources/mail/dist/app.js"
