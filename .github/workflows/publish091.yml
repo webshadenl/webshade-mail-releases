@@ -1,0 +1,73 @@
+name: Publiceer Webshade Mail 0.6.91 voor Android
+on:
+  push:
+    branches: ['test/android-0.6.91']
+    paths: ['.github/workflows/publish091.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency: webshade-android-091
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer bouw en tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50287963875" | jq -e '.head_sha == "5bb646e75bfa63b8f3a802c447c1b280320cbf7d" and .path == ".github/workflows/android091.yml"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/155110602895" | jq -e '.run_id==50287963875 and .name=="android" and .conclusion=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50287963875" | jq -e '.head_sha=="5bb646e75bfa63b8f3a802c447c1b280320cbf7d" and .conclusion=="success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          github-token: ${{ github.token }}
+          run-id: 50287963875
+          path: android
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          github-token: ${{ github.token }}
+          run-id: 50287963875
+          path: files
+      - name: Verifieer APK en certificaat
+        run: |
+          set -euo pipefail
+          mkdir -p files
+          echo '8b7d9a4cbc0442f532c3f11c88aa4f2ef73e598aa5a480b8ecd0d6d86c25e1c8  files/webshade-mail-0.6.91.zip' | sha256sum -c -
+          python3 publish/verify091.py
+          echo '22835ae3ae530546af36d64d3a7189f89daf256b6788d1c6baffcdde3418def3  files/Webshade-Mail-0.6.91-Android.apk' | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          grep -E '^Verified using v2 scheme .*: true$' certificate.txt
+          grep -E '^Verified using v3 scheme .*: true$' certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6094' versionName='0.6.91'" badging.txt
+          cd files
+          sha256sum *.apk *.zip > SHA256SUMS.txt
+      - name: Publiceer de Android-download en controleer beide bestanden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.6.91-preview.1 --repo "$GITHUB_REPOSITORY" --target 5bb646e75bfa63b8f3a802c447c1b280320cbf7d --prerelease --latest=false --title "Webshade Mail 0.6.91 testversie — Reactiepijlen" --notes-file publish/notes091.md files/*.apk files/*.zip files/SHA256SUMS.txt
+          mkdir confirm
+          cd confirm
+          for file in ../files/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.91-preview.1/$name" -o "$name"
+            cmp "$name" "$file"
+          done
+          sha256sum -c SHA256SUMS.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.6.91-preview.1" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name
