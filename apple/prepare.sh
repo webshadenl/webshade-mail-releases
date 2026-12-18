@@ -2,24 +2,24 @@
 set -euo pipefail
 mkdir -p out
 cd out
-curl -fsSL --retry 3 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.86/webshade-mail-0.6.86.zip -o source.zip
-echo '70e63b6a406ea63917a1087cc6f01cac3334345574d49b2ea625fa7c6849a24c  source.zip' | shasum -a 256 -c -
+curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.95/webshade-mail-0.6.95.zip -o source.zip
+echo 'e23192f7f7f86d49000f2ea13d53ec7e4d9a78c5efe93bebfba9d42eb3abfece  source.zip' | shasum -a 256 -c -
 unzip -qo source.zip
-(cd webshade-mail && patch -p1 < ../../ci/android095.patch)
+(cd webshade-mail && patch -p1 < ../../ci/android096.patch)
 test -s webshade-mail/dist/rich-format.js
 test -s webshade-mail/dist/local-fonts.js
 test -s webshade-mail/dist/local-fonts.css
 for ext in js css; do
   for feature in mail-services server-forms; do
     test -s "webshade-mail/dist/$feature.$ext"
-    grep -Fq "/$feature.$ext?ui=0.6.95" webshade-mail/dist/index.html
+    grep -Fq "/$feature.$ext?ui=0.6.96" webshade-mail/dist/index.html
     grep -Fq "/$feature.$ext" webshade-mail/dist/sw.js
   done
   test -s "webshade-mail/dist/google-contacts.$ext"
-  grep -Fq "/google-contacts.$ext?ui=0.6.95" webshade-mail/dist/index.html
+  grep -Fq "/google-contacts.$ext?ui=0.6.96" webshade-mail/dist/index.html
   grep -Fq "/google-contacts.$ext" webshade-mail/dist/sw.js
   test -s "webshade-mail/dist/compose-format.$ext"
-  grep -Fq "/compose-format.$ext?ui=0.6.95" webshade-mail/dist/index.html
+  grep -Fq "/compose-format.$ext?ui=0.6.96" webshade-mail/dist/index.html
   grep -Fq "/compose-format.$ext" webshade-mail/dist/sw.js
 done
 for feature in sieve-settings gmail-settings microsoft-mail mail-services; do
@@ -32,7 +32,7 @@ grep -Fq 'selectOnHold' webshade-mail/dist/app.js
 if [[ "${1:-}" == --source-only ]]; then exit 0; fi
 for arch in arm64 x64; do
   src="node-v24.24.0-darwin-$arch"
-  curl -fsSL --retry 3 "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
+  curl -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
   digest=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
   if [[ $arch == x64 ]]; then digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272; fi
   echo "$digest  $arch.tar.gz" | shasum -a 256 -c -

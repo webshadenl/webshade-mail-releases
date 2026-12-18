@@ -71,9 +71,15 @@ try:
    q('[name=previewFrom]').fill('sender@example.com')
    q('[name=previewSubject]').fill('Titel')
    check()
+   if not mobile:
+    q('.todo-toggle').click()
+    q('#todo-pane [data-history]').first.click()
+    q('#modal .sent-history').wait_for()
+    q('#modal [data-action=close-modal]').first.click()
+    q('.todo-toggle').click()
    if mobile:q('.mobile-menu').first.click()
    q('[data-folder=all-inboxes]').first.click()
-   p.wait_for_function("document.querySelectorAll('.mail-item .sender-name').length>=2")
+   q('.mail-item .sender-name').nth(1).wait_for()
    for index in [0,1]:
     if index and mobile:q('#reader [data-action=back]').click()
     q('.mail-item .sender-name').nth(index).click()

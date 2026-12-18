@@ -9,8 +9,25 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/README.md webshade
  
 diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js webshade-mail/dist/app.js
 --- base/dist/app.js	2026-12-08 00:00:00.000000000 +0000
-+++ webshade-mail/dist/app.js	2026-12-18 19:55:48.084137960 +0000
-@@ -2063,7 +2063,7 @@
++++ webshade-mail/dist/app.js	2026-12-18 19:59:23.726067547 +0000
+@@ -212,6 +212,7 @@
+     if(!times||!target)return;
+     try{
+       messageBodies.invalidate(id,target);
++      window.MailToDo?.invalidate();
+       let changed=false;
+       for(const row of [...S.messages,S.selected]){
+         if(!row||sourceId(row)!==id)continue;
+@@ -1380,7 +1381,7 @@
+     window.MailToDo?.mount({S,esc,icon,account,colorStyle,listContact,markerValue,fmtTime,sourceId,
+       read:(accountId,filter,options)=>messagePage({accountId,folder:'inbox',serverFolder:false,
+         filter:filter==='flag'?'followUp':filter==='all'?'marked':'all',starred:filter==='star',offline:true},options),
+-      open:openToDo});
++      open:openToDo,responses,openResponseHistory});
+     window.MailSwipe?.bindEdges?.($('#mail-items'),edgeContext,pullMailbox);
+     window.MailAppearance?.syncControls?.();renderSidebar();renderReader();renderOfflineStatus();renderUpdateNotice();setMobileNav(false,{restoreFocus:false});
+   }
+@@ -2063,7 +2064,7 @@
      const fullDate=validDate?sentAt.toLocaleString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Datum onbekend';
      const envelope=`<details class="message-envelope"><summary aria-label="${esc(`Berichtgegevens. Van ${from.name||from.address||'Onbekende afzender'}. ${shortDate}`)}"><strong>${esc(from.name||from.address||'Onbekende afzender')}</strong><time${validDate?` datetime="${esc(m.date)}"`:""}>${esc(shortDate)}</time>${icon('chevron')}</summary><dl><dt>Van</dt><dd>${esc(recipients(m.from))}</dd><dt>Aan</dt><dd>${esc(recipients(m.to)||a?.email)}</dd>${cc?`<dt>Cc</dt><dd>${esc(recipients(m.cc))}</dd>`:''}<dt>Datum</dt><dd>${esc(fullDate)}</dd><dt>Account</dt><dd>${esc(a?.label)} · ${esc(a?.email)}</dd></dl></details>`;
      const remote=m.hasRemoteImages===true||/<img[^>]+src\s*=\s*["']?https?:/i.test(m.html||'');
@@ -19,7 +36,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
      paintMarkers();refreshReadingFrames();
      const accountId=sourceId(m);
      async function calendarForMessage(options){
-@@ -2451,15 +2451,56 @@
+@@ -2451,15 +2452,56 @@
    function signatureShortcut(a,style){
      return `<button type="button" class="${style} account-signatures" data-action="signatures" data-signatures-for="${esc(a.id)}" aria-label="Handtekeningen voor ${esc(a.email)}">${icon('edit')}Handtekeningen</button>`;
    }
@@ -81,7 +98,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
      let body='';
      if(tab==='accounts')body=`<div class="modal-body" id="account-settings"><div class="setting-row"><h3>Mailaccounts</h3><span data-setting-help="mailaccounts">Elk account heeft een eigen inbox, mappen, agenda en handtekeningen.</span></div>${S.accounts.length>1?'<button type="button" class="btn" data-action="account-order" style="margin-bottom:18px">Accountvolgorde wijzigen</button>':''}${S.accounts.map(a=>`
        <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts"><button type="button" class="action-link" data-format-account="${esc(a.id)}" aria-label="Opstellen voor ${esc(a.email)}">${icon('edit')}Opstellen</button>${signatureShortcut(a,'action-link')}${DEMO?'':`<button type="button" class="action-link" data-server-account="${esc(a.id)}">Regels en afwezigheid</button><button type="button" class="action-link" data-contacts-account="${esc(a.id)}">Google Contacten</button>`}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
-@@ -2479,11 +2520,17 @@
+@@ -2479,11 +2521,17 @@
        <div class="setting-row"><h3>Afbeeldingen</h3><span data-setting-help="externe afbeeldingen">Je kunt afbeeldingen ook per bericht toestaan. In de lokale modus blijven externe afbeeldingen uitgeschakeld.</span></div>
        <label><input type="checkbox" data-allow-external-images aria-describedby="image-privacy" ${allowExternalImages?'checked':''}><span>Externe afbeeldingen automatisch tonen</span></label>
        <p class="help-subtle" id="image-privacy">De afzender kan zien dat je een afbeelding hebt geladen.</p></section></div>`;
@@ -100,7 +117,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
        ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
        <details class="settings-guide"><summary>Mail en synchronisatie</summary>
          <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
-@@ -2512,7 +2559,7 @@
+@@ -2512,7 +2560,7 @@
          <button class="btn soft" data-action="updates">Updates bekijken</button>
        </details>
        <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
@@ -109,7 +126,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
      </div>`;
      if(tab==='compose'){
        modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
-@@ -2537,7 +2584,7 @@
+@@ -2537,7 +2585,7 @@
      }});
      if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
      if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
@@ -118,7 +135,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
      if(tab==='accounts'){
        disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
        mountBackgroundSync();
-@@ -2930,7 +2977,7 @@
+@@ -2930,7 +2978,7 @@
      if(btn.dataset.formatAccount){settings('compose',btn.dataset.formatAccount);$('#format-account')?.focus({preventScroll:true});return;}
      if(btn.dataset.settings){
        settings(btn.dataset.settings);
@@ -127,7 +144,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
        return;
      }
      if(btn.dataset.manageBlocks)return manageBlocks(btn.dataset.manageBlocks,true);
-@@ -3037,9 +3084,15 @@
+@@ -3037,9 +3085,15 @@
      if(action==='message-colors')return editMarkerColors(S.selected);
      if(action==='message-follow')return editFollowUp(S.selected);
      if(action==='message-star')return actionMessage(S.selected?.flagged?'unstar':'star');
@@ -144,7 +161,7 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js websha
      }
      if(action==='toggle-cc')return $$('.cc-field').forEach(el=>el.hidden=!el.hidden);
      if(action==='expand-compose'){
-@@ -3104,14 +3157,6 @@
+@@ -3104,14 +3158,6 @@
        form.elements.dateTo.setCustomValidity('');
        return;
      }
@@ -549,6 +566,47 @@ diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/sw.js webshad
    if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
    event.respondWith(fetch(event.request).then(response => {
      if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/todo.css webshade-mail/dist/todo.css
+--- base/dist/todo.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/todo.css	2026-12-18 19:59:23.728423821 +0000
+@@ -152,3 +152,7 @@
+   html[data-folders-pane="false"] #workspace:has(#todo-pane:not([hidden])) > :is(#mail-list-pane,#reader,#todo-pane,#notes-pane,#calendar-pane){grid-row:1}
+   html[data-folders-pane="false"] #workspace:has(#todo-pane:not([hidden])) > #mail-list-pane:not(.todo-visible){grid-template-rows:minmax(0,1fr) auto}
+ }
++#todo-pane .todo-entry{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
++#todo-pane .todo-entry .todo-row{min-width:0;flex:1;border:0}
++#todo-pane [data-todo-history]{display:flex;align-items:center;flex-wrap:wrap;max-width:84px}
++#todo-pane [data-todo-history] button.response-icon{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:34px}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/todo.js webshade-mail/dist/todo.js
+--- base/dist/todo.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/todo.js	2026-12-18 19:59:23.726449747 +0000
+@@ -148,6 +148,12 @@
+     list.onclick=event=>{
+       const button=event.target.closest('button');
+       if(!button||!active())return;
++      if(button.dataset.history){
++        event.stopPropagation();
++        const item=rows[Number(button.closest('[data-todo-history]').dataset.todoHistory)];
++        if(item)ctx.openResponseHistory(item,button.dataset.history);
++        return;
++      }
+       if(button.hasAttribute('data-todo-more'))return load(true);
+       if(button.hasAttribute('data-todo-retry'))return load();
+       const row=rows[Number(button.dataset.todoRow)];
+@@ -230,10 +236,11 @@
+       const from=listContact(m.from?.[0]?.name,m.from?.[0]?.address,'Onbekende afzender');
+       const subject=m.subject||'(Geen onderwerp)',flag=m.followUp&&m.followUp!=='done';
+       const label=[flag&&'Vlaggetje',m.flagged&&'Ster',!m.seen&&'Ongelezen',from,subject,name].filter(Boolean).join(' · ');
+-      return `<button type="button" data-todo-row="${i}" class="todo-row${m.seen?'':' unread'}" style="${colorStyle(a)}" title="${esc([from,subject,a.email||name].join(' · '))}" aria-label="${esc(label)}">
++      const history=ctx.responses(m,'list');
++      return `<div class="todo-entry"><button type="button" data-todo-row="${i}" class="todo-row${m.seen?'':' unread'}" style="${colorStyle(a)}" title="${esc([from,subject,a.email||name].join(' · '))}" aria-label="${esc(label)}">
+         <span class="todo-marks">${flag?`<span data-marker="${markerValue(m,'flagColor')}">${icon('flag')}</span>`:''}${m.flagged?`<span data-marker="${markerValue(m,'starColor')}">${icon('star')}</span>`:''}</span>
+         <span class="todo-subject">${esc(subject)}</span><time>${esc(fmtTime(m.date))}</time>
+-        <span class="todo-meta"><span class="todo-source">${esc(name)}</span><span class="todo-sender">${esc(from)}</span></span></button>`;
++        <span class="todo-meta"><span class="todo-source">${esc(name)}</span><span class="todo-sender">${esc(from)}</span></span></button>${history?`<span data-todo-history="${i}">${history}</span>`:''}</div>`;
+     }).join('');
+     if(cursor&&!failed.length)html+='<button type="button" class="action-link todo-more" data-todo-more>Meer laden</button>';
+     list.innerHTML=html;list.scrollTop=firstVisible;
 diff -ruN '--exclude=node_modules' '--exclude=downloads' base/package-lock.json webshade-mail/package-lock.json
 --- base/package-lock.json	2026-12-08 00:00:00.000000000 +0000
 +++ webshade-mail/package-lock.json	2026-12-18 19:55:48.056382912 +0000
