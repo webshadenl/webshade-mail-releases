@@ -128,6 +128,7 @@ try:
    check('Agenda')
    section('#calendar-pane')
    if mobile:
+    print('filters',width,q('.calendar-view-buttons').evaluate('e=>[e.scrollWidth,e.clientWidth]'),flush=True)
     for sel in ['[data-calendar-sources]','[data-calendar-options]']:
      q(sel+' summary').first.click()
      q(sel+' .calendar-options-menu').wait_for()

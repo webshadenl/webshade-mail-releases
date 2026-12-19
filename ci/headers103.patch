@@ -280,7 +280,7 @@ diff -U2 -r '--exclude=downloads' base/dist/index.html webshade-mail/dist/index.
  </html>
 diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/mobile-mail.css
 --- a/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/mobile-mail.css	2026-12-19 20:15:11.193726869 +0000
++++ b/dist/mobile-mail.css	2026-12-19 20:19:20.553234722 +0000
 @@ -276,6 +276,6 @@
  
  @media(max-width:680px){
@@ -290,7 +290,7 @@ diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/m
 +  :is(#mail-list-pane,#notes-pane,#calendar-pane,#modal) .phone-settings.has-update::after {
      content:"";position:absolute;pointer-events:none;
      top:calc(50% - 15px);right:calc(50% - 15px);
-@@ -285,4 +285,94 @@
+@@ -285,4 +285,99 @@
  }
  @media(max-width:680px) and (forced-colors:active){
 -  #mail-list-pane .phone-settings.has-update::after {background:Highlight;border:1px solid CanvasText}
@@ -306,6 +306,9 @@ diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/m
 +  #app #workspace #notes-pane,#modal .ab:not(.ab-focus),
 +  #app #workspace #calendar-pane {background:var(--phone-wash)}
 +  #app #workspace #calendar-pane {padding:0}
++  #app #workspace #notes-pane {border-radius:0}
++  #app #workspace #calendar-pane .calendar-view-buttons button {padding-inline:clamp(5px,calc(5vw - 10px),12px)}
++  #app #workspace #calendar-pane .calendar-view-buttons button.calendar-layout-switch {padding:0;width:38px}
 +  #app #workspace #notes-pane:not([hidden]) {display:flex;flex-direction:column}
 +  #app #workspace #notes-pane .notes-layout {margin:0;width:100%;height:auto;flex:1;min-height:0;padding:0 12px 76px}
 +  #app #workspace #notes-pane .notes-grid {padding-top:6px}
@@ -313,7 +316,7 @@ diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/m
 +    display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;
 +    align-items:center;gap:.15rem;flex:none;margin:0;
 +    padding:.5rem max(10px,env(safe-area-inset-right)) .3rem max(10px,env(safe-area-inset-left));
-+    background:var(--phone-wash);color:var(--ink);border:0;
++    background:transparent;color:var(--ink);border:0;
 +  }
 +  #app #workspace #calendar-pane :is(.calendar-heading,.calendar-header-actions,.calendar-pickers){display:contents}
 +  #app #workspace #calendar-pane .calendar-header .calendar-sources{position:relative;grid-column:3;z-index:15}
@@ -377,13 +380,15 @@ diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/m
 +  #modal .ab:not(.ab-focus) .ab-tools {padding-inline:12px;overflow:visible}
 +  #modal .ab-tools label{min-width:0;flex:1}
 +  #modal .ab #ab-sender{width:100%;max-width:100%;text-overflow:ellipsis}
-+  #modal .ab #ab-filter{max-width:100%;align-self:flex-start;flex-shrink:0}
++  #modal .ab .ab-index #ab-filter{margin-inline:12px;max-width:calc(100% - 24px);align-self:flex-start;flex-shrink:0}
 +  #modal .ab #ab-filter option{color:var(--ink);background:var(--surface)}
 +  #modal .ab .ab-index{padding:0;gap:7px;border:0}
 +  #modal .ab .ab-index>:is(input,select){margin-inline:12px;max-width:calc(100% - 24px)}
 +  #modal .ab .ab-list{flex:1;background:var(--surface);padding:4px 10px 76px;border-radius:16px 16px 0 0}
 +  @media(max-width:374px){
-+    #notes-pane .note-views button,#app #workspace #calendar-pane .calendar-view-buttons button{padding-inline:7px;font-size:12px}
++    #notes-pane .note-views button{padding-inline:7px;font-size:12px}
++    #app #workspace #calendar-pane .calendar-view-buttons{gap:3px}
++    #app #workspace #calendar-pane .calendar-view-buttons button{font-size:12px;padding-inline:5px}
 +  }
  }
 diff -U2 -r '--exclude=downloads' base/dist/notes-ui.js webshade-mail/dist/notes-ui.js
@@ -427,6 +432,16 @@ diff -U2 -r '--exclude=downloads' base/dist/profile-ui.js webshade-mail/dist/pro
 +    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.103.zip';
      let disposed=false,profile=null,profileError='';
      const $=selector=>root.querySelector(selector);
+diff -U2 -r '--exclude=downloads' base/dist/soft-background.css webshade-mail/dist/soft-background.css
+--- a/dist/soft-background.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/soft-background.css	2026-12-19 20:19:20.560579814 +0000
+@@ -37,4 +37,6 @@
+   }
+   @media (max-width:680px) {
++    html[data-ui-theme][data-high-contrast="false"] #modal .ab:not(.ab-focus) {background:var(--mail-wash)}
++    html[data-ui-theme][data-high-contrast="false"] #app #workspace > :is(#notes-pane,#calendar-pane),
+     html[data-ui-theme][data-high-contrast="false"] #app #workspace > #mail-list-pane,
+     html[data-ui-theme][data-high-contrast="false"] #mail-list-pane :is(.list-head,#mail-items),
 diff -U2 -r '--exclude=downloads' base/dist/sw.js webshade-mail/dist/sw.js
 --- a/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
 +++ b/dist/sw.js	2026-12-19 20:15:11.198968225 +0000
