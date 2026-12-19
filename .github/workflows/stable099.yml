@@ -55,7 +55,7 @@ jobs:
           path: android
           github-token: ${{ github.token }}
           run-id: 50462197410
-      - name: Vergelijk appbestanden, Windows-rapport en controlesommen
+      - name: Vergelijk navigatie, appbestanden, Windows-rapport en controlesommen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
