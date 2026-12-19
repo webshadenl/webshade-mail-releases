@@ -1,6 +1,6 @@
 import subprocess as sp,time,re,xml.etree.ElementTree as ET
 def find(names,tap=True,exact=False):
- for i in range(12):
+ for i in range(35 if names[0]=='Je naam' else 12):
   time.sleep(2)
   sp.run(['adb','shell','uiautomator','dump','/sdcard/tree.xml'],stdout=sp.DEVNULL,timeout=22)
   try:tree=ET.fromstring(sp.check_output(['adb','exec-out','cat','/sdcard/tree.xml']))
@@ -8,7 +8,10 @@ def find(names,tap=True,exact=False):
   labels=[]
   if names[0] in ('Je naam','Kies een sterk wachtwoord'):
    fields=[n for n in tree.iter('node') if n.attrib.get('class')=='android.widget.EditText']
-   if len(fields)<2:continue
+   if len(fields)<2:
+    print([a.get('text') for a in tree.iter('node') if a.get('text')][:8],flush=True)
+    if i==15: sp.run(['adb','shell','am','start','-n','nl.webshade.mail/.MainActivity'])
+    continue
    field=fields[-1 if 'wachtwoord' in names[0] else 0]
    print('Veld',field.attrib['bounds'],field.attrib.get('password'),flush=True)
    x,y,r,b=map(int,re.findall(r'\d+',field.attrib['bounds']))
@@ -23,6 +26,7 @@ def find(names,tap=True,exact=False):
     print('Gevonden',label,flush=True)
     x,y,r,b=map(int,re.findall(r'\d+',a['bounds']))
     print(a['bounds'],a.get('class'),flush=True)
+    if tap and names==['E-mail'] and (r<=x or b<=y):continue
     if tap:sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
     return
   print(labels[:35],flush=True)
@@ -46,7 +50,9 @@ find(['Agenda'],False,True)
 find(['Contacten'],exact=True)
 find(['Nieuw contact'],False)
 # Hide the keyboard opened by the address book search field before tapping.
-if 'mInputShown=true' in sp.check_output(['adb','shell','dumpsys','input_method'],text=True):
+shown='mInputShown=true' in sp.check_output(['adb','shell','dumpsys','input_method'],text=True)
+print('Keyboard visible',shown,flush=True)
+if shown:
  sp.check_call(['adb','shell','input','keyevent','4'])
  time.sleep(2)
 find(['E-mail'],exact=True)
