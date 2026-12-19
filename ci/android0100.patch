@@ -9,7 +9,7 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/README.m
  
 diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/app.js webshade-mail/dist/app.js
 --- a/dist/app.js	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/app.js	2026-12-19 14:33:00.958224338 +0000
++++ b/dist/app.js	2026-12-19 14:38:35.312164499 +0000
 @@ -1395,3 +1395,3 @@
        <button type="button" data-action="filter-star" data-quick="star">${icon('star')}Ster</button>
 -      ${iconBtn('phone-options','more','Meer opties','phone-options')}</div><div class="list-filters"><div class="segmented" aria-label="Berichtenfilter"><button data-action="filter-all" class="selected" aria-pressed="true" aria-label="Alle berichten">Alle<span class="filter-long"> berichten</span></button><button data-action="filter-unread" aria-pressed="false">Ongelezen</button></div><div class="filter-actions">${iconBtn('filter-follow','flag','Alleen openstaande opvolging')}${iconBtn('filter-star','star','Alleen berichten met ster')}${iconBtn('filter-watched','senderWatch','Alleen gevolgde afzenders')}${iconBtn('compose','compose','Nieuw bericht')}</div></div><div id="mail-search-period" role="group" aria-label="Zoekperiode" hidden><span id="mail-period-label" aria-live="polite"></span><button type="button" class="action-link" id="mail-period-switch" data-action="switch-mail-period">Alle datums</button>${iconBtn('clear-mail-search','close','Zoekopdracht wissen')}</div><section id="mail-selection" class="mail-selection" aria-label="Meerdere berichten selecteren"><div class="selection-summary"><label><input id="select-loaded" type="checkbox"><span>Alles selecteren</span></label><button type="button" class="phone-only phone-done" data-action="phone-select-end">Klaar</button><span id="selected-count">Geen berichten geselecteerd</span><button type="button" class="btn danger small" data-action="news-trash" hidden>Alles naar prullenbak</button><button type="button" class="btn danger small" data-action="empty-trash"  hidden>${icon('trash')}<span>Prullenbak legen</span></button></div><div id="selection-actions" class="selection-actions" hidden><button type="button" class="btn" data-action="news-restore" hidden>Terug naar inbox</button><button type="button" class="btn" data-bulk-action="watch">${icon('senderWatch')}<span>Afzenders volgen</span></button><button type="button" class="btn" data-bulk-action="archive">Archiveren</button><button type="button" class="btn" data-bulk-action="trash">Prullenbak</button><button type="button" class="btn" data-bulk-action="read">Gelezen</button><button type="button" class="btn" data-bulk-action="unread">Ongelezen</button><button type="button" class="btn" data-bulk-action="star">Ster toevoegen</button><button type="button" class="btn" data-bulk-action="unstar">Ster verwijderen</button><button type="button" class="btn" data-action="clear-selection">Selectie opheffen</button></div><p id="selection-status" class="selection-status" role="status" aria-live="polite" hidden></p></section><div class="mail-items" id="mail-items" tabindex="-1"></div></div><div class="list-bottom" id="list-bottom"></div>${iconBtn('compose','compose','Nieuw bericht','phone-only phone-new')}</section>${paneDivider('listWidth','mail-list-pane','Breedte van de berichtenlijst',250,620,360)}<article class="reader" id="reader" aria-label="Geopend bericht"></article><section id="calendar-pane" class="calendar-pane" aria-label="Agenda van dit account" hidden></section><section id="notes-pane" class="notes-pane" aria-label="Lokale notities" hidden></section></section></main>`;
@@ -48,7 +48,7 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/app
      if(!S.accounts.some(a=>a.id===accountId))return;
 -    const showCalendar=S.mode==='calendar',showNotes=S.mode==='notes';calendarController?.dispose();calendarController=null;
 +    const showCalendar=S.mode==='calendar',showNotes=S.mode==='notes';
-+    if(!showCalendar||!calendarController?.matchesAccounts(S.accounts)){
++    if(!showCalendar||!calendarController?.matchesAccounts?.(S.accounts)){
 +      calendarController?.dispose();calendarController=null;
 +    }
      setMobileNav(false);
@@ -639,3 +639,74 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/test/cal
 +    assert.deepEqual(h.calls.filter(c=>c.path.endsWith('/sync')).map(c=>c.path.split('/')[3]),['a','b']);
 +  }finally{h.controller.dispose();}
 +});
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/test/list-navigation.test.mjs webshade-mail/test/list-navigation.test.mjs
+--- a/test/list-navigation.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ b/test/list-navigation.test.mjs	2026-12-19 14:38:35.321802833 +0000
+@@ -197,8 +197,8 @@
+     mounted.onViewChange('workweek');await flush();
+-    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'workweek',b:'month'});
++    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'workweek',b:'workweek'});
+     await assert.rejects(h.app.api(path,'POST',{}),{code:'PROFILE_CALENDAR_ACTIONS_RUNNING'});
+     assert.equal(h.app.S.session.authenticated,true);h.app.openCalendar();assert.equal(mounted.initialView,'workweek');
+-    await h.app.activateAccount('b');assert.equal(mounted.initialView,'month');
+-    mounted.onViewChange('day');await flush();await h.app.activateAccount('a');assert.equal(mounted.initialView,'workweek');
+-    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'workweek',b:'day'});
++    await h.app.activateAccount('b');assert.equal(mounted.initialView,'workweek');
++    mounted.onViewChange('day');await flush();await h.app.activateAccount('a');assert.equal(mounted.initialView,'day');
++    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'day',b:'day'});
+   }
+@@ -211,7 +211,7 @@
+   h.app.S.accountId='a';await h.app.loadPreferences();h.context.MailProfile.setOfflineOnly(true);h.app.openCalendar();
+-  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),saved.a);
+-  mounted.visibility.hidden.push('google:unintended@example.test');
++  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('a'))),saved.a);
++  mounted.visibilityFor('a').hidden.push('google:unintended@example.test');
+   assert.deepEqual(JSON.parse(JSON.stringify(h.app.preferenceSnapshot().calendarVisibility)),saved,'mount options do not expose mutable profile state');
+   const value={hidden:['local','google:shared@example.test','google:shared@example.test']};
+-  mounted.onVisibilityChange(value);value.hidden.push('google:changed-after-save@example.test');await flush();
++  mounted.onVisibilityChange(value,'a');value.hidden.push('google:changed-after-save@example.test');await flush();
+   const expected={a:{hidden:['local','google:shared@example.test']},b:{hidden:['local']}};
+@@ -220,6 +220,6 @@
+   assert.deepEqual([...new Set(h.calls.map(call=>call.path))],['/api/preferences'],'visibility changes use only local profile preferences, including offline');
+-  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),saved.b);
+-  mounted.onVisibilityChange({hidden:['google:shared@example.test']});await flush();
+-  await h.app.activateAccount('a');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),expected.a);
+-  mounted.onVisibilityChange({hidden:[]});await flush();
++  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('b'))),saved.b);
++  mounted.onVisibilityChange({hidden:['google:shared@example.test']},'b');await flush();
++  await h.app.activateAccount('a');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('a'))),expected.a);
++  mounted.onVisibilityChange({hidden:[]},'a');await flush();
+   assert.deepEqual(h.calls.filter(call=>call.method==='PUT').at(-1).body.calendarVisibility,{a:{hidden:[]},b:{hidden:['google:shared@example.test']}},'the same Google ID can have different visibility for each mailaccount');
+@@ -233,5 +233,5 @@
+   assert.deepEqual(JSON.parse(JSON.stringify(h.app.preferenceSnapshot().calendarVisibility)),{a:{hidden:['local']}},'invalid imported values are not reused');
+-  for(const value of [null,[],{}, {hidden:'local'},{hidden:[true]},{hidden:['google:']},{hidden:['ics']},{hidden:['google:bad\nname']},{hidden:Array(251).fill('local')}])mounted.onVisibilityChange(value);
++  for(const value of [null,[],{}, {hidden:'local'},{hidden:[true]},{hidden:['google:']},{hidden:['ics']},{hidden:['google:bad\nname']},{hidden:Array(251).fill('local')}])mounted.onVisibilityChange(value,'a');
+   await flush();assert.equal(h.calls.filter(call=>call.method==='PUT').length,0);
+-  mounted.onVisibilityChange({hidden:['google:shared@example.test']});await flush();
++  mounted.onVisibilityChange({hidden:['google:shared@example.test']},'a');await flush();
+   assert.equal(h.calls.filter(call=>call.method==='PUT').length,1);
+@@ -239,3 +239,3 @@
+   assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarVisibility),[{a:{hidden:['google:shared@example.test']}},{a:{hidden:['google:shared@example.test']}}],'a transient local save failure retains the pending visibility preference');
+-  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),{hidden:[]},'missing or invalid preferences show all calendars by default');
++  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('b'))),{hidden:[]},'missing or invalid preferences show all calendars by default');
+ });
+@@ -252,6 +252,6 @@
+   newProfile=true;h.app.S.session={authenticated:true,csrfToken:'new-session'};h.app.S.accountId='a';h.app.renderShell();await h.app.loadPreferences();h.app.openCalendar();
+-  oldCallback({hidden:['google:old-profile@example.test']});await flush();
++  oldCallback({hidden:['google:old-profile@example.test']},'a');await flush();
+   assert.equal(h.calls.filter(call=>call.method==='PUT').length,0);
+-  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),{hidden:['google:new-profile@example.test']});
+-  mounted.onVisibilityChange({hidden:['local']});await flush();
++  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('a'))),{hidden:['google:new-profile@example.test']});
++  mounted.onVisibilityChange({hidden:['local']},'a');await flush();
+   assert.deepEqual(h.calls.filter(call=>call.method==='PUT').at(-1).body.calendarVisibility,{a:{hidden:['local']}});
+@@ -295,3 +295,3 @@
+   mounted.onViewChange('month');await flush();
+-  assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month'},{c:'month',d:'day'}]);
++  assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month',b:'month'},{c:'month',d:'month'}]);
+ });
+@@ -320,3 +320,3 @@
+     newSave.resolve();await flush();assert.equal(newWrites,2);
+-    assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month'},{c:'month'},{c:'workweek'}]);
++    assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month',b:'month'},{c:'month'},{c:'workweek'}]);
+   }

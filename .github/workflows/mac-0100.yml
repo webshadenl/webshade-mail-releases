@@ -2,7 +2,7 @@ name: Webshade Mail 0.6.100 · macOS voor Intel en Apple Silicon
 on:
   push:
     branches: ['build/webshade-0.6.100']
-    paths: ['apple/**','.github/workflows/mac-0100.yml']
+    paths: ['ci/android0100.patch','apple/**','.github/workflows/mac-0100.yml']
 permissions:
   contents: read
 concurrency:
