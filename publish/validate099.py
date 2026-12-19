@@ -75,7 +75,7 @@ def features(app):
     check(b'.compose-original' in app.read('dist/appearance-layout.css'),'origineel naast de mail')
     check(b'refreshHistory' in app.read('server/offline.mjs'),'verzonden reacties')
     client = app.read('dist/app.js')
-    check(b'appNavigation(true,!!a)' in client and b"['contacts','Contacten']" in client, 'de mobiele snelkoppelingen')
+    check(b"appNavigation('phone-shortcuts',!!a)" in client and b"appNavigation('contact-navigation',!!account())" in client and b"['contacts','Contacten']" in client, 'de mobiele snelkoppelingen')
     check(b'response-detail' in client and b'response-icon' in app.read('dist/styles.css'), 'reactiemarkeringen')
     check(b'recordResponse' in app.read('server/response-status.mjs'), 'de lokale reactiestatus')
     for path in FORMAT_FILES:
