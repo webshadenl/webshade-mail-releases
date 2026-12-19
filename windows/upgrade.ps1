@@ -1,8 +1,8 @@
 $ErrorActionPreference='Stop'
 $root = Join-Path $env:LOCALAPPDATA 'Programs\Webshade Mail MSI'
 $old = Join-Path $PWD 'previous.msi'
-Invoke-WebRequest -Uri 'https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.99/Webshade-Mail-Setup-0.6.99-x64.msi' -OutFile $old
-if ((Get-FileHash $old).Hash -ne '5f3a01ef0a9937f59f58884e921ba06a1efe42860a63073d2651c452b1f6521d') {throw 'Onbekende vorige MSI'}
+Invoke-WebRequest -Uri 'https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.100/Webshade-Mail-Setup-0.6.100-x64.msi' -OutFile $old
+if ((Get-FileHash $old).Hash -ne '13284f5af88c613a0f41f1ba2f5ac9259cf7d53117304fb2c255344203c8d758') {throw 'Onbekende vorige MSI'}
 function Invoke-TestInstaller([string]$verb,[string]$path){
   $op = Start-Process msiexec.exe -ArgumentList "$verb `"$path`" /qn /norestart" -PassThru -Wait
   if ($op.ExitCode -ne 0) {throw "Windows Installer $($op.ExitCode)"}
@@ -10,10 +10,10 @@ function Invoke-TestInstaller([string]$verb,[string]$path){
 $marker = Join-Path $env:LOCALAPPDATA 'Webshade Mail\profile\qa-marker.txt'
 $hash = (Get-FileHash $marker).Hash
 Invoke-TestInstaller /i $old
-if ((Get-Content -Raw "$root\installation.json" | ConvertFrom-Json).version -ne '0.6.99') {throw 'Oude versie ontbreekt'}
-$new = (Resolve-Path '.\Webshade-Mail-Setup-0.6.100-x64.msi').Path
+if ((Get-Content -Raw "$root\installation.json" | ConvertFrom-Json).version -ne '0.6.100') {throw 'Oude versie ontbreekt'}
+$new = (Resolve-Path '.\Webshade-Mail-Setup-0.6.101-x64.msi').Path
 Invoke-TestInstaller /i $new
-if ((Get-Content -Raw "$root\installation.json" | ConvertFrom-Json).version -ne '0.6.100') {throw 'Upgrade mislukt'}
+if ((Get-Content -Raw "$root\installation.json" | ConvertFrom-Json).version -ne '0.6.101') {throw 'Upgrade mislukt'}
 foreach ($folder in 'dist','server') {
   foreach ($file in (Get-ChildItem -File -Path "webshade-mail\$folder" -Filter '*.*')) {
     if ((Get-FileHash "$root\app\$folder\$($file.Name)").Hash -ne (Get-FileHash $file.FullName).Hash) {throw "Verouderd bestand $folder/$($file.Name)"}
@@ -21,10 +21,10 @@ foreach ($folder in 'dist','server') {
 }
 foreach ($ext in 'css','js') {
   foreach ($feature in 'mail-services','server-forms') {
-    if (!(Select-String -Quiet -SimpleMatch "/${feature}.${ext}?ui=0.6.100" -Path "$root\app\dist\index.html")) {throw "Serverinstelling ontbreekt ($feature.$ext)"}
+    if (!(Select-String -Quiet -SimpleMatch "/${feature}.${ext}?ui=0.6.101" -Path "$root\app\dist\index.html")) {throw "Serverinstelling ontbreekt ($feature.$ext)"}
   }
-  if (!(Select-String -Quiet -SimpleMatch "/compose-format.${ext}?ui=0.6.100" -Path "$root\app\dist\index.html")) {throw "De nieuwe opmaakinstellingen ontbreken ($ext)"}
-  if (!(Select-String -Quiet -SimpleMatch "/google-contacts.${ext}?ui=0.6.100" -Path "$root\app\dist\index.html")) {throw "Google Contacten ontbreekt ($ext)"}
+  if (!(Select-String -Quiet -SimpleMatch "/compose-format.${ext}?ui=0.6.101" -Path "$root\app\dist\index.html")) {throw "De nieuwe opmaakinstellingen ontbreken ($ext)"}
+  if (!(Select-String -Quiet -SimpleMatch "/google-contacts.${ext}?ui=0.6.101" -Path "$root\app\dist\index.html")) {throw "Google Contacten ontbreekt ($ext)"}
 }
 if (!(Select-String -Quiet -SimpleMatch 'selectOnHold' -Path "$root\app\dist\app.js")) {throw 'De mobiele selectie ontbreekt'}
 if (!(Select-String -Quiet -SimpleMatch "visibleKinds=['paused','busy']" -Path "$root\app\dist\app.js")) {throw "Statusweergave niet bijgewerkt"}
@@ -56,4 +56,4 @@ console.log(families.length + ' lokale lettertypefamilies gecontroleerd in de ge
 }
 if ((Get-FileHash $marker).Hash -ne $hash) {throw 'Testprofiel gewijzigd'}
 Invoke-TestInstaller /x $new
-Write-Output 'Upgrade 0.6.99 naar 0.6.100 geslaagd, interface en profiel gecontroleerd'
+Write-Output 'Upgrade 0.6.100 naar 0.6.101 geslaagd, interface en profiel gecontroleerd'

@@ -1,0 +1,41 @@
+name: Mobiele navigatie op Windows en mobiel
+on:
+  push:
+    branches: ['build/webshade-0.6.101']
+    paths: ['ci/browser101.py','ci/android0101.patch','.github/workflows/history0101.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.100/webshade-mail-0.6.100.zip -o source.zip
+          echo 'e983a9e0be349a2489d44b324221bb4dce63c6bcf9fc79cc8ad87b8fd3b3b21e  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/android0101.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/android0101.patch
+          cd webshade-mail
+          grep -q 'data-rule-preview' dist/server-forms.js
+          sha256sum dist/app.js dist/todo.js dist/server-forms.js
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python ../ci/browser101.py
