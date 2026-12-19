@@ -1,0 +1,246 @@
+diff -U1 -r base/README.md webshade-mail/README.md
+--- a/README.md	2026-12-08 00:00:00.000000000 +0000
++++ b/README.md	2026-12-19 16:57:31.088613229 +0000
+@@ -1,2 +1,4 @@
+-# Webshade Mail 0.6.101
++# Webshade Mail 0.6.102
++
++Op mobiel staan **Nieuw contact** en **Nieuwe notitie** als plusknop rechtsonder boven de navigatiebalk. De knoppen volgen de accentkleur van je thema.
+ 
+diff -U1 -r base/dist/address-book.js webshade-mail/dist/address-book.js
+--- a/dist/address-book.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/address-book.js	2026-12-19 16:57:31.072034183 +0000
+@@ -7,3 +7,3 @@
+       <div class="ab-tools"><label>Verzenden via<select id="ab-sender">${accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===accountId?'selected':''}>${esc(a.email)}</option>`).join('')}</select></label>
+-      <button class="btn" data-ab="google">Google Contacten</button><button class="btn primary" data-ab="new">${icon('plus')}Nieuw contact</button></div>
++      <button class="btn" data-ab="google">Google Contacten</button><button class="btn primary" data-ab="new" aria-label="Nieuw contact" title="Nieuw contact">${icon('plus')}<span>Nieuw contact</span></button></div>
+       <div class="ab-status" role="status">Contacten laden…</div>
+diff -U1 -r base/dist/app.js webshade-mail/dist/app.js
+--- a/dist/app.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/app.js	2026-12-19 16:57:31.082025512 +0000
+@@ -1542,3 +1542,3 @@
+     const pane=$('#notes-pane');if(!pane)return;pane.hidden=false;
+-    notesController?.dispose();notesController=window.MailNotes?.mount(pane,{api,demo:DEMO,toast});
++    notesController?.dispose();notesController=window.MailNotes?.mount(pane,{api,demo:DEMO,toast,icon});
+     renderSidebar();updateAppNavigation();
+@@ -2568,3 +2568,3 @@
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.101')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.102')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+@@ -2597,3 +2597,3 @@
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.101.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.102.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+@@ -2621,3 +2621,3 @@
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.101.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.102.zip'});
+     if(tab==='accounts'){
+diff -U1 -r base/dist/demo.js webshade-mail/dist/demo.js
+--- a/dist/demo.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/demo.js	2026-12-19 16:57:31.081766377 +0000
+@@ -153,3 +153,3 @@
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.101'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.102'};
+     if(parts[1]!=='accounts')return {ok:true};
+diff -U1 -r base/dist/index.html webshade-mail/dist/index.html
+--- a/dist/index.html	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/index.html	2026-12-19 16:57:31.081700109 +0000
+@@ -13,5 +13,5 @@
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.101">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.102">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.101">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.102">
+   <link rel="stylesheet" href="/update-ui.css">
+@@ -26,6 +26,6 @@
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.101">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.102">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.101">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.102">
+   <link rel="stylesheet" href="/settings-help.css">
+@@ -35,10 +35,10 @@
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.101">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.101">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.102">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.102">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.102">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.102">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.102">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.102">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.102">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.102">
+ </head>
+@@ -121,3 +121,3 @@
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.101"></script>
++  <script src="/appearance.js?ui=0.6.102"></script>
+   <script src="/config.js"></script>
+@@ -128,3 +128,3 @@
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.101"></script>
++  <script src="/todo.js?ui=0.6.102"></script>
+   <script src="/demo.js"></script>
+@@ -134,3 +134,3 @@
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.101"></script>
++  <script src="/profile-ui.js?ui=0.6.102"></script>
+   <script src="/update-ui.js"></script>
+@@ -138,3 +138,3 @@
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.101"></script>
++  <script src="/reader-html.js?ui=0.6.102"></script>
+   <script src="/calendar-layout.js"></script>
+@@ -147,3 +147,3 @@
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.101"></script>
++  <script src="/message-menu.js?ui=0.6.102"></script>
+   <script src="/folder-ui.js"></script>
+@@ -153,10 +153,10 @@
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.101"></script>
+-  <script src="/rich-format.js?ui=0.6.101"></script>
+-  <script src="/compose-format.js?ui=0.6.101"></script>
+-  <script src="/google-contacts.js?ui=0.6.101"></script>
+-  <script src="/address-book.js?ui=0.6.101"></script>
+-  <script src="/server-forms.js?ui=0.6.101"></script>
+-  <script src="/mail-services.js?ui=0.6.101"></script>
+-  <script src="/app.js?ui=0.6.101"></script>
++  <script src="/local-fonts.js?ui=0.6.102"></script>
++  <script src="/rich-format.js?ui=0.6.102"></script>
++  <script src="/compose-format.js?ui=0.6.102"></script>
++  <script src="/google-contacts.js?ui=0.6.102"></script>
++  <script src="/address-book.js?ui=0.6.102"></script>
++  <script src="/server-forms.js?ui=0.6.102"></script>
++  <script src="/mail-services.js?ui=0.6.102"></script>
++  <script src="/app.js?ui=0.6.102"></script>
+ </body>
+diff -U1 -r base/dist/mobile-mail.css webshade-mail/dist/mobile-mail.css
+--- a/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/mobile-mail.css	2026-12-19 16:57:31.073613712 +0000
+@@ -247,3 +247,3 @@
+   }
+-  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-focus="new"]) {
++  :is(#app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-focus="new"],#notes-pane [data-note-action="new"]),#modal .ab [data-ab="new"]) {
+     display:inline-flex;align-items:center;justify-content:center;position:absolute;
+@@ -255,6 +255,17 @@
+   }
+-  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-focus="new"]) .icon {
++  :is(#app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-focus="new"],#notes-pane [data-note-action="new"]),#modal .ab [data-ab="new"]) .icon {
+     width:25px;height:25px;
+   }
+-  #calendar-pane .calendar-new-label {display:none}
++  #calendar-pane .calendar-new-label,
++  #notes-pane [data-note-action="new"] span,
++  #modal .ab [data-ab="new"] span {display:none}
++  #modal .ab {position:relative}
++  #modal .ab-list {padding-bottom:76px;scroll-padding-bottom:76px}
++  #app #workspace #notes-pane {margin:0;padding:0;overflow:hidden}
++  #notes-pane .notes-layout {
++    box-sizing:border-box;height:100%;overflow:auto;overscroll-behavior:contain;
++    padding:20px 21px 76px;scroll-padding-bottom:76px;
++  }
++  #notes-pane:has(.notes-editor) [data-note-action="new"],
++  #workspace.menu-open #notes-pane [data-note-action="new"] {visibility:hidden}
+   #calendar-pane :is(.calendar-list,.calendar-agenda,.calendar-time-scroll,.calendar-month-scroll) {
+diff -U1 -r base/dist/notes-ui.js webshade-mail/dist/notes-ui.js
+--- a/dist/notes-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/notes-ui.js	2026-12-19 16:57:31.071884852 +0000
+@@ -5,3 +5,3 @@
+   const content = note => note.list?.length?note.list.map(x=>`${x.checked?'☑':'☐'} ${x.text}`).join('\n'):note.text||'';
+-  function mount(pane,{api,demo=false,toast=()=>{}}={}){
++  function mount(pane,{api,demo=false,toast=()=>{},icon=()=>"+"}={}){
+     let notes=[],view='active',query='',editing=null,busy=false,dirty=false,disposed=false;
+@@ -18,3 +18,3 @@
+       const matching=notes.filter(n=>view==='trash'?n.trashed:view==='archive'?n.archived&&!n.trashed:!n.archived&&!n.trashed).filter(n=>!query||[n.title,n.text,...(n.labels||[]),...(n.list||[]).map(x=>x.text)].join(' ').toLowerCase().includes(query.toLowerCase()));
+-      pane.innerHTML=`<div class="notes-layout"><div class="notes-header"><div><h1>Notities</h1><p>${notes.length} lokaal bewaarde notities · versleuteld in je profiel</p></div><div class="notes-header-actions"><button class="btn primary" data-note-action="new" type="button">+ Nieuwe notitie</button><button class="btn" data-note-action="import" type="button">Importeren</button><button class="btn" data-note-action="export" type="button">Exporteren</button></div></div><div class="notes-filters"><input type="search" id="notes-search" placeholder="Notities zoeken…" aria-label="Notities zoeken" value="${esc(query)}"><select id="notes-view" aria-label="Notitieweergave"><option value="active" ${view==='active'?'selected':''}>Actief</option><option value="archive" ${view==='archive'?'selected':''}>Archief</option><option value="trash" ${view==='trash'?'selected':''}>Prullenbak</option></select></div><section class="notes-grid" aria-label="Notitieoverzicht">${matching.length?matching.map(n=>`<button class="note-card note-${esc(n.color)}" data-note-id="${esc(n.id)}" aria-label="Notitie ${esc(n.title||'Zonder titel')} openen"><span class="note-card-meta">${n.pinned?'📌 ':''}${esc((n.labels||[]).slice(0,3).join(' · '))}</span><strong>${esc(n.title||'Zonder titel')}</strong><span class="note-preview">${esc(content(n).slice(0,450))}</span><small>${esc(new Date(n.updatedAt).toLocaleDateString('nl-NL'))}${n.reminder?' · ⏰':''}${n.attachments?.length?' · 📎':''}</small></button>`).join(''):'<p class="notes-empty">Hier staan nog geen notities. Maak je eerste notitie of importeer Google Keep.</p>'}</section></div><input id="notes-zip" type="file" accept=".zip,.json,application/zip,application/json" hidden><div id="note-edit-host"></div>`;
++      pane.innerHTML=`<div class="notes-layout"><div class="notes-header"><div><h1>Notities</h1><p>${notes.length} lokaal bewaarde notities · versleuteld in je profiel</p></div><div class="notes-header-actions"><button class="btn primary" data-note-action="new" type="button" aria-label="Nieuwe notitie" title="Nieuwe notitie">${icon("plus")}<span>Nieuwe notitie</span></button><button class="btn" data-note-action="import" type="button">Importeren</button><button class="btn" data-note-action="export" type="button">Exporteren</button></div></div><div class="notes-filters"><input type="search" id="notes-search" placeholder="Notities zoeken…" aria-label="Notities zoeken" value="${esc(query)}"><select id="notes-view" aria-label="Notitieweergave"><option value="active" ${view==='active'?'selected':''}>Actief</option><option value="archive" ${view==='archive'?'selected':''}>Archief</option><option value="trash" ${view==='trash'?'selected':''}>Prullenbak</option></select></div><section class="notes-grid" aria-label="Notitieoverzicht">${matching.length?matching.map(n=>`<button class="note-card note-${esc(n.color)}" data-note-id="${esc(n.id)}" aria-label="Notitie ${esc(n.title||'Zonder titel')} openen"><span class="note-card-meta">${n.pinned?'📌 ':''}${esc((n.labels||[]).slice(0,3).join(' · '))}</span><strong>${esc(n.title||'Zonder titel')}</strong><span class="note-preview">${esc(content(n).slice(0,450))}</span><small>${esc(new Date(n.updatedAt).toLocaleDateString('nl-NL'))}${n.reminder?' · ⏰':''}${n.attachments?.length?' · 📎':''}</small></button>`).join(''):'<p class="notes-empty">Hier staan nog geen notities. Maak je eerste notitie of importeer Google Keep.</p>'}</section></div><input id="notes-zip" type="file" accept=".zip,.json,application/zip,application/json" hidden><div id="note-edit-host"></div>`;
+       if(editing)drawEditor();
+diff -U1 -r base/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- a/dist/profile-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/profile-ui.js	2026-12-19 16:57:31.084624258 +0000
+@@ -304,3 +304,3 @@
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.101.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.102.zip';
+     let disposed=false,profile=null,profileError='';
+diff -U1 -r base/dist/sw.js webshade-mail/dist/sw.js
+--- a/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/sw.js	2026-12-19 16:57:31.084839727 +0000
+@@ -1,2 +1,2 @@
+-const CACHE = 'webshade-mail-shell-0.6.101';
++const CACHE = 'webshade-mail-shell-0.6.102';
+ const SHELL = [
+@@ -48,3 +48,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.101' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.102' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+diff -U1 -r base/docs/CALENDAR.md webshade-mail/docs/CALENDAR.md
+--- a/docs/CALENDAR.md	2026-12-08 00:00:00.000000000 +0000
++++ b/docs/CALENDAR.md	2026-12-19 16:57:31.085767216 +0000
+@@ -1,2 +1,2 @@
+-# Agenda en ICS — Webshade Mail 0.6.101
++# Agenda en ICS — Webshade Mail 0.6.102
+ 
+diff -U1 -r base/package-lock.json webshade-mail/package-lock.json
+--- a/package-lock.json	2026-12-08 00:00:00.000000000 +0000
++++ b/package-lock.json	2026-12-19 16:57:31.080221199 +0000
+@@ -2,3 +2,3 @@
+   "name": "webshade-mail",
+-  "version": "0.6.101",
++  "version": "0.6.102",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "webshade-mail",
+-      "version": "0.6.101",
++      "version": "0.6.102",
+       "dependencies": {
+diff -U1 -r base/package.json webshade-mail/package.json
+--- a/package.json	2026-12-08 00:00:00.000000000 +0000
++++ b/package.json	2026-12-19 16:57:31.081065349 +0000
+@@ -2,3 +2,3 @@
+   "name": "webshade-mail",
+-  "version": "0.6.101",
++  "version": "0.6.102",
+   "private": true,
+diff -U1 -r base/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- a/packaging/windows/BUILD.md	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/BUILD.md	2026-12-19 16:57:31.085121945 +0000
+@@ -41,3 +41,3 @@
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.101-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.102-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+diff -U1 -r base/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- a/packaging/windows/LEES-MIJ.txt	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/LEES-MIJ.txt	2026-12-19 16:57:31.085090418 +0000
+@@ -1,4 +1,4 @@
+-Webshade Mail 0.6.101 voor Windows 10 en 11 x64
++Webshade Mail 0.6.102 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.101-x64.msi
++Webshade-Mail-Setup-0.6.102-x64.msi
+ 
+diff -U1 -r base/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- a/packaging/windows/WebshadeMail.cs	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/WebshadeMail.cs	2026-12-19 16:57:31.084992283 +0000
+@@ -11,3 +11,3 @@
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.101.0")]
++[assembly: AssemblyVersion("0.6.102.0")]
+ 
