@@ -280,7 +280,7 @@ diff -U2 -r '--exclude=downloads' base/dist/index.html webshade-mail/dist/index.
  </html>
 diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/mobile-mail.css
 --- a/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/mobile-mail.css	2026-12-19 20:19:20.553234722 +0000
++++ b/dist/mobile-mail.css	2026-12-19 20:22:16.785492488 +0000
 @@ -276,6 +276,6 @@
  
  @media(max-width:680px){
@@ -307,7 +307,6 @@ diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/m
 +  #app #workspace #calendar-pane {background:var(--phone-wash)}
 +  #app #workspace #calendar-pane {padding:0}
 +  #app #workspace #notes-pane {border-radius:0}
-+  #app #workspace #calendar-pane .calendar-view-buttons button {padding-inline:clamp(5px,calc(5vw - 10px),12px)}
 +  #app #workspace #calendar-pane .calendar-view-buttons button.calendar-layout-switch {padding:0;width:38px}
 +  #app #workspace #notes-pane:not([hidden]) {display:flex;flex-direction:column}
 +  #app #workspace #notes-pane .notes-layout {margin:0;width:100%;height:auto;flex:1;min-height:0;padding:0 12px 76px}
@@ -359,6 +358,7 @@ diff -U2 -r '--exclude=downloads' base/dist/mobile-mail.css webshade-mail/dist/m
 +    border-radius:24px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
 +    font:inherit;font-weight:600;font-size:clamp(12px,calc(var(--mail-ui-size) * .81),18px);box-shadow:none
 +  }
++  #app #workspace #calendar-pane .calendar-view-buttons button {padding-inline:clamp(5px,calc(5vw - 10px),12px)}
 +  #app #workspace #calendar-pane .calendar-view-buttons button[aria-pressed=true],
 +  #notes-pane .note-views button[aria-pressed=true],#modal .ab #ab-filter {
 +    background:var(--phone-accent);color:white;border-color:transparent
