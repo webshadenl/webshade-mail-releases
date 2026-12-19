@@ -40,6 +40,8 @@ try:
     return route.abort()
    p.route('**/server-settings/**',respond)
    p.route('**/accounts/*/folders',respond)
+   update={'state':'up-to-date','updateAvailable':False}
+   p.route('**/api/updates',lambda route:route.fulfill(json=update))
    p.goto('http://127.0.0.1:3086')
    q=p.locator
    q('.mail-item .sender-name').first.wait_for()
@@ -59,6 +61,19 @@ try:
     assert not p.evaluate("document.activeElement.matches('input:not([type=checkbox],[type=radio]),textarea,[contenteditable=true]')"),active
    check('E-mail')
    if mobile:
+    gear=q('#mail-list-pane .phone-settings')
+    assert gear.is_visible()
+    dot="e=>getComputedStyle(e,'::after').content"
+    assert gear.evaluate(dot)=='none'
+    for status in ['available','ready','up-to-date']:
+     available=status!='up-to-date'
+     update.update(state=status,updateAvailable=available,release={'version':'0.6.102'} if available else None)
+     with p.expect_response('**/api/updates'):
+      p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+     p.wait_for_function("v=>document.querySelector('.phone-settings').classList.contains('has-update')===v",arg=available)
+     assert (gear.evaluate(dot)!='none')==available
+     assert ('0.6.102' in gear.get_attribute('aria-label'))==available
+    print(width,'update badge OK',flush=True)
     mail=q('#mail-list-pane .phone-new')
     pos=mail.bounding_box()
     mail.click()

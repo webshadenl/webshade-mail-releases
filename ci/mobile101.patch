@@ -1,11 +1,12 @@
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/README.md next/README.md
 --- a/README.md	2026-12-19 14:33:00.960581191 +0000
-+++ b/README.md	2026-12-19 14:48:10.249657808 +0000
-@@ -1,2 +1,4 @@
++++ b/README.md	2026-12-19 15:02:35.147758347 +0000
+@@ -1,2 +1,5 @@
 -# Webshade Mail 0.6.100
 +# Webshade Mail 0.6.101
 +
 +Op de telefoon staat **Nieuwe afspraak** als zwevende plus rechtsonder, op dezelfde plek als **Nieuw bericht**. Beide knoppen gebruiken de accentkleur van het gekozen thema. Op een telefoon of touchscreen open je het toetsenbord door een invoerveld aan te tikken.
++Een rode stip op het tandwiel in de mobiele berichtenlijst geeft aan dat er een update beschikbaar is. Open **Instellingen → Updates** om de versie te bekijken.
  
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/address-book.js next/dist/address-book.js
 --- a/dist/address-book.js	2026-12-08 00:00:00.000000000 +0000
@@ -22,7 +23,7 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/address
      }).catch(e=>{status.textContent=e.message;});
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/app.js next/dist/app.js
 --- a/dist/app.js	2026-12-19 14:38:35.312164499 +0000
-+++ b/dist/app.js	2026-12-19 14:49:32.612103295 +0000
++++ b/dist/app.js	2026-12-19 15:02:35.143683416 +0000
 @@ -339,5 +339,5 @@
    }
 -  function phoneSearch(open){
@@ -36,27 +37,38 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/app.js 
 -      section?.querySelector('select,input')?.focus({preventScroll:true});
 +      if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)section?.querySelector('select,input')?.focus({preventScroll:true});
      };
-@@ -2564,3 +2564,3 @@
+@@ -956,4 +956,8 @@
+     }
+-    const settingsButton=$('.top-actions [data-action="settings"]');
+-    if(settingsButton){settingsButton.title=available?'Instellingen · '+text:'Instellingen';settingsButton.setAttribute('aria-label',available?'Instellingen. '+text:'Instellingen');}
++    const markUpdate=available&&!['updated','up-to-date'].includes(state.state);
++    for(const settingsButton of $$('.top-actions [data-action="settings"], #mail-list-pane .phone-settings')){
++      settingsButton.classList.toggle('has-update',markUpdate);
++      settingsButton.title=markUpdate?'Instellingen · '+text:'Instellingen';
++      settingsButton.setAttribute('aria-label',markUpdate?'Instellingen. '+text:'Instellingen');
++    }
+     const live=$('#update-live-status');if(live&&live.textContent!==(available?text:''))live.textContent=available?text:'';
+@@ -2564,3 +2568,3 @@
      if(tab==='app')body=`<div class="modal-body help-copy settings-about">
 -      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.100')}</span></div></div>
 +      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.101')}</span></div></div>
        ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
-@@ -2593,3 +2593,3 @@
+@@ -2593,3 +2597,3 @@
        <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
 -      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.100.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
 +      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.101.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
      </div>`;
-@@ -2617,3 +2617,3 @@
+@@ -2617,3 +2621,3 @@
      if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
 -    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.100.zip'});
 +    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.101.zip'});
      if(tab==='accounts'){
-@@ -2855,3 +2855,3 @@
+@@ -2855,3 +2859,3 @@
      window.MailWriting?.attach({editor:$('#compose-editor'),subject:$('#compose-subject'),root:$('#writing-assist'),protectedWords:names});
 -    updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
 +    updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
    }
-@@ -3314,3 +3314,3 @@
+@@ -3314,3 +3318,3 @@
      }
 -    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(separateReader())$('#workspace')?.classList.remove('reading');if(mobileNavViewport.matches&&S.mode==='mail')phoneSearch(true);else $('#search')?.focus();return;}
 +    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(separateReader())$('#workspace')?.classList.remove('reading');if(mobileNavViewport.matches&&S.mode==='mail')phoneSearch(true,true);else $('#search')?.focus();return;}
@@ -248,8 +260,8 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mail-se
          return;
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mobile-mail.css next/dist/mobile-mail.css
 --- a/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/mobile-mail.css	2026-12-19 14:49:32.616417913 +0000
-@@ -238 +238,27 @@
++++ b/dist/mobile-mail.css	2026-12-19 15:02:35.143758313 +0000
+@@ -238 +238,40 @@
  }
 +
 +/* Keep both actions in their own pane, above the shared bottom navigation. */
@@ -276,6 +288,19 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mobile-
 +    padding-bottom:76px;scroll-padding-bottom:76px;
 +  }
 +  #workspace.menu-open #calendar-pane [data-calendar-focus="new"] {visibility:hidden}
++}
++
++@media(max-width:680px){
++  #mail-list-pane .phone-settings.has-update {position:relative}
++  #mail-list-pane .phone-settings.has-update::after {
++    content:"";position:absolute;pointer-events:none;
++    top:calc(50% - 15px);right:calc(50% - 15px);
++    width:10px;height:10px;border-radius:50%;
++    background:#e03244;box-shadow:0 0 0 2px var(--phone-wash,var(--surface));
++  }
++}
++@media(max-width:680px) and (forced-colors:active){
++  #mail-list-pane .phone-settings.has-update::after {background:Highlight;border:1px solid CanvasText}
 +}
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/notes-ui.js next/dist/notes-ui.js
 --- a/dist/notes-ui.js	2026-12-08 00:00:00.000000000 +0000
