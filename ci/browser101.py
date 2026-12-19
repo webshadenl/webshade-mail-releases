@@ -74,7 +74,7 @@ try:
    check('Notities')
    q('#app-navigation [data-action=calendar]').click()
    check('Agenda')
-   btn=q('[data-calendar-action=new]')
+   btn=q('[data-calendar-focus=new]')
    if mobile:
     rect=btn.bounding_box()
     print('buttons',pos,rect,flush=True)

@@ -22,11 +22,14 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/address
      }).catch(e=>{status.textContent=e.message;});
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/app.js next/dist/app.js
 --- a/dist/app.js	2026-12-19 14:38:35.312164499 +0000
-+++ b/dist/app.js	2026-12-19 14:47:58.749037485 +0000
-@@ -341,3 +341,3 @@
++++ b/dist/app.js	2026-12-19 14:49:32.612103295 +0000
+@@ -339,5 +339,5 @@
+   }
+-  function phoneSearch(open){
++  function phoneSearch(open,keyboard=false){
      $('#workspace')?.classList.toggle('phone-searching',open);
 -    if(open)$('#search')?.focus();
-+    if(open){if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)$('#search')?.focus();}
++    if(open){if(keyboard||!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)$('#search')?.focus();}
      else $('[data-action="phone-search"]')?.focus();
 @@ -722,3 +722,3 @@
        section?.scrollIntoView({block:'start'});
@@ -53,6 +56,11 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/app.js 
 -    updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
 +    updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
    }
+@@ -3314,3 +3314,3 @@
+     }
+-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(separateReader())$('#workspace')?.classList.remove('reading');if(mobileNavViewport.matches&&S.mode==='mail')phoneSearch(true);else $('#search')?.focus();return;}
++    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(separateReader())$('#workspace')?.classList.remove('reading');if(mobileNavViewport.matches&&S.mode==='mail')phoneSearch(true,true);else $('#search')?.focus();return;}
+     if(event.target.id==='search'&&event.key==='Enter'&&!event.isComposing){event.preventDefault();clearTimeout(searchTimer);return loadMessages();}
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/appearance-theme.css next/dist/appearance-theme.css
 --- a/dist/appearance-theme.css	2026-12-08 00:00:00.000000000 +0000
 +++ b/dist/appearance-theme.css	2026-12-19 14:47:58.754724930 +0000
@@ -240,7 +248,7 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mail-se
          return;
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mobile-mail.css next/dist/mobile-mail.css
 --- a/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/mobile-mail.css	2026-12-19 14:46:35.062017365 +0000
++++ b/dist/mobile-mail.css	2026-12-19 14:49:32.616417913 +0000
 @@ -238 +238,27 @@
  }
 +
@@ -252,7 +260,7 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mobile-
 +  #calendar-pane .calendar-pickers {
 +    position:relative;display:flex;align-items:center;gap:inherit;z-index:10;
 +  }
-+  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-action="new"]) {
++  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-focus="new"]) {
 +    display:inline-flex;align-items:center;justify-content:center;position:absolute;
 +    right:max(16px,env(safe-area-inset-right));bottom:14px;z-index:8;
 +    width:50px;height:50px;min-width:50px;min-height:50px;margin:0;padding:0;
@@ -260,14 +268,14 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mobile-
 +    background:var(--ui-accent-soft);color:var(--ui-accent-ink);
 +    box-shadow:0 3px 10px #101f4126;
 +  }
-+  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-action="new"]) .icon {
++  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-focus="new"]) .icon {
 +    width:25px;height:25px;
 +  }
 +  #calendar-pane .calendar-new-label {display:none}
 +  #calendar-pane :is(.calendar-list,.calendar-agenda,.calendar-time-scroll,.calendar-month-scroll) {
 +    padding-bottom:76px;scroll-padding-bottom:76px;
 +  }
-+  #workspace.menu-open #calendar-pane [data-calendar-action="new"] {visibility:hidden}
++  #workspace.menu-open #calendar-pane [data-calendar-focus="new"] {visibility:hidden}
 +}
 diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/notes-ui.js next/dist/notes-ui.js
 --- a/dist/notes-ui.js	2026-12-08 00:00:00.000000000 +0000
@@ -351,3 +359,11 @@ diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/packaging/wi
 -[assembly: AssemblyVersion("0.6.100.0")]
 +[assembly: AssemblyVersion("0.6.101.0")]
  
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/test/list-navigation.test.mjs next/test/list-navigation.test.mjs
+--- a/test/list-navigation.test.mjs	2026-12-19 14:38:35.321802833 +0000
++++ b/test/list-navigation.test.mjs	2026-12-19 14:49:15.820377000 +0000
+@@ -1167,3 +1167,3 @@
+   assert.equal(workspace.classList.contains('phone-searching'),true);
+-  assert.equal(h.context.document.activeElement,h.nodes.get('search'));
++  assert.notEqual(h.context.document.activeElement,h.nodes.get('search'));
+   await click({action:'phone-search-end'});
