@@ -1,0 +1,48 @@
+name: Mobiele navigatie op Windows en mobiel
+on:
+  push:
+    branches: ['test/headers-0.6.103']
+    paths: ['ci/headers103.py','ci/headers103.patch','.github/workflows/headers103.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.102/webshade-mail-0.6.102.zip -o source.zip
+          echo '34bd421ed75a58574b4c677c5a7d3cfc52dd49e54f2192d4c2e23b6bef26abed  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/headers103.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/headers103.patch
+          cd webshade-mail
+          grep -q 'data-rule-preview' dist/server-forms.js
+          sha256sum dist/app.js dist/todo.js dist/server-forms.js
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python ../ci/headers103.py
+          node --test test/notes.test.mjs test/list-navigation.test.mjs test/calendar-ui.test.mjs test/update-ui.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux'
+        with:
+          name: screens
+          path: s*.png
+          retention-days: 1
