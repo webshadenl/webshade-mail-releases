@@ -9,7 +9,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Webshade Mail")]
 [assembly: AssemblyProduct("Webshade Mail")]
 [assembly: AssemblyCompany("Webshade")]
-[assembly: AssemblyVersion("0.6.102.0")]
+[assembly: AssemblyVersion("0.6.103.0")]
 
 internal sealed class MailTray : ApplicationContext
 {
