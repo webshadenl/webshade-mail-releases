@@ -34,8 +34,14 @@ def find(names,tap=True,exact=False):
     if tap and names==['E-mail'] and (r<=x or b<=y):continue
     if tap:sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
     return
-  print(labels[:35],flush=True)
+  print(labels[-5:],flush=True)
+  if i in (1,5) and 'Mailomgeving aanmaken' in labels and 'Notities' in names:
+   sp.check_call(['adb','shell','input','keyevent','4'])
+   time.sleep(2)
+   find(['Mailomgeving aanmaken'])
   if i==2 and 'Nieuw contact' in labels and 'Jouw mail begint hier' in names:
+   sp.check_call(['adb','shell','input','keyevent','4'])
+   time.sleep(2)
    find(['E-mail'],exact=True)
  raise AssertionError(names)
 # Use hardware input in this disposable emulator for predictable field positions.
@@ -50,7 +56,7 @@ find(['Kies een sterk wachtwoord'])
 time.sleep(2)
 sp.check_call(['adb','shell','input','text','TestProfiel96ABC8721'])
 time.sleep(2)
-find(['Mailomgeving aanmaken'])
+sp.check_call(['adb','shell','input','keyevent','66'])
 time.sleep(6)
 find(['Notities'],exact=True)
 find(['Nieuwe notitie'],False)
@@ -60,7 +66,7 @@ find(['Nieuw contact'],False)
 # Hide the keyboard opened by the address book search field before tapping.
 shown='mInputShown=true' in sp.check_output(['adb','shell','dumpsys','input_method'],text=True)
 print('Keyboard visible',shown,flush=True)
-if shown:
+if shown or 'mIsInputViewShown=true' in sp.check_output(['adb','shell','dumpsys','input_method'],text=True):
  sp.check_call(['adb','shell','input','keyevent','4'])
  time.sleep(2)
 find(['E-mail'],exact=True)
