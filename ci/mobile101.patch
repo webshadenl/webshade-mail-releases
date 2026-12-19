@@ -1,0 +1,353 @@
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/README.md next/README.md
+--- a/README.md	2026-12-19 14:33:00.960581191 +0000
++++ b/README.md	2026-12-19 14:48:10.249657808 +0000
+@@ -1,2 +1,4 @@
+-# Webshade Mail 0.6.100
++# Webshade Mail 0.6.101
++
++Op de telefoon staat **Nieuwe afspraak** als zwevende plus rechtsonder, op dezelfde plek als **Nieuw bericht**. Beide knoppen gebruiken de accentkleur van het gekozen thema. Op een telefoon of touchscreen open je het toetsenbord door een invoerveld aan te tikken.
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/address-book.js next/dist/address-book.js
+--- a/dist/address-book.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/address-book.js	2026-12-19 14:47:58.750651537 +0000
+@@ -79,3 +79,3 @@
+         <div class="ab-actions"><button type="submit" class="btn primary">Opslaan</button>${button('cancel','Annuleren')}</div></form>`;
+-      card.querySelector('input').focus();
++      if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)card.querySelector('input').focus();
+       const form=card.querySelector('form');
+@@ -130,3 +130,3 @@
+       if(!valid())return;
+-      all=contacts;index();detail(null);root.inert=false;search.focus();
++      all=contacts;index();detail(null);root.inert=false;if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)search.focus();
+     }).catch(e=>{status.textContent=e.message;});
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/app.js next/dist/app.js
+--- a/dist/app.js	2026-12-19 14:38:35.312164499 +0000
++++ b/dist/app.js	2026-12-19 14:47:58.749037485 +0000
+@@ -341,3 +341,3 @@
+     $('#workspace')?.classList.toggle('phone-searching',open);
+-    if(open)$('#search')?.focus();
++    if(open){if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)$('#search')?.focus();}
+     else $('[data-action="phone-search"]')?.focus();
+@@ -722,3 +722,3 @@
+       section?.scrollIntoView({block:'start'});
+-      section?.querySelector('select,input')?.focus({preventScroll:true});
++      if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)section?.querySelector('select,input')?.focus({preventScroll:true});
+     };
+@@ -2564,3 +2564,3 @@
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.100')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.101')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+@@ -2593,3 +2593,3 @@
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.100.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.101.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+@@ -2617,3 +2617,3 @@
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.100.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.101.zip'});
+     if(tab==='accounts'){
+@@ -2855,3 +2855,3 @@
+     window.MailWriting?.attach({editor:$('#compose-editor'),subject:$('#compose-subject'),root:$('#writing-assist'),protectedWords:names});
+-    updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
++    updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
+   }
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/appearance-theme.css next/dist/appearance-theme.css
+--- a/dist/appearance-theme.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/appearance-theme.css	2026-12-19 14:47:58.754724930 +0000
+@@ -382 +382,14 @@
+ }
++
++/* Use a thin focus indicator for fields. Keep high contrast and keyboard navigation. */
++@media (forced-colors:none) {
++  html[data-ui-theme]:not([data-high-contrast="true"]) body :is(#app,dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),textarea,select,[contenteditable=true]):focus {
++    border-color:var(--ui-accent-ink);
++    box-shadow:none;
++    outline:1px solid var(--ui-accent-ink);
++    outline-offset:-1px;
++  }
++  html[data-ui-theme]:not([data-high-contrast="true"]) body :is(#app,dialog) :is(input,textarea,select,[contenteditable=true]):focus:not(:focus-visible) {
++    outline:none;
++  }
++}
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/calendar-ui.js next/dist/calendar-ui.js
+--- a/dist/calendar-ui.js	2026-12-19 14:33:00.951507600 +0000
++++ b/dist/calendar-ui.js	2026-12-19 14:47:58.750196794 +0000
+@@ -501,3 +501,3 @@
+       root.classList.add('mail-calendar');root.setAttribute('aria-label','Agenda');
+-      root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda</h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button>${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details></div></header>
++      root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda</h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button><div class="calendar-pickers">${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details></div></div></header>
+         <div class="calendar-toolbar"><div class="calendar-period"><div class="calendar-nav"><button type="button" class="btn-icon" data-calendar-action="previous" data-calendar-focus="previous" aria-label="Vorige ${period}">${icon('previous')}</button><button type="button" class="btn" data-calendar-action="today" data-calendar-focus="today" aria-label="Vandaag" title="Vandaag"><span class="calendar-today-text">Vandaag</span><span class="calendar-today-icon" aria-hidden="true">${Number(today.slice(-2))}</span></button><button type="button" class="btn-icon" data-calendar-action="next" data-calendar-focus="next" aria-label="Volgende ${period}">${icon('next')}</button></div><h2 id="calendar-period-${id}" tabindex="-1"><span class="calendar-period-long">${escape(heading)}</span><span class="calendar-period-short">${escape(shortHeading)}</span>${isWeek(state.view)||state.view==='day'?weekLabel(range.days[0]):''}</h2></div><div class="calendar-view-buttons" role="group" aria-label="Agendaweergave">${[['day','Dag'],['week','Week'],['workweek','Werkweek'],['month','Maand'],['list','Lijst']].map(([value,label])=>`<button type="button" data-calendar-view="${value}" data-calendar-focus="view-${value}" aria-pressed="${state.view===value}">${label}</button>`).join('')}${mobileToggle()}</div></div>
+@@ -686,3 +686,3 @@
+       if(!field.value){
+-        if(change==='jitsiAddress')field.focus();
++        if(change==='jitsiAddress'&&!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)field.focus();
+         return;
+@@ -835,3 +835,3 @@
+       const selected=google?values.calendarId:'local';
+-      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':''}><option value="local" ${selected==='local'?'selected':''}>Lokale agenda · ${escape(account.label||account.email||'dit account')}${hiddenCalendars.has(scoped('local'))?' (verborgen)':''}</option>${calendars.map(calendar=>`<option value="${escape(calendar.id)}" ${selected===calendar.id?'selected':''}>${escape(sourceCatalog.get(scoped('google:'+calendar.id))?.label||'Google · '+calendar.name)}${hiddenCalendars.has(scoped('google:'+calendar.id))?' (verborgen)':''}</option>`).join('')}</select></label><p class="calendar-help" data-calendar-target-help>${escape(targetHelp(selected,event))}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required autofocus autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,requestId:crypto.randomUUID()});
++      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':''}><option value="local" ${selected==='local'?'selected':''}>Lokale agenda · ${escape(account.label||account.email||'dit account')}${hiddenCalendars.has(scoped('local'))?' (verborgen)':''}</option>${calendars.map(calendar=>`<option value="${escape(calendar.id)}" ${selected===calendar.id?'selected':''}>${escape(sourceCatalog.get(scoped('google:'+calendar.id))?.label||'Google · '+calendar.name)}${hiddenCalendars.has(scoped('google:'+calendar.id))?' (verborgen)':''}</option>`).join('')}</select></label><p class="calendar-help" data-calendar-target-help>${escape(targetHelp(selected,event))}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required${!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches?' autofocus':''} autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,requestId:crypto.randomUUID()});
+       const form=d$('[data-calendar-event-form]'),current=dialogState;
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/calendar.css next/dist/calendar.css
+--- a/dist/calendar.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/calendar.css	2026-12-19 14:46:35.080627910 +0000
+@@ -21,3 +21,3 @@
+ /* Anchor the source picker to the actions group, not its middle button. */
+-.calendar-header-actions>.calendar-sources{position:static}
++.calendar-header-actions .calendar-sources{position:static}
+ .calendar-sources>summary{white-space:nowrap}
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/demo.js next/dist/demo.js
+--- a/dist/demo.js	2026-12-19 14:33:00.957998143 +0000
++++ b/dist/demo.js	2026-12-19 14:46:35.070194913 +0000
+@@ -153,3 +153,3 @@
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.100'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.101'};
+     if(parts[1]!=='accounts')return {ok:true};
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/desktop-setup.js next/dist/desktop-setup.js
+--- a/dist/desktop-setup.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/desktop-setup.js	2026-12-19 14:47:58.750995573 +0000
+@@ -21,3 +21,3 @@
+       if(label){label.hidden=true;label.style.display='none';}
+-      const focusName=()=>form.querySelector('input[name="name"]')?.focus();
++      const focusName=()=>!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches&&form.querySelector('input[name="name"]')?.focus();
+       if(form.closest?.('[inert]'))window.addEventListener('mail-ui-ready',focusName,{once:true});
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/folder-ui.js next/dist/folder-ui.js
+--- a/dist/folder-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/folder-ui.js	2026-12-19 14:47:58.750924716 +0000
+@@ -61,3 +61,3 @@
+         const input=dialog.querySelector('input,select');
+-        (input||dialog.querySelector('.folder-buttons button')).focus();
++        ((!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches&&input)||dialog.querySelector('.folder-buttons button')).focus();
+         input?.select?.();
+@@ -100,3 +100,3 @@
+       const input=dialog.querySelector('input');
+-      if(input){input.focus();input.select();}
++      if(input&&!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches){input.focus();input.select();}
+     }
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/google-contacts.js next/dist/google-contacts.js
+--- a/dist/google-contacts.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/google-contacts.js	2026-12-19 14:47:58.750709153 +0000
+@@ -160,3 +160,3 @@
+         '<button type="submit" class="btn primary">Opslaan bij Google</button></div></form>';
+-      view.querySelector('input').focus();
++      if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)view.querySelector('input').focus();
+     }
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/index.html next/dist/index.html
+--- a/dist/index.html	2026-12-19 14:33:00.957958624 +0000
++++ b/dist/index.html	2026-12-19 14:46:35.070118318 +0000
+@@ -13,5 +13,5 @@
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.100">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.101">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.100">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.101">
+   <link rel="stylesheet" href="/update-ui.css">
+@@ -26,6 +26,6 @@
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.100">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.101">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.100">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.101">
+   <link rel="stylesheet" href="/settings-help.css">
+@@ -35,10 +35,10 @@
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.100">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.100">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.101">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.101">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.101">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.101">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.101">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.101">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.101">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.101">
+ </head>
+@@ -121,3 +121,3 @@
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.100"></script>
++  <script src="/appearance.js?ui=0.6.101"></script>
+   <script src="/config.js"></script>
+@@ -128,3 +128,3 @@
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.100"></script>
++  <script src="/todo.js?ui=0.6.101"></script>
+   <script src="/demo.js"></script>
+@@ -134,3 +134,3 @@
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.100"></script>
++  <script src="/profile-ui.js?ui=0.6.101"></script>
+   <script src="/update-ui.js"></script>
+@@ -138,3 +138,3 @@
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.100"></script>
++  <script src="/reader-html.js?ui=0.6.101"></script>
+   <script src="/calendar-layout.js"></script>
+@@ -147,3 +147,3 @@
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.100"></script>
++  <script src="/message-menu.js?ui=0.6.101"></script>
+   <script src="/folder-ui.js"></script>
+@@ -153,10 +153,10 @@
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.100"></script>
+-  <script src="/rich-format.js?ui=0.6.100"></script>
+-  <script src="/compose-format.js?ui=0.6.100"></script>
+-  <script src="/google-contacts.js?ui=0.6.100"></script>
+-  <script src="/address-book.js?ui=0.6.100"></script>
+-  <script src="/server-forms.js?ui=0.6.100"></script>
+-  <script src="/mail-services.js?ui=0.6.100"></script>
+-  <script src="/app.js?ui=0.6.100"></script>
++  <script src="/local-fonts.js?ui=0.6.101"></script>
++  <script src="/rich-format.js?ui=0.6.101"></script>
++  <script src="/compose-format.js?ui=0.6.101"></script>
++  <script src="/google-contacts.js?ui=0.6.101"></script>
++  <script src="/address-book.js?ui=0.6.101"></script>
++  <script src="/server-forms.js?ui=0.6.101"></script>
++  <script src="/mail-services.js?ui=0.6.101"></script>
++  <script src="/app.js?ui=0.6.101"></script>
+ </body>
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/local-fonts.js next/dist/local-fonts.js
+--- a/dist/local-fonts.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/local-fonts.js	2026-12-19 14:47:58.750889594 +0000
+@@ -125,3 +125,3 @@
+         message=error.name==='NotAllowedError'?'Geen toegang. Sta lokale lettertypen toe in de site-instellingen.':'De browser kan geen lettertypen ophalen.';
+-      }finally{access.disabled=false;render();if(!signal.aborted&&!panel.hidden)search.focus({preventScroll:true});}
++      }finally{access.disabled=false;render();if(!signal.aborted&&!panel.hidden&&!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)search.focus({preventScroll:true});}
+     });
+@@ -141,3 +141,3 @@
+       search.value='';message='';
+-      void readDevice();render();search.focus();
++      void readDevice();render();if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)search.focus();
+     }
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mail-services.js next/dist/mail-services.js
+--- a/dist/mail-services.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/mail-services.js	2026-12-19 14:47:58.750970916 +0000
+@@ -264,3 +264,3 @@
+         form.scrollIntoView({block:'nearest'});
+-        if(rule)form.elements.namedItem('from')?.focus({preventScroll:true});
++        if(rule&&!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)form.elements.namedItem('from')?.focus({preventScroll:true});
+         return;
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/mobile-mail.css next/dist/mobile-mail.css
+--- a/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/mobile-mail.css	2026-12-19 14:46:35.062017365 +0000
+@@ -238 +238,27 @@
+ }
++
++/* Keep both actions in their own pane, above the shared bottom navigation. */
++.calendar-pickers { display:contents }
++@media (max-width:680px) {
++  #calendar-pane { position:relative }
++  #calendar-pane .calendar-header-actions { position:static }
++  #calendar-pane .calendar-pickers {
++    position:relative;display:flex;align-items:center;gap:inherit;z-index:10;
++  }
++  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-action="new"]) {
++    display:inline-flex;align-items:center;justify-content:center;position:absolute;
++    right:max(16px,env(safe-area-inset-right));bottom:14px;z-index:8;
++    width:50px;height:50px;min-width:50px;min-height:50px;margin:0;padding:0;
++    border-radius:17px;border:1px solid var(--ui-accent-border);
++    background:var(--ui-accent-soft);color:var(--ui-accent-ink);
++    box-shadow:0 3px 10px #101f4126;
++  }
++  #app #workspace :is(#mail-list-pane .phone-new,#calendar-pane [data-calendar-action="new"]) .icon {
++    width:25px;height:25px;
++  }
++  #calendar-pane .calendar-new-label {display:none}
++  #calendar-pane :is(.calendar-list,.calendar-agenda,.calendar-time-scroll,.calendar-month-scroll) {
++    padding-bottom:76px;scroll-padding-bottom:76px;
++  }
++  #workspace.menu-open #calendar-pane [data-calendar-action="new"] {visibility:hidden}
++}
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/notes-ui.js next/dist/notes-ui.js
+--- a/dist/notes-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/notes-ui.js	2026-12-19 14:47:58.750802112 +0000
+@@ -22,3 +22,3 @@
+     function edit(note){editing=note||{title:'',text:'',list:[],labels:[],color:'default',pinned:false,archived:false,trashed:false,attachments:[],reminder:null};dirty=false;drawEditor();}
+-    function drawEditor(){const n=editing;if(!n)return;const host=pane.querySelector('#note-edit-host');host.innerHTML=`<div class="notes-modal-wrap"><section class="notes-editor" role="dialog" aria-modal="true" aria-label="Notitie bewerken"><div class="notes-editor-top"><h2>${n.id?'Notitie bewerken':'Nieuwe notitie'}</h2><button class="btn" data-note-action="close" aria-label="Sluiten">✕</button></div><label>Titel<input id="note-title" maxlength="250" value="${esc(n.title)}"></label><label>Tekst<textarea id="note-text" rows="6" maxlength="100000">${esc(n.text)}</textarea></label><div class="notes-list"><div class="notes-editor-sub">Afvinklijst <button class="btn" data-note-action="add-row">+ Regel</button></div><div id="note-list-rows">${(n.list||[]).map((x,i)=>`<div class="notes-check-row"><input type="checkbox" data-note-check="${i}" ${x.checked?'checked':''} aria-label="Afgevinkt"><input data-note-row="${i}" value="${esc(x.text)}" maxlength="1000" aria-label="Lijstregel ${i+1}"><button class="btn" data-note-remove-row="${i}" aria-label="Regel verwijderen">✕</button></div>`).join('')}</div></div><label>Labels (gescheiden door komma's)<input id="note-labels" maxlength="1500" value="${esc((n.labels||[]).join(', '))}"></label><label>Herinnering<input id="note-reminder" type="datetime-local" value="${n.reminder?esc(n.reminder.slice(0,16)):''}"></label><div class="notes-colors"><span>Kleur</span>${palette.map(c=>`<button type="button" class="note-swatch note-${c}${n.color===c?' selected':''}" data-note-color="${c}" aria-label="Kleur ${c}" title="Kleur ${c}">${n.color===c?'✓':''}</button>`).join('')}</div><div class="notes-options"><label><input id="note-pinned" type="checkbox" ${n.pinned?'checked':''}> Vastpinnen</label><label><input id="note-archived" type="checkbox" ${n.archived?'checked':''}> Archiveren</label></div><div class="notes-files"><label for="notes-attachment">Afbeeldingen of spraakbestanden toevoegen</label><input id="notes-attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav" multiple><ul>${(n.attachments||[]).map((a,i)=>`<li><div class="notes-file-row"><span>${esc(a.name)}</span><button class="btn" data-note-remove-file="${i}">Verwijder</button></div>${a.data?.startsWith('data:image/')?`<img class="notes-attachment-preview" src="${esc(a.data)}" alt="${esc(a.name)}" loading="lazy">`:a.data?.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(a.data)}" aria-label="${esc(a.name)}"></audio>`:''}</li>`).join('')}</ul></div><div class="notes-editor-actions"><button class="btn primary" data-note-action="save" ${busy?'disabled':''}>Opslaan</button>${n.id?`<button class="btn" data-note-action="trash">${n.trashed?'Herstellen':'Prullenbak'}</button>`:''}<span id="notes-editor-status" role="status" aria-live="polite"></span></div></section></div>`;host.querySelector('#note-title')?.focus();}
++    function drawEditor(){const n=editing;if(!n)return;const host=pane.querySelector('#note-edit-host');host.innerHTML=`<div class="notes-modal-wrap"><section class="notes-editor" role="dialog" aria-modal="true" aria-label="Notitie bewerken"><div class="notes-editor-top"><h2>${n.id?'Notitie bewerken':'Nieuwe notitie'}</h2><button class="btn" data-note-action="close" aria-label="Sluiten">✕</button></div><label>Titel<input id="note-title" maxlength="250" value="${esc(n.title)}"></label><label>Tekst<textarea id="note-text" rows="6" maxlength="100000">${esc(n.text)}</textarea></label><div class="notes-list"><div class="notes-editor-sub">Afvinklijst <button class="btn" data-note-action="add-row">+ Regel</button></div><div id="note-list-rows">${(n.list||[]).map((x,i)=>`<div class="notes-check-row"><input type="checkbox" data-note-check="${i}" ${x.checked?'checked':''} aria-label="Afgevinkt"><input data-note-row="${i}" value="${esc(x.text)}" maxlength="1000" aria-label="Lijstregel ${i+1}"><button class="btn" data-note-remove-row="${i}" aria-label="Regel verwijderen">✕</button></div>`).join('')}</div></div><label>Labels (gescheiden door komma's)<input id="note-labels" maxlength="1500" value="${esc((n.labels||[]).join(', '))}"></label><label>Herinnering<input id="note-reminder" type="datetime-local" value="${n.reminder?esc(n.reminder.slice(0,16)):''}"></label><div class="notes-colors"><span>Kleur</span>${palette.map(c=>`<button type="button" class="note-swatch note-${c}${n.color===c?' selected':''}" data-note-color="${c}" aria-label="Kleur ${c}" title="Kleur ${c}">${n.color===c?'✓':''}</button>`).join('')}</div><div class="notes-options"><label><input id="note-pinned" type="checkbox" ${n.pinned?'checked':''}> Vastpinnen</label><label><input id="note-archived" type="checkbox" ${n.archived?'checked':''}> Archiveren</label></div><div class="notes-files"><label for="notes-attachment">Afbeeldingen of spraakbestanden toevoegen</label><input id="notes-attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav" multiple><ul>${(n.attachments||[]).map((a,i)=>`<li><div class="notes-file-row"><span>${esc(a.name)}</span><button class="btn" data-note-remove-file="${i}">Verwijder</button></div>${a.data?.startsWith('data:image/')?`<img class="notes-attachment-preview" src="${esc(a.data)}" alt="${esc(a.name)}" loading="lazy">`:a.data?.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(a.data)}" aria-label="${esc(a.name)}"></audio>`:''}</li>`).join('')}</ul></div><div class="notes-editor-actions"><button class="btn primary" data-note-action="save" ${busy?'disabled':''}>Opslaan</button>${n.id?`<button class="btn" data-note-action="trash">${n.trashed?'Herstellen':'Prullenbak'}</button>`:''}<span id="notes-editor-status" role="status" aria-live="polite"></span></div></section></div>`;if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)host.querySelector('#note-title')?.focus();}
+     function collect(){const n={...editing};const val=id=>pane.querySelector(id);n.title=val('#note-title').value;n.text=val('#note-text').value;n.labels=val('#note-labels').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30);n.reminder=val('#note-reminder').value?new Date(val('#note-reminder').value).toISOString():null;n.pinned=val('#note-pinned').checked;n.archived=val('#note-archived').checked;n.list=[...pane.querySelectorAll('[data-note-row]')].map(e=>({text:e.value,checked:pane.querySelector(`[data-note-check="${e.dataset.noteRow}"]`)?.checked||false}));return n;}
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/profile-ui.js next/dist/profile-ui.js
+--- a/dist/profile-ui.js	2026-12-19 14:33:00.958834173 +0000
++++ b/dist/profile-ui.js	2026-12-19 14:46:35.074250986 +0000
+@@ -304,3 +304,3 @@
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.100.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.101.zip';
+     let disposed=false,profile=null,profileError='';
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/dist/sw.js next/dist/sw.js
+--- a/dist/sw.js	2026-12-19 14:33:00.959038049 +0000
++++ b/dist/sw.js	2026-12-19 14:46:35.074622553 +0000
+@@ -1,2 +1,2 @@
+-const CACHE = 'webshade-mail-shell-0.6.100';
++const CACHE = 'webshade-mail-shell-0.6.101';
+ const SHELL = [
+@@ -48,3 +48,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.100' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.101' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/docs/CALENDAR.md next/docs/CALENDAR.md
+--- a/docs/CALENDAR.md	2026-12-19 14:33:00.951938236 +0000
++++ b/docs/CALENDAR.md	2026-12-19 14:46:35.074786880 +0000
+@@ -1,2 +1,2 @@
+-# Agenda en ICS — Webshade Mail 0.6.100
++# Agenda en ICS — Webshade Mail 0.6.101
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/package-lock.json next/package-lock.json
+--- a/package-lock.json	2026-12-19 14:33:00.956850520 +0000
++++ b/package-lock.json	2026-12-19 14:46:35.068811067 +0000
+@@ -2,3 +2,3 @@
+   "name": "webshade-mail",
+-  "version": "0.6.100",
++  "version": "0.6.101",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "webshade-mail",
+-      "version": "0.6.100",
++      "version": "0.6.101",
+       "dependencies": {
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/package.json next/package.json
+--- a/package.json	2026-12-19 14:33:00.957238923 +0000
++++ b/package.json	2026-12-19 14:46:35.069442174 +0000
+@@ -2,3 +2,3 @@
+   "name": "webshade-mail",
+-  "version": "0.6.100",
++  "version": "0.6.101",
+   "private": true,
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/packaging/windows/BUILD.md next/packaging/windows/BUILD.md
+--- a/packaging/windows/BUILD.md	2026-12-19 14:33:00.959438576 +0000
++++ b/packaging/windows/BUILD.md	2026-12-19 14:46:35.074760861 +0000
+@@ -41,3 +41,3 @@
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.100-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.101-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/packaging/windows/LEES-MIJ.txt next/packaging/windows/LEES-MIJ.txt
+--- a/packaging/windows/LEES-MIJ.txt	2026-12-19 14:33:00.959323673 +0000
++++ b/packaging/windows/LEES-MIJ.txt	2026-12-19 14:46:35.074738117 +0000
+@@ -1,4 +1,4 @@
+-Webshade Mail 0.6.100 voor Windows 10 en 11 x64
++Webshade Mail 0.6.101 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.100-x64.msi
++Webshade-Mail-Setup-0.6.101-x64.msi
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' webshade-mail/packaging/windows/WebshadeMail.cs next/packaging/windows/WebshadeMail.cs
+--- a/packaging/windows/WebshadeMail.cs	2026-12-19 14:33:00.959175200 +0000
++++ b/packaging/windows/WebshadeMail.cs	2026-12-19 14:46:35.074685688 +0000
+@@ -11,3 +11,3 @@
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.100.0")]
++[assembly: AssemblyVersion("0.6.101.0")]
+ 
