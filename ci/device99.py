@@ -6,6 +6,11 @@ def find(names,tap=True,exact=False):
   try:tree=ET.fromstring(sp.check_output(['adb','exec-out','cat','/sdcard/tree.xml']))
   except ET.ParseError:continue
   labels=[]
+  if any(n.get('text','').startswith(("Pixel Launcher isn","System UI isn")) for n in tree.iter('node')):
+   wait=next(n for n in tree.iter('node') if n.get('text')=='Wait')
+   x,y,r,b=map(int,re.findall(r'\d+',wait.get('bounds')))
+   sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
+   continue
   if names[0] in ('Je naam','Kies een sterk wachtwoord'):
    fields=[n for n in tree.iter('node') if n.attrib.get('class')=='android.widget.EditText']
    if len(fields)<2:
@@ -30,6 +35,8 @@ def find(names,tap=True,exact=False):
     if tap:sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
     return
   print(labels[:35],flush=True)
+  if i==2 and 'Nieuw contact' in labels and 'Jouw mail begint hier' in names:
+   find(['E-mail'],exact=True)
  raise AssertionError(names)
 def enter(text):
  sp.check_call(['adb','shell','input','text',text])
