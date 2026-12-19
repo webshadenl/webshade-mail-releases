@@ -91,6 +91,7 @@ try:
     g=q(container+' .phone-settings')
     print('settings',width,container,g.bounding_box(),flush=True)
     assert g.is_visible()
+    assert q(container).evaluate("e=>getComputedStyle(e).backgroundImage!='none' || getComputedStyle(e).backgroundColor!='rgba(0, 0, 0, 0)'")
     if container!='#calendar-pane':
      toggle=q(container+' [data-action=section-search]')
      toggle.click()

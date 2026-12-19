@@ -434,12 +434,12 @@ diff -U2 -r '--exclude=downloads' base/dist/profile-ui.js webshade-mail/dist/pro
      const $=selector=>root.querySelector(selector);
 diff -U2 -r '--exclude=downloads' base/dist/soft-background.css webshade-mail/dist/soft-background.css
 --- a/dist/soft-background.css	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/soft-background.css	2026-12-19 20:19:20.560579814 +0000
++++ b/dist/soft-background.css	2026-12-19 20:20:41.312949165 +0000
 @@ -37,4 +37,6 @@
    }
    @media (max-width:680px) {
-+    html[data-ui-theme][data-high-contrast="false"] #modal .ab:not(.ab-focus) {background:var(--mail-wash)}
-+    html[data-ui-theme][data-high-contrast="false"] #app #workspace > :is(#notes-pane,#calendar-pane),
++    html[data-ui-theme][data-high-contrast="false"] #modal .ab:not(.ab-focus),
++    html[data-ui-theme][data-high-contrast="false"] #app #workspace > :is(#notes-pane,#calendar-pane) {background:var(--mail-wash)}
      html[data-ui-theme][data-high-contrast="false"] #app #workspace > #mail-list-pane,
      html[data-ui-theme][data-high-contrast="false"] #mail-list-pane :is(.list-head,#mail-items),
 diff -U2 -r '--exclude=downloads' base/dist/sw.js webshade-mail/dist/sw.js
