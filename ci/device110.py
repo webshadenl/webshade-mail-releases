@@ -15,7 +15,7 @@ def find(names,tap=True,exact=False):
    x,y,r,b=map(int,re.findall(r'\d+',wait.get('bounds')))
    sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
    continue
-  if 'Notities' in names:
+  if 'Account toevoegen' in names:
    fields=[a for a in tree.iter('node') if a.get('class')=='android.widget.EditText']
    if i==2 and len(fields)==2:
     print('Button',[(a.get('bounds'),a.get('enabled')) for a in tree.iter('node') if a.get('class')=='android.widget.Button'],flush=True)
@@ -56,8 +56,8 @@ def find(names,tap=True,exact=False):
     if tap and names==['E-mail'] and (r<=x or b<=y):continue
     if tap:sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
     return
-  print(labels[-5:],flush=True)
-  if i in (1,5) and 'Mailomgeving aanmaken' in labels and 'Notities' in names:
+  print(labels[-15:],flush=True)
+  if i in (1,5) and 'Mailomgeving aanmaken' in labels and 'Account toevoegen' in names:
    sp.check_call(['adb','shell','input','keyevent','4'])
    time.sleep(2)
    find(['Mailomgeving aanmaken'])
