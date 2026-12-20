@@ -41,6 +41,11 @@ jobs:
           adb shell input keyevent 82
           curl -fsSL --retry 4 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.103/Webshade-Mail-0.6.103-Android.apk -o previous.apk
           echo 'a81f8baf5046c240eda29902650386efdf8e593f02db6e47f18f0b789f73899f  previous.apk' | sha256sum -c -
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          adb shell wm size 1080x2400
+          adb shell wm density 400
+          sleep 12
           adb install -g previous.apk
           adb install -r -g files/*.apk
           adb shell dumpsys package nl.webshade.mail | grep 'versionName=0.6.104'

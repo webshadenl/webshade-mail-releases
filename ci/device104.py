@@ -15,6 +15,7 @@ def find(names,tap=True,exact=False):
    fields=[n for n in tree.iter('node') if n.attrib.get('class')=='android.widget.EditText']
    if len(fields)<2:
     print([a.get('text') for a in tree.iter('node') if a.get('text')][:8],flush=True)
+    if i in (3,7,12,18,24):sp.run(['adb','shell','input','swipe','530','500','530','1900','450'])
     if i==15: sp.run(['adb','shell','am','start','-n','nl.webshade.mail/.MainActivity'])
     continue
    field=fields[-1 if 'wachtwoord' in names[0] else 0]
