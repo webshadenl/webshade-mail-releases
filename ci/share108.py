@@ -27,8 +27,9 @@ with sync_playwright() as pw:
   q('[data-share=system]').click()
   assert p.evaluate('window.shared.text')==expect
   show()
-  assert not q('.note-share input').is_checked()
-  if width==360:q('.note-share input').check()
+  assert not q('.note-share fieldset input').is_checked()
+  if width==1280:q('#note-portable').uncheck()
+  if width==360:q('.note-share fieldset input').check()
   q('[data-share=mail]').click()
   q('#compose[open]').wait_for()
   assert q('#compose-to').input_value()==''

@@ -2,7 +2,7 @@ name: Webshade Mail 0.6.108 Notities delen
 on:
   push:
     branches: ['build/webshade-0.6.108']
-    paths: ['ci/android0108.patch', '.github/workflows/share108.yml', 'ci/share108.py']
+    paths: ['ci/android0108.patch', '.github/workflows/share108.yml', 'ci/share108.py','ci/receive108.py']
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,9 @@ jobs:
           unzip -q source.zip
           cd webshade-mail
           patch -p1 --fuzz=0 < ../ci/android0108.patch
+          npm ci --ignore-scripts --no-audit --no-fund
           python -m pip install playwright
           python -m playwright install chromium
           python -m http.server 8117 --directory dist --bind 127.0.0.1 >/tmp/web.log 2>&1 &
           python ../ci/share108.py
+          python ../ci/receive108.py
