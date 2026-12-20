@@ -1,7 +1,7 @@
 def enter(value):
- for ch in value:
-  sp.check_call(['adb','shell','input','keyevent','KEYCODE_'+ch.upper()])
-  time.sleep(.16)
+ time.sleep(2)
+ sp.check_call(['adb','shell','input','text',value])
+ time.sleep(2)
 import subprocess as sp,time,re,xml.etree.ElementTree as ET
 def find(names,tap=True,exact=False):
  for i in range(35 if names[0]=='Je naam' else 12):
@@ -66,17 +66,17 @@ def find(names,tap=True,exact=False):
    time.sleep(2)
    find(['E-mail'],exact=True)
  raise AssertionError(names)
-# Use hardware input in this disposable emulator for predictable field positions.
-for ime in sp.check_output(['adb','shell','ime','list','-s'],text=True).splitlines():
- sp.run(['adb','shell','ime','disable',ime.strip()])
-time.sleep(12)
+sp.check_call(['adb','shell','settings','put','secure','show_ime_with_hard_keyboard','0'])
+time.sleep(20)
 find(['Je naam'])
 time.sleep(2)
 enter('linde')
+sp.run(['adb','shell','input','keyevent','111'])
 time.sleep(2)
 find(['Kies een sterk wachtwoord'])
 time.sleep(2)
 enter('zeilboot6357winter')
+sp.run(['adb','shell','input','keyevent','111'])
 time.sleep(2)
 find(['Mailomgeving aanmaken'])
 time.sleep(6)
