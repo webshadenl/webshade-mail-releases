@@ -353,6 +353,35 @@ index 5eef544..127807b 100644
    "private": true,
    "type": "module",
    "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+index fc01393..c63d6c9 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+@@ -93,7 +93,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+             Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+             PendingIntent launch=PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+             Notification notice=new Notification.Builder(context,selected)
+-                .setSmallIcon(R.drawable.ic_webshade_mono).setContentTitle("Webshade Mail")
++                .setSmallIcon(R.drawable.ic_webshade_notification).setContentTitle("Webshade Mail")
+                 .setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(body)
+                 .setCategory(MAIL.equals(channel)?Notification.CATEGORY_EMAIL:Notification.CATEGORY_REMINDER)
+                 .setContentIntent(launch).setAutoCancel(true).build();
+diff --git a/packaging/android/app/src/main/res/drawable/ic_webshade_notification.xml b/packaging/android/app/src/main/res/drawable/ic_webshade_notification.xml
+new file mode 100644
+index 0000000..83cc922
+--- /dev/null
++++ b/packaging/android/app/src/main/res/drawable/ic_webshade_notification.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24">
++    <!-- The status bar uses the full canvas, without the launcher mask. -->
++    <path android:fillColor="#FFFFFFFF"
++        android:pathData="M1,4.7Q1.6,3.5 3.5,3.5H20.5Q22.4,3.5 23,4.7L19.6,7.6L16,13.4L13.1,8.8H10.9L8,13.4L4.4,7.6Z"/>
++    <path android:fillColor="#FFFFFFFF"
++        android:pathData="M0.5,6.8L7,17.4H9L12,12.5L15,17.4H17L23.5,6.8V17.5Q23.5,20.5 20.5,20.5H3.5Q0.5,20.5 0.5,17.5Z"/>
++</vector>
 diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
 index da6380f..a00be84 100644
 --- a/packaging/windows/BUILD.md
