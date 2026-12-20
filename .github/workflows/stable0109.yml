@@ -1,0 +1,175 @@
+name: Reguliere release Webshade Mail 0.6.109
+on:
+  push:
+    branches: ['build/webshade-0.6.109']
+    paths: ['.github/workflows/stable0109.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: stable-webshade-0109
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50649527781" | jq -e '.head_sha == "de634f5bdc4b0840512e3e153042e2a055b574bf" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50649657993" | jq -e '.head_sha == "2828b67ccd47cf04e2c4945eba6b535b84ca1fce" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50649527858" | jq -e '.head_sha == "de634f5bdc4b0840512e3e153042e2a055b574bf" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50649527864" | jq -e '.head_sha == "de634f5bdc4b0840512e3e153042e2a055b574bf" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50649527783" | jq -e '.head_sha == "de634f5bdc4b0840512e3e153042e2a055b574bf" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50649922664" | jq -e '.head_sha == "49b7294dce6e1463c0ad5c01ceedef31e3066520" and .conclusion == "success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 50649657993
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 50649657993
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50649527858
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: 50649527858
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: 50649527783
+      - name: Vergelijk navigatie, appbestanden, Windows-rapport en controlesommen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 publish/verify0109.py
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6112' versionName='0.6.109'" badging.txt
+          cd files
+          echo '84f2a044da6fe7843046e1282f0f5af8116ef57e96c0e6ea19b56d408dba1e82  Webshade-Mail-Setup-0.6.109-x64.msi
+          223de9299ce266ed0ebb0c865076ad8b89ceb1bbe8071cff682ded8c3b8a8585  Webshade-Mail-ChromeOS-0.6.109.zip
+          2698285636af5f7332988ac5beaa1f7033c9e82c696e3ff78d4ae06201512c18  webshade-mail-0.6.109.zip
+          16132eda7afcedc8b516fc43266b17c25abcffc6789096886efdeba379309667  Webshade-Mail-0.6.109-Android.apk' | sha256sum -c -
+          cd ../mac
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          cd ..
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          python3 publish/validate0109.py
+          python3 - <<'PY'
+          import zipfile, pathlib
+          with zipfile.ZipFile(next(pathlib.Path("mac").glob("*.zip"))) as mac, zipfile.ZipFile("files/webshade-mail-0.6.109.zip") as source:
+              tracks=[name for name in source.namelist() if '/dist/sounds/lente_' in name and name.endswith('.mp3')]
+              assert len(tracks)==30
+              tracks += ['webshade-mail/dist/address-book.js','webshade-mail/dist/notes-ui.js','webshade-mail/dist/compose-format.js','webshade-mail/dist/compose-format.css','webshade-mail/dist/reader-tools.css','webshade-mail/dist/appearance-layout.css','webshade-mail/dist/reader-frame-size.js','webshade-mail/dist/mobile-mail.css','webshade-mail/dist/soft-background.css','webshade-mail/dist/appearance-theme.css','webshade-mail/dist/calendar-ui.js','webshade-mail/dist/app.js']
+              for track in tracks:
+                  entry,=[f for f in mac.namelist() if f.endswith('/Resources/mail/'+track.split('/',1)[1]) and not f.startswith('__MACOSX/')]
+                  assert mac.read(entry)==source.read(track)
+              print("30 Mac-geluiden vergeleken met het geteste bronpakket")
+          PY
+          cp mac/*.zip mac/*.dmg files/
+          (cd files && sha256sum *.zip *.msi *.dmg *.apk > SHA256SUMS-0.6.109.txt)
+      - name: Voeg downloads toe en controleer alle bestanden voor activering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > RELEASE-NOTES-0.6.109.md <<'ENDNOTES'
+          ## Samenwerken aan notities via e-mail
+
+          Kies **Delen → Samenwerken** in een notitie en nodig iemand uit met lees- of bewerkrechten. De ontvanger kiest **Notities → Deelnemen** en vult het adres van de eigenaar en de persoonlijke code in. Beide personen hebben Webshade Mail 0.6.109 of nieuwer nodig. Gebruik één apparaat per deelnemer voor dezelfde notitie.
+
+          - De app controleert een zichtbare, geopende gedeelde notitie elke **10 seconden**. Andere gedeelde notities worden elke **60 seconden** gecontroleerd zolang de lokale app online draait. Een lopende ronde wordt eerst afgerond. Bezorgtijd van e-mail en de beschikbaarheid van de eigenaar bepalen wanneer de ander de wijziging ziet.
+          - Wijzigingen van een ander krijgen een markering en een uitschakelbaar belletje. De app voegt aparte vinkjes samen en bewaart bij tekstconflicten een eigen kopie.
+          - De app gebruikt IMAP en SMTP. Alleen de titel, tekst en afvinklijst worden gesynchroniseerd. De persoonlijke uitnodigingscode blijft privé tussen de deelnemers aan die uitnodiging.
+          - Webshade verwerkt technische berichten in **Webshade/Notities** en ruimt ze na opslag op als de mailserver dit ondersteunt. Voor directe bezorging in de submap stel je een serverregel in via **Samenwerking beheren** of bij je mailprovider.
+
+          Wie al een testversie met nummer 0.6.109 gebruikt, kan het nieuwe pakket handmatig installeren. De versiecontrole ziet hetzelfde versienummer.
+
+          ## Downloads
+          
+          | Platform | Installatiebestand |
+          | --- | --- |
+          | Windows x64 | [MSI](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/Webshade-Mail-Setup-0.6.109-x64.msi) |
+          | Android en Chromebook met Android | [APK](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/Webshade-Mail-0.6.109-Android.apk) |
+          | Chromebook met Linux | [ChromeOS-pakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/Webshade-Mail-ChromeOS-0.6.109.zip) |
+          | Linux en eigen server | [Bronpakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/webshade-mail-0.6.109.zip) |
+          | macOS 14 of hoger, Intel en Apple Silicon | [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/Webshade-Mail-0.6.109-macOS-universal-preview.1.dmg) · [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/Webshade-Mail-0.6.109-macOS-universal-preview.1.zip) |
+          
+          ## Installatie
+          
+          Sluit Webshade Mail bij een handmatige Windows-upgrade eerst via het systeemvak. De MSI is niet digitaal ondertekend. Windows kan een onbekende uitgever melden. Laat Defender ingeschakeld.
+          
+          De Android-APK is ondertekend met hetzelfde certificaat als 0.6.108. Op een Chromebook met de Android-app kies je de APK. Het aparte ChromeOS-pakket is voor de Linux-omgeving.
+          
+          De macOS-app is een lokaal ondertekende preview zonder Apple-notarisatie.
+          
+          ## Controles
+          
+          [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.109/SHA256SUMS-0.6.109.txt) · [Windows, ChromeOS en Linux](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50649657993) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50649527858) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50649527783) · [Android-upgrade](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50649922664) · [Agendatests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50649527781) · [Browsertests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50649527864)
+          ENDNOTES
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$current" == v0.6.108 || "$current" == v0.6.109 ]]
+          if ! gh release view v0.6.109 >/dev/null 2>&1; then
+            gh release create v0.6.109 --draft --target 49b7294dce6e1463c0ad5c01ceedef31e3066520 --title 'Webshade Mail 0.6.109 — Samenwerken aan notities via e-mail' --notes-file RELEASE-NOTES-0.6.109.md
+          fi
+          gh release view v0.6.109 --json assets --jq '.assets[].name' > existing
+          for path in files/*; do
+            if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.109 "$path"; fi
+          done
+          gh release edit v0.6.109 --draft=false --latest=false
+          mkdir confirm
+          for path in files/*; do
+            name=$(basename "$path")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.109/$name" -o "confirm/$name"
+            cmp "confirm/$name" "$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-0.6.109.txt)
+          gh release edit v0.6.109 --title 'Webshade Mail 0.6.109 — Samenwerken aan notities via e-mail' --notes-file RELEASE-NOTES-0.6.109.md --prerelease=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.109" and .prerelease==false and .draft==false) | {tag_name,assets:[.assets[]|{name,digest,size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > latest.json
+      - name: Controleer de release met de updater van Webshade Mail
+        run: |
+          set -euo pipefail
+          unzip -p files/*.apk assets/program.zip > program.zip
+          unzip -qo program.zip -d app
+          node --input-type=module <<'JS'
+          import {validateRelease} from './app/server/updates.mjs';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const latest=JSON.parse(readFileSync('latest.json','utf8'));
+          for (const platform of ['windows','android']){
+            const m=validateRelease(latest,process.env.GITHUB_REPOSITORY,platform);
+            if(m.version!=='0.6.109'||createHash('sha256').update(readFileSync('confirm/'+m.fileName)).digest('hex')!==m.sha256)throw Error(platform);
+            console.log('Update gecontroleerd', platform, m.version, m.fileName);
+          }
+          JS
