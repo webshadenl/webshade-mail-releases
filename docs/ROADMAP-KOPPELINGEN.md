@@ -1,6 +1,6 @@
 # Instelwizards voor alle koppelingen
 
-Gepland voor de versies na 0.6.109. Elke koppeling krijgt een eigen stappenplan via Instellingen, ook bij het herstellen of aanpassen van een bestaande verbinding.
+In 0.6.110 is de accountwizard voor Gmail en IMAP/SMTP toegevoegd. De volgende stap is de wizard voor agenda en contacten. Elke koppeling krijgt een eigen stappenplan via Instellingen, ook bij het herstellen of aanpassen van een bestaande verbinding.
 
 ## Voorgestelde volgorde
 
