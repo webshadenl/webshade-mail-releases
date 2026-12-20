@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-dmg=Webshade-Mail-0.6.109-macOS-universal-preview.1.dmg
+dmg=Webshade-Mail-0.6.110-macOS-universal-preview.1.dmg
 if ! hdiutil create -volname 'Webshade Mail' -srcfolder image -fs HFS+ -format UDZO "$dmg"; then
   sleep 8
   hdiutil create -size 640m -fs HFS+ -volname 'Webshade Mail' -format UDRW writable.dmg

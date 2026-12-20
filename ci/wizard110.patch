@@ -268,11 +268,11 @@ diff -rN -U0 '--exclude=downloads' base109/webshade-mail/packaging/windows/Websh
 diff -rN -U0 '--exclude=downloads' base109/webshade-mail/scripts/test-wizard.py webshade-mail/scripts/test-wizard.py
 --- a/scripts/test-wizard.py	1970-01-01 00:00:00.000000000 +0000
 +++ b/scripts/test-wizard.py	2026-12-20 16:48:14.668496293 +0000
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,75 @@
 +"""Run with Playwright and Chromium. All mail endpoints are simulated."""
 +import http.server, threading, functools, os
 +from pathlib import Path
-+from playwright.sync_api import sync_playwright
++from playwright.sync_api import sync_playwright, expect
 +class Handler(http.server.SimpleHTTPRequestHandler):
 +    def log_message(self,*args): pass
 +server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(Path(__file__).resolve().parents[1]/'dist')))
@@ -312,8 +312,7 @@ diff -rN -U0 '--exclude=downloads' base109/webshade-mail/scripts/test-wizard.py 
 +            f.locator('input[name=label]').fill('Werk')
 +            f.locator('input[name=email]').fill('linde@test.example')
 +            advance()
-+            f.locator('[name=imapHost]').evaluate("e=>e.value")
-+            p.wait_for_function("document.querySelector('[name=imapHost]')?.value==='imap.test.example'")
++            expect(f.locator("[name=imapHost]")).to_have_value("imap.test.example")
 +            check('servers')
 +            assert searches==[dict(email='linde@test.example')]
 +            advance();check('login')

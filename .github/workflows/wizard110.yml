@@ -24,7 +24,7 @@ jobs:
           cd webshade-mail
           patch -p1 --fuzz=0 < ../ci/wizard110.patch
           python scripts/package-release.py
-          echo 'aca6dd51e3664e026b67bc4cf415bb4f9fc85e561bb38fcb607a6d9d6458f229  dist/downloads/webshade-mail-0.6.110.zip' | sha256sum -c -
+          echo '2b190671c93f2a5d47cd448e3604aec8bee9499d016b2adec9448a85c20add37  dist/downloads/webshade-mail-0.6.110.zip' | sha256sum -c -
           python -m pip install playwright
           CHROMIUM=$(which google-chrome) python scripts/test-wizard.py
       - if: always()
