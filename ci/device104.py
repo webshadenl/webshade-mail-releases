@@ -13,9 +13,12 @@ def find(names,tap=True,exact=False):
    continue
   if 'Notities' in names:
    fields=[a for a in tree.iter('node') if a.get('class')=='android.widget.EditText']
+   if i==2 and len(fields)==2:
+    print('Button',[(a.get('bounds'),a.get('enabled')) for a in tree.iter('node') if a.get('class')=='android.widget.Button'],flush=True)
+    sp.run(['adb','shell','input','keyevent','66'])
    print('Setup fields',[(a.get('bounds'),len(a.get('text','')),a.get('focused')) for a in fields],flush=True)
    if len(fields)==2 and i in (1,5,9):
-    for a,value in zip(fields,['Testprofiel','TestProfiel96ABC8721']):
+    for a,value in zip(fields,['linde','zeilboot6357winter']):
      x,y,r,b=map(int,re.findall(r'\d+',a.get('bounds')))
      sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
      time.sleep(1)
@@ -32,7 +35,7 @@ def find(names,tap=True,exact=False):
     if i==15: sp.run(['adb','shell','am','start','-n','nl.webshade.mail/.MainActivity'])
     continue
    field=fields[-1 if 'wachtwoord' in names[0] else 0]
-   if i<2:continue
+   if i<1:continue
    print('Veld',field.attrib['bounds'],field.attrib.get('password'),flush=True)
    x,y,r,b=map(int,re.findall(r'\d+',field.attrib['bounds']))
    sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
@@ -62,14 +65,14 @@ def find(names,tap=True,exact=False):
 # Use hardware input in this disposable emulator for predictable field positions.
 for ime in sp.check_output(['adb','shell','ime','list','-s'],text=True).splitlines():
  sp.run(['adb','shell','ime','disable',ime.strip()])
-time.sleep(16)
+time.sleep(12)
 find(['Je naam'])
 time.sleep(2)
-sp.check_call(['adb','shell','input','text','Testprofiel'])
+sp.check_call(['adb','shell','input','text','linde'])
 time.sleep(2)
 find(['Kies een sterk wachtwoord'])
 time.sleep(2)
-sp.check_call(['adb','shell','input','text','TestProfiel96ABC8721'])
+sp.check_call(['adb','shell','input','text','zeilboot6357winter'])
 time.sleep(2)
 find(['Mailomgeving aanmaken'])
 time.sleep(6)
