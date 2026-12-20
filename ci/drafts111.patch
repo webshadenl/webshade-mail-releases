@@ -1,0 +1,516 @@
+diff --git a/README.md b/README.md
+index dc84cbd..fdfb8ae 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.110
++# Webshade Mail 0.6.111
+ 
+ **Samen aan een notitie werken** — Via bestaande mailboxen, met afvinklijsten, persoonlijke uitnodigingen en automatische verwerking van updates. Zie [Installatie en gebruik](docs/NOTITIES-SAMEN.md).
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 3787abf..8027c34 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -332,10 +332,10 @@
+     el.innerHTML=html;el.dataset.viewKey=S.viewKey||'';
+     if(sameView){el.scrollTop=scroll;if(anchor){const row=$$('[data-message],[data-draft]',el).find(row=>anchor.message!==undefined?row.dataset.message===anchor.message:row.dataset.draft===anchor.draft);if(row)el.scrollTop+=row.getBoundingClientRect().top-el.getBoundingClientRect().top-anchor.offset;}if(focus){const row=$$('[data-message],[data-draft]',el).find(row=>focus.message!==undefined?row.dataset.message===focus.message:row.dataset.draft===focus.draft);(focus.follow?row?.querySelector('[data-follow-up]'):focus.star?row?.querySelector('[data-star]'):focus.checkbox?row?.querySelector('[data-select-message]'):row)?.focus({preventScroll:true});}}else el.scrollTop=0;
+   }
+-  function selectionContext(){return S.accountId&&!appDrafts()?mailViews.key(mailboxView()):'';}
++  function selectionContext(){return S.accountId?mailViews.key(mailboxView()):'';}
+   let phoneSelection=null;
+   function selectingOnPhone(){
+-    return mobileNavViewport.matches&&!appDrafts()&&!!S.accountId&&
++    return mobileNavViewport.matches&&!!S.accountId&&
+       (phoneSelection===S.viewKey&&phoneSelection!==null||mailSelection.count()>0);
+   }
+   function phoneSearch(open,keyboard=false){
+@@ -389,14 +389,20 @@
+         if(original&&!original.hidden)body+=item(command,symbol,original.textContent,undefined,original.disabled);
+       }
+     }
++    if(S.accountId&&appDrafts())body+=item('phone-select','check','Concepten selecteren',undefined,!visibleDrafts().length||!!bulkOperation);
+     if(S.accountId)body+=item('refresh','refresh','Vernieuwen');
+     body+=item('settings','settings','Instellingen')+'</div>';
+     modal('Meer opties',body);
+   }
++  const selectionRow=key=>appDrafts()?{localDraftId:key}:findRow(key);
+   function updateSelection(){
++    const drafts=appDrafts(),rows=drafts?visibleDrafts().map(d=>selectionRow(d.id)):S.messages;
+     const container=$('#mail-selection');if(!container)return;
+-    const settled=S.viewKey===mailViews.key(mailboxView());mailSelection.setContext(selectionContext());mailSelection.setRows(appDrafts()||!settled?[]:S.messages);
+-    container.hidden=appDrafts()||!S.accountId;
++    const settled=S.viewKey===mailViews.key(mailboxView());mailSelection.setContext(selectionContext());mailSelection.setRows(settled?rows:[]);
++    container.hidden=!S.accountId;
++    for(const button of $$('[data-bulk-action]',container)){
++      if(['read','unread','star','unstar','archive'].includes(button.dataset.bulkAction))button.hidden=drafts;
++    }
+     const count=mailSelection.count(),all=$('#select-loaded'),label=$('#selected-count'),actions=$('#selection-actions');
+     container.dataset.empty=String(count===0);
+     if(phoneSelection!==S.viewKey)phoneSelection=null;
+@@ -408,7 +414,7 @@
+     const done=$('[data-action="phone-select-end"]');
+     if(done)done.disabled=!!bulkOperation;
+     const selectOption=$('#modal [data-phone-item="phone-select"]');
+-    if(selectOption)selectOption.disabled=!S.messages.length||!!bulkOperation;
++    if(selectOption)selectOption.disabled=!rows.length||!!bulkOperation;
+     renderEmptyTrashButton();
+     if(label)label.hidden=(inTrash()||inNewsletters()||!S.serverFolder&&S.folder==='inbox')&&!count;
+     const moveToTrash=$('[data-bulk-action="trash"]',container);
+@@ -418,12 +424,15 @@
+       const n=count?watchTargets().size:0;
+       $('span',watchButton).textContent=n===1?'Afzender volgen':'Afzenders volgen';
+     }
+-    if(moveToTrash)moveToTrash.hidden=inTrash();
++    if(moveToTrash){
++      moveToTrash.hidden=inTrash();
++      moveToTrash.textContent=drafts?'Definitief verwijderen':'Prullenbak';
++    }
+     if(label){const text=count?`${count} geselecteerd`:'Geen berichten geselecteerd';if(label.textContent!==text)label.textContent=text;}
+-    if(all){all.checked=!!S.messages.length&&count===S.messages.length;all.indeterminate=count>0&&count<S.messages.length;all.disabled=!!bulkOperation||!settled||!S.messages.length;all.setAttribute('aria-label',`Alle ${S.messages.length} geladen berichten selecteren`);}
++    if(all){all.checked=!!rows.length&&count===rows.length;all.indeterminate=count>0&&count<rows.length;all.disabled=!!bulkOperation||!settled||!rows.length;all.setAttribute('aria-label',`Alle ${rows.length} ${drafts?'zichtbare concepten':'geladen berichten'} selecteren`);}
+     if(actions)actions.hidden=!count;
+     $$('[data-bulk-action],[data-action="clear-selection"]',container).forEach(button=>button.disabled=!!bulkOperation||!count);
+-    const byUid=new Map(S.messages.map(row=>[messageKey(row),row]));
++    const byUid=new Map(rows.map(row=>[drafts?row.localDraftId:messageKey(row),row]));
+     $$('[data-select-message]',$('#mail-items')).forEach(input=>{const row=byUid.get(input.dataset.selectMessage);input.checked=!!row&&mailSelection.has(row);input.disabled=!!bulkOperation||!settled;});
+   }
+   function selectionStatus(text='') {const el=$('#selection-status');if(el){if(el.textContent!==text)el.textContent=text;el.hidden=!text;}}
+@@ -644,7 +653,36 @@
+     }catch(error){if(bulkOperation===operation)toast(error.message,true);}
+     finally{if(bulkOperation===operation){bulkOperation=null;updateSelection();}}
+   }
++  async function removeSelectedDrafts(){
++    const ids=mailSelection.selected().map(row=>row.localDraftId);
++    if(bulkOperation||!ids.length||ids.some(id=>!id)||S.viewKey!==selectionContext())return;
++    if(!confirm((ids.length===1?'Dit concept':ids.length+' concepten')+' definitief verwijderen? Ook de bijlagen gaan verloren.'))return;
++    const op={accountId:S.accountId,session:S.session,context:selectionContext()};
++    bulkOperation=op;
++    const current=()=>bulkOperation===op&&op.session===S.session&&op.context===selectionContext();
++    const removed=new Set();
++    updateSelection();
++    try{
++      for(const id of ids){
++        if(!current())break;
++        try{
++          await api(`${base(op.accountId)}/drafts/${encodeURIComponent(id)}`,'DELETE');
++          removed.add(id);
++        }catch{/* Houd niet-bevestigde concepten geselecteerd. */}
++      }
++    }finally{
++      if(current()){
++        S.drafts=S.drafts.filter(d=>!removed.has(d.id));
++        if(removed.size===ids.length)phoneSelection=null;
++        renderDrafts();renderSidebar();
++        selectionStatus(removed.size===ids.length?'':`${ids.length-removed.size} niet verwijderd. Probeer het opnieuw.`);
++        if(removed.size)toast(removed.size===1?'Concept verwijderd.':removed.size+' concepten verwijderd.');
++      }
++      if(bulkOperation===op){bulkOperation=null;updateSelection();}
++    }
++  }
+   async function bulkAction(action){
++    if(appDrafts())return action==='trash'?removeSelectedDrafts():undefined;
+     if(action==='watch')return followSelection();
+     if(bulkOperation||appDrafts()||!['archive','trash','read','unread','star','unstar'].includes(action))return;
+     const rows=mailSelection.selected();if(!rows.length)return;
+@@ -2127,18 +2165,21 @@
+     const older=S.windowBefore!=null,bottom=$('#list-bottom');bottom.style.flexWrap='wrap';bottom.style.gap='8px';
+     bottom.innerHTML=`<span>${S.messages.length} bericht${S.messages.length===1?'':'en'} geladen${older?' · Oudere berichten':''}</span><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${older?'<button type="button" class="btn small soft" style="min-height:44px" data-action="latest-messages">Nieuwste berichten</button>':''}${S.hasMore?`<button type="button" class="btn small soft" style="min-height:44px" data-action="load-more">${S.messages.length>=MAX_LOADED_MESSAGES?'Verder naar oudere berichten':'Meer laden (max. 100)'}</button>`:!older?`<span>${DEMO?'Voorbeeldomgeving':S.cache?.offline?'Lokale kopie':combined()?'Alle inboxen':'Alleen dit account'}</span>`:''}</div>`;updateSelection();
+   }
+-  function renderDrafts(){
+-    const searchButton=$('[data-action="mail-search-filters"]');
+-    if(searchButton){searchButton.disabled=true;searchButton.classList.remove('active');}
++  function visibleDrafts(){
+     const {query,searchFields}=mailboxView(),term=query.toLowerCase();
+     const [start,end]=searchBounds(searchFields);
+-    const items=S.drafts.filter(d=>{
++    return S.drafts.filter(d=>{
+       if(!term)return true;
+       const updated=Date.parse(d.updatedAt);
+       if(start!=null&&!(updated>=start)||end!=null&&!(updated<end))return false;
+       return [d.to,d.subject,d.preview||textFromHtml(d.html)].join(' ').toLowerCase().includes(term);
+     }).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt));
+-    writeMailbox(items.length?items.map(d=>`<div class="mail-item" data-draft="${esc(d.id)}" role="button" tabindex="0"><span class="sender-avatar">${icon('draft')}</span><div class="mail-copy"><div class="mail-row1"><span class="mail-sender">${esc(d.to?d.to.split(/[;,]/).map(s=>s.trim()).filter(Boolean).map(value=>listContact(value,'','Ontvanger')).join(', '):'Nog geen ontvanger')}</span><span class="mail-time">${fmtTime(d.updatedAt)}</span></div><div class="mail-subject">${esc(d.subject||'(Geen onderwerp)')}</div><div class="mail-preview">${esc((d.preview||textFromHtml(d.html)).slice(0,100)||'Begin met schrijven…')}</div><div class="mail-meta"><span class="draft-marker">Concept</span></div></div></div>`).join(''):`<div class="empty-state"><div>${icon('draft')}</div><h2>Nog geen concepten</h2><p>Bewaar een nieuw bericht als concept om er later aan verder te werken.</p></div>`);
++  }
++  function renderDrafts(){
++    const searchButton=$('[data-action="mail-search-filters"]');
++    if(searchButton){searchButton.disabled=true;searchButton.classList.remove('active');}
++    const items=visibleDrafts();
++    writeMailbox(items.length?items.map(d=>`<div class="mail-item" data-draft="${esc(d.id)}" role="button" tabindex="0"><label class="message-selector"><input type="checkbox" data-select-message="${esc(d.id)}" aria-label="Selecteer concept: ${esc(d.subject||'(Geen onderwerp)')}"></label><span class="sender-avatar">${icon('draft')}</span><div class="mail-copy"><div class="mail-row1"><span class="mail-sender">${esc(d.to?d.to.split(/[;,]/).map(s=>s.trim()).filter(Boolean).map(value=>listContact(value,'','Ontvanger')).join(', '):'Nog geen ontvanger')}</span><span class="mail-time">${fmtTime(d.updatedAt)}</span></div><div class="mail-subject">${esc(d.subject||'(Geen onderwerp)')}</div><div class="mail-preview">${esc((d.preview||textFromHtml(d.html)).slice(0,100)||'Begin met schrijven…')}</div><div class="mail-meta"><span class="draft-marker">Concept</span></div></div></div>`).join(''):`<div class="empty-state"><div>${icon('draft')}</div><h2>Nog geen concepten</h2><p>Bewaar een nieuw bericht als concept om er later aan verder te werken.</p></div>`);
+     $('#list-bottom').innerHTML=`<span>${items.length} concept${items.length===1?'':'en'}</span><span>In deze app bewaard</span>`;updateSelection();
+   }
+   async function openDraft(draft){
+@@ -2301,9 +2342,9 @@
+   }
+   const pendingMoves=new WeakSet();
+   function selectOnHold(key){
+-    if(!mobileNavViewport.matches||S.mode!=='mail'||!S.accountId||appDrafts()||bulkOperation||
++    if(!mobileNavViewport.matches||S.mode!=='mail'||!S.accountId||bulkOperation||
+        !S.viewKey||S.viewKey!==selectionContext()||document.querySelector('dialog[open]'))return;
+-    const row=findRow(key);
++    const row=selectionRow(key);
+     if(!row||pendingMoves.has(row))return;
+     if(!mailSelection.has(row))mailSelection.toggle(row);
+     if(!mailSelection.has(row))return;
+@@ -2745,7 +2786,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.110')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.111')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2774,7 +2815,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.110.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.111.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2798,7 +2839,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.110.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.111.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -3242,7 +3283,7 @@
+   document.addEventListener('click',async event=>{
+     const checkbox=event.target.closest('[data-select-message]');
+     if(!checkbox&&event.target.closest('.message-selector'))return;
+-    if(checkbox){event.stopPropagation();if(bulkOperation)return;const row=findRow(checkbox.dataset.selectMessage);if(row){mailSelection.toggle(row,{shift:event.shiftKey===true});updateSelection();}return;}
++    if(checkbox){event.stopPropagation();if(bulkOperation)return;const row=selectionRow(checkbox.dataset.selectMessage);if(row){mailSelection.toggle(row,{shift:event.shiftKey===true});updateSelection();}return;}
+     if(event.target.id==='select-loaded'){if(bulkOperation)return;if(event.target.checked)mailSelection.selectAll();else mailSelection.clear();updateSelection();return;}
+     const btn=event.target.closest('button,a,[data-message],[data-draft]');if(!btn)return;
+     if(btn.dataset.action==='sender-check'){
+@@ -3273,7 +3314,9 @@
+       if(m&&selectingOnPhone()){if(!bulkOperation){mailSelection.toggle(m);updateSelection();}return;}
+       if(m)await openMessage(m);return;
+     }
+-    if(btn.dataset.draft){const d=S.drafts.find(d=>d.id===btn.dataset.draft);if(d)await openDraft(d);return;}
++    if(btn.dataset.draft){const d=S.drafts.find(d=>d.id===btn.dataset.draft);if(!d||bulkOperation)return;
++      if(selectingOnPhone()){mailSelection.toggle(selectionRow(d.id));updateSelection();return;}
++      await openDraft(d);return;}
+     if(btn.dataset.importNote!==undefined){await importSharedNote(btn.dataset.importNote);return;}
+     if(btn.dataset.download!==undefined){await downloadAttachment(btn.dataset.download);return;}
+     if(btn.dataset.contactsAccount||btn.dataset.serverAccount){
+@@ -3604,7 +3647,7 @@
+       }
+       return;
+     }
+-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'&&event.target.closest('#mail-items')&&!event.target.closest('textarea,[contenteditable="true"]')&&(!event.target.matches('input')||event.target.matches('[data-select-message]'))&&!appDrafts()){
++    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'&&event.target.closest('#mail-items')&&!event.target.closest('textarea,[contenteditable="true"]')&&(!event.target.matches('input')||event.target.matches('[data-select-message]'))){
+       event.preventDefault();if(!bulkOperation){mailSelection.selectAll();updateSelection();}return;
+     }
+     if(document.querySelector('dialog[open]'))return;
+diff --git a/dist/demo.js b/dist/demo.js
+index 182e17f..fedecd6 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.110'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.111'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 7dbcc75..7aca0cd 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.110">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.111">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.110">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.111">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.110">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.111">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.110">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.111">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.110">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.110">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.111">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.111">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.111">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.111">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.111">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.111">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.111">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.111">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.110"></script>
++  <script src="/appearance.js?ui=0.6.111"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.110"></script>
++  <script src="/todo.js?ui=0.6.111"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.110"></script>
++  <script src="/profile-ui.js?ui=0.6.111"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.110"></script>
++  <script src="/reader-html.js?ui=0.6.111"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,19 +145,19 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.110"></script>
++  <script src="/message-menu.js?ui=0.6.111"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.110"></script>
+-  <script src="/rich-format.js?ui=0.6.110"></script>
+-  <script src="/compose-format.js?ui=0.6.110"></script>
+-  <script src="/google-contacts.js?ui=0.6.110"></script>
+-  <script src="/address-book.js?ui=0.6.110"></script>
+-  <script src="/server-forms.js?ui=0.6.110"></script>
+-  <script src="/mail-services.js?ui=0.6.110"></script>
+-  <script src="/app.js?ui=0.6.110"></script>
++  <script src="/local-fonts.js?ui=0.6.111"></script>
++  <script src="/rich-format.js?ui=0.6.111"></script>
++  <script src="/compose-format.js?ui=0.6.111"></script>
++  <script src="/google-contacts.js?ui=0.6.111"></script>
++  <script src="/address-book.js?ui=0.6.111"></script>
++  <script src="/server-forms.js?ui=0.6.111"></script>
++  <script src="/mail-services.js?ui=0.6.111"></script>
++  <script src="/app.js?ui=0.6.111"></script>
+ </body>
+ </html>
+diff --git a/dist/mail-selection.js b/dist/mail-selection.js
+index b176661..4140ade 100644
+--- a/dist/mail-selection.js
++++ b/dist/mail-selection.js
+@@ -3,6 +3,7 @@
+   'use strict';
+ 
+   function rowKey(row) {
++    if(typeof row?.localDraftId==='string'&&row.localDraftId)return JSON.stringify(['draft',row.localDraftId]);
+     if(!row||typeof row.folder!=='string'||!row.folder||!['string','number'].includes(typeof row.uidValidity)||!String(row.uidValidity)||!['string','number'].includes(typeof row.uid))return null;
+     const uid=Number(row.uid);
+     if(!Number.isSafeInteger(uid)||uid<1)return null;
+diff --git a/dist/message-menu.js b/dist/message-menu.js
+index 26005f9..ca9ece0 100644
+--- a/dist/message-menu.js
++++ b/dist/message-menu.js
+@@ -5,7 +5,7 @@ window.MailMessageMenu=(()=>{
+     let active,hold,secondary,swallow,phonePress;
+     const control=target=>target.closest('button,a,input,label');
+     const recentPress=()=>phonePress&&phonePress.until>Date.now();
+-    const find=target=>target?.closest?.('#mail-items .mail-item[data-message]');
++    const find=target=>target?.closest?.('#mail-items .mail-item[data-message]')||(isPhone()?target?.closest?.('#mail-items .mail-item[data-draft]'):null);
+     function cancelHold(){clearTimeout(hold?.timer);hold=null;}
+     function dismiss(restore=false){
+       const old=active;
+@@ -92,7 +92,7 @@ window.MailMessageMenu=(()=>{
+         // A native contextmenu and the timer can both fire for one finger.
+         // Consume its release even if the selection toolbar moves the rows.
+         swallow={row,phone:true,until:press.until};
+-        if(isPhone())selectOnHold(row.dataset.message);
++        if(isPhone())selectOnHold(row.dataset.message??row.dataset.draft);
+       }else if(!isPhone()){
+         swallow={row,until:Date.now()+1800};
+         open(row,x,y);
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 4037c97..99d1b6c 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.110.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.111.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+diff --git a/dist/sw.js b/dist/sw.js
+index 96bbbc3..c027924 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.110';
++const CACHE = 'webshade-mail-shell-0.6.111';
+ const SHELL = [
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+@@ -46,7 +46,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.110' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.111' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 975b8b7..778736c 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.110",
++  "version": "0.6.111",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.110",
++      "version": "0.6.111",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 6781809..c9a3241 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.110",
++  "version": "0.6.111",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index 6090f23..e2f5109 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.110-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.111-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 8e68602..52c921d 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.110 voor Windows 10 en 11 x64
++Webshade Mail 0.6.111 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.110-x64.msi
++Webshade-Mail-Setup-0.6.111-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 4a57be2..b62fe99 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.110.0")]
++[assembly: AssemblyVersion("0.6.111.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 041469b..ad15406 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.110'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.111'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/test/list-navigation.test.mjs b/test/list-navigation.test.mjs
+index 7ae7dc1..d4a97ee 100644
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -1351,3 +1351,31 @@ test('phone hold enters selection directly and keeps earlier selections without
+   assert.equal(h.app.mailSelection.count(),2);
+   assert.equal(h.app.S.selected,null);
+ });
++
++test('mobile drafts support hold, tap, cancel and retry after partial deletion',async()=>{
++  const drafts=['one','two','three'].map(id=>({id,subject:id,updatedAt:'2026-12-15T12:00:00Z'}));
++  const path='/api/accounts/a/drafts';
++  const h=harness({responses:{[path]:{drafts},[path+'/one']:{ok:true},[path+'/two']:({respond})=>respond({error:'failed'},500)}});
++  h.context.innerWidth=390;
++  const init=h.app.activateAccount('a');h.take('a').respond(list());await init;
++  await h.app.openFolder('drafts');
++  const tap=dataset=>{
++    const button=h.context.document.createElement('div');Object.assign(button.dataset,dataset);
++    button.closest=s=>s==='button,a,[data-message],[data-draft]'?button:null;
++    return h.events.get('document:click')({target:button,preventDefault(){},stopPropagation(){}});
++  };
++  h.app.selectOnHold('one');await tap({draft:'two'});
++  assert.equal(h.app.mailSelection.count(),2);
++  h.context.confirm=()=>false;
++  await h.app.bulkAction('trash');
++  assert.equal(h.calls.filter(c=>c.method==='DELETE').length,0);
++  h.context.confirm=()=>true;
++  await h.app.bulkAction('trash');
++  assert.deepEqual(h.calls.filter(c=>c.method==='DELETE').map(c=>c.path),[path+'/one',path+'/two']);
++  assert.equal(h.app.mailSelection.count(),1);
++  assert.equal(h.app.mailSelection.selected()[0].localDraftId,'two');
++  assert.ok(h.html().includes('data-draft="three"'));
++  assert.ok(!h.html().includes('data-draft="one"'));
++  await tap({action:'phone-select-end'});
++  assert.equal(h.app.mailSelection.count(),0);
++});
