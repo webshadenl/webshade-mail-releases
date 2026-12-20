@@ -24,6 +24,7 @@ jobs:
           set -eu
           mkdir files
           python3 publish/verify0111.py
+          echo 'e75b3502728678d2c9842899386f6122b21995d27b2cdace9dcb5b6309b8f9c8  files/Webshade-Mail-0.6.111-Android.apk' | sha256sum -c -
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose files/*.apk
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
