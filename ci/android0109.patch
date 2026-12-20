@@ -218,7 +218,7 @@ diff -N -U2 -r '--exclude=downloads' base108/dist/index.html webshade-mail/dist/
  </html>
 diff -N -U2 -r '--exclude=downloads' base108/dist/notes-ui.js webshade-mail/dist/notes-ui.js
 --- a/dist/notes-ui.js	2026-12-08 00:00:00.000000000 +0000
-+++ b/dist/notes-ui.js	2026-12-20 16:04:24.300589088 +0000
++++ b/dist/notes-ui.js	2026-12-20 16:20:21.505966477 +0000
 @@ -48,5 +48,7 @@
      return portable(n,n.attachments);
    }
@@ -281,12 +281,12 @@ diff -N -U2 -r '--exclude=downloads' base108/dist/notes-ui.js webshade-mail/dist
 +      }finally{busy=false;}
 +    }
 +    async function poll(){
-+      if(disposed||demo||polling||busy||dirty||document.hidden||pane.querySelector('dialog[open]')||
++      if(disposed||demo||polling||document.hidden||
 +        (editing?!editing.sharing:!notes.some(n=>n.sharing)))return;
 +      const current=editing;
 +      polling=true;
 +      try{
-+        const result=await request('/api/notes/changes','POST',{id:current?.id});
++        const result=await request('/api/notes/changes','POST',{id:current?.id,visible:!!current});
 +        if(disposed||busy||dirty||current!==editing||pane.querySelector('dialog[open]'))return;
 +        if(!current){
 +          if(JSON.stringify(notes)!==JSON.stringify(result.notes)&&!pane.querySelector('#notes-search:focus')){
@@ -430,7 +430,7 @@ diff -N -U2 -r '--exclude=downloads' base108/dist/notes-ui.js webshade-mail/dist
      }
 -    function edit(note){editing=note||{title:'',text:'',list:[],labels:[],color:'default',pinned:false,archived:false,trashed:false,attachments:[],reminder:null};dirty=false;drawEditor();}
 -    function drawEditor(){const n=editing;if(!n)return;const host=pane.querySelector('#note-edit-host');host.innerHTML=`<div class="notes-modal-wrap"><section class="notes-editor" role="dialog" aria-modal="true" aria-label="Notitie bewerken"><div class="notes-editor-top"><h2>${n.id?'Notitie bewerken':'Nieuwe notitie'}</h2><button type="button" class="btn note-share-trigger" data-note-action="share" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Delen</button><button class="btn" data-note-action="close" aria-label="Sluiten">✕</button></div><label>Titel<input id="note-title" maxlength="250" value="${esc(n.title)}"></label><label>Tekst<textarea id="note-text" rows="6" maxlength="100000">${esc(n.text)}</textarea></label><div class="notes-list"><div class="notes-editor-sub">Afvinklijst <button class="btn" data-note-action="add-row">+ Regel</button></div><div id="note-list-rows">${(n.list||[]).map((x,i)=>`<div class="notes-check-row"><input type="checkbox" data-note-check="${i}" ${x.checked?'checked':''} aria-label="Afgevinkt"><input data-note-row="${i}" value="${esc(x.text)}" maxlength="1000" aria-label="Lijstregel ${i+1}"><button class="btn" data-note-remove-row="${i}" aria-label="Regel verwijderen">✕</button></div>`).join('')}</div></div><label>Labels (gescheiden door komma's)<input id="note-labels" maxlength="1500" value="${esc((n.labels||[]).join(', '))}"></label><label>Herinnering<input id="note-reminder" type="datetime-local" value="${n.reminder?esc(n.reminder.slice(0,16)):''}"></label><div class="notes-colors"><span>Kleur</span>${palette.map(c=>`<button type="button" class="note-swatch note-${c}${n.color===c?' selected':''}" data-note-color="${c}" aria-label="Kleur ${c}" title="Kleur ${c}">${n.color===c?'✓':''}</button>`).join('')}</div><div class="notes-options"><label><input id="note-pinned" type="checkbox" ${n.pinned?'checked':''}> Vastpinnen</label><label><input id="note-archived" type="checkbox" ${n.archived?'checked':''}> Archiveren</label></div><div class="notes-files"><label for="notes-attachment">Afbeeldingen of spraakbestanden toevoegen</label><input id="notes-attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav" multiple><ul>${(n.attachments||[]).map((a,i)=>`<li><div class="notes-file-row"><span>${esc(a.name)}</span><button class="btn" data-note-remove-file="${i}">Verwijder</button></div>${a.data?.startsWith('data:image/')?`<img class="notes-attachment-preview" src="${esc(a.data)}" alt="${esc(a.name)}" loading="lazy">`:a.data?.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(a.data)}" aria-label="${esc(a.name)}"></audio>`:''}</li>`).join('')}</ul></div><div class="notes-editor-actions"><button class="btn primary" data-note-action="save" ${busy?'disabled':''}>Opslaan</button>${n.id?`<button class="btn" data-note-action="trash">${n.trashed?'Herstellen':'Prullenbak'}</button>`:''}<span id="notes-editor-status" role="status" aria-live="polite"></span></div></section></div>`;if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)host.querySelector('#note-title')?.focus();}
-+    function edit(note){stale=false;editing=note||{title:'',text:'',list:[],labels:[],color:'default',pinned:false,archived:false,trashed:false,attachments:[],reminder:null};dirty=false;drawEditor();}
++    function edit(note){stale=false;editing=note||{title:'',text:'',list:[],labels:[],color:'default',pinned:false,archived:false,trashed:false,attachments:[],reminder:null};dirty=false;drawEditor();if(editing?.sharing)void poll();}
 +    function drawEditor(quiet=false){const n=editing;if(!n)return;const host=pane.querySelector('#note-edit-host');host.innerHTML=`<div class="notes-modal-wrap"><section class="notes-editor" role="dialog" aria-modal="true" aria-label="Notitie bewerken"><div class="notes-editor-top"><h2>${n.id?'Notitie bewerken':'Nieuwe notitie'}</h2><button type="button" class="btn note-share-trigger" data-note-action="share" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Delen</button><button class="btn" data-note-action="close" aria-label="Sluiten">✕</button></div>${n.sharing?`<p role="status" id="sync-state">${esc(status(n))}</p><button class="btn" id="save-private" data-note-action="private" hidden>Bewaar mijn versie als kopie</button>`:''}<label>Titel<input id="note-title" maxlength="250" value="${esc(n.title)}"></label><label>Tekst<textarea id="note-text" rows="6" maxlength="100000">${esc(n.text)}</textarea></label><div class="notes-list"><div class="notes-editor-sub">Afvinklijst <button class="btn" data-note-action="add-row">+ Regel</button></div><div id="note-list-rows">${(n.list||[]).map((x,i)=>`<div class="notes-check-row"><input type="checkbox" data-note-check="${i}" ${x.checked?'checked':''} aria-label="Afgevinkt"><input data-note-row="${i}" value="${esc(x.text)}" maxlength="1000" aria-label="Lijstregel ${i+1}"><button class="btn" data-note-remove-row="${i}" aria-label="Regel verwijderen">✕</button></div>`).join('')}</div></div><label>Labels (gescheiden door komma's)<input id="note-labels" maxlength="1500" value="${esc((n.labels||[]).join(', '))}"></label><label>Herinnering<input id="note-reminder" type="datetime-local" value="${n.reminder?esc(n.reminder.slice(0,16)):''}"></label><div class="notes-colors"><span>Kleur</span>${palette.map(c=>`<button type="button" class="note-swatch note-${c}${n.color===c?' selected':''}" data-note-color="${c}" aria-label="Kleur ${c}" title="Kleur ${c}">${n.color===c?'✓':''}</button>`).join('')}</div><div class="notes-options"><label><input id="note-pinned" type="checkbox" ${n.pinned?'checked':''}> Vastpinnen</label><label><input id="note-archived" type="checkbox" ${n.archived?'checked':''}> Archiveren</label></div><div class="notes-files"><label for="notes-attachment">Afbeeldingen of spraakbestanden toevoegen</label><input id="notes-attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav" multiple><ul>${(n.attachments||[]).map((a,i)=>`<li><div class="notes-file-row"><span>${esc(a.name)}</span><button class="btn" data-note-remove-file="${i}">Verwijder</button></div>${a.data?.startsWith('data:image/')?`<img class="notes-attachment-preview" src="${esc(a.data)}" alt="${esc(a.name)}" loading="lazy">`:a.data?.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(a.data)}" aria-label="${esc(a.name)}"></audio>`:''}</li>`).join('')}</ul></div><div class="notes-editor-actions"><button class="btn primary" data-note-action="save" ${busy?'disabled':''}>Opslaan</button>${n.id&&!n.sharing?`<button class="btn" data-note-action="trash">${n.trashed?'Herstellen':'Prullenbak'}</button>`:''}<span id="notes-editor-status" role="status" aria-live="polite"></span></div></section></div>`;if(n.sharing?.role==='read'||n.sharing?.waiting){
 +        host.querySelectorAll('#note-title,#note-text,[data-note-row],[data-note-check],[data-note-remove-row],[data-note-action="add-row"]').forEach(el=>el.disabled=true);
 +      }
@@ -479,12 +479,16 @@ diff -N -U2 -r '--exclude=downloads' base108/dist/notes-ui.js webshade-mail/dist
 +        if(dirty&&editing.sharing&&!stale){void persist(true);return true;}
          if(!dirty||confirm('Niet-opgeslagen wijzigingen aan deze notitie verlaten?')){editing=null;draw();}
          return true;
-@@ -158,6 +349,7 @@
+@@ -158,6 +349,11 @@
        return false;
      }
 -    draw();void refresh();return {back,dispose(){disposed=true;pane.removeEventListener('click',onClick);pane.removeEventListener('change',onChange);pane.removeEventListener('input',onInput);pane.replaceChildren();},refresh};
-+    const interval=setInterval(poll,6000);
-+    draw();void refresh();return {back,dispose(){if(dirty&&editing?.sharing&&!stale&&!busy)void persist(false);disposed=true;clearInterval(interval);clearTimeout(timer);pane.removeEventListener('click',onClick);pane.removeEventListener('change',onChange);pane.removeEventListener('input',onInput);pane.replaceChildren();},refresh};
++    // This timer reads the local profile. The server limits network work to
++    // one round per 10 s for a visible shared note or 60 s otherwise.
++    const interval=setInterval(()=>{if(editing?.sharing)void poll();},2000);
++    const listInterval=setInterval(()=>{if(!editing)void poll();},6000);
++    document.addEventListener('visibilitychange',poll);
++    draw();void refresh();return {back,dispose(){if(dirty&&editing?.sharing&&!stale&&!busy)void persist(false);disposed=true;clearInterval(interval);clearInterval(listInterval);document.removeEventListener('visibilitychange',poll);clearTimeout(timer);pane.removeEventListener('click',onClick);pane.removeEventListener('change',onChange);pane.removeEventListener('input',onInput);pane.replaceChildren();},refresh};
    }
 -  return {mount,shareContent,mailFiles,noteFile,readCopy};
 +  return {mount,ring,shareContent,mailFiles,noteFile,readCopy};
@@ -544,7 +548,7 @@ diff -N -U2 -r '--exclude=downloads' base108/docs/CALENDAR.md webshade-mail/docs
  ## Zachte meldingsgeluiden
 diff -N -U2 -r '--exclude=downloads' base108/docs/NOTITIES-SAMEN.md webshade-mail/docs/NOTITIES-SAMEN.md
 --- a/docs/NOTITIES-SAMEN.md	1970-01-01 00:00:00.000000000 +0000
-+++ b/docs/NOTITIES-SAMEN.md	2026-12-20 16:06:08.313437767 +0000
++++ b/docs/NOTITIES-SAMEN.md	2026-12-20 16:20:21.506179655 +0000
 @@ -0,0 +1,20 @@
 +# Samenwerken via e-mail · 0.6.109
 +
@@ -553,7 +557,7 @@ diff -N -U2 -r '--exclude=downloads' base108/docs/NOTITIES-SAMEN.md webshade-mai
 +1. Open je notitie. Kies **Delen → Samenwerken** en kies je mailaccount. Webshade deelt de titel, tekst en afvinklijst. Labels, kleur, herinneringen en bestanden blijven lokaal.
 +2. Kies een e-mailadres en **Bewerken** of **Alleen lezen**. Maak de uitnodiging en kies **Uitnodiging per e-mail**. Controleer het Van- en Aan-adres. Verstuur het concept zelf. Deel de code niet met anderen. Bewaar de uitnodiging tot de ander heeft kunnen deelnemen.
 +3. De ontvanger kiest **Notities → Deelnemen**. Kies het account waarop je bent uitgenodigd, vul het e-mailadres van de eigenaar in en plak de code uit de uitnodiging. Controleer de afzender via een bekend kanaal. Na bevestiging wordt automatisch een deelnamebericht verstuurd. De eerste versie verschijnt nadat de app van de eigenaar de aanvraag heeft verwerkt.
-+4. De app bewaart wijzigingen lokaal na een korte pauze. Per actief account controleert de app ongeveer eenmaal per minuut op updates zolang de lokale app draait en online is. Een ronde zonder wijzigingen of nog te bevestigen updates verstuurt geen mail. Wijzigingen voor dezelfde notitie worden gebundeld. Er gaat één technisch bericht per betrokken ontvanger per gewijzigde notitie uit. Een bewerker krijgt een bevestiging met de actuele versie. Reken op enkele minuten plus de bezorgtijd van de provider. Het is geen live teksteditor. Na vier onbeantwoorde pogingen stopt automatisch opnieuw versturen. Controleer bij problemen spam, mailregels, adressen en of de eigenaar online is.
++4. De app bewaart wijzigingen lokaal na een korte pauze. De app controleert een geopende, zichtbare gedeelde notitie elke 10 seconden en andere gedeelde notities elke 60 seconden zolang de lokale app draait en online is. Een lopende synchronisatie wordt eerst afgerond. Een ronde zonder wijzigingen of nog te bevestigen updates verstuurt geen mail. Wijzigingen voor dezelfde notitie worden gebundeld. Er gaat één technisch bericht per betrokken ontvanger per gewijzigde notitie uit. Een bewerker krijgt een bevestiging met de actuele versie. Reken op enkele minuten plus de bezorgtijd van de provider. Het is geen live teksteditor. Na vier onbeantwoorde pogingen stopt automatisch opnieuw versturen. Controleer bij problemen spam, mailregels, adressen en of de eigenaar online is.
 +5. Bij verschillende velden of vinkjes worden wijzigingen waar mogelijk samengevoegd. Bij botsende tekst bewaart de bewerker een lokale conflictversie. Wijzigingen van een ander geven in de geopende app een kort geluid en een oranje stip bij Notities. Bijgewerkt blijft staan tot je de notitie opent. Bij een al geopende notitie licht de status kort op. Geluid kun je per apparaat uitzetten via **Bel bij wijzigingen**. Geluid hangt af van apparaat- en browserinstellingen.
 +6. De eigenaar kan via **Delen → Samenwerking beheren** afzonderlijke toegang intrekken of stoppen. Eerder ontvangen kopieën, onderweg zijnde updates en lokale versies blijven bestaan. Laat bij vertrek de eigenaar je uitnodiging intrekken om nieuwe mail te stoppen.
 +
@@ -626,7 +630,7 @@ diff -N -U2 -r '--exclude=downloads' base108/packaging/windows/WebshadeMail.cs w
  internal sealed class MailTray : ApplicationContext
 diff -N -U2 -r '--exclude=downloads' base108/server/index.mjs webshade-mail/server/index.mjs
 --- a/server/index.mjs	2026-12-08 00:00:00.000000000 +0000
-+++ b/server/index.mjs	2026-12-20 16:03:29.492349175 +0000
++++ b/server/index.mjs	2026-12-20 16:20:21.504429875 +0000
 @@ -19,5 +19,6 @@
  import { readFileSync } from 'node:fs';
  import { EncryptedStore } from './store.mjs';
@@ -655,7 +659,7 @@ diff -N -U2 -r '--exclude=downloads' base108/server/index.mjs webshade-mail/serv
 +    try{res.json(await shared.manage(req.body));}finally{profileState.activeMailActions--;}
 +  });
 +  app.post('/api/notes/changes',async(req,res)=>{
-+    if(!offlineOnly(req))void shared.tick(req.body?.id);
++    if(!offlineOnly(req))void shared.tick(req.body?.id,req.body?.visible===true);
 +    const notes=shared.list();
 +    res.json({notes:req.body?.id?notes.filter(n=>n.id===req.body.id):notes});
 +  });
@@ -679,7 +683,7 @@ diff -N -U2 -r '--exclude=downloads' base108/server/index.mjs webshade-mail/serv
 @@ -736,4 +757,6 @@
      const server=app.listen(config.port,config.host,()=>{
        console.log(`Webshade Mail ${VERSION} luistert op ${config.host}:${config.port}. Open ${config.origin}.`);
-+      noteTimer=setInterval(()=>app.locals.sharedNotes.tick().catch(()=>{}),15000);
++      noteTimer=setInterval(()=>app.locals.sharedNotes.tick().catch(()=>{}),1000);
 +      noteTimer.unref();
        app.locals.syncManager.start().catch(()=>console.error('[mail-api] SYNC_START_FAILED'));
      });
@@ -818,8 +822,8 @@ diff -N -U2 -r '--exclude=downloads' base108/server/note-merge.mjs webshade-mail
 +}
 diff -N -U2 -r '--exclude=downloads' base108/server/note-sync.mjs webshade-mail/server/note-sync.mjs
 --- a/server/note-sync.mjs	1970-01-01 00:00:00.000000000 +0000
-+++ b/server/note-sync.mjs	2026-12-20 16:06:28.227749374 +0000
-@@ -0,0 +1,238 @@
++++ b/server/note-sync.mjs	2026-12-20 16:20:21.501277970 +0000
+@@ -0,0 +1,250 @@
 +import {randomBytes,createCipheriv,createDecipheriv,createHash} from 'node:crypto';
 +import {normalizeNote,noteBudget,updateNote,readNotes} from './notes.mjs';
 +import {documentOf,equal,mergeNote} from './note-merge.mjs';
@@ -831,7 +835,7 @@ diff -N -U2 -r '--exclude=downloads' base108/server/note-sync.mjs webshade-mail/
 +  return s;
 +};
 +const hash=s=>createHash('sha256').update(s).digest('hex');
-+const limit=60000;
++const limit=60000,foreground=10000;
 +const retry=15*limit;
 +import {syncSubject as prefix,syncText} from './note-mail.mjs';
 +const fresh=()=>randomBytes(32).toString('base64url');
@@ -915,19 +919,19 @@ diff -N -U2 -r '--exclude=downloads' base108/server/note-sync.mjs webshade-mail/
 +    }
 +    return result;
 +  }
-+  async function round(accountId){
++  async function round(accountId,due){
 +    const available=()=>!paused(accountId);
 +    if(!available())return;
 +    const a=await readyAccount(accountId),own=address(a.email);
 +    const valid=l=>l.self===own&&available()&&address(account(accountId).email)===own;
-+    const targets=bindings(accountId);
++    const targets=new Map([...bindings(accountId)].filter(([,pair])=>due.has(pair.id)));
 +    if(!targets.size)return;
 +    for(const {l} of targets.values())if(!valid(l))throw fail('Accountadres is gewijzigd.');
 +    const page=await mail.noteMessages(a,{
 +      handles:[...targets.keys()],active:()=>available()&&address(account(accountId).email)===own,
 +      accept({handle,from,content}){
 +        const pair=bindings(accountId).get(handle);
-+        if(!pair||!valid(pair.l)||from!==(pair.l.role==='owner'?pair.p.email:pair.l.owner))return null;
++        if(!pair||!due.has(pair.id)||!valid(pair.l)||from!==(pair.l.role==='owner'?pair.p.email:pair.l.owner))return null;
 +        try{
 +          const packet=open(pair.p,content);
 +          if(!packet||packet.kind!==(pair.l.role==='owner'?'change':'state'))return null;
@@ -947,7 +951,7 @@ diff -N -U2 -r '--exclude=downloads' base108/server/note-sync.mjs webshade-mail/
 +    if(page.pending)cleanup.add(accountId);else cleanup.delete(accountId);
 +    let failed=false;
 +    for(const {id,l,p} of bindings(accountId).values()){
-+      if(!valid(l)||link(id)!==l)continue;
++      if(!due.has(id)||!valid(l)||link(id)!==l)continue;
 +      let packet,to;
 +      if(l.role==='owner'){
 +        if(!p.active||p.sent===l.rev||!l.members.includes(p))continue;
@@ -982,12 +986,24 @@ diff -N -U2 -r '--exclude=downloads' base108/server/note-sync.mjs webshade-mail/
 +    }
 +    if(failed)throw fail('Synchronisatie niet bevestigd. Controleer je mailbox.');
 +  }
-+  function tick(id){
-+    const ids=id&&link(id)?[link(id).accountId]:[...new Set(Object.values(store.data.sharedNotes||{}).map(l=>l.accountId))];
-+    for(const a of ids){
-+      if(running.has(a)||paused(a)||now()-(last.get(a)??-Infinity)<limit)continue;
-+      last.set(a,now());
-+      const job=round(a).then(()=>errors.delete(a),()=>errors.set(a,'Synchronisatie wacht · controleer de mailbox en verbinding.')).finally(()=>running.delete(a));
++  // The visible editor asks for its own fast round. No foreground flag survives
++  // a hidden tab or a disconnected client. Group due work by mailbox.
++  function tick(id,visible=false){
++    const stamp=now(),groups=new Map();
++    const records=store.data.sharedNotes||{};
++    for(const old of last.keys())if(!Object.hasOwn(records,old))last.delete(old);
++    for(const [key,l] of Object.entries(records)){
++      if(id&&key!==id)continue;
++      const a=l.accountId;
++      if(running.has(a)||paused(a)||(l.role==='owner'&&!l.members.length))continue;
++      const interval=visible&&key===id?foreground:limit;
++      if(stamp-(last.get(key)??-Infinity)<interval)continue;
++      if(!groups.has(a))groups.set(a,new Set());
++      groups.get(a).add(key);
++      last.set(key,stamp);
++    }
++    for(const [a,due] of groups){
++      const job=round(a,due).then(()=>errors.delete(a),()=>errors.set(a,'Synchronisatie wacht · controleer de mailbox en verbinding.')).finally(()=>running.delete(a));
 +      running.set(a,job);
 +    }
 +    return Promise.allSettled(running.values());
@@ -1060,8 +1076,8 @@ diff -N -U2 -r '--exclude=downloads' base108/server/note-sync.mjs webshade-mail/
 +}
 diff -N -U2 -r '--exclude=downloads' base108/test/note-sync.test.mjs webshade-mail/test/note-sync.test.mjs
 --- a/test/note-sync.test.mjs	1970-01-01 00:00:00.000000000 +0000
-+++ b/test/note-sync.test.mjs	2026-12-20 16:06:28.228161911 +0000
-@@ -0,0 +1,124 @@
++++ b/test/note-sync.test.mjs	2026-12-20 16:20:21.506179655 +0000
+@@ -0,0 +1,154 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import {noteSync} from '../server/note-sync.mjs';
@@ -1185,4 +1201,34 @@ diff -N -U2 -r '--exclude=downloads' base108/test/note-sync.test.mjs webshade-ma
 +  const parsed=await simpleParser(sent.message,{skipHtmlToText:true,skipTextToHtml:true});
 +  assert.equal(parsed.subject,subject);assert.equal(parsed.text.trim(),syncText);
 +  assert(!parsed.html);assert.equal(parsed.attachments[0].filename,'Webshade-Sync.bin');
++});
++test('10 seconds for the visible note, 60 for others on the same account, no overlapping rounds',async()=>{
++  let t=0,unlock,block=false;
++  const store=new Store(owner),rounds=[];
++  const mail={async noteMessages(_,opts){
++    rounds.push([t,opts.handles.length]);
++    if(block)await new Promise(r=>{unlock=r;});
++    return {};
++  }};
++  const sync=noteSync(store,{mail,readyAccount:async()=>store.data.accounts[0],now:()=>t});
++  const ids=['a','b'].map(title=>{
++    const localId=createNote(store,{title}).id;
++    sync.manage({action:'create',localId,accountId:'one'});
++    sync.manage({action:'invite',localId,name:guest,role:'edit'});
++    return localId;
++  });
++  await sync.tick();
++  t=9999;await sync.tick(ids[0],true);
++  t=10000;await sync.tick(ids[0],true);
++  t=20000;await sync.tick(ids[0],false);
++  t=59999;await sync.tick();
++  t=60000;await sync.tick();
++  t=69999;await sync.tick();
++  t=70000;await sync.tick();
++  assert.deepEqual(rounds,[[0,2],[10000,1],[60000,1],[70000,1]]);
++  block=true;t=80000;const work=sync.tick(ids[0],true);
++  await new Promise(resolve=>setImmediate(resolve));
++  t=90000;const pending=sync.tick(ids[0],true);
++  unlock();await Promise.all([work,pending]);
++  assert.equal(rounds.length,5);
 +});
