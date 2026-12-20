@@ -151,8 +151,13 @@ diff -U2 -r '--exclude=downloads' base/dist/profile-ui.js webshade-mail/dist/pro
      const $=selector=>root.querySelector(selector);
 diff -U2 -r '--exclude=downloads' base/dist/reader-tools.css webshade-mail/dist/reader-tools.css
 --- a/dist/reader-tools.css	2026-12-20 10:37:17.890180197 +0000
-+++ b/dist/reader-tools.css	2026-12-20 10:37:58.009383878 +0000
-@@ -96,11 +96,20 @@
++++ b/dist/reader-tools.css	2026-12-20 10:40:02.916766776 +0000
+@@ -92,15 +92,24 @@
+  .workspace.reading .reader-toolbar{height:auto;min-height:52px;padding:4px 8px;display:flex;flex-wrap:nowrap;gap:4px;flex-shrink:0}
+  .workspace.reading .reader-toolbar>.breadcrumb{flex:1;min-width:0;gap:4px;line-height:1.35;font-size:max(.875rem,var(--mail-ui-size,1rem))}
+- .reader-toolbar .reader-account{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
++ .reader-toolbar .reader-account{display:none}
+  .reader-toolbar .reader-folder{display:none}
   .workspace.reading .reader-tools{flex:none;flex-wrap:nowrap;gap:4px;min-width:0}
   .workspace.reading .reader-toolbar .btn-icon{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px}
 - .workspace.reading .reader-tools>:is([data-action="message-archive"],[data-action="message-trash"],[data-action="message-unread"],[data-action="message-star"],.tool-divider){display:none}

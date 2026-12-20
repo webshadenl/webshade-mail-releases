@@ -42,6 +42,13 @@ try:
    p.route('**/accounts/*/folders',respond)
    update={'state':'up-to-date','updateAvailable':False}
    p.route('**/api/updates',lambda route:route.fulfill(json=update))
+   def move(route):
+    req=route.request
+    if req.method=='POST' and req.post_data_json.get('action') in ('archive','trash'):
+     assert req.post_data_json.get('allowUndo') is True
+     return route.fulfill(json={'ok':True})
+    return route.continue_()
+   p.route('**/messages/*/action',move)
    p.goto('http://127.0.0.1:3086')
    q=p.locator
    q('.mail-item .sender-name').first.wait_for()
@@ -50,6 +57,7 @@ try:
    q('.message-subject').first.wait_for()
    p.wait_for_timeout(500)
    bar=q('.reader-toolbar')
+   assert bar.locator('.reader-account').is_visible()==(not mobile)
    bar.screenshot(path=f'../s{width}.png')
    for action in ['archive','trash','more']:
     el=bar.locator('[data-action=message-'+action+']')
@@ -63,6 +71,7 @@ try:
     action='archive' if width in (320,390) else 'trash'
     with p.expect_request(lambda r:r.url.endswith('/action') and r.post_data_json.get('action')==action):
      bar.locator('[data-action=message-'+action+']').click()
+    bar.locator('[data-action=message-'+action+']').wait_for(state='hidden')
    p.close()
 finally:
  proc.terminate();proc.wait();Path('test/browser-fixture.mjs').unlink(missing_ok=True)
