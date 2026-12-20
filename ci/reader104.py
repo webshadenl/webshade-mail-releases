@@ -61,7 +61,7 @@ try:
    q('#original-mobile').select_option(phone)
    assert q('#original-mobile option[value=side]').count()==0
    q('#format-save').click()
-   p.wait_for_function("document.querySelector('#format-status').textContent==='Opgeslagen'")
+   q('#format-status').filter(has_text='Opgeslagen').wait_for()
    q('#modal [data-action=close-modal]').first.click()
    p.reload()
    q('.mail-item .sender-name').first.click()
@@ -83,7 +83,7 @@ try:
    frame.wait_for(state='attached')
    for w,mode in [(width,phone if mobile else desktop),(1300,desktop),(360,phone),(width,phone if mobile else desktop)]:
     p.set_viewport_size(dict(width=w,height=820))
-    p.wait_for_function("m=>document.querySelector('#compose').dataset.original===m",arg=mode)
+    q('#compose[data-original='+mode+']').wait_for()
     print(w,mode,flush=True)
     win=q('.compose-window').bounding_box()
     if mode=='off': assert not frame.is_visible()
