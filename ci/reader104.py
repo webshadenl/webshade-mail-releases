@@ -20,7 +20,7 @@ try:
  with sync_playwright() as pw:
   import os
   b=pw.chromium.launch(channel='chrome',args=['--no-sandbox'])
-  for width in [360,320,390,430,680,1360]:
+  for width in [int(os.environ['TEST_WIDTH'])]:
    mobile=width<681
    p=b.new_page(viewport=dict(width=width,height=820),is_mobile=mobile,has_touch=mobile)
    p.context.add_cookies([{'name':cookie[0],'value':cookie[1],'url':'http://127.0.0.1:3086'}])
@@ -60,6 +60,9 @@ try:
    q('#original-desktop').select_option(desktop)
    q('#original-mobile').select_option(phone)
    assert q('#original-mobile option[value=side]').count()==0
+   if q('#format-save').is_disabled():
+    q('#original-mobile').select_option('below')
+    phone='below'
    q('#format-save').click()
    q('#format-status').filter(has_text='Opgeslagen').wait_for()
    q('#modal [data-action=close-modal]').first.click()

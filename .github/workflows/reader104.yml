@@ -38,7 +38,7 @@ jobs:
           sha256sum dist/app.js dist/todo.js dist/server-forms.js
           npm ci --ignore-scripts --no-audit --no-fund
           python -m pip install playwright==1.56.0
-          python ../ci/reader104.py
+          for width in 360 320 390 430 680 1360; do TEST_WIDTH=$width python ../ci/reader104.py; done
           node --test test/message-menu.test.mjs test/mail-swipe.test.mjs test/list-navigation.test.mjs test/compose-points.test.mjs test/update-ui.test.mjs
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'
