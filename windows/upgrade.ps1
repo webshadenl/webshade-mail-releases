@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 $root = Join-Path $env:LOCALAPPDATA 'Programs\Webshade Mail MSI'
 $old = Join-Path $PWD 'previous.msi'
 Invoke-WebRequest -Uri 'https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.108/Webshade-Mail-Setup-0.6.108-x64.msi' -OutFile $old
-if ((Get-FileHash $old).Hash -ne 'b8b11b4a527e6127558c1d0c7cd74a6f1b41b0d335c8196b47b3732019e3f099') {throw 'Onbekende vorige MSI'}
+if ((Get-FileHash $old).Hash -ne '2ae570dd7406688fac5bce9da6b09600781ca4982a1ac08efa1330a85fcd22fd') {throw 'Onbekende vorige MSI'}
 function Invoke-TestInstaller([string]$verb,[string]$path){
   $op = Start-Process msiexec.exe -ArgumentList "$verb `"$path`" /qn /norestart" -PassThru -Wait
   if ($op.ExitCode -ne 0) {throw "Windows Installer $($op.ExitCode)"}
