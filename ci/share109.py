@@ -38,7 +38,11 @@ try:
    name,val=cookies[i].split('=',1)
    p.context.add_cookies([dict(name=name,value=val,url=url)])
    p.goto(url)
+   p.wait_for_timeout(2400)
+   print(i,p.locator('body').inner_text()[:100],flush=True)
    p.locator('[data-action=notes]').first.evaluate('b=>b.click()')
+   p.wait_for_timeout(600)
+   print(p.locator('body').inner_text()[:320],p.locator('.note-join').count(),flush=True)
    p.locator('.note-join').wait_for()
    pages.append(p)
   a,c=pages
