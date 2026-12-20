@@ -1,0 +1,48 @@
+name: Mobiele navigatie op Windows en mobiel
+on:
+  push:
+    branches: ['build/webshade-0.6.106']
+    paths: ['ci/risk106.py','ci/android0106.patch','.github/workflows/risk106.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.104/webshade-mail-0.6.104.zip -o source.zip
+          echo '8ee331368a65c4f07e16946b0248be1d3c7e4314a8844789cda1519f6263d74a  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/android0106.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/android0106.patch
+          cd webshade-mail
+          grep -q 'data-rule-preview' dist/server-forms.js
+          sha256sum dist/app.js dist/todo.js dist/server-forms.js
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          for width in 360 320 390 430 680 1360; do TEST_WIDTH=$width python ../ci/risk106.py; done
+          node --test test/message-menu.test.mjs test/mail-swipe.test.mjs test/list-navigation.test.mjs test/mail-risk.test.mjs test/mail-auth.test.mjs test/update-ui.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux'
+        with:
+          name: screens
+          path: s*.png
+          retention-days: 1

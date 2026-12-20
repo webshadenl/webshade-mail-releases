@@ -1,8 +1,8 @@
 name: Gezamenlijke agenda op twee schermformaten
 on:
   push:
-    branches: ['build/webshade-0.6.104']
-    paths: ['ci/agendatest.py','ci/android0104.patch','.github/workflows/agendatest.yml']
+    branches: ['build/webshade-0.6.106']
+    paths: ['ci/agendatest.py','ci/android0106.patch','.github/workflows/agendatest.yml']
 permissions:
   contents: read
 jobs:
@@ -28,11 +28,11 @@ jobs:
           PYTHONUTF8: '1'
         run: |
           set -euo pipefail
-          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.103/webshade-mail-0.6.103.zip -o source.zip
-          echo '135add4207b689ac59ac37ed37eb393aa9bc837ab55c06a486f366c6ae97965d  source.zip' | sha256sum -c -
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.104/webshade-mail-0.6.104.zip -o source.zip
+          echo '8ee331368a65c4f07e16946b0248be1d3c7e4314a8844789cda1519f6263d74a  source.zip' | sha256sum -c -
           python -m zipfile -e source.zip .
-          python -c "from pathlib import Path; p=Path('ci/android0104.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
-          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/android0104.patch
+          python -c "from pathlib import Path; p=Path('ci/android0106.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/android0106.patch
           cd webshade-mail
           grep -q 'data-rule-preview' dist/server-forms.js
           sha256sum dist/app.js dist/todo.js dist/server-forms.js
