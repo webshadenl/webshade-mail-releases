@@ -1,0 +1,32 @@
+name: Webshade Mail 0.6.109 Notities delen
+on:
+  push:
+    branches: ['build/webshade-0.6.109']
+    paths: ['ci/android0109.patch', '.github/workflows/share109.yml', 'ci/share109.py','ci/receive108.py']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Pas wijzigingen toe en test de app en Android-koppeling
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.108/webshade-mail-0.6.108.zip -o source.zip
+          echo '466a1cfa9dd98b56a81dd62af7093dcbcb54e86846f57d56ab68cd43a3b2addf  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 --fuzz=0 < ../ci/android0109.patch
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright
+          python -m playwright install chromium
+          python ../ci/share109.py
