@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.108/webshade-mail-0.6.108.zip -o source.zip
-          echo '1cb5be3e51971f6c53d1f5f74f3fae50e6c84a03f446dc43befa9dc20113ca09  source.zip' | sha256sum -c -
+          echo '466a1cfa9dd98b56a81dd62af7093dcbcb54e86846f57d56ab68cd43a3b2addf  source.zip' | sha256sum -c -
           unzip -q source.zip
           (cd webshade-mail && patch -p1 --fuzz=0 < ../ci/android0109.patch)
           cd webshade-mail
@@ -205,7 +205,7 @@ jobs:
           node-version: '24.24.0'
       - run: |
           curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.108/webshade-mail-0.6.108.zip -o source.zip
-          echo '1cb5be3e51971f6c53d1f5f74f3fae50e6c84a03f446dc43befa9dc20113ca09  source.zip' | sha256sum -c -
+          echo '466a1cfa9dd98b56a81dd62af7093dcbcb54e86846f57d56ab68cd43a3b2addf  source.zip' | sha256sum -c -
           unzip -q source.zip
           cd webshade-mail
           patch -p1 --fuzz=0 < ../ci/android0109.patch
