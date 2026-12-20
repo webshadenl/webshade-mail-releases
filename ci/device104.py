@@ -11,6 +11,19 @@ def find(names,tap=True,exact=False):
    x,y,r,b=map(int,re.findall(r'\d+',wait.get('bounds')))
    sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
    continue
+  if 'Notities' in names:
+   fields=[a for a in tree.iter('node') if a.get('class')=='android.widget.EditText']
+   print('Setup fields',[(a.get('bounds'),len(a.get('text','')),a.get('focused')) for a in fields],flush=True)
+   if len(fields)==2 and i in (1,5,9):
+    for a,value in zip(fields,['Testprofiel','TestProfiel96ABC8721']):
+     x,y,r,b=map(int,re.findall(r'\d+',a.get('bounds')))
+     sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
+     time.sleep(1)
+     sp.check_call(['adb','shell','input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A'])
+     sp.check_call(['adb','shell','input','text',value])
+    find(['Mailomgeving aanmaken'])
+    time.sleep(5)
+    continue
   if names[0] in ('Je naam','Kies een sterk wachtwoord'):
    fields=[n for n in tree.iter('node') if n.attrib.get('class')=='android.widget.EditText']
    if len(fields)<2:
@@ -19,6 +32,7 @@ def find(names,tap=True,exact=False):
     if i==15: sp.run(['adb','shell','am','start','-n','nl.webshade.mail/.MainActivity'])
     continue
    field=fields[-1 if 'wachtwoord' in names[0] else 0]
+   if i<2:continue
    print('Veld',field.attrib['bounds'],field.attrib.get('password'),flush=True)
    x,y,r,b=map(int,re.findall(r'\d+',field.attrib['bounds']))
    sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
@@ -48,7 +62,7 @@ def find(names,tap=True,exact=False):
 # Use hardware input in this disposable emulator for predictable field positions.
 for ime in sp.check_output(['adb','shell','ime','list','-s'],text=True).splitlines():
  sp.run(['adb','shell','ime','disable',ime.strip()])
-time.sleep(4)
+time.sleep(16)
 find(['Je naam'])
 time.sleep(2)
 sp.check_call(['adb','shell','input','text','Testprofiel'])
@@ -57,7 +71,7 @@ find(['Kies een sterk wachtwoord'])
 time.sleep(2)
 sp.check_call(['adb','shell','input','text','TestProfiel96ABC8721'])
 time.sleep(2)
-sp.check_call(['adb','shell','input','keyevent','66'])
+find(['Mailomgeving aanmaken'])
 time.sleep(6)
 find(['Notities'],exact=True)
 find(['Nieuwe notitie'],False)
