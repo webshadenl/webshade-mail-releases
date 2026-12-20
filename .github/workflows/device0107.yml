@@ -1,0 +1,56 @@
+name: Controleer ondertekende APK op Android 35
+on:
+  push:
+    branches: ['build/webshade-0.6.107']
+    paths: ['.github/workflows/device0107.yml','ci/device107.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: 50622436192
+      - run: |
+          set -eu
+          mkdir files
+          python3 publish/verify0107.py
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose files/*.apk
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager --install emulator "$image" >/tmp/install.log 2>&1 || { tail -c 600 /tmp/install.log; exit 1; }
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n phone -k "$image" -d pixel_5
+          emulator -list-avds | grep -Fx phone
+          emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -cores 3 -memory 3072 >/tmp/emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          sleep 4; kill -0 $! || { tail /tmp/emulator.log; exit 1; }
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail /tmp/emulator.log; exit 1; }
+          adb shell input keyevent 82
+          curl -fsSL --retry 4 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.106/Webshade-Mail-0.6.106-Android.apk -o previous.apk
+          echo '2316b14de78d071b15e9e4b013c3888be7834b234c84c7344508b0e762a179fc  previous.apk' | sha256sum -c -
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          adb shell wm size 1080x2400
+          adb shell wm density 400
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          sleep 20
+          adb install -g previous.apk
+          adb install -r -g files/*.apk
+          adb shell dumpsys package nl.webshade.mail | grep 'versionName=0.6.107'
+          adb shell am start -W -n nl.webshade.mail/.MainActivity
+          python3 ci/device107.py || { adb logcat -d -t 200 | grep -E "AndroidRuntime|chromium|Webshade" | tail -15; exit 1; }
