@@ -159,15 +159,3 @@ struct LaunchInfo: Decodable {
         }
     }
 }
-
-#if os(macOS)
-extension MailView {
-    func webView(_ view: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
-        guard frame.isMainFrame, let url = view.url, local(url) else { completionHandler(nil); return }
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-        panel.canChooseDirectories = false
-        panel.begin { response in completionHandler(response == .OK ? panel.urls : nil) }
-    }
-}
-#endif
