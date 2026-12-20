@@ -1,0 +1,37 @@
+name: Conceptselectie op mobiel en desktop
+on:
+  push:
+    branches: ['build/webshade-0.6.111']
+    paths: ['ci/draftcheck111.py','ci/drafts111.patch','.github/workflows/draftcheck111.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.110/webshade-mail-0.6.110.zip -o source.zip
+          echo '2b190671c93f2a5d47cd448e3604aec8bee9499d016b2adec9448a85c20add37  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/drafts111.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/drafts111.patch
+          python -m pip install playwright==1.56.0
+          CHROMIUM="$(which google-chrome)" python ci/draftcheck111.py
