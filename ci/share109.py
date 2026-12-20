@@ -1,24 +1,29 @@
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 import subprocess,json
-# Test-only transport between two different profiles and an isolated memory hub.
+# Speed up the clock only in this throwaway browser test fixture.
+sync=Path('server/note-sync.mjs')
+sync.write_text(sync.read_text().replace('const limit=60000;','const limit=1000;'))
 source=Path('test/api.test.mjs').read_text().split("test('native startup")[0]
 source=source.replace("const origin = 'http://localhost:3000';","").replace("async function fixture(t) {","async function fixture(t,port) {const origin='http://127.0.0.1:'+port;").replace("app.listen(0,","app.listen(port,").replace('return {store,mail,calls,request,','return {cookie:()=>cookie,store,mail,calls,request,')
 Path('test/team-ui.mjs').write_text(source+"""
-import {hubServer} from '../server/note-hub.mjs';
-import https from 'node:https';
-import http from 'node:http';
-const hub=hubServer({data:{},update(f){return f(this.data)}},'a'.repeat(43));
-hub.listen(3095,'127.0.0.1');await once(hub,'listening');
-const orig=https.request;
-https.request=function(url,opt,cb){
- if(url?.hostname!=='notes.example')return orig.call(this,url,opt,cb);
- return http.request('http://127.0.0.1:3095/v1/notes',{method:opt.method,headers:opt.headers},cb);
-};
+const messages=[];
 const cookies=[];
 for(const port of [3071,3072]){
  const f=await fixture({after(){}},port);
- await f.setup();await f.add();cookies.push(f.cookie());
+ await f.setup();await f.add(port===3071?'alex@example.org':'sam@example.org');cookies.push(f.cookie());
+ f.mail.noteMessages=async(a,{accept,commit})=>{
+   for(const row of messages.slice()){
+     if(row.to!==a.email)continue;
+     const packet=accept(row);
+     if(packet&&commit(packet))messages.splice(messages.indexOf(row),1);
+   }
+   return {};
+ };
+ f.mail.sendNoteMessage=async(a,m)=>{
+   messages.push({from:a.email,to:m.to,handle:m.subject.split(' ').pop(),content:Buffer.from(m.attachments[0].content,'base64')});
+   return {ok:true};
+ };
 }
 console.log(JSON.stringify(cookies));
 """)
@@ -37,6 +42,7 @@ try:
    p.route('**/api/updates',lambda r:r.fulfill(json={'updateAvailable':False}))
    name,val=cookies[i].split('=',1)
    p.context.add_cookies([dict(name=name,value=val,url=url)])
+   p.add_init_script("window.rings=0;window.Audio=class { play(){window.rings++;return Promise.resolve()} }")
    p.goto(url)
    p.wait_for_timeout(2400)
    print(i,p.locator('body').inner_text()[:100],flush=True)
@@ -55,9 +61,6 @@ try:
   a.click('.note-card')
   a.click('[data-note-action=share]')
   a.click('[data-share=team]')
-  a.fill('[name=host]','https://notes.example')
-  a.fill('.note-team [name=name]','Alex')
-  a.fill('.note-team [name=key]','a'*43)
   a.click('.note-team form .primary')
   a.wait_for_timeout(500)
   print(a.locator('.note-team').inner_text()[:350],flush=True)
@@ -66,14 +69,16 @@ try:
   code=a.locator('.note-team textarea').input_value().split('Uitnodigingscode\n\n')[1].split('\n')[0]
   a.click('[data-team=close]')
   c.click('.note-join')
-  c.fill('.note-team [name=host]','https://notes.example')
+  c.fill('.note-team [name=owner]','alex@example.org')
   c.fill('.note-team [name=code]',code)
   c.click('.note-team form .primary')
-  expect(c.locator('#note-title')).to_have_value('Weekend',timeout=12000)
+  expect(c.locator('#note-title')).to_have_value('Weekend',timeout=35000)
   c.check('[data-note-check="0"]')
-  expect(a.locator('[data-note-check="0"]')).to_be_checked(timeout=22000)
+  expect(a.locator('[data-note-check="0"]')).to_be_checked(timeout=38000)
+  assert a.evaluate("window.rings")>0
   a.fill('#note-text','Zaterdag')
-  expect(c.locator('#note-text')).to_have_value('Zaterdag',timeout=22000)
+  expect(c.locator('#note-text')).to_have_value('Zaterdag',timeout=38000)
+  assert c.evaluate("window.rings")>0
   print('Two profiles, checklist and text automatically synchronized')
 finally:
  proc.terminate();proc.wait()
