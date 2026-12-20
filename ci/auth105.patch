@@ -12,7 +12,7 @@ diff -N -U2 -r '--exclude=downloads' base104/README.md webshade-mail/README.md
  Op mobiel gebruiken Agenda, Contacten en Notities dezelfde bovenbalk en afgeronde filters als Mail. Via het vergrootglas open je de zoekvelden in Contacten en Notities.
 diff -N -U2 -r '--exclude=downloads' base104/dist/app.js webshade-mail/dist/app.js
 --- a/dist/app.js	2026-12-20 11:28:14.206658121 +0000
-+++ b/dist/app.js	2026-12-20 11:32:37.839179019 +0000
++++ b/dist/app.js	2026-12-20 11:34:39.371379299 +0000
 @@ -123,4 +123,5 @@
    const mailViews=window.MailListCache.create(),messageBodies=window.MailListCache.createBodies(),mailSelection=window.MailSelection.create();
    const mailStates=new Map(),syncStartPending=new Set();let mailStateRequest=null;
@@ -47,7 +47,7 @@ diff -N -U2 -r '--exclude=downloads' base104/dist/app.js webshade-mail/dist/app.
 +    sender:'Geen eenduidig afzenderadres gevonden.',
 +    display:'De afzendernaam bevat een ander e-mailadres dan het werkelijke afzenderadres.',
 +    hidden:'De afzendernaam bevat verborgen tekens die de weergave kunnen veranderen.',
-+    reply:'Antwoorden gaan naar een ander domein. Bij een nieuwsbrief of helpdesk kan dit normaal zijn.',
++    reply:'Het antwoordadres wijkt af van het afzenderadres. Bij een nieuwsbrief of helpdesk kan dit normaal zijn.',
 +    dmarc:'De mailserver kon het zichtbare afzenderdomein niet bevestigen via DMARC.',
 +    both:'Zowel SPF als DKIM is mislukt. Controleer de afzender via een bekend kanaal.',
 +    junk:'Het bericht is in de mailbox als spam gemarkeerd.',
@@ -83,7 +83,7 @@ diff -N -U2 -r '--exclude=downloads' base104/dist/app.js webshade-mail/dist/app.
 +    modal('Afzendercontrole',`<div class="modal-body auth-details">
 +      <h3 class="auth-${checkLevel(m)}">${checkLabels[checkLevel(m)]}</h3>
 +      ${reasons.length?'<ul>'+reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':''}
-+      <dl>${row('Van',from||'Onbekend')}${row('Antwoorden',reply||(!Object.hasOwn(m,'replyTo')?'Open het bericht voor het antwoordadres':from||'Onbekend'))}${methods}${row('Spam',spam)}${Number.isFinite(c.score)?row('Score',c.score+' (uit de berichtkop, onbevestigd)'):''}</dl>
++      <dl>${row('Van',from||'Onbekend')}${row('Antwoorden',reply||c.replyAddress||(!Object.hasOwn(m,'replyTo')?'Open het bericht voor het antwoordadres':from||'Onbekend'))}${methods}${row('Spam',spam)}${Number.isFinite(c.score)?row('Score',c.score+' (uit de berichtkop, onbevestigd)'):''}</dl>
 +      ${!c.dmarc?'<p>Er is geen bruikbare DMARC-uitslag van een vertrouwde mailserver. Dit kan ook bij oudere, doorgestuurde of geïmporteerde mail.</p>':''}
 +      <p>Een bevestigd domein zegt niets over de bedoeling van de afzender. Controleer betaalverzoeken altijd via een bekend contactkanaal.</p>
 +      <details><summary>Wat betekenen de controles?</summary><p>SPF controleert de verzendserver. DKIM controleert een digitale handtekening. DMARC koppelt de uitkomst aan het zichtbare afzenderdomein. De ontvangende mailserver voert deze controles uit.</p></details>
@@ -397,8 +397,8 @@ diff -N -U2 -r '--exclude=downloads' base104/packaging/windows/WebshadeMail.cs w
  internal sealed class MailTray : ApplicationContext
 diff -N -U2 -r '--exclude=downloads' base104/server/mail-auth.mjs webshade-mail/server/mail-auth.mjs
 --- a/server/mail-auth.mjs	1970-01-01 00:00:00.000000000 +0000
-+++ b/server/mail-auth.mjs	2026-12-20 11:32:37.829574389 +0000
-@@ -0,0 +1,113 @@
++++ b/server/mail-auth.mjs	2026-12-20 11:34:39.366776903 +0000
+@@ -0,0 +1,118 @@
 +// Interpret receiver verdicts, never authenticate a sender by rechecking DNS
 +// against the IMAP peer. Store only bounded verdicts, not raw delivery traces.
 +import {domainToASCII} from 'node:url';
@@ -497,7 +497,12 @@ diff -N -U2 -r '--exclude=downloads' base104/server/mail-auth.mjs webshade-mail/
 +  if(/[\u202a-\u202e\u2066-\u2069\u200b-\u200f]/u.test(label))issues.push('hidden');
 +  const shown=label.match(/[^\s<>()@,;]+@[^\s<>()@,;]+/gu)||[];
 +  if(shown.some(x=>x.toLowerCase()!==a.address?.toLowerCase()))issues.push('display');
-+  if(sender&&reply.some(r=>mailbox(r.address)&&site(mailbox(r.address))!==site(sender)))issues.push('reply');
++  const different=reply.find(r=>{
++    const target=mailbox(r.address);
++    return target&&(site(target)!==site(sender)||
++      (['gmail.com','outlook.com','hotmail.com','yahoo.com','icloud.com','proton.me'].includes(sender)&&r.address.toLowerCase()!==a.address.toLowerCase()));
++  });
++  if(sender&&different)issues.push('reply');
 +  const peer=domain(host);
 +  const auth=values('from').length===1&&!issues.includes('sender')?receiver(peer,rows,policy):null;
 +  const checks=verdicts(auth,sender);
@@ -510,11 +515,11 @@ diff -N -U2 -r '--exclude=downloads' base104/server/mail-auth.mjs webshade-mail/
 +  const risk=issues.some(x=>['display','hidden','sender','junk','spam','dmarc','both'].includes(x));
 +  const level=risk?(issues.length>1&&issues.some(x=>['display','hidden','dmarc'].includes(x))?'high':'warning'):
 +    issues.length?'notice':checks.dmarc==='pass'&&(checks.dkim==='pass'||checks.spf==='pass')?'aligned':'unknown';
-+  return {level,issues,...checks,...(/^-?\d{1,4}(?:\.\d{1,3})?$/.test(score||'')?{score:Number(score)}:{})};
++  return {level,issues,...checks,...(sender&&different?{replyAddress:different.address.slice(0,320)}:{}),...(/^-?\d{1,4}(?:\.\d{1,3})?$/.test(score||'')?{score:Number(score)}:{})};
 +}
 diff -N -U2 -r '--exclude=downloads' base104/server/mail.mjs webshade-mail/server/mail.mjs
 --- a/server/mail.mjs	2026-12-20 11:28:14.605715342 +0000
-+++ b/server/mail.mjs	2026-12-20 11:32:37.830969473 +0000
++++ b/server/mail.mjs	2026-12-20 11:34:39.365651955 +0000
 @@ -1,2 +1,3 @@
 +import {senderHeaders,checkSender} from './mail-auth.mjs';
  import {responseFlags} from './response-status.mjs';
@@ -541,7 +546,7 @@ diff -N -U2 -r '--exclude=downloads' base104/server/mail.mjs webshade-mail/serve
 +  const from=addresses(envelope.from),reply=addresses(envelope.replyTo);
 +  const senderCheck=checkSender({host:account?.imap?.host,from,reply,headers:item.headers,flags:item.flags});
    return {
-+    senderCheck,...(senderCheck.issues.includes('reply')?{replyTo:reply}:{}),
++    senderCheck,
      uid: item.uid, uidValidity: String(uidValidity), folder, subject: envelope.subject || '(geen onderwerp)',
 -    from: addresses(envelope.from), to: addresses(envelope.to), date: safeDate(envelope.date) ?? safeDate(item.internalDate),
 +    from, to: addresses(envelope.to), date: safeDate(envelope.date) ?? safeDate(item.internalDate),
@@ -622,16 +627,14 @@ diff -N -U2 -r '--exclude=downloads' base104/server/mail.mjs webshade-mail/serve
        return null;
 diff -N -U2 -r '--exclude=downloads' base104/server/offline.mjs webshade-mail/server/offline.mjs
 --- a/server/offline.mjs	2026-12-20 11:28:14.607242770 +0000
-+++ b/server/offline.mjs	2026-12-20 11:32:37.832673974 +0000
-@@ -11,6 +11,6 @@
++++ b/server/offline.mjs	2026-12-20 11:34:39.365106829 +0000
+@@ -11,5 +11,5 @@
  const MAGIC = Buffer.from('WMO1');
  const PAGE_SIZE = 100;
 -const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','answered','forwarded','followUp','hasAttachments','size','messageId'];
--const MESSAGE_KEYS = [...SUMMARY_KEYS,'cc','replyTo','html','text','attachments','inReplyTo','references'];
-+const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','answered','forwarded','followUp','hasAttachments','size','messageId','senderCheck','replyTo'];
-+const MESSAGE_KEYS = [...SUMMARY_KEYS,'cc','html','text','attachments','inReplyTo','references'];
++const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','answered','forwarded','followUp','hasAttachments','size','messageId','senderCheck'];
+ const MESSAGE_KEYS = [...SUMMARY_KEYS,'cc','replyTo','html','text','attachments','inReplyTo','references'];
  const NETWORK_ERRORS = new Set(['MAIL_CONNECTION','MAIL_CONNECT','MAIL_TIMEOUT','ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ETIMEDOUT','ETIMEOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET']);
- const SPECIAL = {inbox:['\\Inbox'],sent:['\\Sent'],archive:['\\Archive','\\All'],trash:['\\Trash'],junk:['\\Junk'],drafts:['\\Drafts']};
 @@ -704,5 +704,5 @@
      const visible=project(summary?.data||record.data,editsFor(id,path,uidValidity));
      if(!visible)throw failure('MAIL_NOT_FOUND','Het bericht is lokaal verplaatst.',404);
@@ -650,8 +653,8 @@ diff -N -U2 -r '--exclude=downloads' base104/server/profile-runtime.mjs webshade
      if(!['readable','original'].includes(input.messageLayout))throw fail('Kies leesbare of originele opmaak voor berichten.');
 diff -N -U2 -r '--exclude=downloads' base104/test/mail-auth.test.mjs webshade-mail/test/mail-auth.test.mjs
 --- a/test/mail-auth.test.mjs	1970-01-01 00:00:00.000000000 +0000
-+++ b/test/mail-auth.test.mjs	2026-12-20 11:29:59.600688895 +0000
-@@ -0,0 +1,56 @@
++++ b/test/mail-auth.test.mjs	2026-12-20 11:34:39.378214286 +0000
+@@ -0,0 +1,57 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import {checkSender} from '../server/mail-auth.mjs';
@@ -694,6 +697,7 @@ diff -N -U2 -r '--exclude=downloads' base104/test/mail-auth.test.mjs webshade-ma
 +test('reply domains use registrable domains including private suffixes',()=>{
 +  assert.equal(check([],{reply:[{address:'shop@news.winkel.example'}]}).level,'unknown');
 +  assert.equal(check([],{reply:[{address:'shop@other.example'}]}).level,'notice');
++  assert.equal(check([],{from:[{address:'a@gmail.com'}],reply:[{address:'b@gmail.com'}]}).level,'notice');
 +  assert.equal(check([],{from:[{address:'a@one.github.io'}],reply:[{address:'a@two.github.io'}]}).level,'notice');
 +});
 +test('misleading display names, bidi controls and combinations of warning signs',()=>{
@@ -710,7 +714,7 @@ diff -N -U2 -r '--exclude=downloads' base104/test/mail-auth.test.mjs webshade-ma
 +});
 diff -N -U2 -r '--exclude=downloads' base104/test/mail.test.mjs webshade-mail/test/mail.test.mjs
 --- a/test/mail.test.mjs	2026-12-20 11:28:14.633933914 +0000
-+++ b/test/mail.test.mjs	2026-12-20 11:32:37.840783173 +0000
++++ b/test/mail.test.mjs	2026-12-20 11:34:39.375406419 +0000
 @@ -474,2 +474,19 @@
    await assert.rejects(sentEnvelopes(account,{folder:'Sent',uidValidity:'78',uids:[4,5]}),{code:'MAIL_MAILBOX_CHANGED'});
  });
@@ -728,6 +732,6 @@ diff -N -U2 -r '--exclude=downloads' base104/test/mail.test.mjs webshade-mail/te
 +  const [message]=result.messages;
 +  assert.equal(message.senderCheck.level,'warning');
 +  assert.deepEqual(message.senderCheck.issues,['reply','spam']);
-+  assert.equal(message.replyTo[0].address,'reply@other.example');
++  assert.equal(message.senderCheck.replyAddress,'reply@other.example');
 +  assert.doesNotMatch(JSON.stringify(message),/private-trace/);
 +});
