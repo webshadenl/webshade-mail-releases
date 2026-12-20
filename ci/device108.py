@@ -1,3 +1,7 @@
+def enter(value):
+ for ch in value:
+  sp.check_call(['adb','shell','input','keyevent','KEYCODE_'+ch.upper()])
+  time.sleep(.16)
 import subprocess as sp,time,re,xml.etree.ElementTree as ET
 def find(names,tap=True,exact=False):
  for i in range(35 if names[0]=='Je naam' else 12):
@@ -23,7 +27,7 @@ def find(names,tap=True,exact=False):
      sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
      time.sleep(1)
      sp.check_call(['adb','shell','input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A'])
-     sp.check_call(['adb','shell','input','text',value])
+     enter(value)
     find(['Mailomgeving aanmaken'])
     time.sleep(5)
     continue
@@ -68,11 +72,11 @@ for ime in sp.check_output(['adb','shell','ime','list','-s'],text=True).splitlin
 time.sleep(12)
 find(['Je naam'])
 time.sleep(2)
-sp.check_call(['adb','shell','input','text','linde'])
+enter('linde')
 time.sleep(2)
 find(['Kies een sterk wachtwoord'])
 time.sleep(2)
-sp.check_call(['adb','shell','input','text','zeilboot6357winter'])
+enter('zeilboot6357winter')
 time.sleep(2)
 find(['Mailomgeving aanmaken'])
 time.sleep(6)
@@ -83,11 +87,11 @@ sp.check_call(['adb','shell','uiautomator','dump','/sdcard/tree.xml'])
 tree=ET.fromstring(sp.check_output(['adb','exec-out','cat','/sdcard/tree.xml']))
 fields=[n for n in tree.iter('node') if n.get('class')=='android.widget.EditText']
 assert fields
-field=next((n for n in fields if 'Titel' in str(n.attrib)),fields[0])
+field=next((n for n in fields if 'Titel' in str(n.attrib)),fields[-4])
 x,y,r,b=map(int,re.findall(r'\d+',field.get('bounds')))
 sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
 time.sleep(2)
-sp.check_call(['adb','shell','input','text','Notitietest'])
+enter('proef')
 time.sleep(2)
 find(['Delen'],exact=True)
 find(['Notitie delen'],False)
