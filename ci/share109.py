@@ -8,7 +8,7 @@ Path('test/team-ui.mjs').write_text(source+"""
 import {hubServer} from '../server/note-hub.mjs';
 import https from 'node:https';
 import http from 'node:http';
-const hub=hubServer({data:{},update:f=>f()},'a'.repeat(43));
+const hub=hubServer({data:{},update(f){return f(this.data)}},'a'.repeat(43));
 hub.listen(3095,'127.0.0.1');await once(hub,'listening');
 const orig=https.request;
 https.request=function(url,opt,cb){
@@ -59,6 +59,8 @@ try:
   a.fill('.note-team [name=name]','Alex')
   a.fill('.note-team [name=key]','a'*43)
   a.click('.note-team form .primary')
+  a.wait_for_timeout(500)
+  print(a.locator('.note-team').inner_text()[:350],flush=True)
   a.fill('.note-team input[type=email]','sam@example.org')
   a.click('.note-team form .primary')
   code=a.locator('.note-team textarea').input_value().split('Uitnodigingscode\n\n')[1].split('\n')[0]
