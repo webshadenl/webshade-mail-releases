@@ -2,24 +2,24 @@
 set -euo pipefail
 mkdir -p out
 cd out
-curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.106/webshade-mail-0.6.106.zip -o source.zip
-echo '289080de70e66204ea4a74ef140379bd59a035600da17040a778bb3fe6251897  source.zip' | shasum -a 256 -c -
+curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.107/webshade-mail-0.6.107.zip -o source.zip
+echo '1cb5be3e51971f6c53d1f5f74f3fae50e6c84a03f446dc43befa9dc20113ca09  source.zip' | shasum -a 256 -c -
 unzip -qo source.zip
-(cd webshade-mail && patch -p1 --fuzz=0 < ../../ci/android0107.patch)
+(cd webshade-mail && patch -p1 --fuzz=0 < ../../ci/android0108.patch)
 test -s webshade-mail/dist/rich-format.js
 test -s webshade-mail/dist/local-fonts.js
 test -s webshade-mail/dist/local-fonts.css
 for ext in js css; do
   for feature in mail-services server-forms; do
     test -s "webshade-mail/dist/$feature.$ext"
-    grep -Fq "/$feature.$ext?ui=0.6.107" webshade-mail/dist/index.html
+    grep -Fq "/$feature.$ext?ui=0.6.108" webshade-mail/dist/index.html
     grep -Fq "/$feature.$ext" webshade-mail/dist/sw.js
   done
   test -s "webshade-mail/dist/google-contacts.$ext"
-  grep -Fq "/google-contacts.$ext?ui=0.6.107" webshade-mail/dist/index.html
+  grep -Fq "/google-contacts.$ext?ui=0.6.108" webshade-mail/dist/index.html
   grep -Fq "/google-contacts.$ext" webshade-mail/dist/sw.js
   test -s "webshade-mail/dist/compose-format.$ext"
-  grep -Fq "/compose-format.$ext?ui=0.6.107" webshade-mail/dist/index.html
+  grep -Fq "/compose-format.$ext?ui=0.6.108" webshade-mail/dist/index.html
   grep -Fq "/compose-format.$ext" webshade-mail/dist/sw.js
 done
 for feature in sieve-settings gmail-settings microsoft-mail mail-services; do
