@@ -14,7 +14,7 @@ diff -N -U2 -r '--exclude=downloads' base104/README.md webshade-mail/README.md
  Op mobiel gebruiken Agenda, Contacten en Notities dezelfde bovenbalk en afgeronde filters als Mail. Via het vergrootglas open je de zoekvelden in Contacten en Notities.
 diff -N -U2 -r '--exclude=downloads' base104/dist/app.js webshade-mail/dist/app.js
 --- a/dist/app.js	2026-12-20 11:28:14.206658121 +0000
-+++ b/dist/app.js	2026-12-20 11:44:32.009244825 +0000
++++ b/dist/app.js	2026-12-20 11:46:28.770282328 +0000
 @@ -123,4 +123,5 @@
    const mailViews=window.MailListCache.create(),messageBodies=window.MailListCache.createBodies(),mailSelection=window.MailSelection.create();
    const mailStates=new Map(),syncStartPending=new Set();let mailStateRequest=null;
@@ -149,7 +149,7 @@ diff -N -U2 -r '--exclude=downloads' base104/dist/app.js webshade-mail/dist/app.
      window.MailWriting?.stop();
      const layout={...readerLayout(sameMessage(S.selected,summary)?S.selected:summary),fromToDo:summary.fromToDo===true};
 -    const cached=messageBodies.peek(accountId,summary,{images:showImages}),previous=S.selected;
-+    const cached=imagesExplicit?null:messageBodies.peek(accountId,summary,{images:showImages}),previous=S.selected;
++    const cached=imagesExplicit&&showImages&&guardMessage(summary)?null:messageBodies.peek(accountId,summary,{images:showImages}),previous=S.selected;
      const keepCurrent=!cached&&sameMessage(previous,summary)&&!previous.loading&&!previous.error&&!previous.localPending;
      S.selected=cached?{...cached,sourceAccountId:summary.sourceAccountId,loading:false,imagesExplicit,...layout,cache:{...cached.cache,offline:offlineRequested()}}:keepCurrent?{...previous,imagesExplicit,...layout}:{...summary,loading:true,imagesAllowed:false,imagesExplicit,...layout};
 @@ -2079,7 +2154,12 @@
