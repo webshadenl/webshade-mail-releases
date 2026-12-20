@@ -1,8 +1,8 @@
 name: Mobiele navigatie op Windows en mobiel
 on:
   push:
-    branches: ['test/reader-0.6.104']
-    paths: ['ci/reader104.py','ci/reader104.patch','.github/workflows/reader104.yml']
+    branches: ['build/webshade-0.6.104']
+    paths: ['ci/reader104.py','ci/android0104.patch','.github/workflows/reader104.yml']
 permissions:
   contents: read
 jobs:
@@ -31,15 +31,15 @@ jobs:
           curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.103/webshade-mail-0.6.103.zip -o source.zip
           echo '135add4207b689ac59ac37ed37eb393aa9bc837ab55c06a486f366c6ae97965d  source.zip' | sha256sum -c -
           python -m zipfile -e source.zip .
-          python -c "from pathlib import Path; p=Path('ci/reader104.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
-          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/reader104.patch
+          python -c "from pathlib import Path; p=Path('ci/android0104.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/android0104.patch
           cd webshade-mail
           grep -q 'data-rule-preview' dist/server-forms.js
           sha256sum dist/app.js dist/todo.js dist/server-forms.js
           npm ci --ignore-scripts --no-audit --no-fund
           python -m pip install playwright==1.56.0
           python ../ci/reader104.py
-          node --test test/message-menu.test.mjs test/mail-swipe.test.mjs test/list-navigation.test.mjs test/calendar-ui.test.mjs test/update-ui.test.mjs
+          node --test test/message-menu.test.mjs test/mail-swipe.test.mjs test/list-navigation.test.mjs test/compose-points.test.mjs test/update-ui.test.mjs
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'
         with:

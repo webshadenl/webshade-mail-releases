@@ -1,0 +1,26 @@
+name: Android SDK voor lokale ondertekening
+on:
+  push:
+    branches: ['build/webshade-0.6.104']
+    paths: ['.github/workflows/sdk0104.yml']
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Controleer Android Build Tools
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" version
+          cp "$tools/lib/apksigner.jar" .
+          sha256sum apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-sdk-signer
+          path: apksigner.jar
+          retention-days: 1

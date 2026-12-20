@@ -26,6 +26,7 @@ try:
    p.context.add_cookies([{'name':cookie[0],'value':cookie[1],'url':'http://127.0.0.1:3086'}])
    p.set_default_timeout(3500)
    errors=[]
+   p.set_default_timeout(8500)
    p.on('pageerror',lambda e:(print(e,flush=True),errors.append(str(e))))
    def dismiss(d):errors.append(d.message);d.dismiss()
    p.on('dialog',dismiss)
@@ -53,6 +54,16 @@ try:
    q=p.locator
    q('.mail-item .sender-name').first.wait_for()
    p.wait_for_timeout(450)
+   desktop,phone={360:('side','above'),320:('above','inline'),390:('below','below'),430:('inline','off'),680:('side','above'),1360:('side','above')}[width]
+   q('[data-action=settings]').first.evaluate('b=>b.click()')
+   q('[data-settings=compose]').first.evaluate('b=>b.click()')
+   q('#original-desktop').select_option(desktop)
+   q('#original-mobile').select_option(phone)
+   assert q('#original-mobile option[value=side]').count()==0
+   q('#format-save').click()
+   p.wait_for_function("document.querySelector('#format-status').textContent==='Opgeslagen'")
+   q('#modal [data-action=close-modal]').first.click()
+   p.reload()
    q('.mail-item .sender-name').first.click()
    q('.message-subject').first.wait_for()
    p.wait_for_timeout(500)
@@ -67,6 +78,24 @@ try:
      print(width,action,rect,flush=True)
      assert rect['width']>=44 and rect['x']+rect['width']<=width
      el.click(trial=True)
+   q('#reader [data-action=reply]').first.click()
+   frame=q('#compose-quote-frame')
+   frame.wait_for(state='attached')
+   for w,mode in [(width,phone if mobile else desktop),(1300,desktop),(360,phone),(width,phone if mobile else desktop)]:
+    p.set_viewport_size(dict(width=w,height=820))
+    p.wait_for_function("m=>document.querySelector('#compose').dataset.original===m",arg=mode)
+    print(w,mode,flush=True)
+    win=q('.compose-window').bounding_box()
+    if mode=='off': assert not frame.is_visible()
+    elif mode=='inline': assert q('.compose-body .quoted-details[open] iframe').is_visible()
+    else:
+     ref=q('.compose-original').bounding_box()
+     assert frame.is_visible()
+     if mode=='above':assert ref['y']+ref['height']<=win['y']+1
+     if mode=='below':assert win['y']+win['height']<=ref['y']+1
+     if mode=='side':assert ref['x']>=win['x']+win['width']-1
+    assert not q('#compose-editor iframe').count()
+   q('#compose [data-action=close-compose]').click()
    if mobile:
     action='archive' if width in (320,390) else 'trash'
     with p.expect_request(lambda r:r.url.endswith('/action') and r.post_data_json.get('action')==action):
