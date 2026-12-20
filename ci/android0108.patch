@@ -1,0 +1,429 @@
+diff -N -U2 -r '--exclude=downloads' base107/README.md webshade-mail/README.md
+--- a/README.md	2026-12-20 12:01:06.467155502 +0000
++++ b/README.md	2026-12-20 13:18:34.764179523 +0000
+@@ -1,3 +1,6 @@
+-# Webshade Mail 0.6.107
++# Webshade Mail 0.6.108
++ 
++**Notitie delen** opent een voorbeeld van de actuele tekst en afvinklijst. Kies E-mail opstellen en selecteer eventueel bijlagen, kopieer de tekst of gebruik het deelmenu op Android en ondersteunde browsers. De ontvanger krijgt een kopie zonder labels of herinneringen. De notitie blijft lokaal.
++
+ 
+ **Bekende afzenders** vergelijkt lokaal met de gezamenlijke contactlijst, de recente ontvangers van dit account en maximaal 5.000 geïndexeerde verzonden reacties van dat account. Voor naamvergelijking buiten Contacten moet dezelfde naam minstens twee keer bij hetzelfde enkele Aan-adres voorkomen. Bij meerdere adressen voor die naam kiest de app er geen. De app toont afwijkingen via het schildje en waarschuwt ook als een bekend adres naar een onbekend antwoordadres verwijst. Ontvangen mail alleen maakt niemand bekend. Herkenning is geen identiteitsbewijs en onderdrukt geen andere controles.
+diff -N -U2 -r '--exclude=downloads' base107/dist/app.js webshade-mail/dist/app.js
+--- a/dist/app.js	2026-12-20 12:01:06.464770763 +0000
++++ b/dist/app.js	2026-12-20 13:17:28.681436668 +0000
+@@ -1568,5 +1568,5 @@
+     const search=$('.search-wrap');if(search)search.hidden=true;
+     const pane=$('#notes-pane');if(!pane)return;pane.hidden=false;
+-    notesController?.dispose();notesController=window.MailNotes?.mount(pane,{api,demo:DEMO,toast,icon,sectionHeader});
++    notesController?.dispose();notesController=window.MailNotes?.mount(pane,{api,composeNote,demo:DEMO,toast,icon,sectionHeader});
+     renderSidebar();updateAppNavigation();
+   }
+@@ -2672,5 +2672,5 @@
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.107')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.108')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+@@ -2701,5 +2701,5 @@
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.107.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.108.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+@@ -2725,5 +2725,5 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.107.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.108.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+@@ -2943,4 +2943,10 @@
+     layout();
+   }
++  function composeNote(note){
++    const sender=account()||S.accounts[0];
++    if(!sender)throw Error('Voeg eerst een e-mailaccount toe of kopieer de tekst.');
++    if($('#compose').open)throw Error('Sluit eerst het openstaande bericht.');
++    openCompose('new',null,null,null,{accountId:sender.id,address:'',note});
++  }
+   function openCompose(mode='new',draft=null,m=S.selected,forward=null,recipient=null){
+     setMobileNav(false);
+@@ -2950,4 +2956,11 @@
+     if(!draft)c.responseTo=responseSource(m,mode);
+     if(recipient&&mode==='new')c.to=recipient.address;
++    if(recipient?.note&&mode==='new'){
++      const {title,body,attachments}=recipient.note;
++      c.subject=title||'Gedeelde notitie';
++      c.html=esc(body).replace(/\n/g,'<br>');
++      c.attachments=attachments;
++      c.dirty=true;
++    }
+     if(draft){Object.assign(c,draft);c.accountId=a.id;c.requestId=draft.requestId||uid();c.sent=draft.sendState==='sent';c.unknown=!c.sent&&(draft.unknown===true||['sending','uncertain'].includes(draft.sendState));c.signatureId=draft.signatureId||'';c.mode='draft';c.quoteHtml=draft.quoteHtml||draft.sourceMessage||'';}
+     else if(mode==='forward'&&m&&!m.loading){
+diff -N -U2 -r '--exclude=downloads' base107/dist/demo.js webshade-mail/dist/demo.js
+--- a/dist/demo.js	2026-12-20 12:00:42.857851107 +0000
++++ b/dist/demo.js	2026-12-20 13:16:54.462933415 +0000
+@@ -152,5 +152,5 @@
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.107'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.108'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+diff -N -U2 -r '--exclude=downloads' base107/dist/index.html webshade-mail/dist/index.html
+--- a/dist/index.html	2026-12-20 12:00:42.855071816 +0000
++++ b/dist/index.html	2026-12-20 13:16:54.459446676 +0000
+@@ -12,7 +12,7 @@
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.107">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.108">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.107">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.108">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+@@ -25,8 +25,8 @@
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.107">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.108">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.107">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.108">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+@@ -34,12 +34,12 @@
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.107">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.107">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.108">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.108">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.108">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.108">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.108">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.108">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.108">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.108">
+ </head>
+ <body>
+@@ -120,5 +120,5 @@
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.107"></script>
++  <script src="/appearance.js?ui=0.6.108"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+@@ -127,5 +127,5 @@
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.107"></script>
++  <script src="/todo.js?ui=0.6.108"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+@@ -133,9 +133,9 @@
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.107"></script>
++  <script src="/profile-ui.js?ui=0.6.108"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.107"></script>
++  <script src="/reader-html.js?ui=0.6.108"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+@@ -146,5 +146,5 @@
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.107"></script>
++  <script src="/message-menu.js?ui=0.6.108"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+@@ -152,12 +152,12 @@
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.107"></script>
+-  <script src="/rich-format.js?ui=0.6.107"></script>
+-  <script src="/compose-format.js?ui=0.6.107"></script>
+-  <script src="/google-contacts.js?ui=0.6.107"></script>
+-  <script src="/address-book.js?ui=0.6.107"></script>
+-  <script src="/server-forms.js?ui=0.6.107"></script>
+-  <script src="/mail-services.js?ui=0.6.107"></script>
+-  <script src="/app.js?ui=0.6.107"></script>
++  <script src="/local-fonts.js?ui=0.6.108"></script>
++  <script src="/rich-format.js?ui=0.6.108"></script>
++  <script src="/compose-format.js?ui=0.6.108"></script>
++  <script src="/google-contacts.js?ui=0.6.108"></script>
++  <script src="/address-book.js?ui=0.6.108"></script>
++  <script src="/server-forms.js?ui=0.6.108"></script>
++  <script src="/mail-services.js?ui=0.6.108"></script>
++  <script src="/app.js?ui=0.6.108"></script>
+ </body>
+ </html>
+diff -N -U2 -r '--exclude=downloads' base107/dist/notes-ui.js webshade-mail/dist/notes-ui.js
+--- a/dist/notes-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/notes-ui.js	2026-12-20 13:17:28.670138668 +0000
+@@ -4,5 +4,22 @@
+   const palette=['default','yellow','blue','green','pink','purple','orange','gray','red','teal','brown','cerulean'];
+   const content = note => note.list?.length?note.list.map(x=>`${x.checked?'☑':'☐'} ${x.text}`).join('\n'):note.text||'';
+-  function mount(pane,{api,demo=false,toast=()=>{},sectionHeader,icon=()=>"+"}={}){
++  function shareContent(note){
++    const title=(note.title||'').trim();
++    const rows=(note.list||[]).filter(row=>row.text.trim()).map(row=>(row.checked?'☑ ':'☐ ')+row.text);
++    const body=[(note.text||'').trim(),rows.join('\n')].filter(Boolean).join('\n\n');
++    return {title,body,text:[title,body].filter(Boolean).join('\n\n')};
++  }
++  function mailFiles(files){
++    let total=0;
++    return files.map(file=>{
++      const match=/^data:(image\/(?:png|jpeg|gif|webp)|audio\/(?:webm|mpeg|mp4|ogg|wav));base64,([A-Za-z0-9+/]+=*)$/.exec(file.data);
++      if(!match)throw Error('Een bijlage is niet leesbaar. Probeer zonder bijlagen.');
++      const size=atob(match[2]).length;
++      total+=size;
++      if(total>20*1024*1024||files.length>20)throw Error('Kies maximaal 20 bijlagen en samen maximaal 20 MB.');
++      return {filename:file.name,contentType:match[1],content:match[2],size};
++    });
++  }
++  function mount(pane,{api,composeNote,demo=false,toast=()=>{},sectionHeader,icon=()=>"+"}={}){
+     let notes=[],view='active',query='',editing=null,busy=false,dirty=false,disposed=false;
+     const request=async (path,method='GET',body)=>{
+@@ -21,6 +38,59 @@
+       if(editing)drawEditor();
+     }
++    function shareNote(note){
++      const {title,body,text}=shareContent(note),files=note.attachments||[];
++      if(!text&&!files.length){toast('Vul eerst een titel, tekst of lijstregel in.',true);return;}
++      const native=window.WebshadeNative?.platform==='android'?window.WebshadeNative:null;
++      const dialog=document.createElement('dialog');
++      dialog.className='note-share';
++      dialog.setAttribute('aria-labelledby','note-share-title');
++      dialog.innerHTML=`<div class="notes-editor-top"><h2 id="note-share-title">Notitie delen</h2><button class="btn" data-share="close" aria-label="Sluiten">✕</button></div>
++<p>Je deelt een kopie. Labels, herinneringen en latere wijzigingen blijven privé.</p>
++<pre dir="auto">${esc(text||'Alleen bijlagen')}</pre>
++<div class="note-share-actions">
++<button class="btn primary" data-share="mail">E-mail opstellen</button>
++${text?'<button class="btn" data-share="copy">Tekst kopiëren</button>':''}
++${text&&(native||navigator.share)?'<button class="btn" data-share="system">Tekst delen via…</button>':''}
++</div>
++${files.length?`<fieldset><legend>Bijlagen bij de e-mail</legend>${files.map((file,i)=>`<label><input type="checkbox" value="${i}"> ${esc(file.name)}</label>`).join('')}</fieldset>`:''}
++<p role="status" aria-live="polite"></p>
++`;
++      pane.append(dialog);
++      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
++      dialog.addEventListener('click',async event=>{
++        const button=event.target.closest('[data-share]');
++        if(!button)return;
++        const action=button.dataset.share;
++        if(action==='close'){dialog.close();return;}
++        const status=dialog.querySelector('[role=status]');
++        status.textContent='';
++        button.disabled=true;
++        try{
++          if(action==='mail'){
++            const selected=[...dialog.querySelectorAll('input:checked')].map(el=>files[Number(el.value)]);
++            if(!text&&!selected.length)throw Error('Selecteer eerst een bijlage.');
++            composeNote({title,body:body||title,attachments:mailFiles(selected)});
++            dialog.close();
++          }else{
++            if(native&&JSON.stringify({text}).length>180000)throw Error('Deze tekst is te lang voor Android. Gebruik e-mail.');
++            if(action==='copy'){
++              if(native)await native.request('clipboard.writeText',{text});
++              else if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
++              else throw Error('Selecteer en kopieer de tekst in het voorbeeld.');
++              status.textContent='Tekst gekopieerd.';
++            }else{
++              if(native)await native.request('notes.share',{text});
++              else await navigator.share({text});
++              if(dialog.open)dialog.close();
++            }
++          }
++        }catch(error){
++          if(error.name!=='AbortError')status.textContent=action==='copy'?'Kopiëren lukt niet. Selecteer de tekst in het voorbeeld.':error.message||'Delen is niet gelukt.';
++        }finally{button.disabled=false;}
++      });
++      dialog.showModal();
++    }
+     function edit(note){editing=note||{title:'',text:'',list:[],labels:[],color:'default',pinned:false,archived:false,trashed:false,attachments:[],reminder:null};dirty=false;drawEditor();}
+-    function drawEditor(){const n=editing;if(!n)return;const host=pane.querySelector('#note-edit-host');host.innerHTML=`<div class="notes-modal-wrap"><section class="notes-editor" role="dialog" aria-modal="true" aria-label="Notitie bewerken"><div class="notes-editor-top"><h2>${n.id?'Notitie bewerken':'Nieuwe notitie'}</h2><button class="btn" data-note-action="close" aria-label="Sluiten">✕</button></div><label>Titel<input id="note-title" maxlength="250" value="${esc(n.title)}"></label><label>Tekst<textarea id="note-text" rows="6" maxlength="100000">${esc(n.text)}</textarea></label><div class="notes-list"><div class="notes-editor-sub">Afvinklijst <button class="btn" data-note-action="add-row">+ Regel</button></div><div id="note-list-rows">${(n.list||[]).map((x,i)=>`<div class="notes-check-row"><input type="checkbox" data-note-check="${i}" ${x.checked?'checked':''} aria-label="Afgevinkt"><input data-note-row="${i}" value="${esc(x.text)}" maxlength="1000" aria-label="Lijstregel ${i+1}"><button class="btn" data-note-remove-row="${i}" aria-label="Regel verwijderen">✕</button></div>`).join('')}</div></div><label>Labels (gescheiden door komma's)<input id="note-labels" maxlength="1500" value="${esc((n.labels||[]).join(', '))}"></label><label>Herinnering<input id="note-reminder" type="datetime-local" value="${n.reminder?esc(n.reminder.slice(0,16)):''}"></label><div class="notes-colors"><span>Kleur</span>${palette.map(c=>`<button type="button" class="note-swatch note-${c}${n.color===c?' selected':''}" data-note-color="${c}" aria-label="Kleur ${c}" title="Kleur ${c}">${n.color===c?'✓':''}</button>`).join('')}</div><div class="notes-options"><label><input id="note-pinned" type="checkbox" ${n.pinned?'checked':''}> Vastpinnen</label><label><input id="note-archived" type="checkbox" ${n.archived?'checked':''}> Archiveren</label></div><div class="notes-files"><label for="notes-attachment">Afbeeldingen of spraakbestanden toevoegen</label><input id="notes-attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav" multiple><ul>${(n.attachments||[]).map((a,i)=>`<li><div class="notes-file-row"><span>${esc(a.name)}</span><button class="btn" data-note-remove-file="${i}">Verwijder</button></div>${a.data?.startsWith('data:image/')?`<img class="notes-attachment-preview" src="${esc(a.data)}" alt="${esc(a.name)}" loading="lazy">`:a.data?.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(a.data)}" aria-label="${esc(a.name)}"></audio>`:''}</li>`).join('')}</ul></div><div class="notes-editor-actions"><button class="btn primary" data-note-action="save" ${busy?'disabled':''}>Opslaan</button>${n.id?`<button class="btn" data-note-action="trash">${n.trashed?'Herstellen':'Prullenbak'}</button>`:''}<span id="notes-editor-status" role="status" aria-live="polite"></span></div></section></div>`;if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)host.querySelector('#note-title')?.focus();}
++    function drawEditor(){const n=editing;if(!n)return;const host=pane.querySelector('#note-edit-host');host.innerHTML=`<div class="notes-modal-wrap"><section class="notes-editor" role="dialog" aria-modal="true" aria-label="Notitie bewerken"><div class="notes-editor-top"><h2>${n.id?'Notitie bewerken':'Nieuwe notitie'}</h2><button type="button" class="btn note-share-trigger" data-note-action="share" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Delen</button><button class="btn" data-note-action="close" aria-label="Sluiten">✕</button></div><label>Titel<input id="note-title" maxlength="250" value="${esc(n.title)}"></label><label>Tekst<textarea id="note-text" rows="6" maxlength="100000">${esc(n.text)}</textarea></label><div class="notes-list"><div class="notes-editor-sub">Afvinklijst <button class="btn" data-note-action="add-row">+ Regel</button></div><div id="note-list-rows">${(n.list||[]).map((x,i)=>`<div class="notes-check-row"><input type="checkbox" data-note-check="${i}" ${x.checked?'checked':''} aria-label="Afgevinkt"><input data-note-row="${i}" value="${esc(x.text)}" maxlength="1000" aria-label="Lijstregel ${i+1}"><button class="btn" data-note-remove-row="${i}" aria-label="Regel verwijderen">✕</button></div>`).join('')}</div></div><label>Labels (gescheiden door komma's)<input id="note-labels" maxlength="1500" value="${esc((n.labels||[]).join(', '))}"></label><label>Herinnering<input id="note-reminder" type="datetime-local" value="${n.reminder?esc(n.reminder.slice(0,16)):''}"></label><div class="notes-colors"><span>Kleur</span>${palette.map(c=>`<button type="button" class="note-swatch note-${c}${n.color===c?' selected':''}" data-note-color="${c}" aria-label="Kleur ${c}" title="Kleur ${c}">${n.color===c?'✓':''}</button>`).join('')}</div><div class="notes-options"><label><input id="note-pinned" type="checkbox" ${n.pinned?'checked':''}> Vastpinnen</label><label><input id="note-archived" type="checkbox" ${n.archived?'checked':''}> Archiveren</label></div><div class="notes-files"><label for="notes-attachment">Afbeeldingen of spraakbestanden toevoegen</label><input id="notes-attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav" multiple><ul>${(n.attachments||[]).map((a,i)=>`<li><div class="notes-file-row"><span>${esc(a.name)}</span><button class="btn" data-note-remove-file="${i}">Verwijder</button></div>${a.data?.startsWith('data:image/')?`<img class="notes-attachment-preview" src="${esc(a.data)}" alt="${esc(a.name)}" loading="lazy">`:a.data?.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(a.data)}" aria-label="${esc(a.name)}"></audio>`:''}</li>`).join('')}</ul></div><div class="notes-editor-actions"><button class="btn primary" data-note-action="save" ${busy?'disabled':''}>Opslaan</button>${n.id?`<button class="btn" data-note-action="trash">${n.trashed?'Herstellen':'Prullenbak'}</button>`:''}<span id="notes-editor-status" role="status" aria-live="polite"></span></div></section></div>`;if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)host.querySelector('#note-title')?.focus();}
+     function collect(){const n={...editing};const val=id=>pane.querySelector(id);n.title=val('#note-title').value;n.text=val('#note-text').value;n.labels=val('#note-labels').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30);n.reminder=val('#note-reminder').value?new Date(val('#note-reminder').value).toISOString():null;n.pinned=val('#note-pinned').checked;n.archived=val('#note-archived').checked;n.list=[...pane.querySelectorAll('[data-note-row]')].map(e=>({text:e.value,checked:pane.querySelector(`[data-note-check="${e.dataset.noteRow}"]`)?.checked||false}));return n;}
+     async function refresh(){try{const result=await request('/api/notes');notes=result.notes||[];draw();}catch(e){toast(e.message,true);}}
+@@ -40,4 +110,5 @@
+       if(target.dataset.noteColor){editing={...collect(),color:target.dataset.noteColor};drawEditor();return;}
+       const action=target.dataset.noteAction;if(!action)return;event.preventDefault();event.stopPropagation();
++      if(action==='share'){try{shareNote(collect());}catch(e){toast(e.message,true);}return;}
+       if(action==='new')edit(null);else if(action==='close'){editing=null;draw();}else if(action==='add-row'){editing={...collect(),list:[...collect().list,{text:'',checked:false}]};drawEditor();}else if(action==='save')await save();else if(action==='import')pane.querySelector('#notes-zip')?.click();else if(action==='export')await exportNotes();else if(action==='trash'&&editing?.id){const n=collect();n.trashed=!n.trashed;editing=n;await save();}
+     };
+@@ -56,4 +127,4 @@
+     draw();void refresh();return {back,dispose(){disposed=true;pane.removeEventListener('click',onClick);pane.removeEventListener('change',onChange);pane.removeEventListener('input',onInput);pane.replaceChildren();},refresh};
+   }
+-  return {mount};
++  return {mount,shareContent,mailFiles};
+ })();
+diff -N -U2 -r '--exclude=downloads' base107/dist/notes.css webshade-mail/dist/notes.css
+--- a/dist/notes.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/notes.css	2026-12-20 13:17:28.690574774 +0000
+@@ -8,2 +8,13 @@
+ .note-cerulean{background:#c9e7ff!important}
+ .notes-colors{flex-wrap:wrap}
++.notes-editor-top .note-share-trigger{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px}
++.notes-editor-top h2{margin:0;font-size:1.12rem}
++dialog.note-share{box-sizing:border-box;width:min(460px,94vw);max-height:88dvh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#202b40);border:0;border-radius:16px;padding:20px;box-shadow:0 12px 48px #0003}
++.note-share::backdrop{background:#121c3166}
++.note-share pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;background:color-mix(in srgb,currentColor 6%,transparent);padding:12px;border-radius:10px;overflow:auto;max-height:28dvh}
++.note-share-actions{display:grid;gap:8px}
++.note-share-actions .btn{min-height:44px;justify-content:center}
++.note-share fieldset{margin-top:14px;min-width:0;border:1px solid #8797ab70;border-radius:10px}
++.note-share label{display:block;padding:8px;overflow-wrap:anywhere}
++.note-share [role=status]:empty{display:none}
++@media(max-width:480px){.notes-editor .notes-editor-top{gap:6px}.notes-editor-top h2{font-size:1rem}.notes-editor .notes-editor-top .btn{padding-inline:8px}}
+diff -N -U2 -r '--exclude=downloads' base107/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- a/dist/profile-ui.js	2026-12-20 12:00:42.856530707 +0000
++++ b/dist/profile-ui.js	2026-12-20 13:16:54.460147077 +0000
+@@ -303,5 +303,5 @@
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.107.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.108.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff -N -U2 -r '--exclude=downloads' base107/dist/sw.js webshade-mail/dist/sw.js
+--- a/dist/sw.js	2026-12-20 12:00:42.856399359 +0000
++++ b/dist/sw.js	2026-12-20 13:16:54.459952687 +0000
+@@ -1,3 +1,3 @@
+-const CACHE = 'webshade-mail-shell-0.6.107';
++const CACHE = 'webshade-mail-shell-0.6.108';
+ const SHELL = [
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,5 +47,5 @@
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.107' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.108' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+diff -N -U2 -r '--exclude=downloads' base107/docs/CALENDAR.md webshade-mail/docs/CALENDAR.md
+--- a/docs/CALENDAR.md	2026-12-20 12:00:42.858779861 +0000
++++ b/docs/CALENDAR.md	2026-12-20 13:16:54.463368878 +0000
+@@ -1,3 +1,3 @@
+-# Agenda en ICS — Webshade Mail 0.6.107
++# Agenda en ICS — Webshade Mail 0.6.108
+ 
+ ## Zachte meldingsgeluiden
+diff -N -U2 -r '--exclude=downloads' base107/package-lock.json webshade-mail/package-lock.json
+--- a/package-lock.json	2026-12-20 12:00:42.859337975 +0000
++++ b/package-lock.json	2026-12-20 13:16:54.465853283 +0000
+@@ -1,5 +1,5 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.107",
++  "version": "0.6.108",
+   "lockfileVersion": 3,
+   "requires": true,
+@@ -7,5 +7,5 @@
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.107",
++      "version": "0.6.108",
+       "dependencies": {
+         "express": "^5.1.0",
+diff -N -U2 -r '--exclude=downloads' base107/package.json webshade-mail/package.json
+--- a/package.json	2026-12-20 12:00:42.860292522 +0000
++++ b/package.json	2026-12-20 13:16:54.466709247 +0000
+@@ -1,5 +1,5 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.107",
++  "version": "0.6.108",
+   "private": true,
+   "type": "module",
+diff -N -U2 -r '--exclude=downloads' base107/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java	2026-12-20 13:17:28.684893803 +0000
+@@ -237,4 +237,18 @@
+                     JSONObject args = request.optJSONObject("args"); if (args == null) args = new JSONObject();
+                     if (method.startsWith("files.")) files.handle(method, args, id);
++                    else if (method.equals("notes.share")) {
++                        String value = args.optString("text", "");
++                        if (!hasWindowFocus() || value.trim().isEmpty() || value.length() > 100000) {
++                            page.failure(id, "SHARE_INVALID", "Gebruik e-mail om deze notitie te delen.");
++                            return;
++                        }
++                        Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, value);
++                        try {
++                            startActivity(Intent.createChooser(share, "Notitie delen"));
++                            page.success(id, new JSONObject());
++                        } catch (ActivityNotFoundException e) {
++                            page.failure(id, "SHARE_UNAVAILABLE", "Geen geschikte app gevonden.");
++                        }
++                    }
+                     else if (method.equals("fonts.list")) {
+                         NativeFonts.list(name -> !Typeface.DEFAULT.equals(Typeface.create(name, Typeface.NORMAL)))
+diff -N -U2 -r '--exclude=downloads' base107/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- a/packaging/windows/BUILD.md	2026-12-20 12:00:42.858289427 +0000
++++ b/packaging/windows/BUILD.md	2026-12-20 13:16:54.463257753 +0000
+@@ -40,5 +40,5 @@
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.107-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.108-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+diff -N -U2 -r '--exclude=downloads' base107/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- a/packaging/windows/LEES-MIJ.txt	2026-12-20 12:00:42.858703298 +0000
++++ b/packaging/windows/LEES-MIJ.txt	2026-12-20 13:16:54.463310304 +0000
+@@ -1,5 +1,5 @@
+-Webshade Mail 0.6.107 voor Windows 10 en 11 x64
++Webshade Mail 0.6.108 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.107-x64.msi
++Webshade-Mail-Setup-0.6.108-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+diff -N -U2 -r '--exclude=downloads' base107/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- a/packaging/windows/WebshadeMail.cs	2026-12-20 12:00:42.858191389 +0000
++++ b/packaging/windows/WebshadeMail.cs	2026-12-20 13:16:54.463143466 +0000
+@@ -10,5 +10,5 @@
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.107.0")]
++[assembly: AssemblyVersion("0.6.108.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+diff -N -U2 -r '--exclude=downloads' base107/test/note-share.test.mjs webshade-mail/test/note-share.test.mjs
+--- a/test/note-share.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/test/note-share.test.mjs	2026-12-20 13:18:34.757187332 +0000
+@@ -0,0 +1,21 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {runInNewContext} from 'node:vm';
++const window={};
++runInNewContext(readFileSync(new URL('../dist/notes-ui.js',import.meta.url),'utf8'),{window,atob});
++const {shareContent,mailFiles}=window.MailNotes;
++test('share a copy with text and both checklist states, no private metadata',()=>{
++  const note={title:'Thuis',text:'Voor morgen',list:[{text:'A',checked:true},{text:' '},{text:'B'}],labels:['privé'],reminder:'morgen',attachments:[{name:'privé'}]};
++  const before=structuredClone(note);
++  assert.equal(shareContent(note).text,'Thuis\n\nVoor morgen\n\n☑ A\n☐ B');
++  assert.deepEqual(note,before);
++  assert.equal(shareContent({text:'  '}).text,'');
++});
++test('mail uses only selected note attachments and checks their type and count',()=>{
++  const item={name:'foto.png',data:'data:image/png;base64,YQ=='};
++  assert.equal(mailFiles([item])[0].content,'YQ==');
++  assert.equal(mailFiles([item])[0].size,1);
++  assert.throws(()=>mailFiles([{data:'data:text/html;base64,YQ=='}]));
++  assert.throws(()=>mailFiles(Array(21).fill(item)));
++});
