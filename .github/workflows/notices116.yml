@@ -1,0 +1,40 @@
+name: Desktopgeluid en meldingen van geopende mail
+on:
+  push:
+    branches: ['feature/desktop-notifications-116']
+    paths: ['ci/notices116.patch','ci/notices116.py','.github/workflows/notices116.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.115/webshade-mail-0.6.115.zip -o source.zip
+          echo '78cd977665efa2ba85a0fe66f8150b9b45af4fa906c239a1ada3611d7cb6d1bf  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/notices116.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/notices116.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          python ../ci/notices116.py
+          npm test
