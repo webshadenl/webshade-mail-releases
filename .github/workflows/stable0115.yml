@@ -79,8 +79,9 @@ jobs:
           sha256sum -c SHA256-macOS-zip.txt
           sha256sum -c SHA256-macOS.txt
           cd ..
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends msitools
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" update -qq
+          sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends msitools
           mkdir windows-extracted
           msiextract -C windows-extracted files/*.msi >/dev/null
           python3 publish/validate0115.py
