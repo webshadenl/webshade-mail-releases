@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 7ff1b26..c498b47 100644
+index 7ff1b26..f4d6128 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,4 +1,4 @@
@@ -8,6 +8,15 @@ index 7ff1b26..c498b47 100644
  
  **Samen aan een notitie werken** — Via bestaande mailboxen, met afvinklijsten, persoonlijke uitnodigingen en automatische verwerking van updates. Zie [Installatie en gebruik](docs/NOTITIES-SAMEN.md).
  
+@@ -61,6 +61,8 @@ Kies bij **Instellingen → Meldingen** een geluid voor nieuwe mail en een ander
+ 
+ Met **Stil** houd je de melding in beeld zonder een geluid te vragen. **Systeemgeluid** blijft de standaard. Een geluid kiezen zet meldingen niet automatisch aan. Je kunt het agendageluid ook wijzigen via **Agenda → Meer opties → Herinneringen**.
+ 
++Op Android kun je onder **Instellingen → Meldingen → Nieuwe mail** ook **Berichtvoorbeeld tonen** aanzetten. Vouw de melding uit voor een kort fragment als de tekst al lokaal beschikbaar is. Bij meerdere berichten zie je één voorbeeld en het aantal. De privacyinstellingen van Android bepalen wat er op je vergrendelscherm staat.
++
+ Op Android klinkt het luistervoorbeeld via het mediavolume. Voor echte meldingen gebruikt de app de meldingskanalen van Android, ook bij achtergrondmail en ingeplande herinneringen. Controleer bij een stille testmelding het meldingsvolume, Niet storen en de kanaalinstellingen.
+ 
+ In de browser en in de desktopversie moet Webshade Mail geopend blijven. Sta meldingen en het afspelen van geluid toe. De browser speelt de vier melodieën af als media. Bij geblokkeerd automatisch afspelen kan een melding stil blijven.
 diff --git a/dist/address-book.css b/dist/address-book.css
 index 3392a03..0915a0e 100644
 --- a/dist/address-book.css
@@ -478,6 +487,70 @@ index 00f7941..3df4664 100644
 +  <script src="/app.js?ui=0.6.118"></script>
  </body>
  </html>
+diff --git a/dist/notifications.js b/dist/notifications.js
+index ac7215f..8874cbb 100644
+--- a/dist/notifications.js
++++ b/dist/notifications.js
+@@ -23,7 +23,7 @@
+   }
+   const sound=value=>tones.has(value)||value==='silent'?value:'system';
+   function sounds(data){
+-    return {mailSound:sound(data.mailSound),calendarSound:sound(data.calendarSound),
++    return {...(android?{mailPreview:data.mailPreview===true}:{}),mailSound:sound(data.mailSound),calendarSound:sound(data.calendarSound),
+       mailTheme:data.mailTheme!==false,calendarTheme:data.calendarTheme!==false};
+   }
+   async function status(){
+@@ -144,6 +144,7 @@
+       const data={};
+       if(mail||calendar){
+         const query=new URLSearchParams({mail:mail?'1':'0',calendar:calendar?'1':'0',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Amsterdam',lead:settings.lead});
++        if(android&&mail&&settings.mailPreview)query.set('preview','1');
+         Object.assign(data,await runtime.api('/api/notifications?'+query));
+         if(mine!==epoch)return;
+         if(mail)mailNext=now+20000;
+@@ -151,6 +152,7 @@
+       }
+       if(android){
+         if(data.inboxes)data.inboxes=data.inboxes.map(row=>({
++          ...(settings.mailPreview&&row.preview&&!openedIds.has(identity(row,row.preview.uid))?{preview:row.preview}:{}),
+           key:row.key,max:row.max,unread:row.unread.filter(uid=>!openedIds.has(identity(row,uid)))
+         }));
+         if(mail||calendar)await native('plan',{...data,lead:settings.lead});
+@@ -228,7 +230,7 @@
+   async function mount(root,background,calendarOnly=false){
+     root.innerHTML=`${calendarOnly?'':'<h3>Meldingen op dit apparaat</h3>'}
+       <section ${calendarOnly?'hidden':''}><label class="notice-check"><input type="checkbox" name="mail" disabled>Nieuwe mail</label>
+-        <p>Alle inboxen samen. Je ziet alleen het aantal nieuwe, ongelezen berichten.</p>
++        ${android?'<label class="notice-check"><input type="checkbox" name="mailPreview" disabled>Berichtvoorbeeld tonen</label><p>Toon afzender, onderwerp en indien beschikbaar een stukje tekst. Android bepaalt wat zichtbaar is op het vergrendelscherm.</p>':'<p>Alle inboxen samen. Je ziet alleen het aantal nieuwe, ongelezen berichten.</p>'}
+         ${soundField('mail','Mailgeluid')}
+         ${android?'<label class="notice-check"><input id="background-sync-enabled" type="checkbox" disabled>Ook mail ophalen als de app gesloten is</label><p id="background-sync-status" role="status"></p>':''}</section>
+       <section><label class="notice-check"><input type="checkbox" name="calendar" disabled>Afspraakherinneringen</label>
+@@ -247,7 +249,9 @@
+     const demo=kind=>get(`[data-demo-tone=${kind}]`);
+     const listen=kind=>get(`[data-listen=${kind}]`);
+     const test=kind=>get(`[data-test-notice=${kind}]`);
++    const example=android&&!calendarOnly?get('[name=mailPreview]'):null;
+     function display(locked=false){
++      if(example){example.disabled=locked||!settings.mail;if(!locked)example.checked=!!settings.mailPreview;}
+       if(!locked){mail.checked=settings.mail;calendar.checked=settings.calendar;lead.value=String(settings.lead);}
+       mail.disabled=calendar.disabled=locked;lead.disabled=locked||!settings.calendar;
+       for(const kind of kinds){
+@@ -267,6 +271,7 @@
+     async function change(e){
+       const isSound=kinds.some(kind=>e.target===field(kind)||e.target===follow(kind));
+       const next={mail:mail.checked,calendar:calendar.checked,lead:Number(lead.value),...sounds(settings)};
++      if(example)next.mailPreview=example.checked;
+       for(const kind of kinds)next[kind+'Sound']=sound(field(kind).value);
+       for(const kind of kinds){
+         if(e.target===follow(kind)){
+@@ -290,6 +295,7 @@
+       }catch(e){say('Opslaan is niet gelukt. Controleer de meldingsrechten.');}
+       finally{display();}
+     }
++    if(example)example.onchange=change;
+     mail.onchange=calendar.onchange=lead.onchange=change;
+     for(const kind of kinds){
+       field(kind).onchange=follow(kind).onchange=change;
 diff --git a/dist/profile-ui.js b/dist/profile-ui.js
 index 60ff1a8..8920d32 100644
 --- a/dist/profile-ui.js
@@ -640,6 +713,117 @@ index e0796c9..c32a56c 100644
    "private": true,
    "type": "module",
    "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/BackgroundMailSync.java b/packaging/android/app/src/main/java/nl/webshade/mail/BackgroundMailSync.java
+index 1c040b2..0540bc0 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/BackgroundMailSync.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/BackgroundMailSync.java
+@@ -69,7 +69,10 @@ public final class BackgroundMailSync extends Worker {
+             builder.environment().put("WEBSHADE_ANDROID_HEADER_SYNC", "1");
+             File notices=new File(state,"incoming.json");
+             notices.delete();
+-            if(NativeNotifications.watchMail(context))builder.environment().put("WEBSHADE_NOTIFY_MAIL","1");
++            if(NativeNotifications.watchMail(context)){
++                builder.environment().put("WEBSHADE_NOTIFY_MAIL","1");
++                if(NativeNotifications.previewEnabled(context))builder.environment().put("WEBSHADE_NOTIFY_PREVIEW","1");
++            }
+             // Mail or runtime details must never enter Android job logs.
+             builder.redirectOutput(new File("/dev/null"));
+             Process process = builder.start();
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+index c63d6c9..b33c49a 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+@@ -27,6 +27,9 @@ public final class NativeNotifications extends BroadcastReceiver {
+     static boolean watchMail(Context context) {
+         return prefs(context).getBoolean("mail",false)&&allowed(context);
+     }
++    static boolean previewEnabled(Context context){
++        return prefs(context).getBoolean("mailPreview",false);
++    }
+     private static void channels(Context context) {
+         manager(context).createNotificationChannel(new NotificationChannel(MAIL,"Nieuwe mail",NotificationManager.IMPORTANCE_DEFAULT));
+         manager(context).createNotificationChannel(new NotificationChannel(CALENDAR,"Afspraakherinneringen",NotificationManager.IMPORTANCE_HIGH));
+@@ -84,6 +87,9 @@ public final class NativeNotifications extends BroadcastReceiver {
+         return id;
+     }
+     private static boolean post(Context context,String channel,int id,String body) {
++        return post(context,channel,id,body,null);
++    }
++    private static boolean post(Context context,String channel,int id,String body,JSONObject preview) {
+         if(!allowed(context))return false;
+         try {
+             channels(context);
+@@ -92,18 +98,27 @@ public final class NativeNotifications extends BroadcastReceiver {
+             if(manager(context).getNotificationChannel(selected).getImportance()==NotificationManager.IMPORTANCE_NONE)return false;
+             Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+             PendingIntent launch=PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+-            Notification notice=new Notification.Builder(context,selected)
++            Notification.Builder builder=new Notification.Builder(context,selected)
+                 .setSmallIcon(R.drawable.ic_webshade_notification).setContentTitle("Webshade Mail")
+                 .setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(body)
+                 .setCategory(MAIL.equals(channel)?Notification.CATEGORY_EMAIL:Notification.CATEGORY_REMINDER)
+-                .setContentIntent(launch).setAutoCancel(true).build();
+-            manager(context).notify(id,notice);
++                .setContentIntent(launch).setAutoCancel(true);
++            if(preview!=null&&previewEnabled(context)){
++                Notification generic=builder.build();
++                String sender=preview.optString("sender"),subject=preview.optString("subject"),text=preview.optString("text");
++                String detail=subject.isEmpty()?"(geen onderwerp)":subject;
++                builder.setPublicVersion(generic).setContentTitle(sender.isEmpty()?"Webshade Mail":sender)
++                    .setContentText(detail).setStyle(new Notification.BigTextStyle()
++                    .bigText(detail+(text.isEmpty()?"":"\n"+text)).setSummaryText(body));
++            }
++            manager(context).notify(id,builder.build());
+             return true;
+         }catch(RuntimeException denied){return false;}
+     }
+     static synchronized JSONObject status(Context context) throws JSONException {
+         SharedPreferences p=prefs(context);
+         return new JSONObject().put("mail",p.getBoolean("mail",false)).put("calendar",p.getBoolean("calendar",false))
++            .put("mailPreview",previewEnabled(context))
+             .put("mailSound",selection(p,"mailSound")).put("calendarSound",selection(p,"calendarSound"))
+             .put("mailTheme",p.getBoolean("mailTheme",true)).put("calendarTheme",p.getBoolean("calendarTheme",true))
+             .put("lead",p.getInt("lead",15)).put("allowed",allowed(context));
+@@ -124,9 +139,10 @@ public final class NativeNotifications extends BroadcastReceiver {
+         for(String key:new String[]{"mailSound","calendarSound"}) {
+             if(input.has(key))edit.putString(key,sound(input.optString(key)));
+         }
+-        for(String key:new String[]{"mailTheme","calendarTheme"}) {
++        for(String key:new String[]{"mailTheme","calendarTheme","mailPreview"}) {
+             if(input.has(key))edit.putBoolean(key,input.getBoolean(key));
+         }
++        if(previewEnabled(context)&&!input.optBoolean("mailPreview",true))manager(context).cancel(71);
+         if(!mail||!p.getBoolean("mail",false)){edit.remove("cursor");manager(context).cancel(71);}
+         if(!calendar||lead!=p.getInt("lead",15)){
+             edit.remove("plan");schedule(context,0);manager(context).cancel(72);
+@@ -138,7 +154,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+         if(!watchMail(context))return;
+         SharedPreferences p=prefs(context);
+         JSONObject cursor=new JSONObject(p.getString("cursor","{}"));
+-        int count=0;
++        int count=0;JSONObject preview=null;
+         for(int i=0;i<rows.length()&&i<250;i++){
+             JSONObject row=rows.getJSONObject(i);
+             String key=row.getString("key");
+@@ -146,12 +162,16 @@ public final class NativeNotifications extends BroadcastReceiver {
+             long max=row.getLong("max"),previous=cursor.optLong(key,-1);
+             if(previous>=0&&max>previous){
+                 JSONArray ids=row.getJSONArray("unread");
+-                for(int j=0;j<ids.length();j++)if(ids.getLong(j)>previous&&ids.getLong(j)<=max)count++;
++                for(int j=0;j<ids.length();j++)if(ids.getLong(j)>previous&&ids.getLong(j)<=max){
++                    count++;
++                    JSONObject candidate=row.optJSONObject("preview");
++                    if(candidate!=null&&candidate.optLong("uid",-1)==ids.getLong(j))preview=candidate;
++                }
+             }
+             cursor.put(key,Math.max(previous,max));
+         }
+         p.edit().putString("cursor",cursor.toString()).apply();
+-        if(count>0)post(context,MAIL,71,count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.");
++        if(count>0)post(context,MAIL,71,count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.",preview);
+     }
+     static synchronized void readWorker(Context context,File file) {
+         try {
 diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
 index 182744a..6a15561 100644
 --- a/packaging/windows/BUILD.md
@@ -679,6 +863,19 @@ index 0c37cad..cb361a0 100644
  
  internal sealed class MailTray : ApplicationContext
  {
+diff --git a/scripts/android-start.mjs b/scripts/android-start.mjs
+index 1a37a10..e43a22e 100644
+--- a/scripts/android-start.mjs
++++ b/scripts/android-start.mjs
+@@ -125,7 +125,7 @@ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_D
+       await app.locals.newsletters.due();
+       await app.locals.syncManager.stop();
+       if(process.env.WEBSHADE_NOTIFY_MAIL==='1'){
+-        const rows=await app.locals.notifications.inboxes();
++        const rows=await app.locals.notifications.inboxes({preview:process.env.WEBSHADE_NOTIFY_PREVIEW==='1'});
+         writeFileSync(join(stateDir,'incoming.json'),JSON.stringify(rows),{mode:0o600});
+       }
+       return {background:true,failed};
 diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
 index e7cd2ff..4658377 100644
 --- a/scripts/test-wizard.py
@@ -769,9 +966,18 @@ index 4afe577..cc43abf 100644
 +  };
  }
 diff --git a/server/index.mjs b/server/index.mjs
-index 0ece302..4604e5e 100644
+index 0ece302..c9140af 100644
 --- a/server/index.mjs
 +++ b/server/index.mjs
+@@ -210,7 +210,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     drainForUpdate:()=>syncManager.drainForUpdate(),resumeAfterUpdateFailure:()=>syncManager.reconcile()});
+   app.get('/api/notifications',async(req,res)=>{
+     const source=app.locals.notifications,result={};
+-    if(req.query.mail==='1')result.inboxes=await source.inboxes({identify:true});
++    if(req.query.mail==='1')result.inboxes=await source.inboxes({identify:true,preview:req.query.preview==='1'});
+     if(req.query.calendar==='1')result.alarms=source.alarms(req.query.timeZone,req.query.lead);
+     res.json(result);
+   });
 @@ -223,7 +223,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
    registerCalendarRoutes(app,{store,accountFor});
    registerGoogleCalendarRoutes(app,googleCalendar);
@@ -812,6 +1018,72 @@ index 70c7a84..2d72b8e 100644
        await withImap(account, async client => {
          const destination = await resolveFolder(client, account, 'sent');
          const appended = await client.append(destination, archive.message, ['\\Seen'], message.date);
+diff --git a/server/notifications.mjs b/server/notifications.mjs
+index 1fd1821..1cbda25 100644
+--- a/server/notifications.mjs
++++ b/server/notifications.mjs
+@@ -6,11 +6,10 @@ const key=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest(
+ export const leads=[0,5,10,15,30,60,120,1440];
+ const DAY=86400000;
+ 
+-// This endpoint works entirely from local data. No titles, addresses or
+-// conference links are needed in the OS alarm queue or in the Android worker.
++// Only local data. Message previews are opt-in and never enter the alarm queue.
+ export function notificationSource({store,offline,googleCalendar,now=Date.now}){
+   const cache=new Map();
+-  async function inboxes({identify=false}={}){
++  async function inboxes({identify=false,preview=false}={}){
+     const result=[];
+     const accounts=store.data.accounts||[];
+     for(const id of cache.keys())if(!accounts.some(a=>a.id===id))cache.delete(id);
+@@ -24,9 +23,16 @@ export function notificationSource({store,offline,googleCalendar,now=Date.now}){
+           entry={revision,validity:String(value.validity),row:{key:key(id,value.validity),max:value.max,unread:value.unread}};
+           cache.set(id,entry);
+         }
+-        // The Android worker file keeps only the opaque cursor. The signed-in
+-        // UI needs the account and mailbox generation to drop stale alerts.
+-        result.push(identify?{...entry.row,accountId:id,uidValidity:entry.validity}:entry.row);
++        const row=identify?{...entry.row,accountId:id,uidValidity:entry.validity}:{...entry.row};
++        if(preview&&row.unread.length){
++          const uid=Math.max(...row.unread);
++          if(entry.previewUid!==uid){
++            entry.previewUid=uid;
++            entry.preview=await offline.notificationPreview(account,entry.validity,uid).catch(()=>null);
++          }
++          if(entry.preview)row.preview=entry.preview;
++        }else{delete entry.preview;delete entry.previewUid;}
++        result.push(row);
+       }catch{/* An unavailable cache must not advance this mailbox's cursor. */}
+     }
+     return result;
+diff --git a/server/offline.mjs b/server/offline.mjs
+index f00568a..21059e4 100644
+--- a/server/offline.mjs
++++ b/server/offline.mjs
+@@ -408,6 +408,16 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     const data={uidValidity:validity,uids};
+     if(JSON.stringify(data)!==JSON.stringify(old?.data))await writeRecord(key,data);
+   }
++  async function notificationPreview(account,validity,uid){
++    const id=accountId(account),{path,record}=await cachedFolder(id,'inbox',{allowMissing:true});
++    if(String(record?.data.uidValidity)!==validity)return;
++    const row=(await readRecord(summaryPath(id,path,validity,uid)))?.data;
++    if(!row||row.seen)return;
++    const body=row.bodyAvailable?await readRecord(bodyPath(id,path,validity,uid)).catch(()=>null):null;
++    const clean=(value,n)=>Array.from(String(value||'').slice(0,2048).replace(/[\s\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]+/gu,' ').trim()).slice(0,n).join('');
++    const from=row.from?.[0];
++    return {uid,sender:clean(from?.name||from?.address,72),subject:clean(row.subject,120),text:clean(body?.data.text,180)};
++  }
+   async function notificationInbox(account){
+     const id=accountId(account),{path,record}=await cachedFolder(id,'inbox',{allowMissing:true});
+     const validity=record?.data.uidValidity;
+@@ -1433,5 +1443,5 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     }
+   }
+   function actionsChanged(id){published(accountPath(id)+'/actions');}
+-  return {history,setMarkerColors,newsletterScan,notificationInbox,inboxBoundary,folderCatalog,folderInfo,changeHierarchy,saveIndexes,localTargets,removeConfirmedMessages,removeEmptiedTrash:removeConfirmedMessages,actionsChanged,listFolders,listMessages,previewMessages,getMessage,downloadAttachment,cacheRevision,refreshHeaders,refreshInboxHeaders:account=>refreshHeaders(account),sync,syncStatus,cancelSync,waitForSync,clearAccountCache,invalidate};
++  return {history,setMarkerColors,newsletterScan,notificationPreview,notificationInbox,inboxBoundary,folderCatalog,folderInfo,changeHierarchy,saveIndexes,localTargets,removeConfirmedMessages,removeEmptiedTrash:removeConfirmedMessages,actionsChanged,listFolders,listMessages,previewMessages,getMessage,downloadAttachment,cacheRevision,refreshHeaders,refreshInboxHeaders:account=>refreshHeaders(account),sync,syncStatus,cancelSync,waitForSync,clearAccountCache,invalidate};
+ }
 diff --git a/test/api.test.mjs b/test/api.test.mjs
 index 6f6e7a4..19d9adb 100644
 --- a/test/api.test.mjs
@@ -864,4 +1136,46 @@ index 6f6e7a4..19d9adb 100644
 +  assert.ok(result.data.contacts.every(p=>p.groups.includes('Team')));
 +  assert.equal(original.groups,undefined);
 +  assert.deepEqual((await f.request('/api/accounts/'+a.id+'/recent-recipients')).data.groups,[{name:'Team',addresses:['anna@example.org']}]);
++});
+diff --git a/test/notification-sounds.test.mjs b/test/notification-sounds.test.mjs
+index f2176dc..3dc088f 100644
+--- a/test/notification-sounds.test.mjs
++++ b/test/notification-sounds.test.mjs
+@@ -209,3 +209,18 @@ test('opening while an OS alert is still being posted closes only that alert and
+   assert.deepEqual(closed,['mail-token']);
+   assert.equal(f.audio.length,0);
+ });
++
++test('Android preview requires opt-in and drops an opened message',async()=>{
++  const f=await setup({android:true,saved:{mail:true}});
++  const preview={uid:3,subject:'Test'};
++  f.snapshot.inboxes=[{...inbox,preview}];
++  const last=()=>f.calls.filter(c=>c[0]==='notifications.plan').at(-1)[1].inboxes[0];
++  await f.update();
++  assert.equal(last().preview,undefined);
++  await f.save('mailPreview',true);
++  await f.update();
++  assert.equal(last().preview.subject,'Test');
++  f.api.opened('one',viewed);
++  await f.update();
++  assert.equal(last().preview,undefined);
++});
+diff --git a/test/offline.test.mjs b/test/offline.test.mjs
+index 04ab47b..7c898ad 100644
+--- a/test/offline.test.mjs
++++ b/test/offline.test.mjs
+@@ -567,3 +567,14 @@ test('To Do applies uncommitted inbox moves, completed flags and star changes be
+   assert.deepEqual(await ids(),[3,2]);
+   op(3,'trash');op(2,'move');assert.deepEqual(await ids(),[]);
+ });
++
++test('Android preview reads only local unread data for the current mailbox generation',async t=>{
++  const f=await fixture(t),offline=f.factory(f.profileDir,f.key,true);
++  await offline.refreshInboxHeaders(account);
++  assert.deepEqual(await offline.notificationPreview(account,'101',3),{uid:3,subject:'Secret subject A 3',sender:'Sender A',text:''});
++  assert.equal(await offline.notificationPreview(account,'101',2),undefined);
++  assert.equal(await offline.notificationPreview(account,'102',3),undefined);
++  assert.equal(f.calls.length,1);
++  await offline.getMessage(account,target);
++  assert.equal((await offline.notificationPreview(account,'101',3)).text,'PRIVATE_BODY_A_3');
 +});
