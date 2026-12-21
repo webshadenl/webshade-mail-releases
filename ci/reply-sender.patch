@@ -1,0 +1,292 @@
+diff --git a/dist/app.js b/dist/app.js
+index f4e88ae..f8fd5be 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2098,4 +2098,8 @@
+        (list.length&&level==='warning')||list.length>=2)return 'high';
+     if(list.length)return 'warning';
++    // Re-evaluate cached checks too, without discarding the Reply-To in details.
++    const c=m?.senderCheck;
++    if(level==='notice'&&c.issues?.length===1&&c.issues[0]==='reply'&&c.replyAddress&&
++       c.spf==='pass'&&c.dkim==='pass'&&c.dmarc==='pass'&&(m.replyTo?.length??1)===1&&c.multipleReplies!==true)return 'aligned';
+     return Object.hasOwn(checkLabels,level)?level:'unknown';
+   }
+@@ -2111,5 +2115,5 @@
+   function senderWarning(m){
+     const reasons=checkReasonsFor(m);
+-    if(!reasons.length)return '';
++    if(!reasons.length||checkLevel(m)==='aligned')return '';
+     return `<div class="auth-warning auth-${checkLevel(m)}">${esc(reasons[0])} <button type="button" data-action="sender-check">Bekijk controle</button></div>`;
+   }
+@@ -2117,4 +2121,6 @@
+     if(!m)return;
+     const c=m.senderCheck||{},reasons=checkReasonsFor(m);
++    if(checkLevel(m)==='aligned'&&c.issues?.includes('reply'))
++      reasons[0]='SPF, DKIM en DMARC zijn geslaagd. Het antwoord gaat naar een ander adres. Deze controles bevestigen dat adres niet.';
+     const results={pass:'Geslaagd',fail:'Mislukt',softfail:'Zachte afwijzing',none:'Geen beleid of handtekening',neutral:'Neutraal',temperror:'Tijdelijke fout',permerror:'Permanente fout',policy:'Beleidsbeperking'};
+     const row=(name,value)=>`<dt>${esc(name)}</dt><dd><bdi>${esc(value)}</bdi></dd>`;
+@@ -3142,10 +3148,10 @@
+     if(!c)return;
+     if(!a||!c.chooseSender||c.saving||c.sending||c.sent||c.unknown||a.id===c.accountId){select.value=c.accountId;return;}
+-    c.accountId=a.id;c.signatureId=a.defaultSignatureId||'';c.dirty=true;
++    c.accountId=a.id;c.signatureId=(c.senderMode==='new'?a.defaultSignatureId:a.replySignatureId)||'';c.dirty=true;
+     select.title=a.email;
+     $('#compose-signature').innerHTML=signatureOptions(a,c);
+     $('#compose-signature').value=c.signatureId;
+     updateComposeSignature();
+-    window.MailComposeFormat?.prepare($('#compose-editor'),composeFormat,a.id,'new',null);
++    window.MailComposeFormat?.prepare($('#compose-editor'),composeFormat,a.id,c.senderMode,null);
+     $('#draft-status').textContent='Niet opgeslagen';
+     $('#compose-error').textContent='';
+@@ -3182,5 +3188,7 @@
+     }
+     c.draftOwner=draft?a.id:null;
+-    c.chooseSender=mode==='new'&&!c.responseTo&&!c.inReplyTo&&!c.quoteHtml&&!c.sent&&!c.unknown;
++    c.senderMode=c.responseTo?.kind||(draft?(c.inReplyTo?'reply':c.quoteHtml?'forward':'new'):mode);
++    if(c.responseTo)c.responseTo={...c.responseTo,sourceAccountId:c.responseTo.sourceAccountId||a.id};
++    c.chooseSender=!c.sent&&!c.unknown;
+     S.compose=c;
+     const d=$('#compose');d.classList.remove('compose-maximized');d.innerHTML=`<div class="modal-head"><div><h2 id="compose-title">${mode==='reply'||mode==='reply-all'?'Beantwoorden':mode==='forward'?'Doorsturen':draft?'Concept bewerken':'Nieuw bericht'}</h2></div><div class="compose-heading-actions">${iconBtn('expand-compose','expand','Opstelvenster maximaliseren','compose-expand')}${iconBtn('close-compose','close','Sluiten en concept bewaren')}</div></div><form id="compose-form"><div class="compose-scroll">${DEMO?'<div class="compose-info">Demomodus: er wordt geen echte e-mail verstuurd.</div>':''}<div id="compose-busy" class="note" role="status" aria-live="polite" hidden></div><div class="compose-fields"><div class="compose-field">${senderField(a,c)}</div><div class="compose-field"><label for="compose-to">Aan</label><input id="compose-to" list="compose-recent-to" name="to" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.to)}" placeholder="naam@voorbeeld.nl" autocomplete="off" required><button type="button" class="cc-toggle" data-action="toggle-cc">Cc / Bcc</button></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-cc">Cc</label><input id="compose-cc" list="compose-recent-cc" name="cc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.cc)}" autocomplete="off"></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-bcc">Bcc</label><input id="compose-bcc" list="compose-recent-bcc" name="bcc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.bcc)}" autocomplete="off"></div><div class="compose-field"><label for="compose-subject">Onderwerp</label><input id="compose-subject" name="subject" lang="nl-NL" spellcheck="false" autocorrect="off" value="${esc(c.subject)}" placeholder="Onderwerp van je bericht"></div></div><section id="writing-assist" class="writing-assist" aria-label="Nederlandse spellinghulp"></section><div class="compose-body"><div id="compose-editor" class="rich-editor" contenteditable="true" lang="nl-NL" spellcheck="false" autocorrect="off" role="textbox" aria-label="Berichttekst" aria-multiline="true" data-placeholder="Schrijf je bericht…">${safeHtml(c.html)}</div><details class="compose-signature"><summary>Handtekening</summary><label class="hidden" for="compose-signature">Handtekening</label><select id="compose-signature">${signatureOptions(a,c)}</select><iframe id="compose-signature-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Geselecteerde handtekening"></iframe></details>${c.quoteHtml?'<details class="quoted-details"><summary class="help-subtle">Oorspronkelijk bericht</summary><iframe id="compose-quote-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Oorspronkelijk bericht" style="width:100%;border:0;height:200px"></iframe></details>':''}${mode==='forward'&&!forward&&m?.attachments?.length?'<div class="note">Bijlagen uit het oorspronkelijke bericht worden niet automatisch meegestuurd. Download de gewenste bijlagen en voeg ze hieronder toe.</div>':''}</div><div class="compose-attachments" id="compose-attachments"></div></div><div id="compose-edit-status" role="status" class="compose-feedback"></div><div id="compose-error" role="alert" class="form-error compose-feedback"></div><div id="compose-send-state" class="compose-feedback"></div><div class="compose-bottom"><div class="compose-controls"><button type="button" class="btn-icon" data-action="add-attachment" title="Bijlage toevoegen" aria-label="Bijlage toevoegen">${icon('paperclip')}</button><input id="attachment-input" class="attachment-upload" type="file" multiple><button type="button" class="btn-icon" data-action="save-draft" title="Concept opslaan" aria-label="Concept opslaan">${icon('save')}</button><button type="button" class="btn-icon danger" data-action="discard-compose" title="Concept verwijderen" aria-label="Concept verwijderen">${icon('trash')}</button></div><div class="compose-submit"><span class="autosave" id="draft-status">${draft?'Concept geopend':'Nieuw bericht'}</span><button class="btn primary" id="send-button" type="submit">${icon('send')}${DEMO?'Verzenden (demo)':'Verzenden'}</button></div></div></form>`;
+@@ -3299,5 +3307,5 @@
+     try{
+       const r=await api(`${base(c.accountId)}/send`,'POST',{to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html,text:textFromHtml(html),attachments:c.attachments,responseTo:c.responseTo,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,requestId:c.requestId});
+-      sentResponse(c.accountId,c.responseTo,r.responseTimes);
++      sentResponse(c.responseTo?.sourceAccountId||c.accountId,c.responseTo,r.responseTimes);
+       // Sending has succeeded even when saving a Sent copy or deleting a draft fails.
+       $('#compose').close();S.compose=null;
+diff --git a/scripts/test-reply-sender.py b/scripts/test-reply-sender.py
+new file mode 100644
+index 0000000..1558318
+--- /dev/null
++++ b/scripts/test-reply-sender.py
+@@ -0,0 +1,55 @@
++"""Run with Playwright and Chromium. All mail endpoints are simulated."""
++import http.server, threading, functools, os
++from pathlib import Path
++from playwright.sync_api import sync_playwright, expect
++class Handler(http.server.SimpleHTTPRequestHandler):
++    def log_message(self,*args): pass
++server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(Path(__file__).resolve().parents[1]/'dist')))
++threading.Thread(target=server.serve_forever,daemon=True).start()
++with sync_playwright() as pw:
++    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
++    for width in [360,1280]:
++        p=browser.new_page(viewport={'width':width,'height':780},service_workers='block')
++        p.set_default_timeout(4500)
++        errors=[]; saves=[]; searches=[]
++        p.on('pageerror',lambda e: errors.append(str(e)))
++        p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
++        def api(r):
++            if r.request.url.endswith('/send'): saves.append((r.request.url,r.request.post_data_json))
++            r.fulfill(json=dict(ok=True,addresses=[]))
++        p.route('**/api/**',api)
++        js=Path('dist/app.js').read_text().replace('  start();\n})();','  window.testMail={S,openCompose,checkLevel,senderWarning};\n})();')
++        p.route('**/app.js?*',lambda r:r.fulfill(content_type='application/javascript',body=js))
++        p.goto('http://127.0.0.1:'+str(server.server_port))
++        p.evaluate("""()=>{
++          const {S,checkLevel,senderWarning}=testMail;
++          S.session={user:{name:'Test'},csrfToken:'test'};
++          S.accounts=Array.from({length:8},(_,i)=>({id:'a'+i,email:'a'+i+'@example.com',name:'A'+i,label:'A'+i,
++            signatures:[{id:'r'+i,name:'Answer',html:'Signature'+i}],replySignatureId:'r'+i}));
++          S.accountId='a0';
++          const m={senderCheck:{level:'notice',issues:['reply'],replyAddress:'reply@other.example',spf:'pass',dkim:'pass',dmarc:'pass'}};
++          if(checkLevel(m)!=='aligned'||senderWarning(m))throw Error('cached result');
++          m.contentCheck={issues:['misleading']};
++          if(checkLevel(m)!=='high'||!senderWarning(m))throw Error('misleading link');
++        }""")
++        for mode in ['reply','reply-all','forward']:
++            p.evaluate("""mode=>testMail.openCompose(mode,null,{folder:'INBOX',uid:3,uidValidity:'1',sourceAccountId:'a1',messageId:'<original@example.com>',subject:'Vraag',text:'Original',from:[{address:'sender@example.org'}],replyTo:[{address:'answer@example.org'}],to:[{address:'a1@example.com'}],cc:[{address:'cc@example.org'}],date:new Date().toISOString()})""",mode)
++            sender=p.locator('#compose-from')
++            expect(sender).to_have_value('a1')
++            assert sender.locator('option').count()==8
++            p.locator('#compose-editor').fill('Mijn antwoord')
++            sender.select_option('a7')
++            expect(p.locator('#compose-signature')).to_have_value('r7')
++            if mode=='forward': p.locator('#compose-to').fill('new@example.org')
++            p.locator('#send-button').click()
++            expect(p.locator('#compose')).not_to_be_visible()
++            url,body=saves[-1]
++            assert url.endswith('/a7/send') and body['responseTo']['sourceAccountId']=='a1' and body['responseTo']['kind']==mode
++            assert all(t in body['html'] for t in ['Mijn antwoord','Original','Signature7'])
++            if mode!='forward': assert body['to']=='answer@example.org' and body['inReplyTo']=='<original@example.com>'
++            if mode=='reply-all': assert body['cc']=='cc@example.org'
++        assert not errors,errors
++        print(width,'OK')
++        p.close()
++    browser.close()
++server.shutdown()
+diff --git a/server/index.mjs b/server/index.mjs
+index 94401b1..fb431ca 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -467,6 +467,14 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     const index=await offline.history(id),rows=historyFor(index,original);
+     const parent=parentKey(original),seen=new Set(rows.map(r=>r.messageId));
+-    const pending=Object.values(store.data.sentLinks?.[id]||{}).filter(r=>r.parent===parent&&!seen.has(r.messageId)&&r.at>Date.now()-86400000);
+-    const items=[...rows,...pending.map(r=>({...r,date:new Date(r.at).toISOString()}))];
++    const pending=Object.values(store.data.sentLinks?.[id]||{}).filter(r=>!r.senderId&&r.parent===parent&&!seen.has(r.messageId)&&r.at>Date.now()-86400000);
++    // Only follow an exact outgoing Message-ID recorded by our own successful send.
++    const linked=[];
++    for(const entry of Object.values(store.data.sentLinks?.[id]||{})){
++      if(entry.parent!==parent||!entry.senderId||!store.data.accounts.some(a=>a.id===entry.senderId))continue;
++      const history=await offline.history(entry.senderId);
++      const copy=history?.byParent?.get('external:'+parent)?.find(item=>item.messageId===entry.messageId);
++      linked.push({...entry,date:new Date(entry.at).toISOString(),...copy,kind:entry.kind,sentIndex:history});
++    }
++    const items=[...rows,...linked,...pending.map(r=>({...r,date:new Date(r.at).toISOString()}))];
+     items.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+     if(req.query.read===undefined)return res.json({items:items.map(r=>({uid:r.uid,messageId:r.messageId,date:r.date,to:r.to,cc:r.cc,kind:r.kind}))});
+@@ -475,7 +483,8 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     let message;
+     if(row.uid){
+-      message=await offline.getMessage(account,{folder:index.folder,uidValidity:index.uidValidity,uid:row.uid,offlineOnly:offlineOnly(req)});
++      const sentIndex=row.sentIndex||index;
++      message=await offline.getMessage(row.senderId?accountFor(row.senderId):account,{folder:sentIndex.folder,uidValidity:sentIndex.uidValidity,uid:row.uid,offlineOnly:offlineOnly(req)});
+     }else if(!offlineOnly(req)&&mail.recentSent){
+-      message=await mail.recentSent(await readyAccount(id),row.messageId);
++      message=await mail.recentSent(await readyAccount(row.senderId||id),row.messageId);
+     }
+     if(!message||message.messageId!==row.messageId)throw fail('De verzonden kopie is nog niet beschikbaar. Synchroniseer Verzonden en probeer het opnieuw.',404);
+@@ -611,4 +620,6 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+         if (!(payload.to || payload.cc || payload.bcc)) throw fail('Vul minimaal één ontvanger in.');
+       }
++      const origin=responseTo?.sourceAccountId&&responseTo.sourceAccountId!==account.id?accountFor(responseTo.sourceAccountId):account;
++      if(responseTo&&origin===account)delete responseTo.sourceAccountId;
+       const digest=createHash('sha256').update(JSON.stringify(responseTo?{payload,responseTo}:payload)).digest('hex');
+       const key=account.id+':'+requestId, previous=store.data.receipts[key];
+@@ -644,6 +655,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+           }
+           if(responseTo){
+-            output.responseTimes=recordResponse(data,account.id,responseTo);
+-            rememberSent(data,account.id,responseTo,output.messageId);
++            output.responseTimes=recordResponse(data,origin.id,responseTo);
++            rememberSent(data,origin.id,responseTo,output.messageId,account.id);
++            if(origin.id!==account.id)rememberSent(data,account.id,responseTo,output.messageId);
+           }
+           data.recentRecipients||={};
+@@ -660,5 +672,5 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+       if(responseTo&&output.responseTimes&&mail.markResponse&&!offlineOnly(req)){
+         profileState.activeMailActions++;
+-        Promise.resolve().then(()=>mail.markResponse(account,responseTo)).catch(()=>{}).finally(()=>{profileState.activeMailActions--;});
++        Promise.resolve().then(async()=>mail.markResponse(origin===account?account:await readyAccount(origin.id),responseTo)).catch(()=>{}).finally(()=>{profileState.activeMailActions--;});
+       }
+       syncManager.mailChanged(account.id);
+@@ -684,4 +696,5 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     // Incomplete recipient addresses are valid while editing a draft.
+     const draft={id,accountId:req.params.id,requestId,responseTo:responseTarget(req.body.responseTo),unknown:req.body.unknown===true,to:cleanText(req.body.to,10000),cc:cleanText(req.body.cc,10000),bcc:cleanText(req.body.bcc,10000),subject:cleanText(req.body.subject,1000),html:cleanHtml(req.body.html,{outgoing:true}),signatureId:cleanText(req.body.signatureId,80),attachments:validateAttachments(req.body.attachments),inReplyTo:headerId(req.body.inReplyTo),references:headerId(req.body.references),quoteHtml:cleanHtml(req.body.quoteHtml ?? req.body.sourceMessage),updatedAt:new Date().toISOString()};
++    if(draft.responseTo?.sourceAccountId)accountFor(draft.responseTo.sourceAccountId);
+     if(req.body.formatWrapped===true)draft.formatWrapped=true;
+     const previous=req.body.moveFrom;
+@@ -690,5 +703,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+         accountFor(previous);
+         const old=data.drafts[previous]?.[id];
+-        if(!old||drafts[id]||old.requestId!==requestId||old.unknown||old.responseTo||old.inReplyTo||old.quoteHtml||
++        if(!old||drafts[id]||old.requestId!==requestId||old.unknown||
++          (old.responseTo&&JSON.stringify({...responseTarget(old.responseTo),sourceAccountId:old.responseTo.sourceAccountId||previous})!==JSON.stringify(draft.responseTo))||
++          old.inReplyTo!==draft.inReplyTo||old.references!==draft.references||
+           data.receipts[previous+':'+requestId]||data.receipts[req.params.id+':'+requestId])
+           throw fail('Het concept is gewijzigd of al verzonden. Open het opnieuw.',409);
+diff --git a/server/mail-auth.mjs b/server/mail-auth.mjs
+index 8d62f87..a3ba044 100644
+--- a/server/mail-auth.mjs
++++ b/server/mail-auth.mjs
+@@ -135,6 +135,8 @@ export function checkSender({host,from=[],reply=[],headers,flags},policy=gateway
+   const score=values('x-spam-score')[0]||values('x-spam-status')[0]?.match(/\bscore=(-?\d+(?:\.\d+)?)\b/i)?.[1];
+   const risk=issues.some(x=>['display','hidden','sender','junk','spam','dmarc','both'].includes(x));
++  const confirmed=checks.dmarc==='pass'&&checks.spf==='pass'&&checks.dkim==='pass'&&
++    reply.length===1&&mailbox(different?.address)&&issues.length===1&&issues[0]==='reply';
+   const level=risk?(issues.length>1&&issues.some(x=>['display','hidden','dmarc'].includes(x))?'high':'warning'):
+-    issues.length?'notice':checks.dmarc==='pass'&&(checks.dkim==='pass'||checks.spf==='pass')?'aligned':'unknown';
+-  return {level,issues,...checks,...(sharedDomain?{replyDomain:sharedDomain,...(reply.length===1?{replyAddress:targets[0].address.slice(0,320)}:{})}:{}),...(sender&&different?.address?{replyAddress:different.address.slice(0,320)}:{}),...(/^-?\d{1,4}(?:\.\d{1,3})?$/.test(score||'')?{score:Number(score)}:{})};
++    confirmed?'aligned':issues.length?'notice':checks.dmarc==='pass'&&(checks.dkim==='pass'||checks.spf==='pass')?'aligned':'unknown';
++  return {level,issues,...checks,...(different&&reply.length>1?{multipleReplies:true}:{}),...(sharedDomain?{replyDomain:sharedDomain,...(reply.length===1?{replyAddress:targets[0].address.slice(0,320)}:{})}:{}),...(sender&&different?.address?{replyAddress:different.address.slice(0,320)}:{}),...(/^-?\d{1,4}(?:\.\d{1,3})?$/.test(score||'')?{score:Number(score)}:{})};
+ }
+diff --git a/server/response-status.mjs b/server/response-status.mjs
+index e1a6dcd..57cf072 100644
+--- a/server/response-status.mjs
++++ b/server/response-status.mjs
+@@ -15,5 +15,8 @@ export function responseTarget(raw){
+      typeof messageId!=='string'||messageId.length>10000||/[\x00\r\n]/.test(folder+messageId))
+     throw fail('De verwijzing naar het oorspronkelijke bericht is ongeldig.');
+-  return {kind,folder,uid,uidValidity:String(uidValidity),messageId};
++  const sourceAccountId=raw.sourceAccountId;
++  if(sourceAccountId!==undefined&&(typeof sourceAccountId!=='string'||!sourceAccountId||sourceAccountId.length>128))
++    throw fail('Ongeldig bronaccount.');
++  return {kind,folder,uid,uidValidity:String(uidValidity),messageId,...(sourceAccountId?{sourceAccountId}:{})};
+ }
+ export function recordResponse(data,id,target){
+@@ -53,8 +56,8 @@ export function responseFlags(flags){
+ // Sent links live in the encrypted offline cache. Store identifiers and
+ // display metadata only. An outgoing Message-ID also covers local forwards.
+-export function rememberSent(data,id,target,messageId){
++export function rememberSent(data,id,target,messageId,senderId=id){
+   if(!messageId)return;
+   const links=((data.sentLinks??={})[id]??={});
+-  links[key({messageId})]={parent:key(target),kind:target.kind,messageId,at:Date.now()};
++  links[key({messageId})]={parent:(target.sourceAccountId&&target.sourceAccountId!==id?'external:':'')+key(target),kind:target.kind,messageId,at:Date.now(),...(senderId!==id?{senderId}:{})};
+   const ids=Object.keys(links);
+   if(ids.length>10000)for(const k of ids.slice(0,500))delete links[k];
+@@ -63,4 +66,5 @@ export function parentKey(row){return key(row);}
+ export function sentLink(row,known){
+   const local=row.messageId&&known?.[key(row)];
++  if(local?.senderId)return null;
+   if(local)return {parent:local.parent,kind:local.kind};
+   const ids=String(row.inReplyTo||'').match(/<[^<>\s]{1,998}>/g);
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index 53d48fa..6f6e7a4 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -887,2 +887,34 @@ test('switching sender moves a new draft atomically and protects existing drafts
+   assert.ok(f.store.data.drafts[b.id].switch);
+ });
++
++test('a response can move across accounts without moving the original flags or losing the sent copy',async t=>{
++  const f=await fixture(t);await f.setup();
++  const a=await f.add(),b=await f.add('other@example.com');
++  await f.synchronize(a);
++  const target={folder:'INBOX',uid:1,uidValidity:'1',kind:'reply-all',messageId:'<saved-'+a.id+'@example.com>'};
++  const body={requestId:'response-foreign',responseTo:target,to:'receiver@example.org',subject:'Re: Vraag',text:'Hi',quoteHtml:'<p>Vraag</p>',inReplyTo:target.messageId,references:target.messageId};
++  const path=acc=>'/api/accounts/'+acc.id;
++  const put=acc=>f.request(path(acc)+'/drafts/cross',{method:'PUT',body});
++  assert.equal((await put(a)).status,200);
++  body.moveFrom=a.id;
++  target.sourceAccountId=b.id;
++  assert.equal((await put(b)).status,409);
++  target.sourceAccountId=a.id;
++  assert.equal((await put(b)).status,200);
++  assert.equal(f.store.data.drafts[b.id].cross.responseTo.sourceAccountId,a.id);
++  let marked;
++  f.mail.markResponse=async acc=>{marked=acc.id};
++  const result=await f.request(path(b)+'/send',{method:'POST',body});
++  assert.equal(result.status,200);
++  assert.equal(marked,a.id);
++  const sent=f.calls.find(c=>c.kind==='send');
++  assert.equal(sent.account.id,b.id);
++  assert.equal(sent.payload.inReplyTo,target.messageId);
++  assert.ok(f.store.data.responseLog[a.id]);
++  assert.ok(!f.store.data.responseLog[b.id]);
++  f.mail.recentSent=async(acc,messageId)=>({text:acc.email,messageId});
++  const url=path(a)+'/messages/1/responses?folder=INBOX&uidValidity=1';
++  const items=(await f.request(url)).data.items;
++  assert.equal(items.length,1);
++  assert.equal((await f.request(url+'&read=0&messageId='+encodeURIComponent(items[0].messageId))).data.text,b.email);
++});
+diff --git a/test/mail-auth.test.mjs b/test/mail-auth.test.mjs
+index 3a54b81..2303f76 100644
+--- a/test/mail-auth.test.mjs
++++ b/test/mail-auth.test.mjs
+@@ -82,2 +82,14 @@ test('newsletter domains, hosted tenants, mixed recipients and mailbox aliases',
+   assert.equal(check([trace,result],{reply,from:[{...a,name:'info@else.nl'}]}).level,'warning');
+ });
++
++test('all three trusted passes soften only an isolated single Reply-To difference',()=>{
++  const reply=[{address:'support@other.example'}];
++  const c=check([trace,result],{reply});
++  assert.equal(c.level,'aligned');
++  assert.deepEqual(c.issues,['reply']);
++  assert.equal(c.replyAddress,reply[0].address);
++  assert.equal(check([trace,result],{reply:[...reply,a]}).level,'notice');
++  assert.equal(check([trace,result.replace('spf=pass','spf=none')],{reply}).level,'notice');
++  assert.equal(check([trace,result,'X-Spam-Flag: YES'],{reply}).level,'warning');
++  assert.equal(check([trace,result.replace('dmarc=pass','dmarc=fail')],{reply}).level,'high');
++});
