@@ -136,7 +136,7 @@ jobs:
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           [[ "$current" == v0.6.114 || "$current" == v0.6.115 ]]
           if ! gh release view v0.6.115 >/dev/null 2>&1; then
-            gh release create v0.6.115 --draft --target d804a70e00310faff69a2de39c3383a03c6885c9 --title 'Webshade Mail 0.6.115 — Afzenderkeuze, e-mailcontrole en agenda' --notes-file RELEASE-NOTES-0.6.115.md
+            gh release create v0.6.115 --draft --target "$GITHUB_SHA" --title 'Webshade Mail 0.6.115 — Afzenderkeuze, e-mailcontrole en agenda' --notes-file RELEASE-NOTES-0.6.115.md
           fi
           gh release view v0.6.115 --json assets --jq '.assets[].name' > existing
           for path in files/*; do
