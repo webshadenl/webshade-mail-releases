@@ -1,0 +1,41 @@
+name: Compacte e-mailcontrole op mobiel en desktop
+on:
+  push:
+    branches: ['build/webshade-0.6.117']
+    paths: ['ci/accounts117.patch','.github/workflows/ui0117.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.116/webshade-mail-0.6.116.zip -o source.zip
+          echo '65711cb6f27d9e3a0a76024b568863437f30e68ceff7e0b910d9f57ce4f53f29  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/accounts117.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/accounts117.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          CHROMIUM=/usr/bin/google-chrome python scripts/test-reply-sender.py
+          python ../ci/notices116.py
+          python ../ci/transfer114.py
