@@ -270,7 +270,7 @@ index 97b4295..040af0b 100644
  test('Microsoft sign-in is session-bound, refreshes privately, reuses meeting ids and drops tokens on disconnect',async()=>{
    const store={data:{},update(fn){fn(this.data);}},calls=[];
 diff --git a/test/notification-sounds.test.mjs b/test/notification-sounds.test.mjs
-index 5cd9723..2a20f06 100644
+index 5cd9723..f2176dc 100644
 --- a/test/notification-sounds.test.mjs
 +++ b/test/notification-sounds.test.mjs
 @@ -43,7 +43,7 @@ async function setup({android=false,calendarOnly=false,permission='granted',sw=f
@@ -282,7 +282,7 @@ index 5cd9723..2a20f06 100644
      read:()=>JSON.parse(storage.get(prefix+'settings')),async update(){api.refresh();await tick();await wait();}};
  }
  test('soft keys are distinct finite 24 kHz mono WAVs that fade to silence without clipping',()=>{
-@@ -146,3 +146,49 @@ test('calendar-only Android settings preserve disabled mail themes and local pre
+@@ -146,3 +146,66 @@ test('calendar-only Android settings preserve disabled mail themes and local pre
    assert.equal(f.prefs.calendarTheme,false);
    assert.equal(f.prefs.mailSound,'lente_parel');
  });
@@ -331,4 +331,21 @@ index 5cd9723..2a20f06 100644
 +  f.snapshot.inboxes=[{...inbox,unread:[3,4],max:4}];
 +  await f.update();
 +  assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1)[1].inboxes)),[{key:'a',max:4,unread:[4]}]);
++});
++test('opening while an OS alert is still being posted closes only that alert and skips audio',async()=>{
++  const f=await setup({sw:true,saved:{mail:true,mailSound:'dauw'}});
++  f.window.crypto={randomUUID:()=> 'mail-token'};
++  const closed=[];
++  let notices=[];
++  f.navigator.serviceWorker.getRegistration=async()=>({
++    active:true,getNotifications:async()=>notices,
++    showNotification:async(title,options)=>{
++      f.api.opened('one',viewed);
++      notices=[options.data,'other'].map(data=>({data,close:()=>closed.push(data)}));
++    }
++  });
++  f.snapshot.inboxes=[inbox];
++  await f.update();
++  assert.deepEqual(closed,['mail-token']);
++  assert.equal(f.audio.length,0);
 +});

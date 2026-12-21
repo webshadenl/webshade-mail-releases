@@ -33,6 +33,7 @@ try:
    try:
     def settings():
      p.locator('[data-action=settings]:visible').first.click()
+     p.locator('.settings-group:has([data-settings=notifications]) > summary').click()
      p.locator('[data-settings=notifications]:visible').first.click()
     settings()
     theme=p.locator('#notifications-settings [name=mailTheme]')
