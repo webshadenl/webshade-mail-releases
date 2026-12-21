@@ -21,7 +21,14 @@ with sync_playwright() as pw:
     const accounts=[{id:'a',email:'example@example.org'},{id:'b',email:'imap@example.org'}];
     const contacts=[{id:'a/people/c1',owner:'a',source:accounts[0].email,name:'Ada Lovelace',emails:['ada@example.org'],phones:['0123']}];
     await MailAddressBook.open({accounts,accountId:'b',esc,icon,modal:(title,html)=>{document.querySelector('#modal').innerHTML='<div class="modal-head"><h2>Contacten</h2></div>'+html},
-      api:async(path,method,body)=>method?{contact:body.remove?null:{...contacts.find(c=>c.id===body.id),...body,id:body.id||'created'}}:{contacts},
+      api:async(path,method,body)=>{
+        if(!method)return {contacts:[...contacts]};
+        const i=contacts.findIndex(c=>c.id===body.id);
+        const contact=body.remove?null:{...contacts[i],...body,id:body.id||'created'};
+        if(i>=0)contacts.splice(i,1);
+        if(contact)contacts.push(contact);
+        return {contact};
+      },
       closeModal:()=>true,compose:(id,email)=>window.target=[id,email]});
   }""")
   assert p.eval_on_selector_all('#app-navigation button','bs=>bs.map(b=>b.dataset.action)')==['mail','calendar','contacts','notes']

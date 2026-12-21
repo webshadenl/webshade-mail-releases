@@ -2,7 +2,7 @@ name: Windows, ChromeOS en Linux 0.6.118
 on:
   push:
     branches: ['build/webshade-0.6.118']
-    paths: ['ci/accounts118.patch','windows/**','.github/workflows/desktop0118.yml']
+    paths: ['ci/book.py','ci/accounts118.patch','windows/**','.github/workflows/desktop0118.yml']
 permissions:
   contents: read
 jobs:
