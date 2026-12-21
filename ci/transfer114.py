@@ -61,7 +61,7 @@ try:
     assert len(sent)==1 and sent[0].url.endswith('/accounts/'+target+'/send')
     body=sent[0].post_data_json
     assert 'Handtekening Sam 7' in body['html'] and 'Groeten' not in body['html']
-    assert body['attachments'][0]['name']=='test.txt'
+    assert body['attachments'][0]['filename']=='test.txt'
     print(width,'Alle inboxen, adres, concept, bijlage en verzending gecontroleerd')
    except:
     print(p.locator('body').inner_text()[-500:])
