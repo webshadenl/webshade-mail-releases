@@ -54,9 +54,78 @@ index f4e88ae..f8fd5be 100644
 +      sentResponse(c.responseTo?.sourceAccountId||c.accountId,c.responseTo,r.responseTimes);
        // Sending has succeeded even when saving a Sent copy or deleting a draft fails.
        $('#compose').close();S.compose=null;
+diff --git a/dist/calendar-ui.js b/dist/calendar-ui.js
+index a818970..d2fc38a 100644
+--- a/dist/calendar-ui.js
++++ b/dist/calendar-ui.js
+@@ -150,4 +150,9 @@
+     }
+     const success=text=>{if(alive()){announce(text);options.toast?.(text);}};
++    function updateSpinner(){
++      if(!alive())return;
++      const spinner=$('[data-calendar-spinner]');
++      if(spinner)spinner.hidden=!(state.loading||googleSync);
++    }
+     function announce(text='') {const status=$('[data-calendar-status]');if(status&&status.textContent!==text)status.textContent=text;}
+     function calendarSources(){
+@@ -500,8 +505,8 @@
+       const sourceText=options.demo?'Voorbeeldagenda’s op dit apparaat':`Alle gekoppelde agenda’s`;
+       root.classList.add('mail-calendar');root.setAttribute('aria-label','Agenda');
+-      root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda</h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button><div class="calendar-pickers">${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details>${options.sectionSettings?.()||''}</div></div></header>
++      root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda<span data-calendar-spinner role="status" aria-label="Agenda wordt bijgewerkt" ${state.loading||googleSync?'':'hidden'}></span></h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button><div class="calendar-pickers">${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details>${options.sectionSettings?.()||''}</div></div></header>
+         <div class="calendar-toolbar"><div class="calendar-period"><div class="calendar-nav"><button type="button" class="btn-icon" data-calendar-action="previous" data-calendar-focus="previous" aria-label="Vorige ${period}">${icon('previous')}</button><button type="button" class="btn" data-calendar-action="today" data-calendar-focus="today" aria-label="Vandaag" title="Vandaag"><span class="calendar-today-text">Vandaag</span><span class="calendar-today-icon" aria-hidden="true">${Number(today.slice(-2))}</span></button><button type="button" class="btn-icon" data-calendar-action="next" data-calendar-focus="next" aria-label="Volgende ${period}">${icon('next')}</button></div><h2 id="calendar-period-${id}" tabindex="-1"><span class="calendar-period-long">${escape(heading)}</span><span class="calendar-period-short">${escape(shortHeading)}</span>${isWeek(state.view)||state.view==='day'?weekLabel(range.days[0]):''}</h2></div><div class="calendar-view-buttons" role="group" aria-label="Agendaweergave">${[['day','Dag'],['week','Week'],['workweek','Werkweek'],['month','Maand'],['list','Lijst']].map(([value,label])=>`<button type="button" data-calendar-view="${value}" data-calendar-focus="view-${value}" aria-pressed="${state.view===value}">${label}</button>`).join('')}${mobileToggle()}</div></div>
+         ${isOffline()?'<p class="calendar-offline-label">Offline · afspraken lokaal beschikbaar</p>':''}
+-        <p class="calendar-status${state.loading?' calendar-loading':''}" role="status" aria-live="polite" aria-atomic="true" data-calendar-status>${state.loading?'Agenda wordt geladen…':escape(state.error)}</p>
++        <p class="calendar-status" role="status" aria-live="polite" aria-atomic="true" data-calendar-status>${escape(state.error)}</p>
+         <p class="calendar-sr-only" role="status" aria-live="polite" aria-atomic="true" data-calendar-visibility-status></p>
+         ${state.error?'<button type="button" class="btn calendar-retry" data-calendar-action="refresh">Opnieuw proberen</button>':''}
+@@ -541,5 +546,5 @@
+       const number=++requestNumber;controller?.abort();controller=new AbortController();const signal=controller.signal;
+       const range=calendarRange(state.view,state.anchor),query=new URLSearchParams({from:range.from,to:range.to,timeZone});
+-      state.loading=true;state.error='';if(!silent)render();
++      state.loading=true;state.error='';if(!silent)render();else updateSpinner();
+       const current=()=>alive()&&number===requestNumber&&!signal.aborted;
+       loadPromise=(async()=>{
+@@ -1065,6 +1070,6 @@
+           return sync();
+         }
+-      })().finally(()=>{if(googleSync===record){googleSync=null;googleSyncController=null;}});
+-      googleSync=record;return record.promise;
++      })().finally(()=>{if(googleSync===record){googleSync=null;googleSyncController=null;updateSpinner();}});
++      googleSync=record;updateSpinner();return record.promise;
+     }
+     function backgroundSyncNeeded(owner){return needsGoogleSync(owner)||(owner.google?.needsAuthorization&&canRenewSilently(owner));}
+@@ -1083,5 +1088,4 @@
+       const key=googleRangeKey(range,item);
+       syncAttempts.set(key,Date.now());if(syncAttempts.size>100)syncAttempts.delete(syncAttempts.keys().next().value);
+-      announce('Google-agenda’s worden bijgewerkt…');
+       try{await syncRange(range,item);if(alive())await refresh({silent:true});}
+       catch(error){
+diff --git a/dist/calendar.css b/dist/calendar.css
+index c19801d..9124b4f 100644
+--- a/dist/calendar.css
++++ b/dist/calendar.css
+@@ -322,5 +322,4 @@ html[data-high-contrast=true] .calendar-options>summary,html[data-high-contrast=
+   .calendar-layout-switch:before{content:'';position:absolute;left:0;height:50%;border-left:1px solid var(--line)}
+   .mail-calendar .calendar-grid-help{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+-  .mail-calendar .calendar-status.calendar-loading{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+   .mail-calendar .calendar-content{min-height:9rem}
+   .mail-calendar .calendar-content[aria-busy=true]{box-shadow:inset 0 2px var(--ui-accent-border)}
+@@ -596,2 +595,11 @@ html[data-high-contrast=true] :is(.calendar-week-index,.calendar-week-heading,.c
+ }
+ 
++
++.calendar-heading h1{white-space:nowrap}
++.calendar-heading [data-calendar-spinner]:not([hidden]){
++  display:inline-block;box-sizing:border-box;width:.78em;height:.78em;margin-inline-start:.35em;
++  vertical-align:baseline;border:2px solid currentColor;border-inline-end-color:transparent;
++  border-radius:50%;animation:calendar-sync-spin .85s linear infinite
++}
++@keyframes calendar-sync-spin{to{transform:rotate(360deg)}}
++@media(prefers-reduced-motion:reduce){.calendar-heading [data-calendar-spinner]:not([hidden]){animation:none}}
 diff --git a/scripts/test-reply-sender.py b/scripts/test-reply-sender.py
 new file mode 100644
-index 0000000..1558318
+index 0000000..17f4d42
 --- /dev/null
 +++ b/scripts/test-reply-sender.py
 @@ -0,0 +1,55 @@
@@ -71,9 +140,9 @@ index 0000000..1558318
 +with sync_playwright() as pw:
 +    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
 +    for width in [360,1280]:
-+        p=browser.new_page(viewport={'width':width,'height':780},service_workers='block')
++        p=browser.new_page(viewport={'width':width,'height':780})
 +        p.set_default_timeout(4500)
-+        errors=[]; saves=[]; searches=[]
++        errors=[]; saves=[]
 +        p.on('pageerror',lambda e: errors.append(str(e)))
 +        p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
 +        def api(r):
@@ -271,6 +340,29 @@ index 53d48fa..6f6e7a4 100644
 +  assert.equal(items.length,1);
 +  assert.equal((await f.request(url+'&read=0&messageId='+encodeURIComponent(items[0].messageId))).data.text,b.email);
 +});
+diff --git a/test/calendar-ui.test.mjs b/test/calendar-ui.test.mjs
+index f3f18eb..7f5307a 100644
+--- a/test/calendar-ui.test.mjs
++++ b/test/calendar-ui.test.mjs
+@@ -172,7 +172,10 @@ test('background sync paints the cache first, debounces, and deduplicates concur
+   assert.equal(h.calls.some(call=>call.method==='POST'),false);assert.equal([...timers.timeouts.values()][0].delay,500);
+   await timers.runTimeouts();assert.equal(h.calls.filter(call=>call.path.endsWith('/sync')).length,1);
++  assert.match(h.root.innerHTML,/Agenda<span data-calendar-spinner/);
++  assert.equal(h.root.querySelector('[data-calendar-spinner]').hidden,false);
++  assert.equal(h.root.querySelector('[data-calendar-status]').textContent,'');
+   assert.equal(h.controller.hasUnsavedChanges(),true,'Updates wait while a Google sync is in flight');
+   await h.controller.refresh();h.window.dispatchEvent({type:'focus'});await flush();await timers.runTimeouts();assert.equal(h.calls.filter(call=>call.path.endsWith('/sync')).length,1);
+-  fresh=true;sync.resolve({ok:true});await flush();assert.match(h.root.innerHTML,/Nieuwe Google-afspraak/);
++  fresh=true;sync.resolve({ok:true});await flush();assert.match(h.root.innerHTML,/data-calendar-spinner[^>]* hidden>/);assert.match(h.root.innerHTML,/Nieuwe Google-afspraak/);
+   assert.equal(h.controller.hasUnsavedChanges(),false);
+   h.controller.dispose();assert.equal(timers.timeouts.size,0);assert.equal(timers.intervals.size,0);
+@@ -196,4 +199,6 @@ test('failed background requests retain appointments and cannot retry every focu
+   }});
+   await flush();await timers.runTimeouts();assert.match(h.root.innerHTML,/Veilig lokaal/);
++  assert.equal(h.root.querySelector('[data-calendar-spinner]').hidden,true);
++  assert.match(h.root.querySelector('[data-calendar-status]').textContent,/Offline provider/);
+   for(let index=0;index<3;index++){h.window.dispatchEvent({type:'focus'});await flush();await timers.runTimeouts();}
+   assert.equal(h.calls.filter(call=>call.path.endsWith('/sync')).length,1);h.controller.dispose();
 diff --git a/test/mail-auth.test.mjs b/test/mail-auth.test.mjs
 index 3a54b81..2303f76 100644
 --- a/test/mail-auth.test.mjs
