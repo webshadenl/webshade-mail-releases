@@ -150,7 +150,7 @@ index 774b5f6..596aba2 100644
    }
    return {open};
 diff --git a/dist/app.js b/dist/app.js
-index a1e8270..ad231b9 100644
+index a1e8270..e92e9ec 100644
 --- a/dist/app.js
 +++ b/dist/app.js
 @@ -1502,7 +1502,7 @@
@@ -180,7 +180,7 @@ index a1e8270..ad231b9 100644
      if(!d.open)d.showModal();
      arrangeComposer(d,draft?c.subject:m?.subject||'');
      window.MailComposeFormat?.prepare($('#compose-editor'),composeFormat,c.accountId,mode,draft);
-@@ -3216,20 +3216,74 @@
+@@ -3216,20 +3216,75 @@
          const id=row.address?.toLowerCase();if(!id)continue;
          if(!book.has(id)||row.name)book.set(id,{...row,terms:key((row.name||'')+' '+row.address)});
        }
@@ -249,6 +249,7 @@ index a1e8270..ad231b9 100644
 +        list.addEventListener('click',e=>{const el=e.target.closest('[data-index]');if(el)choose(Number(el.dataset.index));},{signal});
 +        input.addEventListener('input',update,{signal});
 +        input.addEventListener('blur',hide,{signal});
++        input.addEventListener('click',update,{signal});
 +        input.addEventListener('keydown',e=>{
 +          if(list.hidden||e.isComposing)return;
 +          if(!['ArrowDown','ArrowUp','Escape','Enter'].includes(e.key))return;
@@ -267,16 +268,27 @@ index a1e8270..ad231b9 100644
        }
      }catch{ /* The address fields stay usable without suggestions. */ }
    }
-@@ -3259,7 +3313,7 @@
+@@ -3258,8 +3313,12 @@
+     controls.forEach(({element})=>{element.disabled=true;});notice.hidden=false;notice.textContent=message;
      return ()=>{form.inert=false;editor.contentEditable=editable;editor.removeAttribute('aria-readonly');controls.forEach(({element,disabled})=>{element.disabled=disabled;});notice.hidden=true;};
    }
-   async function saveDraft(close=false){const c=collectCompose();if(!c||c.sending||c.saving)return false;
+-  async function saveDraft(close=false){const c=collectCompose();if(!c||c.sending||c.saving)return false;
 -    if(!c.to&&!c.subject&&!textFromHtml(c.html).trim()&&!c.attachments.length&&!c.cc&&!c.bcc){if(close){$('#compose').close();S.compose=null;}return true;}
++  function insertingImage(){
++    if(!$('#compose-editor')?.hasAttribute('data-inserting-image'))return false;
++    toast('Even geduld, de afbeelding wordt ingevoegd.');return true;
++  }
++  async function saveDraft(close=false){if(insertingImage())return false;const c=collectCompose();if(!c||c.sending||c.saving)return false;
 +    if(!c.to&&!c.subject&&!/<img\b/i.test(c.html)&&!textFromHtml(c.html).trim()&&!c.attachments.length&&!c.cc&&!c.bcc){if(close){$('#compose').close();S.compose=null;}return true;}
      c.saving=true;const unlock=lockCompose('Concept bewaren… Je tekst blijft bewaard terwijl de app opslaat.');
      try{await persistCompose(c);c.dirty=false;$('#draft-status').textContent='Concept opgeslagen';if(close){$('#compose').close();S.compose=null;toast('Concept bewaard bij '+(S.accounts.find(a=>a.id===c.accountId)?.label||'dit account')+'.');}else toast('Concept opgeslagen.');await refreshMetadata('drafts',c.accountId);if(S.accountId===c.accountId&&appDrafts())await loadMessages(false,true);return true;}
      catch(e){$('#compose-error').textContent=e.message;return false;}finally{c.saving=false;unlock();if(S.compose===c)renderSendState();}
-@@ -3295,7 +3349,7 @@
+@@ -3291,11 +3350,11 @@
+       dialog.showModal();
+     });
+   }
+-  async function sendCompose(){const c=collectCompose();if(!c||c.sending||c.saving||c.sent)return;const a=S.accounts.find(a=>a.id===c.accountId);if(!a)return;
++  async function sendCompose(){if(insertingImage())return;const c=collectCompose();if(!c||c.sending||c.saving||c.sent)return;const a=S.accounts.find(a=>a.id===c.accountId);if(!a)return;
      if(c.unknown){renderSendState();return;}
      if(!DEMO&&offlineRequested()){if(await saveDraft())$('#compose-error').textContent='Je bent offline of gebruikt alleen lokale mail. Het bericht is als concept bewaard. Verstuur het zelf zodra je weer verbinding hebt.';return;}
      const recipientList=[c.to,c.cc,c.bcc].filter(Boolean).join(',').split(/[;,]/).map(s=>s.trim()).filter(Boolean);
@@ -320,7 +332,7 @@ index 1b1361c..7ced5ab 100644
 +.image-options input{box-sizing:border-box;width:100%;padding:.55rem;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface,#fff);color:inherit}
 +.image-options form>div{display:flex;gap:.5rem;flex-wrap:wrap}
 diff --git a/dist/rich-format.js b/dist/rich-format.js
-index 6963810..b61f894 100644
+index 6963810..8c9e0c7 100644
 --- a/dist/rich-format.js
 +++ b/dist/rich-format.js
 @@ -30,6 +30,7 @@ window.MailRichFormat=(()=>{
@@ -331,7 +343,7 @@ index 6963810..b61f894 100644
        '<button class="btn-icon" type="button" data-more-format aria-controls="compose-formats" aria-expanded="false" aria-label="Meer opmaak" title="Meer opmaak">'+icon('more')+'</button></div>'+
        '<div id="compose-formats">'+[[0,4],[4,7],[7,9],[9,11]].map(([i,j])=>'<div class="rich-set">'+commands.slice(i,j).map(button).join('')+'</div>').join('')+'</div>'+
        '<button type="button" class="rich-preview" aria-pressed="false">Werkelijke opmaak</button>'+palette+'</div>';
-@@ -137,6 +138,68 @@ window.MailRichFormat=(()=>{
+@@ -137,6 +138,71 @@ window.MailRichFormat=(()=>{
        }
        return !!selected();
      }
@@ -360,6 +372,8 @@ index 6963810..b61f894 100644
 +    on(editor,'click',e=>{if(e.target.tagName==='IMG'){e.preventDefault();imageOptions(e.target);}});
 +    on(get('insert-image'),'click',()=>file.click());
 +    async function insertImage(blob){
++      if(editor.hasAttribute('data-inserting-image')){notice('De vorige afbeelding wordt nog ingevoegd.');return;}
++      editor.setAttribute('data-inserting-image','');
 +      try{
 +        if(!/^image\/(png|jpeg|gif|webp)$/i.test(blob.type)||blob.size>20*1024*1024)throw Error('Kies een PNG, JPEG, GIF of WebP tot 20 MB.');
 +        const image=new Image(),url=URL.createObjectURL(blob);
@@ -389,6 +403,7 @@ index 6963810..b61f894 100644
 +        }
 +        notice('Klik of tik op de afbeelding om de grootte aan te passen.');
 +      }catch(e){if(!controller.signal.aborted)notice(e instanceof Error&&e.name==='Error'?e.message:'Deze afbeelding kan niet worden geopend.',true);}
++      finally{editor.removeAttribute('data-inserting-image');}
 +    }
 +    on(file,'change',()=>{const blob=file.files[0];file.value='';if(blob)void insertImage(blob);});
 +    on(editor,'paste',e=>{
@@ -521,10 +536,10 @@ index 70c7a84..2d72b8e 100644
          const destination = await resolveFolder(client, account, 'sent');
          const appended = await client.append(destination, archive.message, ['\\Seen'], message.date);
 diff --git a/test/api.test.mjs b/test/api.test.mjs
-index 6f6e7a4..c138cf7 100644
+index 6f6e7a4..19d9adb 100644
 --- a/test/api.test.mjs
 +++ b/test/api.test.mjs
-@@ -918,3 +918,34 @@ test('a response can move across accounts without moving the original flags or l
+@@ -918,3 +918,48 @@ test('a response can move across accounts without moving the original flags or l
    assert.equal(items.length,1);
    assert.equal((await f.request(url+'&read=0&messageId='+encodeURIComponent(items[0].messageId))).data.text,b.email);
  });
@@ -549,7 +564,7 @@ index 6f6e7a4..c138cf7 100644
 +  assert.deepEqual(drop.data.contacts[0].groups,['Oud']);
 +});
 +
-+test('inline PNG is sent as a related image with width and Bcc stays private',async()=>{
++test('inline PNG is sent as a related image with width for a Bcc-only message',async()=>{
 +  const {prepareOutgoing}=await import('../server/mail.mjs');
 +  const {default:nodemailer}=await import('nodemailer');
 +  const src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -558,4 +573,18 @@ index 6f6e7a4..c138cf7 100644
 +  const wire=(await transport.sendMail({...msg,attachDataUrls:true})).message.toString();
 +  assert.match(wire,/Content-ID:/i);assert.match(wire,/Content-Type: image\/png/i);assert.match(wire,/cid:/i);
 +  assert.match(msg.html,/width="220"/);
++});
++
++test('a contact list combines local and Google contacts locally without duplicate recipients',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add();
++  const original={name:'Anna',emails:['anna@example.org','other@example.org'],phones:[],resourceName:'people/1'};
++  f.store.data.googleTools={[a.id]:{contacts:{identity:'me@example.org',id:'book'}}};
++  f.store.data.googleContacts={[a.id]:{linkId:'book',contacts:[original]}};
++  await f.request('/api/address-book',{method:'POST',body:{name:'Anna lokaal',emails:['anna@example.org']}});
++  const {contacts,version}=(await f.request('/api/address-book')).data;
++  const result=await f.request('/api/address-book/lists',{method:'POST',body:{version,name:'Team',members:contacts.map(p=>p.id)}});
++  assert.equal(result.status,200);assert.equal(result.data.contacts.length,2);
++  assert.ok(result.data.contacts.every(p=>p.groups.includes('Team')));
++  assert.equal(original.groups,undefined);
++  assert.deepEqual((await f.request('/api/accounts/'+a.id+'/recent-recipients')).data.groups,[{name:'Team',addresses:['anna@example.org']}]);
 +});

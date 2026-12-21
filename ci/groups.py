@@ -21,7 +21,7 @@ try:
   pages=[]
   for i,width in enumerate([1250,360]):
    url='http://127.0.0.1:'+str(3071+i)
-   p=b.new_page(viewport=dict(width=width,height=820),service_workers='block')
+   p=b.new_page(viewport=dict(width=width,height=820))
    p.set_default_timeout(12000)
    p.on('pageerror',lambda e: print(e,flush=True))
    p.on('dialog',lambda d:d.accept())
@@ -60,11 +60,29 @@ try:
     p.locator('.image-options [name=description]').fill('Testfoto')
     p.locator('.image-options button[type=submit]').click()
     expect(img).to_have_attribute('width','220')
+    p.locator('#compose-editor').evaluate("""editor=>{
+      editor.focus();
+      const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);
+      const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+      const transfer=new DataTransfer();
+      const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='),v=>v.charCodeAt(0));
+      transfer.items.add(new File([bytes],'paste.png',{type:'image/png'}));
+      editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer}));
+    }""")
+    expect(p.locator('#compose-editor img')).to_have_count(2)
+    p.locator('#compose-editor img').last.evaluate('el=>el.click()')
+    p.locator('.image-options [name=sizePx]').fill('180')
+    p.locator('.image-options button[type=submit]').click()
+    p.locator('[data-action=save-draft]').click()
+    expect(p.locator('#draft-status')).to_have_text('Concept opgeslagen')
+    owner=p.locator('#compose-from').input_value()
+    drafts=p.request.get(url+'/api/accounts/'+owner+'/drafts').json()['drafts']
+    assert len(drafts)==1 and 'width="180"' in drafts[0]['html'] and 'width="220"' in drafts[0]['html']
     p.locator('#send-button').click()
     expect(p.locator('#compose')).not_to_be_visible()
     body=sent[-1].post_data_json
     assert body['bcc']=='anna@example.org' and not body['to'] and 'Testfoto' in body['html'] and 'width="220"' in body['html']
-    print(width,'groups, Bcc, recipient suggestions, inline image passed')
+    print(width,'groups, Bcc, recipient suggestions, file, paste, resizing, saved draft passed')
    except:
     print(p.locator('body').inner_text()[-500:])
     raise
