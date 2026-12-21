@@ -134,10 +134,11 @@ jobs:
           
           [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.117/SHA256SUMS-0.6.117.txt) · [Windows, ChromeOS en Linux](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50784337317) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50784337338) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50784337434) · [Android-upgrade](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50785003446) · [Schermtests op mobiel en desktop](https://github.com/webshadenl/webshade-mail-releases/actions/runs/50784337157)
           ENDNOTES
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           [[ "$current" == v0.6.116 || "$current" == v0.6.117 ]]
           if ! gh release view v0.6.117 >/dev/null 2>&1; then
-            gh release create v0.6.117 --draft --target "$GITHUB_SHA" --title 'Webshade Mail 0.6.117 — Compacte e-mailcontrole' --notes-file RELEASE-NOTES-0.6.117.md
+            gh release create v0.6.117 --draft --target "$GITHUB_REF_NAME" --title 'Webshade Mail 0.6.117 — Compacte e-mailcontrole' --notes-file RELEASE-NOTES-0.6.117.md
           fi
           gh release view v0.6.117 --json assets --jq '.assets[].name' > existing
           for path in files/*; do
