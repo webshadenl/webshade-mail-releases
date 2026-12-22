@@ -137,13 +137,13 @@ struct LaunchInfo: Decodable {
     private func checkForm(_ n: Int) {
         // Verify the native list without sending font names or the setup token to the log.
         let ready = """
-        Array.from(document.scripts).some(s => s.src.endsWith('/compose-format.js?ui=0.6.119')) &&
-        Array.from(document.styleSheets).some(s => s.href?.endsWith('/compose-format.css?ui=0.6.119')) &&
-        Array.from(document.scripts).some(s => s.src.endsWith('/google-contacts.js?ui=0.6.119')) &&
-        Array.from(document.styleSheets).some(s => s.href?.endsWith('/google-contacts.css?ui=0.6.119')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/compose-format.js?ui=0.6.120')) &&
+        Array.from(document.styleSheets).some(s => s.href?.endsWith('/compose-format.css?ui=0.6.120')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/google-contacts.js?ui=0.6.120')) &&
+        Array.from(document.styleSheets).some(s => s.href?.endsWith('/google-contacts.css?ui=0.6.120')) &&
         typeof window.MailGoogleContacts?.open === 'function' &&
-        Array.from(document.scripts).some(s => s.src.endsWith('/mail-services.js?ui=0.6.119')) &&
-        Array.from(document.scripts).some(s => s.src.endsWith('/server-forms.js?ui=0.6.119')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/mail-services.js?ui=0.6.120')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/server-forms.js?ui=0.6.120')) &&
         typeof window.MailServices?.open === 'function' &&
         typeof window.MailServerForms?.form === 'function' &&
         Array.isArray(window.WebshadeFontFamilies) &&
