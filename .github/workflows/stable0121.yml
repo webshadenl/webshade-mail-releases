@@ -2,7 +2,7 @@ name: Reguliere release Webshade Mail 0.6.121
 on:
   push:
     branches: ['build/webshade-0.6.121']
-    paths: ['.github/workflows/stable0121.yml']
+    paths: ['publish/RELEASE-NOTES-0.6.121.md']
 permissions:
   actions: read
   contents: write
@@ -139,11 +139,13 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           [[ "$current" == v0.6.120 || "$current" == v0.6.121 ]]
+          cmp RELEASE-NOTES-0.6.121.md publish/RELEASE-NOTES-0.6.121.md
           git rev-parse HEAD
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .sha
           if ! gh release view v0.6.121 >/dev/null 2>&1; then
             if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.121" >/dev/null 2>&1; then
-              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.121 -f sha="$GITHUB_SHA" --jq .ref
+              git tag v0.6.121 "$GITHUB_SHA"
+              git -c credential.helper='!gh auth git-credential' push origin refs/tags/v0.6.121
             fi
             test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.121" --jq .object.sha)" = "$GITHUB_SHA"
             gh release create v0.6.121 --draft --verify-tag --title 'Webshade Mail 0.6.121 — Schaalbare adresvelden' --notes-file RELEASE-NOTES-0.6.121.md
