@@ -22,5 +22,5 @@ jobs:
           git apply --directory=webshade-mail ci/retention.patch
           cd webshade-mail
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test --test-name-pattern=retention test/api.test.mjs test/header-session.test.mjs
+          node --test --test-name-pattern=retention test/api.test.mjs test/header-session.test.mjs test/offline.test.mjs
           WEBSHADE_TEST_JAVA_HOME="$JAVA_HOME_17_X64" npm test
