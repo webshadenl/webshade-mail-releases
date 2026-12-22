@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: webshade-mac-0120-retry
+  group: webshade-mac-0120-recovery
   cancel-in-progress: true
 jobs:
   mac:
