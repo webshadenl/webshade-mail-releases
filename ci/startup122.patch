@@ -1,0 +1,504 @@
+diff --git a/README.md b/README.md
+index 3069284..ef5c394 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.121
++# Webshade Mail 0.6.122
+ 
+ **Mail bewaren op Android** — Kies onder Instellingen → Offline & verhuizen → Mail op dit toestel bewaren hoeveel dagen je lokaal wilt houden voor alle accounts. De accountwizard toont de synchronisatieperiode voor alle accounts op het toestel. Op een Android-telefoon met een nieuw profiel staat deze standaard op 14 dagen. Bestaande profielen met accounts houden hun periode. Op grotere Android-apparaten is de standaard onbeperkt. Begin bij grote mailboxen bijvoorbeeld met 7 dagen. Elke gesynchroniseerde map gebruikt de ontvangstdatum van de mailserver. De termijn schuift dagelijks op om 00.00 UTC. Gepauzeerde accounts worden na hervatten bijgewerkt. Ook eerder geopende berichten en bijlagen buiten de periode verdwijnen uit de lokale opslag. Oudere mail blijft op de server staan. Verleng de periode om de berichten weer te kunnen vinden. Lokale concepten en nog niet verzonden berichten blijven bewaard.
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 6d5030b..a955891 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -1431,12 +1431,17 @@
+     // Account-bound preferences must never be filtered against the previous
+     // profile's account list while these two startup reads are still pending.
+     if(restorePreferences&&prefDirty){await flushPreferences();if(session!==S.session||!S.session?.authenticated)return;}
+-    renderShell();const loading=S.accountId?activateAccount(S.accountId):null;if(!S.accountId)renderNoAccounts();
++    const staged=!DEMO&&window.MAIL_CONFIG?.platform==='android'&&!androidOpened;
++    if(staged)androidOpened=true;
++    if(r.recovered)window.MailProfile?.setOfflineOnly(true);
++    renderShell();const loading=S.accountId?activateAccount(S.accountId,staged):null;if(!S.accountId)renderNoAccounts();
+     // Unlock the shell now. Local previews and server sync run independently.
+     window.MailStartup?.ready();
++    if(r.recovered)toast('Veilig gestart na twee onderbroken starts. Hervat mail ophalen via Instellingen → Offline & verhuizen. Zet daar ‘Alleen lokaal werken’ uit.',true);
+     ensureUpdates();
+     if(!DEMO){void checkNotes();window.MailNotifications?.start({api,toast});retryNotices(1500);}
+     if(loading)await loading;
++    if(staged&&session===S.session)void api('/api/android/local-ready','POST',{}).catch(()=>{});
+     clearInterval(refreshTimer);if(!DEMO)refreshTimer=setInterval(()=>{
+       void pollMailState();
+       window.MailToDo?.poll();
+@@ -1828,7 +1833,8 @@
+     const focus=focusedMailbox;
+     if(!pendingFolder(view)&&!view.offline&&focus?.session===S.session&&focus.accountId===view.accountId&&focus.folder===view.folder&&!view.query&&!view.searchFields&&view.filter==='all'&&!view.starred)return focus;
+   }
+-  async function activateAccount(accountId){
++  let androidOpened=false;
++  async function activateAccount(accountId,staged=false){
+     if(!S.accounts.some(a=>a.id===accountId))return;
+     const showCalendar=S.mode==='calendar',showNotes=S.mode==='notes';
+     if(!showCalendar||!calendarController?.matchesAccounts?.(S.accounts)){
+@@ -1845,8 +1851,16 @@
+     $('#workspace')?.classList.remove('reading','reader-expanded');renderSidebar();renderReader();
+     if(showCalendar){openCalendar();return;}
+     if(showNotes){openNotes();return;}
+-    const reading=Promise.allSettled([prioritizeMailbox({reopen:true})??loadMessages(),refreshFolders(accountId),refreshMetadata('drafts',accountId)]);
++    const session=S.session;
++    const reading=Promise.allSettled([staged?loadMessages():prioritizeMailbox({reopen:true})??loadMessages(),refreshFolders(accountId),refreshMetadata('drafts',accountId)]);
+     void pollMailState({force:true});await reading;
++    if(staged){
++      const token=S.listToken;
++      setTimeout(()=>{
++        if(session!==S.session||S.accountId!==accountId||token!==S.listToken||S.mode!=='mail'||S.folder!=='inbox'||S.serverFolder||offlineRequested()||document.hidden)return;
++        void prioritizeMailbox();
++      },2000);
++    }
+   }
+   async function openFolder(folder,serverFolder=false){
+     closeNotes();closeCalendar({refresh:false});
+@@ -2795,7 +2809,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.121')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.122')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2824,7 +2838,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.121.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.122.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2848,7 +2862,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention)S.mailRetention.days=days;},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.121.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention)S.mailRetention.days=days;},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.122.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index 63473be..6932ac2 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.121'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.122'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 3e84b2b..c797973 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.121">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.122">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.121">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.122">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.121">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.122">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.121">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.122">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.121">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.121">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.122">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.122">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.122">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.122">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.122">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.122">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.122">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.122">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.121"></script>
++  <script src="/appearance.js?ui=0.6.122"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.121"></script>
++  <script src="/todo.js?ui=0.6.122"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.121"></script>
++  <script src="/profile-ui.js?ui=0.6.122"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.121"></script>
++  <script src="/reader-html.js?ui=0.6.122"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,23 +145,23 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.121"></script>
++  <script src="/message-menu.js?ui=0.6.122"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.121"></script>
+-  <script src="/rich-format.js?ui=0.6.121"></script>
+-  <script src="/compose-format.js?ui=0.6.121"></script>
+-  <script src="/google-contacts.js?ui=0.6.121"></script>
+-  <script src="/address-book.js?ui=0.6.121"></script>
+-  <script src="/server-forms.js?ui=0.6.121"></script>
+-  <script src="/mail-services.js?ui=0.6.121"></script>
++  <script src="/local-fonts.js?ui=0.6.122"></script>
++  <script src="/rich-format.js?ui=0.6.122"></script>
++  <script src="/compose-format.js?ui=0.6.122"></script>
++  <script src="/google-contacts.js?ui=0.6.122"></script>
++  <script src="/address-book.js?ui=0.6.122"></script>
++  <script src="/server-forms.js?ui=0.6.122"></script>
++  <script src="/mail-services.js?ui=0.6.122"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.121"></script>
++  <script src="/app.js?ui=0.6.122"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 4764b5c..39e8af8 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.121.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.122.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 10211ce..bd51c1b 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.121';
++const CACHE = 'webshade-mail-shell-0.6.122';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.121' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.122' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 580e46e..b3eaa05 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.121",
++  "version": "0.6.122",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.121",
++      "version": "0.6.122",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 48ca1a4..5b84b75 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.121",
++  "version": "0.6.122",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index 493f341..b04513a 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.121-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.122-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 75f01f9..3ac844f 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.121 voor Windows 10 en 11 x64
++Webshade Mail 0.6.122 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.121-x64.msi
++Webshade-Mail-Setup-0.6.122-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 06b43a7..6c0163f 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.121.0")]
++[assembly: AssemblyVersion("0.6.122.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/android-start.mjs b/scripts/android-start.mjs
+index 690b71d..e1ecba6 100644
+--- a/scripts/android-start.mjs
++++ b/scripts/android-start.mjs
+@@ -1,7 +1,7 @@
+ /* Android owns the process and packages this runtime with the app. No shell,
+  * npm install, browser server, or Linux development environment is required. */
+ import { randomBytes, createHash } from 'node:crypto';
+-import { mkdirSync, writeFileSync, renameSync, unlinkSync, realpathSync } from 'node:fs';
++import { readFileSync, mkdirSync, writeFileSync, renameSync, unlinkSync, realpathSync } from 'node:fs';
+ import { createServer } from 'node:net';
+ import { setTimeout as delay } from 'node:timers/promises';
+ import { resolve, join, isAbsolute } from 'node:path';
+@@ -65,6 +65,30 @@ async function acquireRuntimeLock(stateDir,waitMs) {
+   }
+ }
+ 
++// Called only with the exclusive runtime lock. No identifiers or mail are recorded.
++export function startupGuard(stateDir,store,{background=false,now=Date.now}={}){
++  const file=join(stateDir,'mail-start.json');
++  let count=0;
++  try{
++    const previous=JSON.parse(readFileSync(file,'utf8'));
++    const age=now()-previous.at;
++    if(age>=0&&age<15*60_000&&[1,2].includes(previous.count))count=previous.count;
++  }catch{}
++  const clear=()=>{try{unlinkSync(file);}catch{}};
++  if(background)return {skip:count>=2};
++  if(!store.data?.accounts?.length||store.data.preferences?.offlineOnly){clear();return {clear};}
++  if(count>=2){
++    store.update(data=>{data.preferences={...data.preferences,offlineOnly:true};data.androidRecovered=true;});
++    clear();
++    return {clear};
++  }
++  try{
++    writeFileSync(file+'.tmp',JSON.stringify({count:count+1,at:now()}),{mode:0o600});
++    renameSync(file+'.tmp',file);
++  }catch{}
++  return {clear};
++}
++
+ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_DIR,cacheDir=process.env.WEBSHADE_ANDROID_CACHE_DIR,onExit=code=>process.exit(code),lockWaitMs=40000,backgroundSync=false,onDiagnostic=()=>{}}={}) {
+   let stage='bootstrap',releaseLock,app,server;
+   function report(type,code){
+@@ -110,8 +134,10 @@ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_D
+     ENCRYPTION_KEY:randomBytes(32).toString('hex'),SETUP_TOKEN:randomBytes(24).toString('hex')};
+   delete env.PROFILE_DIR;
+   const config=readConfig(env),store=new EncryptedStore(config.dataFile,config.key);
++  const guard=startupGuard(stateDir,store,{background:backgroundSync});
+   if(backgroundSync){
+     try{
++      if(guard.skip)return {background:true};
+       if(!store.data.owner||store.data.preferences?.offlineOnly===true)return {background:true};
+       app=createApp({config,store});
+       await app.locals.mailActions.drain();
+@@ -131,10 +157,20 @@ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_D
+     }finally{await releaseLock();releaseLock=null;}
+   }
+   writeProfileSettings(config.profileDir,{key:config.key,setupToken:config.setupToken,googleId:config.googleId,googleSecret:config.googleSecret});
+-  let stopping=null,initialSync;
++  let stopping=null,initialSync,stable,armed=false;
++  function localReady(){
++    if(stopping||armed)return;
++    armed=true;
++    clearTimeout(initialSync);
++    initialSync=setTimeout(()=>app.locals.syncManager.start().catch(()=>{}),6000);
++    initialSync.unref();
++    stable=setTimeout(guard.clear,60_000);
++    stable.unref();
++  }
++  function cleanStart(){clearTimeout(initialSync);clearTimeout(stable);guard.clear();}
+   async function close(code=0){
+     if(stopping)return stopping;
+-    clearTimeout(initialSync);
++    cleanStart();
+     stopping=(async()=>{
+       await app.locals.syncManager.stop();
+       await new Promise((done,reject)=>server.close(error=>error?reject(error):done()));
+@@ -144,6 +180,7 @@ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_D
+   }
+   phase('server');
+   app=createApp({config,store,onRestart:()=>close(75),onStop:()=>close(0),onUpdate:()=>close(76)});
++  app.locals.androidLocalReady=localReady;
+   server=app.listen(0,'127.0.0.1');server.requestTimeout=10*60*1000;server.headersTimeout=20000;
+   await once(server,'listening');
+   config.port=server.address().port;config.origin=`http://127.0.0.1:${config.port}`;
+@@ -152,11 +189,10 @@ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_D
+   renameSync(temporary,runtimeFile);
+   // Only the owning Android app reads the private bootstrap file. Never print
+   // the local origin, setup token, account contents or profile key to logcat.
+-  // Give the initial WebView and focused inbox request room to start before
+-  // opening additional mail connections for scheduled sync.
+-  initialSync=setTimeout(()=>app.locals.syncManager.start().catch(()=>{}),5000);
++  // Fallback for an interrupted WebView handoff.
++  initialSync=setTimeout(localReady,30_000);
+   initialSync.unref();
+-  server.once('close',()=>clearTimeout(initialSync));
++  server.once('close',cleanStart);
+   phase('ready');
+   return {app,server,config,store,close};
+   }catch(error){
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 6265ef7..105dbdd 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.121'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.122'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/server/index.mjs b/server/index.mjs
+index e1418cf..d267136 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -214,6 +214,10 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     next();
+   });
+   if(config.androidLauncher){
++    app.post('/api/android/local-ready',(_req,res)=>{
++      app.locals.androidLocalReady?.();
++      res.json({ok:true});
++    });
+     app.get('/api/mail-retention',(_req,res)=>res.json({days:retentionDays(),periods}));
+     app.put('/api/mail-retention',(req,res)=>{
+       const days=req.body?.days;
+@@ -256,7 +260,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     res.json(result);
+   });
+   app.post('/api/logout',(req,res) => { sessions.remove(req.sessionToken);res.clearCookie('wm_session',{path:'/',httpOnly:true,secure:config.secure,sameSite:'lax'});res.json({ok:true}); });
+-  app.get('/api/accounts',(_req,res) => res.json({accounts:store.data.accounts.map(publicAccount),...(config.androidLauncher?{mailRetention:{days:retentionDays(),periods}}:{})}));
++  app.get('/api/accounts',(_req,res) => res.json({accounts:store.data.accounts.map(publicAccount),...(config.androidLauncher?{mailRetention:{days:retentionDays(),periods},...(store.data.androidRecovered&&store.data.preferences?.offlineOnly?{recovered:true}:{})}:{})}));
+   app.put('/api/accounts/order',(req,res)=>{
+     const ids=req.body?.accountIds,current=store.data.accounts;
+     if(!Array.isArray(ids)||ids.length!==current.length||ids.some(id=>typeof id!=='string')||new Set(ids).size!==ids.length||ids.some(id=>!current.some(account=>account.id===id)))throw fail('De accountlijst is ondertussen gewijzigd. Open de volgorde opnieuw en probeer het nog eens.',409,'ACCOUNT_ORDER_CHANGED');
+diff --git a/server/profile-runtime.mjs b/server/profile-runtime.mjs
+index 7721191..68c7637 100644
+--- a/server/profile-runtime.mjs
++++ b/server/profile-runtime.mjs
+@@ -259,7 +259,7 @@ export function registerProfileRoutes(app,{config,store,offline,profileState,onR
+     if(sections)preferences.folderSections=Object.fromEntries(Object.entries(portableFolderSections(sections)).filter(([id])=>store.data.accounts.some(a=>a.id===id)));
+     const visibility=preferences.calendarVisibility??store.data.preferences?.calendarVisibility;
+     if(visibility)preferences.calendarVisibility=Object.fromEntries(Object.entries(portableCalendarVisibility(visibility)).filter(([id])=>store.data.accounts.some(a=>a.id===id)));
+-    store.update(data=>{data.preferences=preferences;});await onPreferencesChanged?.();res.json({preferences});
++    store.update(data=>{data.preferences=preferences;if(!preferences.offlineOnly)delete data.androidRecovered;});await onPreferencesChanged?.();res.json({preferences});
+   });
+   app.get('/api/profile',(_req,res)=>res.json({profileDir:directory,version,accounts:store.data.accounts.length,
+     drafts:Object.values(store.data.drafts).reduce((n,items)=>n+Object.keys(items).length,0),
+diff --git a/test/android-start.test.mjs b/test/android-start.test.mjs
+index f96f65c..10f0e8f 100644
+--- a/test/android-start.test.mjs
++++ b/test/android-start.test.mjs
+@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
+ import { pathToFileURL } from 'node:url';
+-import { startAndroid } from '../scripts/android-start.mjs';
++import { startAndroid, startupGuard } from '../scripts/android-start.mjs';
+ 
+ async function openRuntime(t,options){
+   try{return await startAndroid(options);}
+@@ -189,3 +189,24 @@ test('Android launcher leaves a file supplied as the state directory untouched a
+ test('Android diagnostic callbacks cannot replace the original startup error',async()=>{
+   await assert.rejects(startAndroid({stateDir:'relative',onDiagnostic:()=>{throw new Error(PRIVATE_CANARY);}}),{code:'ANDROID_STATE_DIR_INVALID'});
+ });
++
++test('Android recovery requires two interrupted foreground starts, protects background mail and preserves eight accounts',t=>{
++  const root=mkdtempSync(join(tmpdir(),'webshade-guard-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
++  const accounts=Array.from({length:8},(_,i)=>({id:String(i),syncPaused:i===3}));
++  const store={data:{accounts:structuredClone(accounts),preferences:{activeAccountId:'4'}},update(fn){fn(this.data);}};
++  let time=1;
++  const start=(background=false)=>startupGuard(root,store,{background,now:()=>time});
++  start().clear();
++  start();
++  time+=16*60_000;
++  start();
++  assert.equal(start(true).skip,false);
++  start();
++  assert.equal(store.data.preferences.offlineOnly,undefined);
++  assert.equal(start(true).skip,true);
++  start();
++  assert.equal(store.data.androidRecovered,true);
++  assert.deepEqual(store.data.preferences,{activeAccountId:'4',offlineOnly:true});
++  assert.deepEqual(store.data.accounts,accounts);
++  assert.deepEqual(readdirSync(root),[]);
++});
