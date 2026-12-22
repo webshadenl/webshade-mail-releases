@@ -13,8 +13,8 @@ for bin in "$mounted/Helpers/node" "$mounted/MacOS/WebshadeMail"; do
   lipo "$bin" -verify_arch x86_64 arm64
 done
 "$mounted/Helpers/node" --version
-test "$(plutil -extract CFBundleShortVersionString raw -o - "$mounted/Info.plist")" = 0.6.120
-test "$(plutil -extract CFBundleVersion raw -o - "$mounted/Info.plist")" = 612001
+test "$(plutil -extract CFBundleShortVersionString raw -o - "$mounted/Info.plist")" = 0.6.121
+test "$(plutil -extract CFBundleVersion raw -o - "$mounted/Info.plist")" = 612101
 for file in webshade-mail/{package.json,dist/index.html,dist/*.js,dist/*.css,dist/sounds/*.mp3,dist/sounds/bronnen.txt,server/*.mjs}; do
   cmp "$file" "$mounted/Resources/mail/${file#webshade-mail/}"
 done
