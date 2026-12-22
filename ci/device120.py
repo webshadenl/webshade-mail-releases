@@ -57,6 +57,7 @@ def find(names,tap=True,exact=False):
     if tap:sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
     return
   print(labels[-15:],flush=True)
+  if names==['Synchronisatieperiode'] and i==1:print([n.attrib for n in tree.iter('node') if 'Synchronisatieperiode' in str(n.attrib)],flush=True)
   if names==['14 dagen'] and i in (0,2,4):sp.run(['adb','shell','input','swipe','550','1830','550','850','425'])
   if names==['Accounts importeren'] and i==1:sp.run(['adb','shell','input','keyevent','4'])
   if i in (1,5) and 'Mailomgeving aanmaken' in labels and 'Account toevoegen' in names:
@@ -84,6 +85,8 @@ find(['Mailomgeving aanmaken'])
 time.sleep(6)
 find(['Account toevoegen'])
 find(['Kies je account'],False)
+sp.run(['adb','shell','input','swipe','790','1640','790','800','550'])
+time.sleep(2)
 find(['Synchronisatieperiode'])
 time.sleep(2)
 for i in range(6):
@@ -92,7 +95,10 @@ for i in range(6):
  items=[(n.get('text'),n.get('checked'),n.get('selected')) for n in tree.iter('node') if 'dagen' in n.get('text','')]
  print('Selectie',items,flush=True)
  if any(t=='14 dagen' and (c=='true' or sel=='true') for t,c,sel in items):break
- if not items:find(['Synchronisatieperiode'])
+ if not items:
+  print([(n.get('text','')[:34],n.get('class'),n.get('bounds')) for n in tree.iter('node') if n.get('text')][-12:],flush=True)
+  if any(n.get('text')=='Select color' for n in tree.iter('node')):sp.run(['adb','shell','input','keyevent','4'])
+  find(['Synchronisatieperiode'])
  time.sleep(2)
 else:raise AssertionError('Controleer de standaardselectie')
 find(['14 dagen'],True,True)
