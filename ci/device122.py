@@ -1,6 +1,6 @@
 def enter(value):
  time.sleep(2)
- sp.check_call(['adb','shell','input','text',value])
+ sp.check_call(['adb','shell','input','keyevent',*['KEYCODE_'+c.upper() for c in value]])
  time.sleep(2)
 import subprocess as sp,time,re,xml.etree.ElementTree as ET
 def find(names,tap=True,exact=False):
@@ -71,7 +71,7 @@ def find(names,tap=True,exact=False):
    find(['E-mail'],exact=True)
  raise AssertionError(names)
 sp.check_call(['adb','shell','settings','put','secure','show_ime_with_hard_keyboard','0'])
-time.sleep(20)
+time.sleep(28)
 find(['Je naam'])
 time.sleep(2)
 enter('linde')
