@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 import subprocess,json
 source=Path('test/api.test.mjs').read_text().split("test('native startup")[0]
-source=source.replace("const origin = 'http://localhost:3000';","").replace("async function fixture(t) {","async function fixture(t,port) {const origin='http://127.0.0.1:'+port;").replace("app.listen(0,","app.listen(port,").replace('return {store,mail,calls,request,','return {cookie:()=>cookie,store,mail,calls,request,')
+source=source.replace("const origin = 'http://localhost:3000';","").replace("async function fixture(t,androidLauncher=false) {","async function fixture(t,port,androidLauncher=false) {const origin='http://127.0.0.1:'+port;").replace("app.listen(0,","app.listen(port,").replace('return {store,mail,calls,request,','return {cookie:()=>cookie,store,mail,calls,request,')
 Path('test/team-ui.mjs').write_text(source+"""
 const messages=[];
 const cookies=[];
