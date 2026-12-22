@@ -49,6 +49,7 @@ def find(names,tap=True,exact=False):
    a=node.attrib
    label=(a.get('text') or a.get('content-desc') or '').strip()
    if label:labels.append(label)
+   if names==['Synchronisatieperiode'] and a.get('class')=='android.widget.TextView':continue
    if (label in names if exact else any(x.lower() in label.lower() for x in names)) or (names==['Zoek in instellingen'] and a.get('class')=='android.widget.EditText'):
     print('Gevonden',label,flush=True)
     x,y,r,b=map(int,re.findall(r'\d+',a['bounds']))
