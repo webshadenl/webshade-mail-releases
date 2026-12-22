@@ -24,29 +24,37 @@ index 95a4ae7..a58ed5c 100644
      const captions=[
        ['contacts','Mailaccounts, synchronisatie, agenda'],
 diff --git a/dist/profile-ui.js b/dist/profile-ui.js
-index 8920d32..d2b3603 100644
+index 8920d32..e4b75bc 100644
 --- a/dist/profile-ui.js
 +++ b/dist/profile-ui.js
-@@ -314,6 +314,13 @@
+@@ -303,6 +303,7 @@
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+     const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.118.zip';
++    const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+@@ -314,6 +315,13 @@
          ${demo?'<div class="profile-notice"><strong>Je bekijkt de online proefversie.</strong><p>Deze bevat alleen voorbeeldberichten. De lokale mailbox en de beveiligde verhuisfunctie gebruik je in je eigen installatie.</p></div>':''}
          <label class="profile-toggle"><input type="checkbox" data-profile-mode ${localOnly?'checked':''}><span>Alleen lokaal werken</span></label>
          <p class="profile-help" data-profile-mode-help></p>
-+        <div data-retention hidden>
++        ${androidRetention?`<div data-retention hidden>
 +          <label>Mail op dit toestel bewaren
 +            <select data-retention-days disabled></select>
 +          </label>
 +          <p class="profile-help">Geldt voor alle accounts en mappen. Bij de volgende synchronisatie verdwijnen oudere berichten en bijlagen alleen van dit toestel. Je mail op de server, lokale concepten en uitgaande berichten blijven bewaard. Kies een langere periode om oudere mail weer op te halen.</p>
 +          <p class="profile-status" role="status" data-retention-status></p>
-+        </div>
++        </div>`:''}
        </section>
        <section class="profile-section" aria-labelledby="profile-folder-heading-${id}">
          <div class="setting-row"><h3 id="profile-folder-heading-${id}">Je profiel</h3>
-@@ -355,6 +362,32 @@
+@@ -355,6 +363,32 @@
        </div>
        ${demo?`<div class="profile-notice"><p>Exporteren en importeren zijn beschikbaar in de lokale installatie. De andere persoon gebruikt een eigen profiel en eigen mailaccounts.</p><a class="btn primary" href="${escape(downloadHref)}" download>Installatiepakket downloaden</a></div>`:''}`;
  
 +    async function showRetention(){
-+      if(demo||window.MAIL_CONFIG?.platform!=='android')return;
++      if(!androidRetention)return;
 +      const panel=$('[data-retention]'),select=$('[data-retention-days]'),status=$('[data-retention-status]');
 +      panel.hidden=false;
 +      try{
