@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           for attempt in {1..255}; do
             running=0
-            for pair in 51124151611:80b2197db5b725e29b965991895c9043cc6f619a 51124151633:80b2197db5b725e29b965991895c9043cc6f619a 51124668021:314fdfe9f5dd30bcb38dfeb4071cfd5cb206a8e7 51124151581:80b2197db5b725e29b965991895c9043cc6f619a 51125026619:7d87990c2d4a6dc571e706b5a0597c5b63b2c2ae; do
+            for pair in 51125901758:facd1892bdfbeb596a5ba9d1cc96d93bd2b44ac9 51124151611:80b2197db5b725e29b965991895c9043cc6f619a 51124151633:80b2197db5b725e29b965991895c9043cc6f619a 51124151608:80b2197db5b725e29b965991895c9043cc6f619a 51124151581:80b2197db5b725e29b965991895c9043cc6f619a 51125026619:7d87990c2d4a6dc571e706b5a0597c5b63b2c2ae; do
               info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${pair%:*}")
               jq -e --arg sha "${pair#*:}" '.head_sha==$sha' <<< "$info" >/dev/null
               if [[ $(jq -r .status <<< "$info") == completed ]]; then
@@ -65,13 +65,13 @@ jobs:
           name: desktop-candidate
           path: files
           github-token: ${{ github.token }}
-          run-id: 51124668021
+          run-id: 51124151608
       - uses: actions/download-artifact@v4
         with:
           name: windows-report
           path: windows-test
           github-token: ${{ github.token }}
-          run-id: 51124668021
+          run-id: 51124151608
       - uses: actions/download-artifact@v4
         with:
           name: mac-zip
@@ -106,7 +106,7 @@ jobs:
           "$tools/aapt" dump badging files/*.apk > badging.txt
           grep -F "package: name='nl.webshade.mail' versionCode='6126' versionName='0.6.123'" badging.txt
           cd files
-          echo '32c5f0a2ed16da3c32c59f67688da38044c91c6bde88ca4caad9d681d0793a0f  Webshade-Mail-Setup-0.6.123-x64.msi
+          echo '852247c2aab0aca80798d8c70b230e142d15c1df07584a7a097ea7da669fe82c  Webshade-Mail-Setup-0.6.123-x64.msi
           7d61e9f5ca0ded1d5d5eec47b47e80932c864d675cc1dd29d1a6d8b2ac784af5  Webshade-Mail-ChromeOS-0.6.123.zip
           dbacfbfca25781eb52d4552002766c69d7484b4e9c80befdc96c87b5ea00120d  webshade-mail-0.6.123.zip
           89a385ffa0cd2121925f46766bb7e753fec933826389f5c680291985a3135a82  Webshade-Mail-0.6.123-Android.apk' | sha256sum -c -
