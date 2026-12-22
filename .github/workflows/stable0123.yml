@@ -5,7 +5,6 @@ on:
     paths: ['publish/RELEASE-NOTES-0.6.123.md']
 permissions:
   actions: write
-  checks: read
   contents: write
 concurrency: stable-webshade-0123
 jobs:
@@ -43,9 +42,10 @@ jobs:
                 break
               elif [[ $(jq -r .status <<< "$info") != completed ]]; then
                 pending=1
-              elif [[ $(jq -r .conclusion <<< "$info") == cancelled && $(jq -r .run_attempt <<< "$info") -lt 5 ]]; then
-                job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${pair%:*}/jobs" --jq '.jobs[0].id')
-                if gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              elif [[ $(jq -r .run_attempt <<< "$info") -lt 5 ]]; then
+                job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${pair%:*}/jobs" --jq '.jobs[0]')
+                jq -c '{id,conclusion,runner_name}' <<< "$job"
+                if jq -e '.conclusion=="cancelled" and ((.runner_name // "")=="") and ((.steps // []) | length)==0' <<< "$job" >/dev/null; then
                   retry=${pair%:*}
                 fi
               fi
@@ -53,6 +53,7 @@ jobs:
             if [[ -n "$mac" && "$running" == 0 ]]; then break; fi
             if [[ -z "$mac" && "$pending" == 0 ]]; then
               test -n "$retry"
+              echo "Geen Mac toegewezen, probeer $retry opnieuw"
               gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$retry/rerun"
             fi
             echo "Wacht op de bouwmachines, controle $attempt"

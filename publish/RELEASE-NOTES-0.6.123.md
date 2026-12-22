@@ -24,6 +24,6 @@ De Android-APK is ondertekend met hetzelfde certificaat als 0.6.121. Op een Chro
 
 De macOS-app is een lokaal ondertekende preview zonder Apple-notarisatie.
 
-## Controles
+## Bouw- en installatiecontroles
 
 [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.123/SHA256SUMS-0.6.123.txt) · [Windows, ChromeOS en Linux](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51124151608) · [MSI-inhoud](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51125901758) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51124151581) · [Android-upgrade](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51125026619) · [Opstarttest met acht accounts](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51124151633) · [Schermtests op mobiel en desktop](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51124151611)
