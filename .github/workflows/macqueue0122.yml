@@ -1,0 +1,22 @@
+name: Controleer beschikbaarheid van de macOS-buildmachines
+on:
+  push:
+    branches: ['build/webshade-0.6.122']
+    paths: ['.github/workflows/macqueue0122.yml']
+permissions:
+  actions: read
+  checks: read
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for run in 51116752653 51117673112 51119606941; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=all" --jq '.jobs[]|{id,labels,status,conclusion,runner_name,started_at,completed_at}'
+          done
+          gh api "repos/$GITHUB_REPOSITORY/check-runs/157851393775/annotations" --jq '.[].message'
+          gh api "repos/$GITHUB_REPOSITORY/check-runs/157851393775" --jq '.output.summary'
