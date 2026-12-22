@@ -1,0 +1,48 @@
+name: Vergelijk beide MSI-pakketten zonder installatie
+on:
+  push:
+    branches: ['build/webshade-0.6.123']
+    paths: ['.github/workflows/audit0123.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: a
+          run-id: 51124668021
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: b
+          run-id: 51124151608
+          github-token: ${{ github.token }}
+      - run: |
+          set -euo pipefail
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          sha256sum a/* b/*
+          for dir in a b; do
+            (
+              cd "$dir"
+              mkdir extracted
+              msiextract -C extracted *.msi >/dev/null
+              msiinfo tables *.msi > tables
+              msiinfo streams *.msi > streams
+              cat streams
+              for t in File CustomAction Binary InstallExecuteSequence; do
+                if grep -Fxq "$t" tables; then msiinfo export *.msi "$t" > "$t.tsv"; fi
+              done
+              if grep -i provjobd *.tsv streams || find extracted -iname '*provjobd*' | grep .; then exit 1; fi
+              find extracted -type f -iname '*.exe' -exec sha256sum {} +
+              if test -f CustomAction.tsv; then cut -c1-150 CustomAction.tsv; fi
+              if grep -ril --binary-files=text provjobd extracted; then exit 1; fi
+              echo "Geen verwijzing naar provjobd in pakket $dir"
+            )
+          done
+          diff -qr a/extracted b/extracted | head -40 || true
