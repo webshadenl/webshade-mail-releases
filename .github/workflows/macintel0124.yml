@@ -1,0 +1,111 @@
+name: Webshade Mail 0.6.124 · ZIP en DMG op één Mac · macOS voor Intel en Apple Silicon
+on:
+  push:
+    branches: ['build/webshade-0.6.124']
+    paths: ['ci/startup124.patch','apple/**','.github/workflows/macintel0124.yml']
+permissions:
+  contents: read
+concurrency:
+  group: webshade-mac-0124-intel
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 36
+    outputs:
+      zip_sha: ${{ steps.bundle.outputs.zip_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de mailkoppelingen, berichtselectie en het profiel na herstart
+        run: |
+          test "$(uname -m)" = x86_64
+          bash apple/prepare.sh --source-only
+        timeout-minutes: 3
+      - name: Download en controleer beide Node-runtimes
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          for arch in arm64 x64; do
+            src="node-v24.24.0-darwin-$arch"
+            curl --connect-timeout 10 --max-time 60 -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
+            digest=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+            if [[ $arch == x64 ]]; then digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272; fi
+            echo "$digest  $arch.tar.gz" | shasum -a 256 -c -
+            tar -xzf "$arch.tar.gz"
+            mv "$src" "$arch"
+          done
+          arch=$(uname -m)
+          if [ "$arch" = x86_64 ]; then arch=x64; fi
+          export PATH="$PWD/$arch/bin:$PATH"
+          echo "$PWD/$arch/bin" >> "$GITHUB_PATH"
+      - name: Test de interface en installeer de productieafhankelijkheden
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          node --test --test-concurrency=1 webshade-mail/test/message-menu.test.mjs webshade-mail/test/mail-selection.test.mjs webshade-mail/test/mail-swipe.test.mjs webshade-mail/test/sync-manager.test.mjs webshade-mail/test/list-navigation.test.mjs webshade-mail/test/profile-ui.test.mjs
+          mkdir mail
+          cp -R webshade-mail/{server,dist,package.json,package-lock.json} mail/
+          cp ../apple/apple.mjs mail/
+          cp arm64/LICENSE mail/Node-LICENSE.txt
+          cd mail
+          npm ci --fetch-retries=2 --fetch-timeout=30000 --omit=dev --ignore-scripts --no-fund --no-audit --no-bin-links
+      - name: Test serverkoppelingen en profiel na herstart
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          cd out/mail
+          mkdir test
+          cp ../webshade-mail/test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs test/
+          node --test --test-concurrency=1 test/*.test.mjs
+          rm test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs
+          rmdir test
+          cp ../../apple/test.mjs .
+          node test.mjs
+          rm test.mjs
+          if find . -name '*.node' -o -type l | grep .; then echo 'Unexpected native dependency or symlink'; exit 1; fi
+      - name: Compileer de app en controleer de handtekeningen voor Intel en Apple Silicon
+        timeout-minutes: 10
+        run: bash apple/mac.sh --app-only
+      - name: Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit
+        id: bundle
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          zip=Webshade-Mail-0.6.124-macOS-universal-preview.1.zip
+          ditto -c -k --sequesterRsrc --keepParent 'image/Webshade Mail.app' "$zip"
+          shasum -a 256 "$zip" | tee SHA256-macOS-zip.txt
+          cd ..
+          bash apple/check-zip.sh
+          echo "zip_sha=$(cut -d' ' -f1 out/SHA256-macOS-zip.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-zip
+          path: |
+            out/Webshade-Mail-*.zip
+            out/SHA256-macOS-zip.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Maak en controleer de schijfkopie van de geteste ZIP
+        timeout-minutes: 17
+        working-directory: out
+        run: |
+          set -euo pipefail
+          mv image compiled
+          mkdir image
+          ditto -x -k Webshade-Mail-*.zip image
+          ln -s /Applications image/Applications
+          codesign --verify --strict --deep "image/Webshade Mail.app"
+          bash ../apple/disk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
