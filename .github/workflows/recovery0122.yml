@@ -1,0 +1,39 @@
+name: Android opstarten met acht accounts
+on:
+  push:
+    branches: ['build/webshade-0.6.122']
+    paths: ['ci/startup122.py','.github/workflows/recovery0122.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.121/webshade-mail-0.6.121.zip -o source.zip
+          echo '22c00a3dc7e2be4fffc558a32f859561a37bfaaa477fe973889d09836dbf4f38  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/startup122.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/startup122.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          cp ../ci/startup122.py scripts/
+          CHROMIUM=/usr/bin/google-chrome python scripts/startup122.py
