@@ -1,0 +1,20 @@
+name: Controleer wachtrijen Windows en macOS 0.6.123
+on:
+  push:
+    branches: ['build/webshade-0.6.123']
+    paths: ['.github/workflows/queue123.yml']
+permissions:
+  actions: read
+  checks: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for job in 157877341833 157877340762 157878314736; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job" --jq '{labels,status,runner_name,started_at}'
+            gh api "repos/$GITHUB_REPOSITORY/check-runs/$job" --jq '.output.summary'
+            gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message'
+          done
