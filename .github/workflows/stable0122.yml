@@ -1,0 +1,467 @@
+name: Reguliere release Webshade Mail 0.6.122
+on:
+  push:
+    branches: ['build/webshade-0.6.122']
+    paths: ['publish/RELEASE-NOTES-0.6.122.md']
+permissions:
+  actions: read
+  contents: write
+concurrency: stable-webshade-0122
+jobs:
+  mac:
+    permissions:
+      contents: read
+    runs-on: macos-26
+    timeout-minutes: 36
+    outputs:
+      zip_sha: ${{ steps.bundle.outputs.zip_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de mailkoppelingen, berichtselectie en het profiel na herstart
+        run: |
+          test "$(uname -m)" = arm64
+          bash apple/prepare.sh --source-only
+        timeout-minutes: 3
+      - name: Download en controleer beide Node-runtimes
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          for arch in arm64 x64; do
+            src="node-v24.24.0-darwin-$arch"
+            curl --connect-timeout 10 --max-time 60 -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
+            digest=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+            if [[ $arch == x64 ]]; then digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272; fi
+            echo "$digest  $arch.tar.gz" | shasum -a 256 -c -
+            tar -xzf "$arch.tar.gz"
+            mv "$src" "$arch"
+          done
+          arch=$(uname -m)
+          if [ "$arch" = x86_64 ]; then arch=x64; fi
+          export PATH="$PWD/$arch/bin:$PATH"
+          echo "$PWD/$arch/bin" >> "$GITHUB_PATH"
+      - name: Test de interface en installeer de productieafhankelijkheden
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          node --test --test-concurrency=1 webshade-mail/test/message-menu.test.mjs webshade-mail/test/mail-selection.test.mjs webshade-mail/test/mail-swipe.test.mjs webshade-mail/test/sync-manager.test.mjs webshade-mail/test/list-navigation.test.mjs webshade-mail/test/profile-ui.test.mjs
+          mkdir mail
+          cp -R webshade-mail/{server,dist,package.json,package-lock.json} mail/
+          cp ../apple/apple.mjs mail/
+          cp arm64/LICENSE mail/Node-LICENSE.txt
+          cd mail
+          npm ci --fetch-retries=2 --fetch-timeout=30000 --omit=dev --ignore-scripts --no-fund --no-audit --no-bin-links
+      - name: Test serverkoppelingen en profiel na herstart
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          cd out/mail
+          mkdir test
+          cp ../webshade-mail/test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs test/
+          node --test --test-concurrency=1 test/*.test.mjs
+          rm test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs
+          rmdir test
+          cp ../../apple/test.mjs .
+          node test.mjs
+          rm test.mjs
+          if find . -name '*.node' -o -type l | grep .; then echo 'Unexpected native dependency or symlink'; exit 1; fi
+      - name: Compileer de app en controleer de handtekeningen voor Intel en Apple Silicon
+        timeout-minutes: 10
+        run: bash apple/mac.sh --app-only
+      - name: Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit
+        id: bundle
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          zip=Webshade-Mail-0.6.122-macOS-universal-preview.1.zip
+          ditto -c -k --sequesterRsrc --keepParent 'image/Webshade Mail.app' "$zip"
+          shasum -a 256 "$zip" | tee SHA256-macOS-zip.txt
+          cd ..
+          bash apple/check-zip.sh
+          echo "zip_sha=$(cut -d' ' -f1 out/SHA256-macOS-zip.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-zip
+          path: |
+            out/Webshade-Mail-*.zip
+            out/SHA256-macOS-zip.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Maak en controleer de schijfkopie van de geteste ZIP
+        timeout-minutes: 17
+        working-directory: out
+        run: |
+          set -euo pipefail
+          mv image compiled
+          mkdir image
+          ditto -x -k Webshade-Mail-*.zip image
+          ln -s /Applications image/Applications
+          codesign --verify --strict --deep "image/Webshade Mail.app"
+          bash ../apple/disk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
+  retry:
+    needs: mac
+    if: always() && needs.mac.result == 'cancelled'
+    permissions:
+      contents: read
+    runs-on: macos-26-intel
+    timeout-minutes: 36
+    outputs:
+      zip_sha: ${{ steps.bundle.outputs.zip_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de mailkoppelingen, berichtselectie en het profiel na herstart
+        run: |
+          test "$(uname -m)" = x86_64
+          bash apple/prepare.sh --source-only
+        timeout-minutes: 3
+      - name: Download en controleer beide Node-runtimes
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          for arch in arm64 x64; do
+            src="node-v24.24.0-darwin-$arch"
+            curl --connect-timeout 10 --max-time 60 -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
+            digest=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+            if [[ $arch == x64 ]]; then digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272; fi
+            echo "$digest  $arch.tar.gz" | shasum -a 256 -c -
+            tar -xzf "$arch.tar.gz"
+            mv "$src" "$arch"
+          done
+          arch=$(uname -m)
+          if [ "$arch" = x86_64 ]; then arch=x64; fi
+          export PATH="$PWD/$arch/bin:$PATH"
+          echo "$PWD/$arch/bin" >> "$GITHUB_PATH"
+      - name: Test de interface en installeer de productieafhankelijkheden
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          node --test --test-concurrency=1 webshade-mail/test/message-menu.test.mjs webshade-mail/test/mail-selection.test.mjs webshade-mail/test/mail-swipe.test.mjs webshade-mail/test/sync-manager.test.mjs webshade-mail/test/list-navigation.test.mjs webshade-mail/test/profile-ui.test.mjs
+          mkdir mail
+          cp -R webshade-mail/{server,dist,package.json,package-lock.json} mail/
+          cp ../apple/apple.mjs mail/
+          cp arm64/LICENSE mail/Node-LICENSE.txt
+          cd mail
+          npm ci --fetch-retries=2 --fetch-timeout=30000 --omit=dev --ignore-scripts --no-fund --no-audit --no-bin-links
+      - name: Test serverkoppelingen en profiel na herstart
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          cd out/mail
+          mkdir test
+          cp ../webshade-mail/test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs test/
+          node --test --test-concurrency=1 test/*.test.mjs
+          rm test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs
+          rmdir test
+          cp ../../apple/test.mjs .
+          node test.mjs
+          rm test.mjs
+          if find . -name '*.node' -o -type l | grep .; then echo 'Unexpected native dependency or symlink'; exit 1; fi
+      - name: Compileer de app en controleer de handtekeningen voor Intel en Apple Silicon
+        timeout-minutes: 10
+        run: bash apple/mac.sh --app-only
+      - name: Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit
+        id: bundle
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          zip=Webshade-Mail-0.6.122-macOS-universal-preview.1.zip
+          ditto -c -k --sequesterRsrc --keepParent 'image/Webshade Mail.app' "$zip"
+          shasum -a 256 "$zip" | tee SHA256-macOS-zip.txt
+          cd ..
+          bash apple/check-zip.sh
+          echo "zip_sha=$(cut -d' ' -f1 out/SHA256-macOS-zip.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-zip
+          path: |
+            out/Webshade-Mail-*.zip
+            out/SHA256-macOS-zip.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Maak en controleer de schijfkopie van de geteste ZIP
+        timeout-minutes: 17
+        working-directory: out
+        run: |
+          set -euo pipefail
+          mv image compiled
+          mkdir image
+          ditto -x -k Webshade-Mail-*.zip image
+          ln -s /Applications image/Applications
+          codesign --verify --strict --deep "image/Webshade Mail.app"
+          bash ../apple/disk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
+  last:
+    needs: [mac, retry]
+    if: always() && needs.mac.result == 'cancelled' && needs.retry.result == 'cancelled'
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 36
+    outputs:
+      zip_sha: ${{ steps.bundle.outputs.zip_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de mailkoppelingen, berichtselectie en het profiel na herstart
+        run: |
+          test "$(uname -m)" = arm64
+          bash apple/prepare.sh --source-only
+        timeout-minutes: 3
+      - name: Download en controleer beide Node-runtimes
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          for arch in arm64 x64; do
+            src="node-v24.24.0-darwin-$arch"
+            curl --connect-timeout 10 --max-time 60 -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/v24.24.0/$src.tar.gz" -o "$arch.tar.gz"
+            digest=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+            if [[ $arch == x64 ]]; then digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272; fi
+            echo "$digest  $arch.tar.gz" | shasum -a 256 -c -
+            tar -xzf "$arch.tar.gz"
+            mv "$src" "$arch"
+          done
+          arch=$(uname -m)
+          if [ "$arch" = x86_64 ]; then arch=x64; fi
+          export PATH="$PWD/$arch/bin:$PATH"
+          echo "$PWD/$arch/bin" >> "$GITHUB_PATH"
+      - name: Test de interface en installeer de productieafhankelijkheden
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          node --test --test-concurrency=1 webshade-mail/test/message-menu.test.mjs webshade-mail/test/mail-selection.test.mjs webshade-mail/test/mail-swipe.test.mjs webshade-mail/test/sync-manager.test.mjs webshade-mail/test/list-navigation.test.mjs webshade-mail/test/profile-ui.test.mjs
+          mkdir mail
+          cp -R webshade-mail/{server,dist,package.json,package-lock.json} mail/
+          cp ../apple/apple.mjs mail/
+          cp arm64/LICENSE mail/Node-LICENSE.txt
+          cd mail
+          npm ci --fetch-retries=2 --fetch-timeout=30000 --omit=dev --ignore-scripts --no-fund --no-audit --no-bin-links
+      - name: Test serverkoppelingen en profiel na herstart
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          cd out/mail
+          mkdir test
+          cp ../webshade-mail/test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs test/
+          node --test --test-concurrency=1 test/*.test.mjs
+          rm test/{google-contacts,gmail-settings,microsoft-mail,sieve-settings}.test.mjs
+          rmdir test
+          cp ../../apple/test.mjs .
+          node test.mjs
+          rm test.mjs
+          if find . -name '*.node' -o -type l | grep .; then echo 'Unexpected native dependency or symlink'; exit 1; fi
+      - name: Compileer de app en controleer de handtekeningen voor Intel en Apple Silicon
+        timeout-minutes: 10
+        run: bash apple/mac.sh --app-only
+      - name: Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit
+        id: bundle
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          cd out
+          zip=Webshade-Mail-0.6.122-macOS-universal-preview.1.zip
+          ditto -c -k --sequesterRsrc --keepParent 'image/Webshade Mail.app' "$zip"
+          shasum -a 256 "$zip" | tee SHA256-macOS-zip.txt
+          cd ..
+          bash apple/check-zip.sh
+          echo "zip_sha=$(cut -d' ' -f1 out/SHA256-macOS-zip.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-zip
+          path: |
+            out/Webshade-Mail-*.zip
+            out/SHA256-macOS-zip.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Maak en controleer de schijfkopie van de geteste ZIP
+        timeout-minutes: 17
+        working-directory: out
+        run: |
+          set -euo pipefail
+          mv image compiled
+          mkdir image
+          ditto -x -k Webshade-Mail-*.zip image
+          ln -s /Applications image/Applications
+          codesign --verify --strict --deep "image/Webshade Mail.app"
+          bash ../apple/disk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: |
+            out/Webshade-Mail-*.dmg
+            out/SHA256-macOS.txt
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: [mac, retry, last]
+    if: always() && (needs.mac.result == 'success' || needs.retry.result == 'success' || needs.last.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51116752625" | jq -e '.head_sha == "7177026b60fdeb02a9e488d38454af831ecc54be" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51117142963" | jq -e '.head_sha == "5b960b42fc9530ca9a2e763d72ed55bc42f92217" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51116752815" | jq -e '.head_sha == "7177026b60fdeb02a9e488d38454af831ecc54be" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51116752838" | jq -e '.head_sha == "7177026b60fdeb02a9e488d38454af831ecc54be" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51119025966" | jq -e '.head_sha == "6cbfa2111a52192d5977ded268f658be1ac501a4" and .conclusion == "success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 51116752815
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 51116752815
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: 51116752838
+      - name: Vergelijk navigatie, appbestanden, Windows-rapport en controlesommen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 publish/verify0122.py
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6125' versionName='0.6.122'" badging.txt
+          cd files
+          echo 'b647c6359c5adb2b90445255a6b1ff6c0d7ee84f7cdac1178c76d4dddfa0ae14  Webshade-Mail-Setup-0.6.122-x64.msi
+          df2c9ccd690fc0da0174e691a39206871ba22c05057d6f1167b2af1f93039f72  Webshade-Mail-ChromeOS-0.6.122.zip
+          3a41789d04445f223b26315e96006085490b6ce0e2c84ff0b10613d88b56180f  webshade-mail-0.6.122.zip
+          d05dac9f3cdbf7a69e390c060dc632613099658b1a2ab418a4f353de28d9ceb8  Webshade-Mail-0.6.122-Android.apk' | sha256sum -c -
+          cd ../mac
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          cd ..
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" update -qq
+          sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          find windows-extracted -type f -iname '*.exe' -print
+          test -z "$(find windows-extracted -iname '*provjobd*' -print)"
+          msiinfo export files/*.msi File > msi-files.tsv
+          if grep -iq provjobd msi-files.tsv; then exit 1; fi
+          python3 publish/validate0122.py
+          python3 - <<'PY'
+          import zipfile, pathlib
+          with zipfile.ZipFile(next(pathlib.Path("mac").glob("*.zip"))) as mac, zipfile.ZipFile("files/webshade-mail-0.6.122.zip") as source:
+              tracks=[name for name in source.namelist() if '/dist/sounds/lente_' in name and name.endswith('.mp3')]
+              assert len(tracks)==30
+              tracks += ['webshade-mail/dist/rich-format.js','webshade-mail/dist/rich-format.css','webshade-mail/server/offline.mjs','webshade-mail/dist/profile-ui.js','webshade-mail/server/mail-order-index.mjs','webshade-mail/server/mail.mjs','webshade-mail/dist/notifications.js','webshade-mail/server/notifications.mjs','webshade-mail/dist/calendar.css','webshade-mail/server/index.mjs','webshade-mail/server/response-status.mjs','webshade-mail/dist/account-transfer.css','webshade-mail/server/mail-auth.mjs','webshade-mail/server/correspondence.mjs','webshade-mail/dist/account-transfer.js','webshade-mail/dist/vendor/jsQR.js','webshade-mail/dist/vendor/qrcode.js','webshade-mail/server/account-transfer.mjs','webshade-mail/dist/address-book.js','webshade-mail/dist/notes-ui.js','webshade-mail/dist/compose-format.js','webshade-mail/dist/compose-format.css','webshade-mail/dist/reader-tools.css','webshade-mail/dist/appearance-layout.css','webshade-mail/dist/reader-frame-size.js','webshade-mail/dist/mobile-mail.css','webshade-mail/dist/soft-background.css','webshade-mail/dist/appearance-theme.css','webshade-mail/dist/calendar-ui.js','webshade-mail/dist/app.js']
+              for track in tracks:
+                  entry,=[f for f in mac.namelist() if f.endswith('/Resources/mail/'+track.split('/',1)[1]) and not f.startswith('__MACOSX/')]
+                  assert mac.read(entry)==source.read(track)
+              print("Mac-app vergeleken met het bronpakket inclusief de schaalbare adresvelden")
+          PY
+          cp mac/*.zip mac/*.dmg files/
+          (cd files && sha256sum *.zip *.msi *.dmg *.apk > SHA256SUMS-0.6.122.txt)
+      - name: Voeg downloads toe en controleer alle bestanden voor activering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sed "s/MAC_RUN_ID/$GITHUB_RUN_ID/g" publish/RELEASE-NOTES-0.6.122.md > RELEASE-NOTES-0.6.122.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$current" == v0.6.121 || "$current" == v0.6.122 ]]
+          test -s RELEASE-NOTES-0.6.122.md
+          git rev-parse HEAD
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .sha
+          if ! gh release view v0.6.122 >/dev/null 2>&1; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.122" >/dev/null 2>&1; then
+              git tag v0.6.122 "$GITHUB_SHA"
+              git -c credential.helper='!gh auth git-credential' push origin refs/tags/v0.6.122
+            fi
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.122" --jq .object.sha)" = "$GITHUB_SHA"
+            gh release create v0.6.122 --draft --verify-tag --title 'Webshade Mail 0.6.122 — Veiliger opstarten op Android' --notes-file RELEASE-NOTES-0.6.122.md
+          fi
+          gh release view v0.6.122 --json assets --jq '.assets[].name' > existing
+          for path in files/*; do
+            if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.122 "$path"; fi
+          done
+          gh release edit v0.6.122 --draft=false --latest=false
+          mkdir confirm
+          for path in files/*; do
+            name=$(basename "$path")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.122/$name" -o "confirm/$name"
+            cmp "confirm/$name" "$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-0.6.122.txt)
+          gh release edit v0.6.122 --title 'Webshade Mail 0.6.122 — Veiliger opstarten op Android' --notes-file RELEASE-NOTES-0.6.122.md --prerelease=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.122" and .prerelease==false and .draft==false) | {tag_name,assets:[.assets[]|{name,digest,size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > latest.json
+      - name: Controleer de release met de updater van Webshade Mail
+        run: |
+          set -euo pipefail
+          unzip -p files/*.apk assets/program.zip > program.zip
+          unzip -qo program.zip -d app
+          node --input-type=module <<'JS'
+          import {validateRelease} from './app/server/updates.mjs';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const latest=JSON.parse(readFileSync('latest.json','utf8'));
+          for (const platform of ['windows','android']){
+            const m=validateRelease(latest,process.env.GITHUB_REPOSITORY,platform);
+            if(m.version!=='0.6.122'||createHash('sha256').update(readFileSync('confirm/'+m.fileName)).digest('hex')!==m.sha256)throw Error(platform);
+            console.log('Update gecontroleerd', platform, m.version, m.fileName);
+          }
+          JS
