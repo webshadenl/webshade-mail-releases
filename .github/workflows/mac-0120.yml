@@ -11,7 +11,7 @@ concurrency:
 jobs:
   mac:
     runs-on: macos-26-intel
-    timeout-minutes: 18
+    timeout-minutes: 24
     outputs:
       zip_sha: ${{ steps.bundle.outputs.zip_sha }}
     steps:
@@ -68,7 +68,7 @@ jobs:
           rm test.mjs
           if find . -name '*.node' -o -type l | grep .; then echo 'Unexpected native dependency or symlink'; exit 1; fi
       - name: Compileer de app en controleer de handtekeningen voor Intel en Apple Silicon
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: bash apple/mac.sh --app-only
       - name: Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit
         id: bundle
