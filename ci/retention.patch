@@ -1,0 +1,404 @@
+diff --git a/dist/app.js b/dist/app.js
+index 95a4ae7..a58ed5c 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2736,7 +2736,7 @@
+       ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do']]],
+       ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties lentegloed zijde parel feestdagen thema logo']]],
+       ['Toegankelijkheid',[['readability','Leesbaarheid & typen','voorlezen stem snelheid tekstgrootte contrast spelling typehulp berichtopmaak correctie']]],
+-      ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag'],['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
++      ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag bewaartermijn mail bewaren'],['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
+     ].filter(([,items])=>items.length);
+     const captions=[
+       ['contacts','Mailaccounts, synchronisatie, agenda'],
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 8920d32..d2b3603 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -314,6 +314,13 @@
+         ${demo?'<div class="profile-notice"><strong>Je bekijkt de online proefversie.</strong><p>Deze bevat alleen voorbeeldberichten. De lokale mailbox en de beveiligde verhuisfunctie gebruik je in je eigen installatie.</p></div>':''}
+         <label class="profile-toggle"><input type="checkbox" data-profile-mode ${localOnly?'checked':''}><span>Alleen lokaal werken</span></label>
+         <p class="profile-help" data-profile-mode-help></p>
++        <div data-retention hidden>
++          <label>Mail op dit toestel bewaren
++            <select data-retention-days disabled></select>
++          </label>
++          <p class="profile-help">Geldt voor alle accounts en mappen. Bij de volgende synchronisatie verdwijnen oudere berichten en bijlagen alleen van dit toestel. Je mail op de server, lokale concepten en uitgaande berichten blijven bewaard. Kies een langere periode om oudere mail weer op te halen.</p>
++          <p class="profile-status" role="status" data-retention-status></p>
++        </div>
+       </section>
+       <section class="profile-section" aria-labelledby="profile-folder-heading-${id}">
+         <div class="setting-row"><h3 id="profile-folder-heading-${id}">Je profiel</h3>
+@@ -355,6 +362,32 @@
+       </div>
+       ${demo?`<div class="profile-notice"><p>Exporteren en importeren zijn beschikbaar in de lokale installatie. De andere persoon gebruikt een eigen profiel en eigen mailaccounts.</p><a class="btn primary" href="${escape(downloadHref)}" download>Installatiepakket downloaden</a></div>`:''}`;
+ 
++    async function showRetention(){
++      if(demo||window.MAIL_CONFIG?.platform!=='android')return;
++      const panel=$('[data-retention]'),select=$('[data-retention-days]'),status=$('[data-retention-status]');
++      panel.hidden=false;
++      try{
++        const settings=await options.api('/api/mail-retention');
++        if(!alive())return;
++        for(const days of settings.periods)select.add(new Option(days===0?'Onbeperkt':days===1?'Vandaag':days+' dagen',String(days)));
++        select.value=String(settings.days);
++        select.disabled=false;
++        select.onchange=async()=>{
++          const days=Number(select.value);
++          if(days&&(!settings.days||days<settings.days)&&!confirm('Oudere mail verdwijnt na synchronisatie van dit toestel, ook uit de lokale zoekresultaten. De mail blijft op de server. Doorgaan?')){
++            select.value=String(settings.days);return;
++          }
++          select.disabled=true;status.textContent='Opslaan…';
++          try{
++            const saved=await options.api('/api/mail-retention','PUT',{days});
++            settings.days=saved.days;
++            status.textContent='Opgeslagen. De termijn geldt vanaf de volgende synchronisatie van elk account.';
++          }catch{status.textContent='Opslaan is mislukt. Probeer het opnieuw.';}
++          finally{select.value=String(settings.days);select.disabled=false;}
++        };
++      }catch{status.textContent='De bewaartermijn kon niet worden geladen.';}
++    }
++    void showRetention();
+     function renderMode() {
+       if(!alive())return;
+       $('[data-profile-mode]').checked=localOnly;
+diff --git a/scripts/android-start.mjs b/scripts/android-start.mjs
+index e43a22e..690b71d 100644
+--- a/scripts/android-start.mjs
++++ b/scripts/android-start.mjs
+@@ -118,9 +118,8 @@ export async function startAndroid({stateDir=process.env.WEBSHADE_ANDROID_DATA_D
+       await app.locals.mailActions.stop();
+       const accounts=store.data.accounts||[];
+       let failed=false;
+-      for(let index=0;index<accounts.length;index+=2){
+-        const results=await Promise.allSettled(accounts.slice(index,index+2).map(app.locals.refreshInboxHeaders));
+-        if(results.some(result=>result.status==='rejected'))failed=true;
++      for(const account of accounts){
++        try{await app.locals.refreshInboxHeaders(account);}catch{failed=true;}
+       }
+       await app.locals.newsletters.due();
+       await app.locals.syncManager.stop();
+diff --git a/server/index.mjs b/server/index.mjs
+index c9140af..3a3d251 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -79,11 +79,13 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+   app.locals.googleCalendar=googleCalendar;
+   const oauthRefresh = new Map();
+   let setupInProgress = false;
+-  const offline=createOfflineMail({mail,knownSent:id=>store.data.sentLinks?.[id],profileDir:config.profileDir || dirname(config.dataFile),key:config.key,resolveAccount:readyAccount,
++  const periods=[0,1,3,7,14,30,60,90,180,365];
++  const retentionDays=()=>config.androidLauncher&&periods.includes(store.data.androidRetentionDays)?store.data.androidRetentionDays:0;
++  const offline=createOfflineMail({mail,retentionDays,knownSent:id=>store.data.sentLinks?.[id],profileDir:config.profileDir || dirname(config.dataFile),key:config.key,resolveAccount:readyAccount,
+     storageName:(id,path)=>store.data.folderSettings?.[id]?.storage?.find(([key])=>key===path)?.[1]??path,
+     onInboxHeaders:(id,rows)=>blocks.incoming(id,rows),
+     pendingActions:id=>actions.pending(id),canSync:()=>!store.data.preferences?.offlineOnly&&!profileState.busy&&!profileState.installing&&!profileState.pendingProfileDir});
+-  const syncManager=createSyncManager({offline,store,profileState});
++  const syncManager=createSyncManager({offline,store,profileState,maxConcurrent:config.androidLauncher?1:2});
+   const actions=createMailActions({store,mail,offline,profileState,syncManager,readyAccount});
+   const blocks=mailBlocks({store,offline,actions,profileState});
+   const newsletters=newsletterService({store,offline,profileState,syncManager});
+@@ -204,6 +206,18 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     if((req.get('x-mail-offline')==='1'||store.data.preferences?.offlineOnly===true) && req.method==='POST' && (req.path.endsWith('/send') || (req.body?.localFirst!==true&&(req.path.endsWith('/action') || req.path.endsWith('/actions'))) || req.path.endsWith('/sync') || req.path==='/sync/resume'))return next(fail('Je gebruikt alleen lokale mail. Schakel dit uit en maak verbinding om deze actie uit te voeren. Je kunt je bericht wel als concept bewaren.',409,'OFFLINE_ACTION'));
+     next();
+   });
++  if(config.androidLauncher){
++    app.get('/api/mail-retention',(_req,res)=>res.json({days:retentionDays(),periods}));
++    app.put('/api/mail-retention',(req,res)=>{
++      const days=req.body?.days;
++      if(!periods.includes(days))throw fail('Kies een geldige bewaartermijn.',422,'INVALID_RETENTION');
++      if(retentionDays()!==days){
++        store.update(data=>{data.androidRetentionDays=days;});
++        for(const account of store.data.accounts)syncManager.mailChanged(account.id);
++      }
++      res.json({days});
++    });
++  }
+   app.get('/api/local-fonts', async (req,res) => res.json(await localFontResponse(req,config)));
+   registerProfileRoutes(app,{config,store,offline,profileState,onRestart,onStop,onPreferencesChanged:()=>{if(!store.data.preferences?.offlineOnly)actions.wake();return syncManager.reconcile();},version:VERSION});
+   registerUpdateRoutes(app,{config,store,offline,profileState,onUpdate,version:VERSION,
+diff --git a/server/mail.mjs b/server/mail.mjs
+index 2d72b8e..2de020f 100644
+--- a/server/mail.mjs
++++ b/server/mail.mjs
+@@ -336,7 +336,7 @@ export async function listFolders(account, { session } = {}) {
+   });
+ }
+ 
+-export async function listMessages(account, { folder = 'inbox', search = '', unread = false, starred = false, before, limit = 40, previewCheckpoint } = {}) {
++export async function listMessages(account, { folder = 'inbox', search = '', unread = false, starred = false, before, limit = 40, since, previewCheckpoint } = {}) {
+   limit = Math.max(1, Math.min(100, Math.floor(Number(limit)) || 40));
+   const beforeUid = before ? validateUid(before) : null;
+   const searchText = String(search || '').trim().slice(0, 300);
+@@ -354,11 +354,11 @@ export async function listMessages(account, { folder = 'inbox', search = '', unr
+           },previewCheckpoint)) return {...empty, unchanged:true};
+       if (!client.mailbox.exists || beforeUid === 1) return empty;
+       // Search returns UIDs only; the selected page fetches metadata, not message bodies.
+-      const query = { deleted: false, ...(beforeUid ? { uid: `1:${beforeUid - 1}` } : {}), ...(unread ? { seen: false } : {}), ...(starred ? { flagged: true } : {}), ...(searchText ? { text: searchText } : {}) };
++      const query = { deleted: false, ...(since?{since}:{}), ...(beforeUid ? { uid: `1:${beforeUid - 1}` } : {}), ...(unread ? { seen: false } : {}), ...(starred ? { flagged: true } : {}), ...(searchText ? { text: searchText } : {}) };
+       // Bound the IMAP response to one page, even deep into a large inbox.
+       // Resolve the stable UID again on every connection because EXPUNGE shifts
+       // sequence numbers. Fall back to a UID search if the anchor disappeared.
+-      if (!searchText && !unread && !starred) {
++      if (!since && !searchText && !unread && !starred) {
+         const anchor = beforeUid ? await client.fetchOne(beforeUid, { uid:true }, { uid:true }) : null;
+         const end = beforeUid ? (anchor?.uid===beforeUid ? anchor.seq-1 : NaN) : client.mailbox.exists;
+         if (end===0) return empty;
+@@ -374,6 +374,7 @@ export async function listMessages(account, { folder = 'inbox', search = '', unr
+         }
+       }
+       const matches = await client.search(query, { uid: true });
++      if(since&&!Array.isArray(matches))throw syncStateError();
+       const sorted = (Array.isArray(matches) ? matches : []).filter(uid => !beforeUid || uid < beforeUid).sort((a, b) => b - a);
+       const page = sorted.slice(0, limit);
+       if (!page.length) return empty;
+@@ -497,7 +498,7 @@ async function openForSync(client, folder, checkpoint, command) {
+  * CONDSTORE comes from ImapFlow's enabled capabilities, never an assumption
+  * based solely on a server capability advertisement (RFC 7162, section 6).
+  */
+-export async function syncFolder(account, { folder, checkpoint = null, knownUids = [], reconcile = false, session, onPage, automatic = false } = {}) {
++export async function syncFolder(account, { folder, checkpoint = null, knownUids = [], since, reconcile = false, session, onPage, automatic = false } = {}) {
+   if (typeof folder !== 'string' || !folder || folder.length > 1024 || /[\r\n\0]/.test(folder)) throw error('MAIL_FOLDER', 'Ongeldige map.', 422);
+   const suppliedUids = syncUids(knownUids);
+   return (session?.run || withImap)(account, async client => {
+@@ -514,6 +515,7 @@ export async function syncFolder(account, { folder, checkpoint = null, knownUids
+       // eligible for the next round rather than skipped by a newer checkpoint.
+       const next = { uidValidity, uidNext: Number.isSafeInteger(uidNext) && uidNext > 0 && uidNext <= 4294967295 ? uidNext : null,
+         highestModseq, total, reconciledAt: checkpoint?.reconciledAt || null };
++      if(since)next.since=since.toISOString();
+       const sameVersion = String(checkpoint?.uidValidity || '') === uidValidity;
+       const reset = !sameVersion;
+       const known = new Set(sameVersion ? suppliedUids : []);
+@@ -557,7 +559,19 @@ export async function syncFolder(account, { folder, checkpoint = null, knownUids
+       const membershipChanged = !sameMembership || localInventoryChanged;
+       const checkFirst = auditDue || changes.vanished?.size ||
+         (membershipChanged && (total <= checkpoint?.total || checkpoint?.knownCount !== checkpoint?.total));
+-      if (windowed) {
++      if (since) {
++        // IMAP SINCE compares the internal delivery date. Never fetch the
++        // full folder just to discard old envelopes on a phone.
++        result.allUids=syncUids(await command(()=>client.search({deleted:false,since},{uid:true})));
++        const existing=result.allUids.filter(uid=>known.has(uid));
++        for(let i=0;i<existing.length;i+=200){
++          const batch=existing.slice(i,i+200);
++          const flags=await command(()=>client.fetchAll(batch,{uid:true,flags:true},{uid:true}));
++          if(!Array.isArray(flags)||flags.some(item=>!batch.includes(item?.uid)))throw syncStateError();
++          flagItems.push(...flags);
++        }
++        next.reconciledAt=new Date().toISOString();
++      } else if (windowed) {
+         if (checkFirst) await inventory();
+         flagItems = await flagWindow(client, command, checkpoint, next);
+         if (!checkFirst && membershipChanged && !appendOnly(known, checkpoint, next, flagItems, true)) await inventory();
+diff --git a/server/offline.mjs b/server/offline.mjs
+index 21059e4..c6bbeda 100644
+--- a/server/offline.mjs
++++ b/server/offline.mjs
+@@ -67,7 +67,7 @@ function quality(record,{offline=false,complete=false,reason,extra={}}={}) {
+  * cache metadata. options.offlineOnly describes explicit offline mode only.
+  * sync() starts a background job; syncStatus()/cancelSync() report its progress.
+  */
+-export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,headersFirst=true,knownSent=()=>null,onInboxHeaders,pendingActions=()=>[],storageName=(_id,path)=>path}={}) {
++export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,headersFirst=true,retentionDays=()=>0,knownSent=()=>null,onInboxHeaders,pendingActions=()=>[],storageName=(_id,path)=>path}={}) {
+   if(!mail||typeof mail.listMessages!=='function')throw new TypeError('Een mailgateway is vereist.');
+   if(typeof profileDir!=='string'||!profileDir)throw new TypeError('Een profielmap is vereist.');
+   const secret=Buffer.isBuffer(key)?Buffer.from(key):/^[a-f0-9]{64}$/i.test(key||'')?Buffer.from(key,'hex'):null;
+@@ -777,7 +777,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+   }
+ 
+   function idleStatus(id) {return {strategy:headersFirst?'headers-first':'full',accountId:id,id:null,state:'idle',startedAt:null,updatedAt:null,finishedAt:null,foldersTotal:0,foldersDone:0,foldersUnchanged:0,foldersWindowed:0,messagesTotal:0,messagesDone:0,messagesReused:0,attachmentsTotal:0,attachmentsDone:0,attachmentsReused:0,errorCount:0,errors:[],complete:false};}
+-  function checkJob(job) {if(job.cancelled||!canWrite(job.accountId,job.epoch)||canSync?.()===false)throw failure('OFFLINE_SYNC_CANCELLED','Synchronisatie gestopt.');}
++  function checkJob(job) {if(job.cancelled||job.days!==retentionDays()||!canWrite(job.accountId,job.epoch)||canSync?.()===false)throw failure('OFFLINE_SYNC_CANCELLED','Synchronisatie gestopt.');}
+   async function persistJob(job,force=false) {
+     job.status.updatedAt=now();if(!force&&Date.now()-job.lastPersist<750)return;
+     job.lastPersist=Date.now();await locked(job.accountId,()=>writeRecord(accountPath(job.accountId)+'/sync.enc',job.status));
+@@ -858,10 +858,12 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     return locked(job.accountId,async()=>{
+       checkJob(job);const folder=await readRecord(folderMetaPath(job.accountId,path));if(!folder||folder.data.uidValidity!==validity)throw failure('MAIL_MAILBOX_CHANGED','De map veranderde tijdens synchronisatie.',409);
+       let total=0,bodies=0,attachmentsComplete=true;
++      const pending=editsFor(job.accountId,path,validity);
+       const index=headersFirst&&orderIndex.peek(key);
+       if(index&&index.validity===validity){
+         for(const [uid,,bits,savedAt] of index.items.values()){
+-          if(!scanned.has(uid)&&savedAt<=scanStartedAt){
++          checkJob(job);
++          if(!scanned.has(uid)&&!pending.get(uid)&&savedAt<=scanStartedAt){
+             await removeSummary(summaryPath(job.accountId,path,validity,uid),uid);
+             await rm(absolute(bodyPath(job.accountId,path,validity,uid)),{force:true});
+             await rm(absolute(key+'/attachments/'+messageKey(validity,uid)),{recursive:true,force:true});
+@@ -873,7 +875,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+       }else for(const name of await filenames(key+'/summaries')) {
+         const relative=folderPath(job.accountId,path)+'/summaries/'+name,record=await readRecord(relative);if(!record)continue;
+         const row=record.data;
+-        if((headersFirst?!scanned.has(row.uid):row.scanId!==job.status.id)&&Date.parse(record.savedAt)<=scanStartedAt) {
++        if(!pending.get(row.uid)&&(headersFirst?!scanned.has(row.uid):row.scanId!==job.status.id)&&Date.parse(record.savedAt)<=scanStartedAt) {
+           await removeSummary(relative,row.uid);await rm(absolute(bodyPath(job.accountId,path,row.uidValidity,row.uid)),{force:true});
+           await rm(absolute(folderPath(job.accountId,path)+'/attachments/'+messageKey(row.uidValidity,row.uid)),{recursive:true,force:true});continue;
+         }
+@@ -916,9 +918,16 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+   // A checkpoint is a shortcut only for a complete, intact local inventory.
+   // Don't touch thousands of rows just to compare a folder version. A missing
+   // snapshot, pending repair or changed membership takes the usual sync path.
++  function cutoff(days){
++    if(!days)return undefined;
++    const date=new Date();
++    date.setUTCHours(0,0,0,0);
++    date.setUTCDate(date.getUTCDate()-days+1);
++    return date;
++  }
+   async function reusableCheckpoint(id,path,meta,saved) {
+     const key=folderPath(id,path),cp=saved?.data;
+-    if(!meta?.summaryComplete||!cp?.highestModseq||cp.uidValidity!==meta.uidValidity||
++    if(cp?.since!==cutoff(retentionDays())?.toISOString()||!meta?.summaryComplete||!cp?.highestModseq||cp.uidValidity!==meta.uidValidity||
+        cp.knownCount!==meta.cachedMessages||!Number.isSafeInteger(cp.knownCount)||
+        repairWanted.has(key)||orderIndex.dirty.has(key))return null;
+     const index=orderIndex.peek(key);
+@@ -949,7 +958,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     else if(validity)for await(const item of indexedSummaries(id,path,validity)){knownUids.push(Number(item.row.uid));allReady&&=item.readable&&Boolean(item.row.attachmentsAvailable);knownAttachments+=Number(item.row.availableAttachments||0);}
+     const integrityAt=Date.parse(metadata?.data.integrityCheckedAt||'');
+     const inspectIntegrity=!headersFirst&&(!Number.isFinite(integrityAt)||Date.now()-integrityAt>=24*60*60*1000||repairWanted.has(folderPath(id,path))||!allReady);
+-    const checkpoint=saved?.data.uidValidity===validity?saved.data:validity?{uidValidity:validity}:null;
++    const checkpoint=saved?.data.since===job.since?.toISOString()&&saved?.data.uidValidity===validity?saved.data:validity?{uidValidity:validity}:null;
+     const observedAt=Date.now(),beforeErrors=job.status.errorCount;
+     const received=new Set(),baseDone=job.status.messagesDone,baseTotal=job.status.messagesTotal;
+     let delta,first=true;
+@@ -978,7 +987,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+       }
+     }
+     try{
+-      delta=await syncCall(job,'syncFolder',{folder:path,checkpoint,knownUids,
++      delta=await syncCall(job,'syncFolder',{folder:path,checkpoint,knownUids,since:job.since,
+         automatic:job.automatic&&headersFirst&&Boolean(metadata?.data.summaryComplete||metadata?.data.deltaEligible),
+         ...(job.connection?{onPage}:{})});
+     }catch(error){
+@@ -1044,7 +1053,10 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+       const all=delta.allUids===null?null:new Set(delta.allUids.map(Number));
+       const removed=new Set(delta.deletedUids.map(Number));
+       if(all)for(const uid of knownUids)if(!all.has(uid))removed.add(uid);
++      const pending=editsFor(id,path,nextValidity);
+       for(const uid of removed){
++        checkJob(job);
++        if(pending.get(uid))continue;
+         const relative=summaryPath(id,path,nextValidity,uid),row=await readRecord(relative);
+         if(!row||Date.parse(row.savedAt)>observedAt)continue;
+         await removeSummary(relative,uid);await rm(absolute(bodyPath(id,path,nextValidity,uid)),{force:true});
+@@ -1155,7 +1167,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+           const scanned=headersFirst?new Set():null;
+           do {
+             checkJob(job);const observedAt=Date.now();
+-            const page=await syncCall(job,'listMessages',{folder:folder.path,before,limit:PAGE_SIZE});
++            const page=await syncCall(job,'listMessages',{folder:folder.path,before,limit:PAGE_SIZE,since:job.since});
+             if(validity&&validity!==String(page.uidValidity))throw failure('MAIL_MAILBOX_CHANGED','De map veranderde tijdens synchronisatie.',409);
+             validity=String(page.uidValidity);
+             if(!await cachePage(job.accountId,page,job.epoch,{scanId:headersFirst?undefined:job.status.id,observedAt})){checkJob(job);throw failure('MAIL_MAILBOX_CHANGED','De map veranderde tijdens synchronisatie.',409);}
+@@ -1202,6 +1214,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     if(changing.has(id))return;
+     const live=await liveAccount(account);
+     if(canSync?.()===false||!allowed()||!canWrite(id,version))return;
++    const days=retentionDays(),since=cutoff(days);
+     let previewCheckpoint;
+     if(!before&&mail.matchesCheckpoint){
+       const {path,record}=await cachedFolder(id,folder,{allowMissing:true});
+@@ -1212,8 +1225,9 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+       }
+     }
+     if(canSync?.()===false||!allowed()||!canWrite(id,version))return;
+-    const page=await mail.listMessages(live,{folder,before,limit,...(previewCheckpoint?{previewCheckpoint}:{})});
++    const page=await mail.listMessages(live,{folder,before,limit,since,...(previewCheckpoint?{previewCheckpoint}:{})});
+     if(canSync?.()===false||!allowed()||!canWrite(id,version))return;
++    if(days!==retentionDays())return;
+     if(previewCheckpoint&&page.unchanged)return {unchanged:true,nextBefore:null,uidValidity:previewCheckpoint.uidValidity};
+     // A recent inbox page is a refresh, not a complete inventory. Do not
+     // change the full-sync checkpoint or prune older cached headers.
+@@ -1230,7 +1244,8 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     const id=accountId(account),existing=jobs.get(id);
+     if(existing&&!existing.settled)return syncStatus(id);
+     if(clearing.has(id)||changing.has(id))throw failure('OFFLINE_CACHE_BUSY','De lokale kopie wordt verwijderd. Probeer het zo opnieuw.',409);
+-    const job={accountId:id,account,waitForPriority,automatic,epoch:epoch(id),cancelled:false,settled:false,lastPersist:0,status:{...idleStatus(id),id:randomUUID(),state:'running',startedAt:now()}};
++    const days=retentionDays();
++    const job={days,since:cutoff(days),accountId:id,account,waitForPriority,automatic,epoch:epoch(id),cancelled:false,settled:false,lastPersist:0,status:{...idleStatus(id),id:randomUUID(),state:'running',startedAt:now()}};
+     jobs.set(id,job);
+     // Install the promise before the first await so cache deletion also waits for
+     // a job that is still reserving its status file and has not contacted IMAP.
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index 19d9adb..03e9390 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -14,7 +14,7 @@ const accountInput = email => ({ email, label: email, name: 'Testafzender', prov
+   password: 'MAIL_SECRET_DO_NOT_RETURN', imap: { host: 'imap.example.com', port: 993, secure: true },
+   smtp: { host: 'smtp.example.com', port: 587, secure: false }, signatures: [{id:'default',name:'Zakelijk',html:'<p>Groeten</p>'}], defaultSignatureId:'default' });
+ 
+-async function fixture(t) {
++async function fixture(t,androidLauncher=false) {
+   const store = {
+     data: { version:1,owner:null,accounts:[],drafts:{},receipts:{} }, rejectSave: null,
+     update(fn) {
+@@ -37,7 +37,7 @@ async function fixture(t) {
+     async downloadAttachment() {return {filename:'bijlage.txt',content:Buffer.from('test'),contentType:'text/plain'};},
+   };
+   const directory=mkdtempSync(join(tmpdir(),'webshade-api-'));
+-  const config={origin,secure:false,trustProxy:false,setupToken:'SETUP_SECRET',googleId:'',googleSecret:'',key:randomBytes(32).toString('hex'),dataFile:join(directory,'data','mail-store.json'),selectionFile:join(directory,'selected.json')};
++  const config={androidLauncher,origin,secure:false,trustProxy:false,setupToken:'SETUP_SECRET',googleId:'',googleSecret:'',key:randomBytes(32).toString('hex'),dataFile:join(directory,'data','mail-store.json'),selectionFile:join(directory,'selected.json')};
+   const app=createApp({config,store,mail}),server=app.listen(0,'127.0.0.1');
+   await once(server,'listening');
+   t.after(async()=>{await app.locals.syncManager.stop();await new Promise(resolve=>{server.closeAllConnections();server.close(()=>{rmSync(directory,{recursive:true,force:true});resolve();});});});
+@@ -963,3 +963,15 @@ test('a contact list combines local and Google contacts locally without duplicat
+   assert.equal(original.groups,undefined);
+   assert.deepEqual((await f.request('/api/accounts/'+a.id+'/recent-recipients')).data.groups,[{name:'Team',addresses:['anna@example.org']}]);
+ });
++
++test('Android mail retention is opt-in, authenticated and independent of portable preferences',async t=>{
++  const f=await fixture(t,true);
++  await f.setup();
++  const url='/api/mail-retention';
++  assert.equal((await f.request(url,{authenticated:false})).status,401);
++  assert.equal((await f.request(url)).data.days,0);
++  for(const days of [-1,2.5,'7',null,9999])assert.equal((await f.request(url,{method:'PUT',body:{days}})).status,422);
++  assert.equal((await f.request(url,{method:'PUT',body:{days:7}})).status,200);
++  assert.equal((await f.request(url)).data.days,7);
++  assert.equal(f.store.data.preferences?.androidRetentionDays,undefined);
++});
+diff --git a/test/header-session.test.mjs b/test/header-session.test.mjs
+index dee48ce..cca4602 100644
+--- a/test/header-session.test.mjs
++++ b/test/header-session.test.mjs
+@@ -32,7 +32,7 @@ function mailbox(t, count, {qresync=false, gmail=false}={}) {
+     calls.onOpen?.(this);
+     return {release(){}};
+   });
+-  t.mock.method(ImapFlow.prototype,'search',async () => { calls.searches++;return uids; });
++  t.mock.method(ImapFlow.prototype,'search',async query => { calls.searches++;return calls.search?calls.search(query):uids; });
+   t.mock.method(ImapFlow.prototype,'fetchAll',async function(ids,query,options){
+     if (!query.envelope) {
+       calls.flags++;
+@@ -244,3 +244,30 @@ test('automatic flag slices survive a restart and commit changes to the encrypte
+   assert.equal(calls.pages.length,pages);
+ });
+ 
++
++test('mobile retention filters before fetching and can shrink and restore a cached folder',async t=>{
++  const calls=mailbox(t,5),profileDir=await mkdtemp(join(tmpdir(),'retention-')),key=randomBytes(32);
++  t.after(()=>rm(profileDir,{recursive:true,force:true}));
++  let days=0;
++  calls.search=q=>{
++    if(!days){assert.equal(q.since,undefined);return [1,2,3,4,5];}
++    assert.ok(q.since instanceof Date);
++    assert.equal(q.since.getUTCHours(),0);
++    return days===7?[4,5]:[5];
++  };
++  calls.flagsFor=()=> (days===7?[4,5]:days?[5]:[1,2,3,4,5]).map(uid=>({uid,flags:new Set()}));
++  const offline=createOfflineMail({mail,profileDir,key,retentionDays:()=>days});
++  async function check(expected){
++    await offline.sync(account,{automatic:true});
++    const result=await offline.waitForSync(account.id);
++    assert.equal(result.state,'complete',JSON.stringify(result));
++    const page=await offline.listMessages(account,{folder:'INBOX',offlineOnly:true});
++    assert.deepEqual(page.messages.map(m=>m.uid).sort(),expected);
++  }
++  await check([1,2,3,4,5]);
++  days=7;await check([4,5]);
++  days=1;await check([5]);
++  await offline.refreshInboxHeaders(account);
++  assert.deepEqual(calls.pages.at(-1),[5]);
++  days=0;await check([1,2,3,4,5]);
++});

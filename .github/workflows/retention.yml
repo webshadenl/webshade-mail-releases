@@ -1,0 +1,26 @@
+name: Android bewaartermijn
+on:
+  push:
+    branches: ['feature/android-mail-retention']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.118/webshade-mail-0.6.118.zip -o source.zip
+          echo '1a49d8e6d4d4199fb691f33230185a10fcd6e3a6ce2f4a5245e680bc16e6b35e  source.zip' | sha256sum -c -
+          python3 -m zipfile -e source.zip .
+          git apply --directory=webshade-mail ci/retention.patch
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test --test-name-pattern=retention test/api.test.mjs test/header-session.test.mjs
+          WEBSHADE_TEST_JAVA_HOME="$JAVA_HOME_17_X64" npm test
