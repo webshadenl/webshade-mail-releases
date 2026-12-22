@@ -225,7 +225,7 @@ index 2d72b8e..2de020f 100644
          flagItems = await flagWindow(client, command, checkpoint, next);
          if (!checkFirst && membershipChanged && !appendOnly(known, checkpoint, next, flagItems, true)) await inventory();
 diff --git a/server/offline.mjs b/server/offline.mjs
-index 21059e4..670015c 100644
+index 21059e4..8d665e6 100644
 --- a/server/offline.mjs
 +++ b/server/offline.mjs
 @@ -67,14 +67,14 @@ function quality(record,{offline=false,complete=false,reason,extra={}}={}) {
@@ -254,6 +254,15 @@ index 21059e4..670015c 100644
    const building=new Map(),indexOwners=new Map(),verifiedStatus=new Map();
    const epoch=id=>epochs.get(id)||0;
    const canWrite=(id,version)=>epoch(id)===version&&!clearing.has(id);
+@@ -504,7 +504,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     const patch=edits.get(row.uid);
+     return patch?.hidden?null:patch?{...row,...patch}:row;
+   }
+-  const headerCache=searchCache(6*1024*1024),texts=searchCache(24*1024*1024);
++  const headerCache=searchCache((mobile?3:6)*1024*1024),texts=searchCache((mobile?6:24)*1024*1024);
+   // Upgrade a v0.6.59 inventory in small idle batches while the inbox is
+   // open. Never fetch a body or contact the provider to prepare a search.
+   let warming;
 @@ -777,7 +777,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
    }
  
@@ -484,4 +493,43 @@ index 7c898ad..d5aab72 100644
 +  await fullSync({offline});
 +  for(const path of paths)await assert.rejects(stat(path),{code:'ENOENT'});
 +  assert.equal(f.data(account.id).INBOX.messages.length,3);
++});
+diff --git a/test/sync-manager.test.mjs b/test/sync-manager.test.mjs
+index ee49c0a..5dcb19d 100644
+--- a/test/sync-manager.test.mjs
++++ b/test/sync-manager.test.mjs
+@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
+ import { createSyncManager } from '../server/sync-manager.mjs';
+ 
+ function deferred(){let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};}
+-function fixture(t,{count=3,delayedCancel=false}={}) {
++function fixture(t,{count=3,delayedCancel=false,maxConcurrent=2}={}) {
+   let time=100000,sequence=0,timerId=0,maxActive=0;
+   const calls=[],cancelled=[],states=new Map(),gates=new Map(),timers=new Map();
+   const store={data:{accounts:Array.from({length:count},(_,i)=>({id:String.fromCharCode(97+i),provider:i%2?'imap':'gmail',email:`account-${i}@example.test`,auth:{user:`account-${i}`,pass:'test-password'}})),preferences:{offlineOnly:false}}};
+@@ -26,7 +26,7 @@ function fixture(t,{count=3,delayedCancel=false}={}) {
+     async cancelSync(id){const state=states.get(id);if(['running','cancelling'].includes(state?.state)){cancelled.push(id);states.set(id,{...state,state:'cancelling'});if(!delayedCancel)finish(id,'cancelled');}return offline.syncStatus(id);},
+     async waitForSync(id){await gates.get(id)?.promise;return offline.syncStatus(id);},
+   };
+-  const manager=createSyncManager({offline,store,profileState,now:()=>time,setTimer:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,delay});return id;},clearTimer:id=>timers.delete(id)});
++  const manager=createSyncManager({offline,store,profileState,maxConcurrent,now:()=>time,setTimer:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,delay});return id;},clearTimer:id=>timers.delete(id)});
+   t.after(async()=>{for(const id of states.keys())finish(id,'cancelled');await manager.stop();});
+   return {manager,store,profileState,offline,calls,cancelled,states,gates,timers,finish,maxActive:()=>maxActive,advance:async ms=>{time+=ms;await manager.reconcile();},time:()=>time};
+ }
+@@ -192,3 +192,16 @@ test('restart respects the interval after a partial or failed fetch',async t=>{
+   await f.manager.start();await f.advance(599999);assert.equal(f.calls.length,0);
+   await f.advance(1);assert.equal(f.calls.length,2);
+ });
++
++test('Android retention schedule runs eight large mailbox jobs one at a time',async t=>{
++  const f=fixture(t,{count:8,maxConcurrent:1});
++  await f.manager.start();
++  for(let i=0;i<8;i++){
++    assert.equal(f.calls.length,i+1);
++    assert.equal(f.calls[i].id,f.store.data.accounts[i].id);
++    f.finish(f.calls[i].id);
++    await f.advance(1000);
++  }
++  assert.equal(f.maxActive(),1);
++  assert.equal(f.calls.length,8);
 +});
