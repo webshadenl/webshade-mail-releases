@@ -1,0 +1,163 @@
+diff --git a/dist/app.js b/dist/app.js
+index 7913d95..b749272 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3204,9 +3204,10 @@
+     if(c.responseTo)c.responseTo={...c.responseTo,sourceAccountId:c.responseTo.sourceAccountId||a.id};
+     c.chooseSender=!c.sent&&!c.unknown;
+     S.compose=c;
+-    const d=$('#compose');d.classList.remove('compose-maximized');d.innerHTML=`<div class="modal-head"><div><h2 id="compose-title">${mode==='reply'||mode==='reply-all'?'Beantwoorden':mode==='forward'?'Doorsturen':draft?'Concept bewerken':'Nieuw bericht'}</h2></div><div class="compose-heading-actions">${iconBtn('expand-compose','expand','Opstelvenster maximaliseren','compose-expand')}${iconBtn('close-compose','close','Sluiten en concept bewaren')}</div></div><form id="compose-form"><div class="compose-scroll">${DEMO?'<div class="compose-info">Demomodus: er wordt geen echte e-mail verstuurd.</div>':''}<div id="compose-busy" class="note" role="status" aria-live="polite" hidden></div><div class="compose-fields"><div class="compose-field">${senderField(a,c)}</div><div class="compose-field"><label for="compose-to">Aan</label><input id="compose-to" name="to" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.to)}" placeholder="Naam, groep of e-mailadres" autocomplete="off"><button type="button" class="cc-toggle" data-action="toggle-cc">Cc / Bcc</button></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-cc">Cc</label><input id="compose-cc" name="cc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.cc)}" autocomplete="off"></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-bcc">Bcc</label><input id="compose-bcc" name="bcc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.bcc)}" autocomplete="off"></div><div class="compose-field"><label for="compose-subject">Onderwerp</label><input id="compose-subject" name="subject" lang="nl-NL" spellcheck="false" autocorrect="off" value="${esc(c.subject)}" placeholder="Onderwerp van je bericht"></div></div><section id="writing-assist" class="writing-assist" aria-label="Nederlandse spellinghulp"></section><div class="compose-body"><div id="compose-editor" class="rich-editor" contenteditable="true" lang="nl-NL" spellcheck="false" autocorrect="off" role="textbox" aria-label="Berichttekst" aria-multiline="true" data-placeholder="Schrijf je bericht…">${safeHtml(c.html)}</div><details class="compose-signature"><summary>Handtekening</summary><label class="hidden" for="compose-signature">Handtekening</label><select id="compose-signature">${signatureOptions(a,c)}</select><iframe id="compose-signature-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Geselecteerde handtekening"></iframe></details>${c.quoteHtml?'<details class="quoted-details"><summary class="help-subtle">Oorspronkelijk bericht</summary><iframe id="compose-quote-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Oorspronkelijk bericht" style="width:100%;border:0;height:200px"></iframe></details>':''}${mode==='forward'&&!forward&&m?.attachments?.length?'<div class="note">Bijlagen uit het oorspronkelijke bericht worden niet automatisch meegestuurd. Download de gewenste bijlagen en voeg ze hieronder toe.</div>':''}</div><div class="compose-attachments" id="compose-attachments"></div></div><div id="compose-edit-status" role="status" class="compose-feedback"></div><div id="compose-error" role="alert" class="form-error compose-feedback"></div><div id="compose-send-state" class="compose-feedback"></div><div class="compose-bottom"><div class="compose-controls"><button type="button" class="btn-icon" data-action="add-attachment" title="Bijlage toevoegen" aria-label="Bijlage toevoegen">${icon('paperclip')}</button><input id="attachment-input" class="attachment-upload" type="file" multiple><button type="button" class="btn-icon" data-action="save-draft" title="Concept opslaan" aria-label="Concept opslaan">${icon('save')}</button><button type="button" class="btn-icon danger" data-action="discard-compose" title="Concept verwijderen" aria-label="Concept verwijderen">${icon('trash')}</button></div><div class="compose-submit"><span class="autosave" id="draft-status">${draft?'Concept geopend':'Nieuw bericht'}</span><button class="btn primary" id="send-button" type="submit">${icon('send')}${DEMO?'Verzenden (demo)':'Verzenden'}</button></div></div></form>`;
++    const d=$('#compose');d.classList.remove('compose-maximized');d.innerHTML=`<div class="modal-head"><div><h2 id="compose-title">${mode==='reply'||mode==='reply-all'?'Beantwoorden':mode==='forward'?'Doorsturen':draft?'Concept bewerken':'Nieuw bericht'}</h2></div><div class="compose-heading-actions">${iconBtn('expand-compose','expand','Opstelvenster maximaliseren','compose-expand')}${iconBtn('close-compose','close','Sluiten en concept bewaren')}</div></div><form id="compose-form"><div class="compose-scroll">${DEMO?'<div class="compose-info">Demomodus: er wordt geen echte e-mail verstuurd.</div>':''}<div id="compose-busy" class="note" role="status" aria-live="polite" hidden></div><div class="compose-fields"><div class="compose-field">${senderField(a,c)}</div><div class="compose-field"><label for="compose-to">Aan</label><textarea class="recipient-input" rows="1" inputmode="email" id="compose-to" name="to" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Naam, groep of e-mailadres" autocomplete="off">${esc(c.to)}</textarea><button type="button" class="cc-toggle" data-action="toggle-cc">Cc / Bcc</button></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-cc">Cc</label><textarea class="recipient-input" rows="1" inputmode="email" id="compose-cc" name="cc" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off">${esc(c.cc)}</textarea></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-bcc">Bcc</label><textarea class="recipient-input" rows="1" inputmode="email" id="compose-bcc" name="bcc" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off">${esc(c.bcc)}</textarea></div><div class="compose-field"><label for="compose-subject">Onderwerp</label><input id="compose-subject" name="subject" lang="nl-NL" spellcheck="false" autocorrect="off" value="${esc(c.subject)}" placeholder="Onderwerp van je bericht"></div></div><section id="writing-assist" class="writing-assist" aria-label="Nederlandse spellinghulp"></section><div class="compose-body"><div id="compose-editor" class="rich-editor" contenteditable="true" lang="nl-NL" spellcheck="false" autocorrect="off" role="textbox" aria-label="Berichttekst" aria-multiline="true" data-placeholder="Schrijf je bericht…">${safeHtml(c.html)}</div><details class="compose-signature"><summary>Handtekening</summary><label class="hidden" for="compose-signature">Handtekening</label><select id="compose-signature">${signatureOptions(a,c)}</select><iframe id="compose-signature-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Geselecteerde handtekening"></iframe></details>${c.quoteHtml?'<details class="quoted-details"><summary class="help-subtle">Oorspronkelijk bericht</summary><iframe id="compose-quote-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Oorspronkelijk bericht" style="width:100%;border:0;height:200px"></iframe></details>':''}${mode==='forward'&&!forward&&m?.attachments?.length?'<div class="note">Bijlagen uit het oorspronkelijke bericht worden niet automatisch meegestuurd. Download de gewenste bijlagen en voeg ze hieronder toe.</div>':''}</div><div class="compose-attachments" id="compose-attachments"></div></div><div id="compose-edit-status" role="status" class="compose-feedback"></div><div id="compose-error" role="alert" class="form-error compose-feedback"></div><div id="compose-send-state" class="compose-feedback"></div><div class="compose-bottom"><div class="compose-controls"><button type="button" class="btn-icon" data-action="add-attachment" title="Bijlage toevoegen" aria-label="Bijlage toevoegen">${icon('paperclip')}</button><input id="attachment-input" class="attachment-upload" type="file" multiple><button type="button" class="btn-icon" data-action="save-draft" title="Concept opslaan" aria-label="Concept opslaan">${icon('save')}</button><button type="button" class="btn-icon danger" data-action="discard-compose" title="Concept verwijderen" aria-label="Concept verwijderen">${icon('trash')}</button></div><div class="compose-submit"><span class="autosave" id="draft-status">${draft?'Concept geopend':'Nieuw bericht'}</span><button class="btn primary" id="send-button" type="submit">${icon('send')}${DEMO?'Verzenden (demo)':'Verzenden'}</button></div></div></form>`;
+     if(!d.open)d.showModal();
+     arrangeComposer(d,draft?c.subject:m?.subject||'');
++    setupRecipientFields(d);
+     window.MailComposeFormat?.prepare($('#compose-editor'),composeFormat,c.accountId,mode,draft);
+     window.MailRichFormat?.attach($('#compose-editor'),icon,toast,api);
+     void suggestRecentRecipients(c,d);
+@@ -3214,6 +3215,50 @@
+     window.MailWriting?.attach({editor:$('#compose-editor'),subject:$('#compose-subject'),root:$('#writing-assist'),protectedWords:names});
+     updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
+   }
++  function setupRecipientFields(dialog){
++    for(const input of dialog.querySelectorAll('.recipient-input')){
++      const row=input.closest('.compose-field'),toggle=document.createElement('button');
++      row.classList.add('recipient-row');
++      toggle.type='button';toggle.className='recipient-expand';toggle.hidden=true;
++      toggle.setAttribute('aria-controls',input.id);
++      row.append(toggle);
++      let expanded=false,lastWidth=0;
++      function fit(){
++        if(!input.clientWidth)return;
++        const top=input.scrollTop;
++        const style=getComputedStyle(input);
++        const limit=Math.ceil(parseFloat(style.lineHeight)*4+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom));
++        input.style.height='auto';
++        const height=input.scrollHeight;
++        if(height<=limit)expanded=false;
++        input.style.height=(expanded?height:Math.min(height,limit))+'px';
++        input.scrollTop=input.selectionEnd===input.value.length&&document.activeElement===input?height:top;
++        const count=input.value.split(/[,;]/).filter(v=>v.trim()).length;
++        toggle.hidden=height<=limit;
++        toggle.textContent=expanded?'Inklappen':count>1?'Alle '+count+' adressen tonen':'Uitklappen';
++        toggle.setAttribute('aria-expanded',String(expanded));
++      }
++      toggle.onclick=()=>{
++        expanded=!expanded;fit();input.scrollTop=0;
++        if(!expanded)row.scrollIntoView({block:'nearest'});
++      };
++      input.addEventListener('input',()=>{
++        // Convert pasted address lists and Enter to the same separator as the picker.
++        if(input.value.includes('\n')){
++          const clean=text=>text.replace(/[ \t]*\n+[ \t]*/g,', ').replace(/([,;])(?:,\s*)+/g,'$1 ');
++          const pos=clean(input.value.slice(0,input.selectionStart)).length;
++          input.value=clean(input.value);input.setSelectionRange(pos,pos);
++        }
++        fit();
++      });
++      const observer=new ResizeObserver(()=>{
++        if(lastWidth!==input.clientWidth){lastWidth=input.clientWidth;fit();}
++      });
++      observer.observe(input);
++      dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
++      fit();
++    }
++  }
+   async function suggestRecentRecipients(compose,dialog) {
+     compose.suggestions?.abort();
+     for(const field of ['to','cc','bcc'])$('#compose-recent-'+field)?.remove?.();
+@@ -3238,7 +3283,7 @@
+         list.id='compose-recent-'+field;list.className='recipient-options';list.hidden=true;
+         list.setAttribute('role','listbox');list.setAttribute('aria-label','Adresvoorstellen');
+         dialog.append(list);
+-        input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',list.id);
++        input.setAttribute('aria-haspopup','listbox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',list.id);
+         let matches=[],active=-1,start,end;
+         function hide(){
+           list.hidden=true;active=-1;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+diff --git a/dist/appearance-layout.css b/dist/appearance-layout.css
+index 7bb6b17..b8ee9d4 100644
+--- a/dist/appearance-layout.css
++++ b/dist/appearance-layout.css
+@@ -890,3 +890,48 @@ html #compose::backdrop { background:transparent; backdrop-filter:none; -webkit-
+ #compose .recipient-options small{font-size:.875em}
+ html[data-ui-theme=dark] #compose .recipient-options{background:#18273c;color:#f5f8ff}
+ html[data-ui-theme=dark] #compose .recipient-options [role=option]:is(:hover,[aria-selected=true]){background:#304d72}
++
++/* Recipient lists wrap independently, including long unbroken addresses. */
++#compose .recipient-row .recipient-input {
++  display:block;
++  box-sizing:border-box;
++  width:100%;
++  min-width:0;
++  min-height:var(--ui-control-height,44px);
++  margin:0;
++  border:0;
++  padding:.5rem .25rem;
++  font:inherit;
++  font-size:var(--mail-ui-size,1rem);
++  line-height:1.45;
++  color:var(--ink);
++  background:transparent;
++  white-space:pre-wrap;
++  overflow-wrap:anywhere;
++  overflow-x:hidden;
++  overflow-y:auto;
++  resize:vertical;
++}
++#compose .recipient-row .recipient-expand:not([hidden]) {
++  grid-column:2/-1;
++  grid-row:2;
++  justify-self:start;
++  font:inherit;
++  font-size:.9em;
++  color:var(--accent,currentColor);
++  min-height:36px;
++  padding:.25rem;
++  border:0;
++  background:transparent;
++  text-decoration:underline;
++  text-underline-offset:.2em;
++  cursor:pointer;
++}
++#compose .recipient-row label,#compose .recipient-row .cc-toggle {align-self:start;margin-block:.6rem}
++@media(max-width:680px){
++  #compose .compose-field.recipient-row:not([hidden]){grid-template-columns:minmax(0,1fr) auto;gap:0 .25rem}
++  #compose .recipient-row label{grid-column:1;grid-row:1;margin-block:.4rem}
++  #compose .recipient-row .cc-toggle{grid-column:2;grid-row:1;margin-block:.2rem}
++  #compose .recipient-row .recipient-input{grid-column:1/-1;grid-row:2;font-size:max(16px,var(--mail-ui-size,1rem));resize:none}
++  #compose .recipient-row .recipient-expand:not([hidden]){grid-column:1/-1;grid-row:3;min-height:44px}
++}
+diff --git a/scripts/test-reply-sender.py b/scripts/test-reply-sender.py
+index b6aa171..50c28d0 100644
+--- a/scripts/test-reply-sender.py
++++ b/scripts/test-reply-sender.py
+@@ -54,7 +54,28 @@ with sync_playwright() as pw:
+             p.locator('#compose-editor').fill('Mijn antwoord')
+             sender.select_option('a7')
+             expect(p.locator('#compose-signature')).to_have_value('r7')
+-            if mode=='forward': p.locator('#compose-to').fill('new@example.org')
++            if mode=='forward':
++                p.locator('#compose .cc-toggle').click()
++                for kind in ['to','cc','bcc']:
++                    field=p.locator('#compose-'+kind)
++                    field.fill('test@example.org')
++                    initial=field.evaluate('el=>el.clientHeight')
++                    long=['persoon'+str(i)+'@voorbeeldorganisatie.example' for i in range(24)]
++                    field.fill('\n'.join(long))
++                    expect(field).to_have_value(', '.join(long))
++                    more=p.locator('.recipient-row:has(#compose-'+kind+') .recipient-expand')
++                    expect(more).to_be_visible()
++                    assert field.evaluate('el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight>el.clientHeight')
++                    assert field.evaluate('el=>el.clientHeight')>initial
++                    more.click()
++                    assert field.evaluate('el=>el.scrollHeight<=el.clientHeight+1 && el.scrollLeft===0')
++                    assert field.input_value()==', '.join(long)
++                    more.click()
++                    field.fill('a'*60+'@domain.example')
++                    assert field.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
++                    field.fill('')
++                    expect(more).not_to_be_visible()
++                p.locator('#compose-to').fill('new@example.org')
+             p.locator('#send-button').click()
+             expect(p.locator('#compose')).not_to_be_visible()
+             url,body=saves[-1]

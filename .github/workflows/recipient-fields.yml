@@ -1,0 +1,42 @@
+name: Schaalbare adresvelden en adresvoorstellen
+on:
+  push:
+    branches: ['feature/expand-recipients']
+    paths: ['ci/recipient-fields.patch','ci/groups.py','.github/workflows/recipient-fields.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.120/webshade-mail-0.6.120.zip -o source.zip
+          echo '7f858b4ba130dfadc708c029966284e1126638d711f09ea56604568b8512368f  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/recipient-fields.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/recipient-fields.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          CHROMIUM=/usr/bin/google-chrome python scripts/test-reply-sender.py
+          python ../ci/groups.py
+          rm -f test/team-ui.mjs
+          WEBSHADE_TEST_JAVA_HOME="$JAVA_HOME_17_X64" npm test
