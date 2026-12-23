@@ -196,8 +196,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$GITHUB_REPOSITORY" = webshadenl/webshade-mail-releases
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.6.124" | jq -e 'select(.tag_name=="v0.6.124" and .draft==false and .prerelease==false)' >/dev/null
           mkdir files
-          gh release download v0.6.124 -p webshade-mail-0.6.124.zip -D files
+          gh release download --repo "$GITHUB_REPOSITORY" v0.6.124 -p webshade-mail-0.6.124.zip -D files
           echo "d18d7ec774671b5e583f00789c1304184993454756edf0273ec610ef7ce8588d  files/webshade-mail-0.6.124.zip" | sha256sum -c -
           cd mac
           sha256sum -c SHA256-macOS-zip.txt
@@ -215,8 +217,39 @@ jobs:
               print("Mac-app vergeleken met het bronpakket inclusief de schaalbare adresvelden")
           PY
           cd mac
-          sha256sum *.zip *.dmg > SHA256SUMS-macOS-0.6.124.txt
-          gh release upload v0.6.124 *.zip *.dmg SHA256SUMS-macOS-0.6.124.txt
-          gh release view v0.6.124 --json body --jq .body > note
-          sed -i 's/^macOS volgt.*$/macOS is beschikbaar als universele ZIP en DMG voor Intel en Apple Silicon. De app is lokaal ondertekend en niet door Apple genotariseerd./' note
-          gh release edit v0.6.124 --notes-file note
+          zip=(Webshade-Mail-0.6.124-macOS-universal-preview.1.zip)
+          dmg=(Webshade-Mail-0.6.124-macOS-universal-preview.1.dmg)
+          test "${#zip[@]}" -eq 1 && test -f "${zip[0]}"
+          test "${#dmg[@]}" -eq 1 && test -f "${dmg[0]}"
+          sha256sum "${zip[0]}" "${dmg[0]}" > SHA256SUMS-macOS-0.6.124.txt
+          gh release view --repo "$GITHUB_REPOSITORY" v0.6.124 --json assets --jq '.assets[].name' > existing
+          mkdir confirm
+          for path in "${zip[0]}" "${dmg[0]}" SHA256SUMS-macOS-0.6.124.txt; do
+            if ! grep -Fxq "$path" existing; then
+              gh release upload --repo "$GITHUB_REPOSITORY" v0.6.124 "$path"
+            fi
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.124/$path" -o "confirm/$path"
+            cmp "$path" "confirm/$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-macOS-0.6.124.txt)
+          gh release view --repo "$GITHUB_REPOSITORY" v0.6.124 --json body --jq .body > note
+          python3 - "${zip[0]}" "${dmg[0]}" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path('note')
+          note = path.read_text()
+          prefix = 'https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.124/'
+          row = f'| macOS Intel en Apple Silicon (preview) | [ZIP]({prefix}{sys.argv[1]}) · [DMG]({prefix}{sys.argv[2]}) |'
+          if row not in note:
+              lines = note.splitlines()
+              idx, = [i for i, line in enumerate(lines) if line.startswith('| Linux en eigen server |')]
+              lines.insert(idx+1, row)
+              note = '\n'.join(lines)+'\n'
+          old = 'macOS volgt zodra de universele ZIP en DMG de controles op een Mac hebben doorstaan.'
+          new = 'macOS is beschikbaar als universele preview voor Intel en Apple Silicon. De app is lokaal ondertekend en niet door Apple genotariseerd. [SHA-256-controlesommen macOS]('+prefix+'SHA256SUMS-macOS-0.6.124.txt).'
+          if old in note:
+              note = note.replace(old, new)
+          assert new in note
+          path.write_text(note)
+          PY
+          gh release edit --repo "$GITHUB_REPOSITORY" v0.6.124 --notes-file note
+          gh release view --repo "$GITHUB_REPOSITORY" v0.6.124 --json assets,body --jq '{assets:[.assets[].name],body}'
