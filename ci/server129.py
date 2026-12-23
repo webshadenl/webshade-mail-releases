@@ -10,10 +10,11 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
     for width in [360,1280]:
         recovered=False
-        p=browser.new_page(viewport={'width':width,'height':780},service_workers='block')
+        p=browser.new_page(viewport={'width':width,'height':780})
         p.set_default_timeout(4500)
         errors=[]; saves=[]; searches=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
+        p.route('**/sw.js*',lambda r:r.fulfill(content_type='application/javascript',body=''))
         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false,platform:"android",nativeApp:true}'))
         import time
         events=[]
