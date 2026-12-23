@@ -36,4 +36,5 @@ jobs:
           git -c core.autocrlf=false apply --directory=webshade-mail ci/recipient-paste.patch
           python -m pip install playwright==1.56.0
           cd webshade-mail
+          node --check dist/app.js
           CHROMIUM=/usr/bin/google-chrome python scripts/test-reply-sender.py
