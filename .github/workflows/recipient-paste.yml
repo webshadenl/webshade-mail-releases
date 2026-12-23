@@ -1,0 +1,39 @@
+name: Ontvangers plakken uit Excel
+on:
+  push:
+    branches: ['feature/ontvangers-plakken']
+    paths: ['ci/idle127.patch','ci/recipient-paste.patch','.github/workflows/recipient-paste.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.126/webshade-mail-0.6.126.zip -o source.zip
+          echo '6f5248253da30945c9a40048469e6f2fd6e3cc9cedfa7493cd9608b555f27f09  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/idle127.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/idle127.patch
+          git -c core.autocrlf=false apply --directory=webshade-mail ci/recipient-paste.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          CHROMIUM=/usr/bin/google-chrome python scripts/test-reply-sender.py

@@ -1,0 +1,104 @@
+diff --git a/dist/app.js b/dist/app.js
+index 537dbde..fe328f9 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3261,6 +3261,39 @@
+     window.MailWriting?.attach({editor:$('#compose-editor'),subject:$('#compose-subject'),root:$('#writing-assist'),protectedWords:names});
+     updateComposeSignature();renderComposeAttachments();renderSendState();if(c.quoteHtml)setFrame('#compose-quote-frame',c.quoteHtml,true);if(!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)setTimeout(()=>mode==='new'&&!draft?$('#compose-to')?.focus():$('#compose-editor')?.focus(),50);
+   }
++  function pastedRecipients(text){
++    // Excel separates cells with tabs and rows with CR/LF. Keep quoted names intact.
++    const entries=[];
++    let part='',quoted=false;
++    for(let i=0;i<text.length;i++){
++      const ch=text[i];
++      if(quoted && ch==='\\' && i+1<text.length){part+=ch+text[++i];continue;}
++      if(ch==='"')quoted=!quoted;
++      if(!quoted && /[,;\t\r\n]/.test(ch)){
++        if(part.trim())entries.push(part.trim());
++        part='';
++      }else part+=ch;
++    }
++    if(part.trim())entries.push(part.trim());
++    return entries.join(', ');
++  }
++  function pasteRecipientList(event){
++    const text=event.clipboardData?.getData('text/plain');
++    if(!text || !/[,;\t\r\n]/.test(text) || !text.includes('@'))return;
++    const input=event.currentTarget;
++    const before=input.value.slice(0,input.selectionStart).trimEnd();
++    const after=input.value.slice(input.selectionEnd).trimStart();
++    let list=pastedRecipients(text);
++    if(before && !/[,;]$/.test(before))list=', '+list;
++    else if(before)list=' '+list;
++    if(after && !/^[,;]/.test(after))list+=', ';
++    event.preventDefault();
++    input.setSelectionRange(before.length,input.value.length-after.length);
++    // Keep the entire paste undoable in browsers with native text insertion.
++    if(document.execCommand?.('insertText',false,list))return;
++    input.setRangeText(list,input.selectionStart,input.selectionEnd,'end');
++    input.dispatchEvent(new Event('input',{bubbles:true}));
++  }
+   function setupRecipientFields(dialog){
+     for(const input of dialog.querySelectorAll('.recipient-input')){
+       const row=input.closest('.compose-field'),toggle=document.createElement('button');
+@@ -3288,10 +3321,11 @@
+         expanded=!expanded;fit();input.scrollTop=0;
+         if(!expanded)row.scrollIntoView({block:'nearest'});
+       };
++      input.addEventListener('paste',pasteRecipientList);
+       input.addEventListener('input',()=>{
+-        // Convert pasted address lists and Enter to the same separator as the picker.
+-        if(input.value.includes('\n')){
+-          const clean=text=>text.replace(/[ \t]*\n+[ \t]*/g,', ').replace(/([,;])(?:,\s*)+/g,'$1 ');
++        // Enter and keyboards that insert text without a clipboard event.
++        if(/[\t\n]/.test(input.value)){
++          const clean=text=>text.replace(/[ \t]*[\n\t]+[ \t]*/g,', ').replace(/([,;])(?:,\s*)+/g,'$1 ');
+           const pos=clean(input.value.slice(0,input.selectionStart)).length;
+           input.value=clean(input.value);input.setSelectionRange(pos,pos);
+         }
+diff --git a/scripts/test-reply-sender.py b/scripts/test-reply-sender.py
+index 50c28d0..d4043d6 100644
+--- a/scripts/test-reply-sender.py
++++ b/scripts/test-reply-sender.py
+@@ -56,9 +56,23 @@ with sync_playwright() as pw:
+             expect(p.locator('#compose-signature')).to_have_value('r7')
+             if mode=='forward':
+                 p.locator('#compose .cc-toggle').click()
++                p.context.grant_permissions(['clipboard-read','clipboard-write'])
+                 for kind in ['to','cc','bcc']:
+                     field=p.locator('#compose-'+kind)
+                     field.fill('test@example.org')
++                    def paste(text):
++                        p.evaluate('text=>navigator.clipboard.writeText(text)',text)
++                        field.press('Control+v')
++                    field.press('End')
++                    paste('a@example.org\t\tb@example.org\r\n\r\nc@example.org; d@example.org,\r\n')
++                    expect(field).to_have_value('test@example.org, a@example.org, b@example.org, c@example.org, d@example.org')
++                    field.press('Control+z')
++                    expect(field).to_have_value('test@example.org')
++                    field.fill('left@example.org, old, right@example.org')
++                    field.evaluate('el=>el.setSelectionRange(18,21)')
++                    paste('"Jansen, Jan" <jan@example.org>;piet@example.org')
++                    expect(field).to_have_value('left@example.org, "Jansen, Jan" <jan@example.org>, piet@example.org, right@example.org')
++                    field.fill('test@example.org')
+                     initial=field.evaluate('el=>el.clientHeight')
+                     long=['persoon'+str(i)+'@voorbeeldorganisatie.example' for i in range(24)]
+                     field.fill('\n'.join(long))
+@@ -75,12 +89,15 @@ with sync_playwright() as pw:
+                     assert field.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+                     field.fill('')
+                     expect(more).not_to_be_visible()
+-                p.locator('#compose-to').fill('new@example.org')
++                    paste(kind+'1@example.org\n'+kind+'2@example.org\n')
+             p.locator('#send-button').click()
+             expect(p.locator('#compose')).not_to_be_visible()
+             url,body=saves[-1]
+             assert url.endswith('/a7/send') and body['responseTo']['sourceAccountId']=='a1' and body['responseTo']['kind']==mode
+             assert all(t in body['html'] for t in ['Mijn antwoord','Original','Signature7'])
++            if mode=='forward':
++                for kind in ['to','cc','bcc']:
++                    assert body[kind]==kind+'1@example.org, '+kind+'2@example.org'
+             if mode!='forward': assert body['to']=='answer@example.org' and body['inReplyTo']=='<original@example.com>'
+             if mode=='reply-all': assert body['cc']=='cc@example.org'
+         assert not errors,errors
