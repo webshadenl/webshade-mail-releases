@@ -2,7 +2,7 @@ name: Reguliere release Webshade Mail 0.6.129
 on:
   push:
     branches: ['build/webshade-0.6.129']
-    paths: ['publish/RELEASE-NOTES-0.6.129.md']
+    paths: ['publish/RELEASE-NOTES-0.6.129.md','.github/workflows/stable0129.yml']
 permissions:
   actions: write
   contents: write
@@ -103,23 +103,26 @@ jobs:
           cmp RELEASE-NOTES-0.6.129.md publish/RELEASE-NOTES-0.6.129.md
           git rev-parse HEAD
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .sha
+          release_commit=feb95cb7c26752356b4da9fd06182bdd8fa8ffac
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/release/webshade-0.6.129" --jq .object.sha)" = "$release_commit"
+          gh api "repos/$GITHUB_REPOSITORY/contents/ci/server129.patch?ref=$release_commit" -H "Accept: application/vnd.github.raw+json" | cmp - ci/server129.patch
           if ! gh release view v0.6.129 >/dev/null 2>&1; then
             for attempt in 1 2 3; do
               if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --silent 2>/dev/null; then break; fi
-              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.129 -f sha="$GITHUB_SHA" && break
+              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.129 -f sha="$release_commit" && break
               sleep 10
             done
             if tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --jq .object.sha 2>/dev/null); then
-              test "$tag" = "$GITHUB_SHA"
+              test "$tag" = "$release_commit"
             fi
-            gh release create v0.6.129 --draft --target "$GITHUB_SHA" --title 'Webshade Mail 0.6.129 — Oudere mail bekijken en doorzoeken op de server' --notes-file RELEASE-NOTES-0.6.129.md
+            gh release create v0.6.129 --draft --target "$release_commit" --title 'Webshade Mail 0.6.129 — Oudere mail bekijken en doorzoeken op de server' --notes-file RELEASE-NOTES-0.6.129.md
           fi
           gh release view v0.6.129 --json assets --jq '.assets[].name' > existing
           for path in files/*; do
             if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.129 "$path"; fi
           done
           gh release edit v0.6.129 --draft=false --latest=false
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --jq .object.sha)" = "$release_commit"
           mkdir confirm
           for path in files/*; do
             name=$(basename "$path")
