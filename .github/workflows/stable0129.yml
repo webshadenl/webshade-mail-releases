@@ -104,21 +104,22 @@ jobs:
           git rev-parse HEAD
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .sha
           if ! gh release view v0.6.129 >/dev/null 2>&1; then
-            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" >/dev/null 2>&1; then
-              git tag v0.6.129 "$GITHUB_SHA"
-              for attempt in 1 2 3; do
-                git -c credential.helper='!gh auth git-credential' push origin refs/tags/v0.6.129 && break
-                sleep 10
-              done
+            for attempt in 1 2 3; do
+              if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --silent 2>/dev/null; then break; fi
+              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.129 -f sha="$GITHUB_SHA" && break
+              sleep 10
+            done
+            if tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --jq .object.sha 2>/dev/null); then
+              test "$tag" = "$GITHUB_SHA"
             fi
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --jq .object.sha)" = "$GITHUB_SHA"
-            gh release create v0.6.129 --draft --verify-tag --title 'Webshade Mail 0.6.129 — Oudere mail bekijken en doorzoeken op de server' --notes-file RELEASE-NOTES-0.6.129.md
+            gh release create v0.6.129 --draft --target "$GITHUB_SHA" --title 'Webshade Mail 0.6.129 — Oudere mail bekijken en doorzoeken op de server' --notes-file RELEASE-NOTES-0.6.129.md
           fi
           gh release view v0.6.129 --json assets --jq '.assets[].name' > existing
           for path in files/*; do
             if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.129 "$path"; fi
           done
           gh release edit v0.6.129 --draft=false --latest=false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.129" --jq .object.sha)" = "$GITHUB_SHA"
           mkdir confirm
           for path in files/*; do
             name=$(basename "$path")

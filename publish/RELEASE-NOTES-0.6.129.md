@@ -2,7 +2,7 @@
 
 - Ga op Android of een Chromebook met de APK naar het einde van de lokale berichtenlijst en kies **Oudere berichten ophalen van server**. Deze knop verschijnt bij een beperkte bewaartermijn. Scroll verder om telkens maximaal 50 berichten te laden.
 - Open **Uitgebreid zoeken** en vink **Ook op de mailserver zoeken** aan. De zoekperiode springt naar **Alle datums**. Je kunt ook zelf een periode kiezen. De server zoekt op ontvangstdatum.
-- De tijdelijke lijst werkt ook in **Alle inboxen**. Bekijk een bericht en kies **Terug naar de lijst** om op dezelfde plek verder te gaan.
+- De tijdelijke lijst is ook beschikbaar in **Alle inboxen**. Bekijk een bericht en kies **Terug naar de lijst** om op dezelfde plek verder te gaan.
 - Servermail is alleen online beschikbaar. Het lezen verandert de leesstatus en de bewaartermijn niet. De tijdelijke lijst verdwijnt bij sluiten. Bijlagen die je zelf downloadt blijven bewaard.
 
 ## Downloads
