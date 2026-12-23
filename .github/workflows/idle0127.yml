@@ -1,0 +1,55 @@
+name: IMAP IDLE · testserver, accountkeuze en opslag
+on:
+  push:
+    branches: ['build/webshade-0.6.127']
+    paths: ['ci/idle-probe.mjs','.github/workflows/idle0127.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.126/webshade-mail-0.6.126.zip -o source.zip
+          echo '6f5248253da30945c9a40048469e6f2fd6e3cc9cedfa7493cd9608b555f27f09  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/idle127.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/idle127.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          cp ../ci/idle-probe.mjs .
+          node idle-probe.mjs
+          cat >> test/account-order-api.test.mjs <<'END'
+          test('IDLE per account',async t=>{
+            const f=await fixture(t);await f.setup();
+            const patch=imapIdle=>f.request('/api/accounts/one',{method:'PATCH',body:{imapIdle}});
+            assert.equal((await patch(true)).status,200);
+            const accounts=(await f.request('/api/accounts')).data.accounts;
+            assert.equal(accounts[0].imapIdle,true);assert.ok(!accounts[1].imapIdle);
+            assert.equal((await patch('true')).status,400);
+            assert.equal((await patch(false)).status,200);assert.equal(f.store.data.accounts[0].imapIdle,false);
+          });
+          END
+          node --test test/account-order-api.test.mjs
+          sed -i "/period=f.locator/i\            expect(f.locator('[name=imapIdle]')).to_have_value('false')\n            f.locator('[name=imapIdle]').select_option('true')" scripts/test-wizard.py
+          sed -i '/assert all(s.get/i\            assert all(s.get("imapIdle") is True for s in saves)' scripts/test-wizard.py
+          CHROMIUM=/usr/bin/google-chrome python scripts/test-wizard.py
