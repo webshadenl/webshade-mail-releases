@@ -25,6 +25,12 @@ public class Preview125 extends Instrumentation {
         }
         throw new AssertionError("Not posted: "+expected);
     }
+    private String describe(){
+        StringBuilder out=new StringBuilder();
+        for(StatusBarNotification item:context.getSystemService(NotificationManager.class).getActiveNotifications())
+            out.append(item.getId()).append(":").append(item.getTag()).append(":").append(item.getNotification().getGroup()).append(" ");
+        return out.toString();
+    }
     public void onStart(){
         Bundle result=new Bundle();
         try{
@@ -65,11 +71,15 @@ public class Preview125 extends Instrumentation {
             }
             Notification summary=read(71,"Webshade Mail");
             if((summary.flags&Notification.FLAG_GROUP_SUMMARY)==0||!"7 nieuwe berichten.".equals(summary.extras.getString(Notification.EXTRA_TEXT)))throw new AssertionError("summary");
+            result.putString("before",describe());
             NativeNotifications.handle(context,"notifications.plan",plan);
             Thread.sleep(800);
-            if(context.getSystemService(NotificationManager.class).getActiveNotifications().length!=8)throw new AssertionError("duplicates");
+            result.putString("after",describe());
+            boolean sizeOK=context.getSystemService(NotificationManager.class).getActiveNotifications().length==8;
             NativeNotifications.configure(context,config.put("mailPreview",false));
             Thread.sleep(800);
+            result.putString("cleared",describe());
+            if(!sizeOK)throw new AssertionError("unexpected group size");
             if(context.getSystemService(NotificationManager.class).getActiveNotifications().length!=0)throw new AssertionError("privacy");
             result.putString("result","PREVIEW_TEST_PASSED");finish(Activity.RESULT_OK,result);
         }catch(Throwable failure){result.putString("error",android.util.Log.getStackTraceString(failure));finish(Activity.RESULT_CANCELED,result);}
