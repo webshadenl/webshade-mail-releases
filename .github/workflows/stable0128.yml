@@ -1,0 +1,230 @@
+name: Reguliere release Webshade Mail 0.6.128
+on:
+  push:
+    branches: ['build/webshade-0.6.128']
+    paths: ['publish/RELEASE-NOTES-0.6.128.md']
+permissions:
+  actions: write
+  contents: write
+concurrency:
+  group: stable-webshade-0128
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de geslaagde bouw- en testopdrachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..65}; do
+            running=0
+            for pair in 51344016646:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016269:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016302:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016278:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016284:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016214:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016260:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344710010:912b46317be75ab7eb2de99bd4a8cc34f571c5f9; do
+              info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${pair%:*}")
+              jq -e --arg sha "${pair#*:}" '.head_sha==$sha' <<< "$info" >/dev/null
+              if [[ $(jq -r .status <<< "$info") == completed ]]; then
+                jq -e '.conclusion=="success"' <<< "$info" >/dev/null || { echo "Controle mislukt: $pair"; exit 1; }
+              else
+                running=1
+              fi
+            done
+            if [[ "$running" == 0 ]]; then break; fi
+            sleep 30
+          done
+          test "$running" == 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 51344016646
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: windows-test
+          github-token: ${{ github.token }}
+          run-id: 51344016646
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: 51344016302
+      - name: Vergelijk navigatie, appbestanden, Windows-rapport en controlesommen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 publish/verify0128.py
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose --print-certs files/*.apk | tee certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat android/previous-cert.sha256)" certificate.txt
+          "$tools/zipalign" -P 16 -c 4 files/*.apk
+          "$tools/aapt" dump badging files/*.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6131' versionName='0.6.128'" badging.txt
+          cd files
+          echo '03857eb738e86054226db8ee03b36522c4814fca687c460cf775850962d0ac12  Webshade-Mail-Setup-0.6.128-x64.msi
+          ba69fa8518441f47c08fed3d9012b1186a93173e97c753e8d81c7c3114268bc3  Webshade-Mail-ChromeOS-0.6.128.zip
+          b4c4e6c4e572c377865537ea53eb033bcc653c9831f7f5041fbfeb8a174ef2c0  webshade-mail-0.6.128.zip
+          fde1bb09a2e3b79c038d66b3eae2163a25e01c553ca450fac0a9f9a89687c6b7  Webshade-Mail-0.6.128-Android.apk' | sha256sum -c -
+          cd ..
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" update -qq
+          sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends msitools
+          mkdir windows-extracted
+          msiextract -C windows-extracted files/*.msi >/dev/null
+          find windows-extracted -type f -iname '*.exe' -print
+          test -z "$(find windows-extracted -iname '*provjobd*' -print)"
+          msiinfo export files/*.msi File > msi-files.tsv
+          if grep -iq provjobd msi-files.tsv; then exit 1; fi
+          python3 publish/validate0128.py
+          (cd files && sha256sum *.zip *.msi *.apk > SHA256SUMS-0.6.128.txt)
+      - name: Voeg downloads toe en controleer alle bestanden voor activering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp publish/RELEASE-NOTES-0.6.128.md RELEASE-NOTES-0.6.128.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$current" == v0.6.127 || "$current" == v0.6.128 ]]
+          cmp RELEASE-NOTES-0.6.128.md publish/RELEASE-NOTES-0.6.128.md
+          git rev-parse HEAD
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .sha
+          if ! gh release view v0.6.128 >/dev/null 2>&1; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.128" >/dev/null 2>&1; then
+              git tag v0.6.128 "$GITHUB_SHA"
+              git -c credential.helper='!gh auth git-credential' push origin refs/tags/v0.6.128
+            fi
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.128" --jq .object.sha)" = "$GITHUB_SHA"
+            gh release create v0.6.128 --draft --verify-tag --title 'Webshade Mail 0.6.128 — Ontvangers plakken vanuit Excel' --notes-file RELEASE-NOTES-0.6.128.md
+          fi
+          gh release view v0.6.128 --json assets --jq '.assets[].name' > existing
+          for path in files/*; do
+            if ! grep -Fxq "$(basename "$path")" existing; then gh release upload v0.6.128 "$path"; fi
+          done
+          gh release edit v0.6.128 --draft=false --latest=false
+          mkdir confirm
+          for path in files/*; do
+            name=$(basename "$path")
+            curl -fsSL --retry 5 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.6.128/$name" -o "confirm/$name"
+            cmp "confirm/$name" "$path"
+          done
+          (cd confirm && sha256sum -c SHA256SUMS-0.6.128.txt)
+          gh release edit v0.6.128 --title 'Webshade Mail 0.6.128 — Ontvangers plakken vanuit Excel' --notes-file RELEASE-NOTES-0.6.128.md --prerelease=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.128" and .prerelease==false and .draft==false) | {tag_name,assets:[.assets[]|{name,digest,size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > latest.json
+      - name: Controleer de release met de updater van Webshade Mail
+        run: |
+          set -euo pipefail
+          unzip -p files/*.apk assets/program.zip > program.zip
+          unzip -qo program.zip -d app
+          node --input-type=module <<'JS'
+          import {validateRelease} from './app/server/updates.mjs';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const latest=JSON.parse(readFileSync('latest.json','utf8'));
+          for (const platform of ['windows','android']){
+            const m=validateRelease(latest,process.env.GITHUB_REPOSITORY,platform);
+            if(m.version!=='0.6.128'||createHash('sha256').update(readFileSync('confirm/'+m.fileName)).digest('hex')!==m.sha256)throw Error(platform);
+            console.log('Update gecontroleerd', platform, m.version, m.fileName);
+          }
+          JS
+
+  mac_assets:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Wacht op een succesvolle universele Mac-build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          running=0
+          for attempt in {1..300}; do
+            mac=''
+            pending=0
+            retry=""
+            for pair in 51344339563:44a9d944685871ea35cd81eaebf6111028f75c99 51344339337:44a9d944685871ea35cd81eaebf6111028f75c99 51344016359:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b 51344016275:e3c8bfb10a9603b0fe8b3355ced689d8a7cbbc5b; do
+              info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${pair%:*}")
+              jq -e --arg sha "${pair#*:}" '.head_sha==$sha' <<< "$info" >/dev/null
+              if [[ $(jq -r .conclusion <<< "$info") == success ]]; then
+                mac=${pair%:*}
+                break
+              elif [[ $(jq -r .status <<< "$info") != completed ]]; then
+                pending=1
+              elif [[ $(jq -r .run_attempt <<< "$info") -lt 7 ]]; then
+                job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${pair%:*}/jobs" --jq '.jobs[0]')
+                jq -c '{id,conclusion,runner_name}' <<< "$job"
+                if jq -e '.conclusion=="cancelled" and ((.runner_name // "")=="") and ((.steps // []) | length)==0' <<< "$job" >/dev/null; then
+                  retry=${pair%:*}
+                fi
+              fi
+            done
+            if [[ -n "$mac" && "$running" == 0 ]]; then break; fi
+            if [[ -z "$mac" && "$pending" == 0 ]]; then
+              test -n "$retry"
+              echo "Geen Mac toegewezen, probeer $retry opnieuw"
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$retry/rerun"
+            fi
+            echo "Wacht op de bouwmachines, controle $attempt"
+            sleep 60
+          done
+          test -n "$mac" && test "$running" == 0 || exit 1
+          echo "MAC_RUN=$mac" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: ${{ env.MAC_RUN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: ${{ env.MAC_RUN }}
+      - name: Controleer de universele DMG en ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir files
+          gh release download v0.6.128 -p webshade-mail-0.6.128.zip -D files
+          echo 'b4c4e6c4e572c377865537ea53eb033bcc653c9831f7f5041fbfeb8a174ef2c0  files/webshade-mail-0.6.128.zip' | sha256sum -c -
+          cd mac
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          cd ..
+          python3 - <<'PY'
+          import zipfile, pathlib
+          with zipfile.ZipFile(next(pathlib.Path("mac").glob("*.zip"))) as mac, zipfile.ZipFile("files/webshade-mail-0.6.128.zip") as source:
+              tracks=[name for name in source.namelist() if '/dist/sounds/lente_' in name and name.endswith('.mp3')]
+              assert len(tracks)==30
+              tracks += ['webshade-mail/server/imap-idle.mjs','webshade-mail/server/sync-manager.mjs','webshade-mail/dist/rich-format.js','webshade-mail/dist/rich-format.css','webshade-mail/server/offline.mjs','webshade-mail/dist/profile-ui.js','webshade-mail/server/mail-order-index.mjs','webshade-mail/server/mail.mjs','webshade-mail/dist/notifications.js','webshade-mail/server/notifications.mjs','webshade-mail/dist/calendar.css','webshade-mail/server/index.mjs','webshade-mail/server/response-status.mjs','webshade-mail/dist/account-transfer.css','webshade-mail/server/mail-auth.mjs','webshade-mail/server/correspondence.mjs','webshade-mail/dist/account-transfer.js','webshade-mail/dist/vendor/jsQR.js','webshade-mail/dist/vendor/qrcode.js','webshade-mail/server/account-transfer.mjs','webshade-mail/dist/address-book.js','webshade-mail/dist/notes-ui.js','webshade-mail/dist/compose-format.js','webshade-mail/dist/compose-format.css','webshade-mail/dist/reader-tools.css','webshade-mail/dist/appearance-layout.css','webshade-mail/dist/reader-frame-size.js','webshade-mail/dist/mobile-mail.css','webshade-mail/dist/soft-background.css','webshade-mail/dist/appearance-theme.css','webshade-mail/dist/calendar-ui.js','webshade-mail/dist/app.js']
+              for track in tracks:
+                  entry,=[f for f in mac.namelist() if f.endswith('/Resources/mail/'+track.split('/',1)[1]) and not f.startswith('__MACOSX/')]
+                  assert mac.read(entry)==source.read(track)
+              print("Mac-app vergeleken met het bronpakket inclusief de adresvelden")
+          PY
+          cd mac
+          sha256sum *.zip *.dmg > SHA256SUMS-macOS-0.6.128.txt
+          gh release upload v0.6.128 *.zip *.dmg SHA256SUMS-macOS-0.6.128.txt
+          mkdir confirm
+          gh release download v0.6.128 -p '*macOS*' -D confirm
+          (cd confirm && sha256sum -c SHA256SUMS-macOS-0.6.128.txt)
+          sed "s|/runs/51306451458|/runs/$MAC_RUN|g" ../publish/complete0128.md > notes
+          gh release edit v0.6.128 --notes-file notes
+          gh release view v0.6.128 --json isDraft,isPrerelease,assets --jq '{isDraft,isPrerelease,names:[.assets[].name]}' 
