@@ -45,14 +45,17 @@ public class Preview125 extends Instrumentation {
                 !"Je hebt een nieuw bericht.".equals(n.publicVersion.extras.getString(Notification.EXTRA_TEXT))||
                 !"Onderwerp".equals(n.extras.getString(Notification.EXTRA_TEXT))||
                 !n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("privébericht"))throw new AssertionError("private/public preview");
+            Thread.sleep(1500);
             send(3,new JSONArray());
             if(read(74,"Webshade Mail").publicVersion!=null)throw new AssertionError("fallback");
+            Thread.sleep(1500);
             send(4,"A".repeat(256));
             if(read(74,"Testafzender").extras.getString(Notification.EXTRA_TEXT).length()!=120)throw new AssertionError("limit");
             NativeNotifications.configure(context,config.put("mailPreview",false));
-            Thread.sleep(500);
+            Thread.sleep(2000);
             send(5,"Hidden");
             if(read(71,"Webshade Mail").publicVersion!=null)throw new AssertionError("opt-out");
+            Thread.sleep(2200);
             NativeNotifications.configure(context,config.put("mailPreview",true));
             JSONArray unread=new JSONArray(),parts=new JSONArray();
             for(int i=12;i>=6;i--){
@@ -62,6 +65,8 @@ public class Preview125 extends Instrumentation {
             JSONObject row=new JSONObject().put("key","0123456789abcdef0123456789abcdef").put("max",12).put("unread",unread).put("previews",parts);
             JSONObject plan=new JSONObject().put("inboxes",new JSONArray().put(row));
             NativeNotifications.handle(context,"notifications.plan",plan);
+            Thread.sleep(2500);
+            result.putString("posted",describe());
             for(int i=6;i<=12;i++){
                 Notification child=read(74,"Afzender "+i);
                 if(!("Onderwerp "+i).equals(child.extras.getString(Notification.EXTRA_TEXT))||
@@ -70,7 +75,7 @@ public class Preview125 extends Instrumentation {
                    child.publicVersion==null||child.publicVersion.publicVersion!=null)throw new AssertionError("child "+i);
             }
             Notification summary=read(71,"Webshade Mail");
-            if((summary.flags&Notification.FLAG_GROUP_SUMMARY)==0||!"7 nieuwe berichten.".equals(summary.extras.getString(Notification.EXTRA_TEXT)))throw new AssertionError("summary");
+            if((summary.flags&Notification.FLAG_GROUP_SUMMARY)==0||!"7 nieuwe berichten.".equals(summary.extras.getString(Notification.EXTRA_TEXT)))throw new AssertionError("summary "+summary.extras.getString(Notification.EXTRA_TEXT));
             result.putString("before",describe());
             NativeNotifications.handle(context,"notifications.plan",plan);
             Thread.sleep(800);
