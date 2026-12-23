@@ -1,0 +1,990 @@
+diff -N -U2 -r '--exclude=downloads' base104/README.md webshade-mail/README.md
+--- a/README.md	2026-12-20 11:28:14.203179698 +0000
++++ b/README.md	2026-12-20 11:44:32.009679607 +0000
+@@ -1,3 +1,9 @@
+-# Webshade Mail 0.6.104
++# Webshade Mail 0.6.106
++
++**Lokale phishingcontrole** vergelijkt zichtbaar uitgeschreven linkdomeinen met hun bestemming, controleert op verzoeken om geheime codes, tijdsdruk en risicovolle bijlagetypen. Bij waarschuwingen is een extra bevestiging nodig in het leesvenster voor een weblink, externe afbeeldingen of het downloaden van een bijlage. De controle volgt geen omleidingen en is geen malware- of virusscan.
++
++**Afzendercontrole** toont in nieuwe berichtkoppen afwijkende afzender- en antwoordadressen, spamindicaties en waar beschikbaar SPF, DKIM en DMARC. Onder Instellingen → E-mail → E-mailcontrole kies je wanneer de lijst een schildje toont. Een groen schild bevestigt alleen de domeincontrole. Open het schildje om de uitslagen te bekijken. Links, bijlagen en de bedoelingen van een afzender worden niet beoordeeld. Eerder opgeslagen berichten zonder deze gegevens blijven onbekend totdat de gegevens opnieuw worden opgehaald.
++
++Bij Gmail beperkt de app zich tot de officiële IMAP-hosts, een bijpassend ontvangstspoor en één uitslag van mx.google.com. De app vertrouwt op de verwerking door de ontvangende provider. Geïmporteerde berichtkoppen kunnen worden nagebootst. Bij eigen IMAP-servers kan de beheerder WEBSHADE_AUTH_SERVERS instellen op een door komma's gescheiden lijst van imap-host=authserv-id, bijvoorbeeld imap.example.org=mx.example.org. Doe dit uitsluitend als de ontvangende server binnenkomende resultaten met zijn eigen identificatie verwijdert en zelf nieuwe resultaten toevoegt. Zonder die garantie laat je dit leeg. X-Spam-headers gelden alleen als onbevestigde signalen. Er worden geen berichten verwijderd, verplaatst of naar externe analysediensten gestuurd.
+ 
+ Op mobiel gebruiken Agenda, Contacten en Notities dezelfde bovenbalk en afgeronde filters als Mail. Via het vergrootglas open je de zoekvelden in Contacten en Notities.
+diff -N -U2 -r '--exclude=downloads' base104/dist/app.js webshade-mail/dist/app.js
+--- a/dist/app.js	2026-12-20 11:28:14.206658121 +0000
++++ b/dist/app.js	2026-12-20 11:46:28.770282328 +0000
+@@ -123,4 +123,5 @@
+   const mailViews=window.MailListCache.create(),messageBodies=window.MailListCache.createBodies(),mailSelection=window.MailSelection.create();
+   const mailStates=new Map(),syncStartPending=new Set();let mailStateRequest=null;
++  let senderShields='warnings';
+   let bulkOperation=null,mailBoundary=0,allowExternalImages=false,messageLayout='readable',calendarViews={},calendarWeekNumbers=false,calendarVisibility={},folderSections={};
+   const validCalendarView=view=>['day','week','workweek','month','list'].includes(view);
+@@ -905,5 +906,5 @@
+     }
+   }
+-  function preferenceSnapshot(){return {composeFormat:composeFormat&&window.MailComposeFormat?.normalize(composeFormat,S.accounts),appearance:window.MailAppearance?.preferences()||{},writing:window.MailWriting?.preferences()||{},personalWords:window.MailWriting?.personalWords()||[],speech:window.MailReadAloud?.preferences()||{},activeAccountId:S.accountId||'',allowExternalImages,messageLayout,mailSwipe,hiddenMenuActions,markerColors:{...markerColors},offlineOnly:window.MailProfile?.offlineOnly()===true,calendarWeekNumbers,calendarViews:Object.fromEntries(Object.entries(calendarViews).filter(([id,view])=>S.accounts.some(a=>a.id===id)&&validCalendarView(view))),calendarVisibility:Object.fromEntries(Object.entries(calendarVisibility).filter(([id])=>S.accounts.some(a=>a.id===id)).map(([id,value])=>[id,normalizedCalendarVisibility(value)])),folderSections:Object.fromEntries(Object.entries(folderSections).filter(([id])=>S.accounts.some(a=>a.id===id)))};}
++  function preferenceSnapshot(){return {composeFormat:composeFormat&&window.MailComposeFormat?.normalize(composeFormat,S.accounts),appearance:window.MailAppearance?.preferences()||{},writing:window.MailWriting?.preferences()||{},personalWords:window.MailWriting?.personalWords()||[],speech:window.MailReadAloud?.preferences()||{},activeAccountId:S.accountId||'',allowExternalImages,messageLayout,senderShields,mailSwipe,hiddenMenuActions,markerColors:{...markerColors},offlineOnly:window.MailProfile?.offlineOnly()===true,calendarWeekNumbers,calendarViews:Object.fromEntries(Object.entries(calendarViews).filter(([id,view])=>S.accounts.some(a=>a.id===id)&&validCalendarView(view))),calendarVisibility:Object.fromEntries(Object.entries(calendarVisibility).filter(([id])=>S.accounts.some(a=>a.id===id)).map(([id,value])=>[id,normalizedCalendarVisibility(value)])),folderSections:Object.fromEntries(Object.entries(folderSections).filter(([id])=>S.accounts.some(a=>a.id===id)))};}
+   function schedulePreferences(){if(DEMO||prefsHydrating||!prefsReady||!S.session?.authenticated)return;prefDirty=true;clearTimeout(prefTimer);prefTimer=setTimeout(()=>flushPreferences().catch(()=>toast('Je voorkeuren konden nog niet in het lokale profiel worden bewaard.',true)),700);}
+   async function flushPreferences(){
+@@ -928,4 +929,5 @@
+       if(session!==S.session||generation!==prefGeneration||!S.session?.authenticated)return;
+       composeFormat=p?.composeFormat;
++      senderShields=['all','hidden'].includes(p?.senderShields)?p.senderShields:'warnings';
+       messageLayout=p?.messageLayout==='original'?'original':'readable';
+       applySwipe(p?.mailSwipe);hiddenMenuActions=actions?.hidden(p?.hiddenMenuActions)||[];applyMarkerDefaults(p?.markerColors);
+@@ -1174,4 +1176,5 @@
+   }
+   function setFrame(selector,html,small=false,remoteImages=false,originalLayout=false){const f=$(selector);if(f)f.srcdoc=frameDoc(html,small,remoteImages,originalLayout);}
++  function guardMessage(m){return ['warning','high'].includes(checkLevel(m));}
+   let readerMeasurement;
+   function fitReaderFrame(frame,html){
+@@ -1179,5 +1182,5 @@
+     readerMeasurement={frame,nonce};
+     const scriptUrl=new URL('/reader-frame-size.js',location.origin).href;
+-    const measure=`<script src="${scriptUrl}" data-measure-token="${nonce}"></script>`;
++    const measure=`<script src="${scriptUrl}" data-measure-token="${nonce}" data-guard="${guardMessage(S.selected)}"></script>`;
+     frame.srcdoc=html.replace("default-src 'none';",`default-src 'none'; script-src ${scriptUrl};`).replace(/<\/body><\/html>$/,measure+'</body></html>');
+   }
+@@ -1185,5 +1188,17 @@
+     const current=readerMeasurement,value=event.data;
+     if(!current||current.frame!==$('#message-frame')||event.source!==current.frame.contentWindow||event.origin!=='null'
+-        ||value?.type!=='webshade-mail-height'||value.nonce!==current.nonce||!Number.isSafeInteger(value.height)||value.height<1)return;
++        ||!value||value.nonce!==current.nonce)return;
++    if(value.type==='webshade-check-link'&&guardMessage(S.selected)){
++      if(typeof value.url!=='string'||value.url.length>8192||$('#modal').open)return;
++      let url;
++      try{url=new URL(value.url);}catch{return;}
++      if(!['https:','http:'].includes(url.protocol)||url.username||url.password){
++        toast('Dit type link is geblokkeerd in een verdacht bericht.',true);return;
++      }
++      modal('Link controleren',`<div class="modal-body auth-details"><p>Dit bericht bevat waarschuwingen. Open bij twijfel zelf de officiële website.</p><p>Bestemming</p><strong dir="ltr">${esc(url.hostname)}</strong><p dir="ltr">${esc(url.href)}</p></div>`,
++        `<button class="btn primary" data-action="close-modal">Annuleren</button><a class="btn" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="${esc(url.href)}">Toch openen</a>`);
++      return;
++    }
++    if(value.type!=='webshade-mail-height'||!Number.isSafeInteger(value.height)||value.height<1)return;
+     const height=Math.max(280,Math.min(100000,value.height));
+     current.frame.style.height=`${height}px`;
+@@ -1356,5 +1371,5 @@
+   function showAuth(){
+     if(!DEMO)window.MailNotifications?.stop();
+-    composeFormat=undefined;calendarViews={};calendarWeekNumbers=false;calendarVisibility={};folderSections={};if(!DEMO){applySwipe();hiddenMenuActions=[];applyMarkerDefaults();}prefGeneration++;clearTimeout(prefTimer);prefDirty=false;prefSaving=null;
++    senderShields='warnings';composeFormat=undefined;calendarViews={};calendarWeekNumbers=false;calendarVisibility={};folderSections={};if(!DEMO){applySwipe();hiddenMenuActions=[];applyMarkerDefaults();}prefGeneration++;clearTimeout(prefTimer);prefDirty=false;prefSaving=null;
+     clearMailMemory();stopUpdates();prefsReady=false;prefsHydrating=false;
+     window.MailWriting?.stop();disposeReaderSpeech?.();disposeReaderSpeech=null;
+@@ -1979,4 +1994,64 @@
+     if(!S.selected&&S.messages.length&&!quiet&&!fromPull&&!separateReader()&&!view.query&&!view.searchFields&&view.filter==='all'&&!view.starred)openMessage(S.messages[0],false);
+   }
++  const checkLabels={unknown:'Onbekend',aligned:'Domein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
++  const checkReasons={
++    misleading:'Het webadres in de tekst verschilt van de bestemming van de link.',
++    destination:'Een link bevat inloggegevens of verwijst rechtstreeks naar een IP-adres.',
++    pressure:'Het bericht combineert tijdsdruk met een verzoek om in te loggen of te betalen en bevat een link.',
++    secret:'De tekst vraagt om een wachtwoord of persoonlijke code. Deel die nooit per e-mail.',
++    executable:'Een bijlage kan een programma starten of gebruikt verborgen tekens in de bestandsnaam.',
++    active:'Een bijlage kan actieve inhoud bevatten, zoals macro’s of een webpagina.',
++    partial:'Het bericht bevat meer dan 500 links. Niet alle links zijn gecontroleerd.',
++    sender:'Geen eenduidig afzenderadres gevonden.',
++    display:'De afzendernaam bevat een ander e-mailadres dan het werkelijke afzenderadres.',
++    hidden:'De afzendernaam bevat verborgen tekens die de weergave kunnen veranderen.',
++    reply:'Het antwoordadres wijkt af van het afzenderadres. Bij een nieuwsbrief of helpdesk kan dit normaal zijn.',
++    dmarc:'De mailserver kon het zichtbare afzenderdomein niet bevestigen via DMARC.',
++    both:'Zowel SPF als DKIM is mislukt. Controleer de afzender via een bekend kanaal.',
++    junk:'Het bericht is in de mailbox als spam gemarkeerd.',
++    spam:'Een spamheader markeert dit bericht als spam. Deze aanwijzing kan vervalst zijn.'
++  };
++  function checkLevel(m){
++    const level=m?.senderCheck?.level;
++    const list=m?.contentCheck?.issues||[];
++    if(level==='high'||list.some(k=>['secret','executable','misleading'].includes(k))||
++       (list.length&&level==='warning')||list.length>=2)return 'high';
++    if(list.length)return 'warning';
++    return Object.hasOwn(checkLabels,level)?level:'unknown';
++  }
++  function shield(m,inList=false){
++    const level=checkLevel(m),label=checkLabels[level];
++    if(inList&&(senderShields==='hidden'||(senderShields==='warnings'&&!['high','warning','notice'].includes(level))))return '';
++    const path={aligned:'m8 12 3 3 5-6',unknown:'M10 10a2 2 0 1 1 3 1.7L12 13m0 3v.1'}[level]||'M12 8v5m0 3v.1';
++    return `<button type="button" class="auth-shield auth-${level}" data-action="sender-check" aria-haspopup="dialog" title="Afzendercontrole · ${label}" aria-label="Afzendercontrole · ${label}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.8 5v6c0 5 3.7 8.8 8.2 11 4.5-2.2 8.2-6 8.2-11V5Z"/><path d="${path}"/></svg>${inList?'':label}</button>`;
++  }
++  function checkReasonsFor(m){
++    return [...(m.contentCheck?.issues||[]),...(m.senderCheck?.issues||[])].filter(key=>Object.hasOwn(checkReasons,key)).map(key=>checkReasons[key]);
++  }
++  function senderWarning(m){
++    const reasons=checkReasonsFor(m);
++    if(!reasons.length)return '';
++    return `<div class="auth-warning auth-${checkLevel(m)}">${esc(reasons[0])} <button type="button" data-action="sender-check">Bekijk controle</button></div>`;
++  }
++  function senderDetails(m){
++    if(!m)return;
++    const c=m.senderCheck||{},reasons=checkReasonsFor(m);
++    const results={pass:'Geslaagd',fail:'Mislukt',softfail:'Zachte afwijzing',none:'Geen beleid of handtekening',neutral:'Neutraal',temperror:'Tijdelijke fout',permerror:'Permanente fout',policy:'Beleidsbeperking'};
++    const row=(name,value)=>`<dt>${esc(name)}</dt><dd><bdi>${esc(value)}</bdi></dd>`;
++    const methods=['spf','dkim','dmarc'].map(key=>row(key.toUpperCase(),Object.hasOwn(results,c[key])?results[c[key]]:'Onbekend')).join('');
++    const from=(m.from||[]).map(x=>x.address).join(', ');
++    const reply=(m.replyTo||[]).map(x=>x.address).join(', ');
++    const spam=c.issues?.includes('junk')?'Spamvlag in mailbox':c.issues?.includes('spam')?'Spamheader gevonden':'Geen spammarkering bekend';
++    modal('E-mailcontrole',`<div class="modal-body auth-details">
++      <h3 class="auth-${checkLevel(m)}">${checkLabels[checkLevel(m)]}</h3>
++      ${reasons.length?'<ul>'+reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':''}
++      ${m.contentCheck?.shown?`<p>Getoond domein <bdi>${esc(m.contentCheck.shown)}</bdi><br>Bestemming <bdi>${esc(m.contentCheck.actual)}</bdi></p>`:''}
++      <p>${m.contentCheck?'Tekst, linkadressen en bijlagekenmerken lokaal beoordeeld. Geen virusscan.':'De inhoud is nog niet beoordeeld. Open het bericht voor de inhoudscontrole.'}</p>
++      <dl>${row('Van',from||'Onbekend')}${row('Antwoorden',reply||c.replyAddress||(!Object.hasOwn(m,'replyTo')?'Open het bericht voor het antwoordadres':from||'Onbekend'))}${methods}${row('Spam',spam)}${Number.isFinite(c.score)?row('Score',c.score+' (uit de berichtkop, onbevestigd)'):''}</dl>
++      ${!c.dmarc?'<p>Er is geen bruikbare DMARC-uitslag van een vertrouwde mailserver. Dit kan ook bij oudere, doorgestuurde of geïmporteerde mail.</p>':''}
++      <p>Een bevestigd domein zegt niets over de bedoeling van de afzender. Controleer betaalverzoeken altijd via een bekend contactkanaal.</p>
++      <details><summary>Wat betekenen de controles?</summary><p>SPF controleert de verzendserver. DKIM controleert een digitale handtekening. DMARC koppelt de uitkomst aan het zichtbare afzenderdomein. De ontvangende mailserver voert deze controles uit.</p></details>
++    </div>`);
++  }
+   function renderMessages(){
+     if(appDrafts()&&S.selected?.fromToDo)return renderDrafts();
+@@ -2003,5 +2078,5 @@
+         const name=listContact(contact?.name,contact?.address,sent?'Onbekende ontvanger':'Onbekende afzender');
+         const watch=newsletterLabel(m);
+-        return heading+`<div class="mail-item${m.seen?'':' unread'}${selected?' selected':''}" data-message="${messageKey(m)}" aria-haspopup="menu" role="button" tabindex="0" aria-label="${esc((owner?accountName+', ':'')+name+responses(m,'label')+(watch==='sender'?', gevolgde afzender':'')+': '+m.subject)}" aria-pressed="${selected}"><label class="message-selector"><input type="checkbox" data-select-message="${messageKey(m)}" aria-label="Selecteer bericht: ${esc(m.subject||'(Geen onderwerp)')}" ${mailSelection.has(m)?'checked':''} ${bulkOperation?'disabled':''}></label>${!m.seen?'<span class="unread-dot"></span>':''}${senderAvatar(m)}<div class="mail-copy"><div class="mail-row1"><span class="mail-sender">${source}${responses(m)}<span class="sender-name">${esc(name)}</span>${watch==='sender'?senderWatchIcon():''}</span><time class="mail-time"${messageDate(m.date)?` datetime="${esc(m.date)}"`:""}>${m.hasAttachments?'<span class="phone-only phone-attachment" role="img" aria-label="Met bijlage">'+icon('paperclip')+'</span>':''}${esc(fmtTime(m.date,today))}</time></div><div class="mail-subject">${watch==='message'?'<span class="nl-label">Nieuwsbrief</span> ':''}${esc(m.subject||'(Geen onderwerp)')}</div>${listPreview(m,owner)}${m.hasAttachments?`<div class="mail-meta"><span class="pill">${icon('paperclip')}${m.attachments?.length||''} bijlage${m.attachments?.length>1?'n':''}</span></div>`:''}${m.followUp?`<div class="follow-status ${m.followUp==='done'?'done':m.followUp<calendarDay()?'late':''}">${esc(followLabel(m.followUp))}</div>`:''}</div>${followButton(m)}${rowStar(m)}</div>`;
++        return heading+`<div class="mail-item${m.seen?'':' unread'}${selected?' selected':''}" data-message="${messageKey(m)}" aria-haspopup="menu" role="button" tabindex="0" aria-label="${esc((owner?accountName+', ':'')+name+responses(m,'label')+(watch==='sender'?', gevolgde afzender':'')+': '+m.subject)}" aria-pressed="${selected}"><label class="message-selector"><input type="checkbox" data-select-message="${messageKey(m)}" aria-label="Selecteer bericht: ${esc(m.subject||'(Geen onderwerp)')}" ${mailSelection.has(m)?'checked':''} ${bulkOperation?'disabled':''}></label>${!m.seen?'<span class="unread-dot"></span>':''}${senderAvatar(m)}<div class="mail-copy"><div class="mail-row1"><span class="mail-sender">${source}${sent?"":shield(m,true)}${responses(m)}<span class="sender-name">${esc(name)}</span>${watch==='sender'?senderWatchIcon():''}</span><time class="mail-time"${messageDate(m.date)?` datetime="${esc(m.date)}"`:""}>${m.hasAttachments?'<span class="phone-only phone-attachment" role="img" aria-label="Met bijlage">'+icon('paperclip')+'</span>':''}${esc(fmtTime(m.date,today))}</time></div><div class="mail-subject">${watch==='message'?'<span class="nl-label">Nieuwsbrief</span> ':''}${esc(m.subject||'(Geen onderwerp)')}</div>${listPreview(m,owner)}${m.hasAttachments?`<div class="mail-meta"><span class="pill">${icon('paperclip')}${m.attachments?.length||''} bijlage${m.attachments?.length>1?'n':''}</span></div>`:''}${m.followUp?`<div class="follow-status ${m.followUp==='done'?'done':m.followUp<calendarDay()?'late':''}">${esc(followLabel(m.followUp))}</div>`:''}</div>${followButton(m)}${rowStar(m)}</div>`;
+       }).join('')+((S.windowBefore!=null||S.hasMore)?'<div class="phone-only phone-pages">'+
+         (S.windowBefore!=null?'<button class="btn" data-action="latest-messages">Nieuwste berichten</button>':'')+
+@@ -2073,5 +2148,5 @@
+     window.MailWriting?.stop();
+     const layout={...readerLayout(sameMessage(S.selected,summary)?S.selected:summary),fromToDo:summary.fromToDo===true};
+-    const cached=messageBodies.peek(accountId,summary,{images:showImages}),previous=S.selected;
++    const cached=imagesExplicit&&showImages&&guardMessage(summary)?null:messageBodies.peek(accountId,summary,{images:showImages}),previous=S.selected;
+     const keepCurrent=!cached&&sameMessage(previous,summary)&&!previous.loading&&!previous.error&&!previous.localPending;
+     S.selected=cached?{...cached,sourceAccountId:summary.sourceAccountId,loading:false,imagesExplicit,...layout,cache:{...cached.cache,offline:offlineRequested()}}:keepCurrent?{...previous,imagesExplicit,...layout}:{...summary,loading:true,imagesAllowed:false,imagesExplicit,...layout};
+@@ -2079,7 +2154,12 @@
+     try{
+       let r=cached;
+-      if(!r){const p=new URLSearchParams({folder:summary.folder,uidValidity:summary.uidValidity});if(showImages)p.set('images','1');r=await api(`${base(accountId)}/messages/${summary.uid}?${p}`);}
++      if(!r){const p=new URLSearchParams({folder:summary.folder,uidValidity:summary.uidValidity});if(showImages)p.set('images',imagesExplicit&&guardMessage(summary)?'confirm':'1');r=await api(`${base(accountId)}/messages/${summary.uid}?${p}`);}
+       if(token!==S.readToken||!sourceActive(accountId))return;
+-      if(!cached){S.selected={...r,sourceAccountId:summary.sourceAccountId,fromToDo:layout.fromToDo,loading:false,imagesExplicit,...readerLayout(S.selected),imagesAllowed:showImages&&(DEMO||r.imagesAllowed===true)};messageBodies.put(accountId,summary,S.selected,{images:showImages});renderReader();}
++      if(!cached){S.selected={...r,sourceAccountId:summary.sourceAccountId,fromToDo:layout.fromToDo,loading:false,imagesExplicit,...readerLayout(S.selected),imagesAllowed:showImages&&(DEMO||r.imagesAllowed===true)};if(!imagesExplicit||!guardMessage(S.selected))messageBodies.put(accountId,summary,S.selected,{images:showImages});
++        if(r.contentCheck){
++          const row=S.messages.find(item=>sameMessage(item,summary));
++          if(row){row.contentCheck=r.contentCheck;if(r.senderCheck)row.senderCheck=r.senderCheck;if(!appDrafts())renderMessages();}
++        }
++        renderReader();}
+       if(!summary.seen){try{await api(`${base(accountId)}/messages/${summary.uid}/action`,'POST',{folder:summary.folder,uidValidity:summary.uidValidity,action:'read',localFirst:true});if(token===S.readToken&&sourceActive(accountId)){summary.seen=true;const visible=S.messages.find(m=>sameMessage(m,summary));if(visible)visible.seen=true;S.selected.seen=true;if(S.filter==='unread')S.messages=S.messages.filter(m=>!sameMessage(m,summary));if(!appDrafts())renderMessages();refreshFolders(accountId);}}catch(e){toast(e.message,true);}}
+     }catch(e){if(token!==S.readToken||!sourceActive(accountId))return;S.selected={...summary,loading:false,imagesAllowed:false,imagesExplicit,...readerLayout(S.selected),...(e.code==='OFFLINE_BODY_NOT_CACHED'?{localPending:true}:{error:e.message})};renderReader();}
+@@ -2100,5 +2180,5 @@
+     const envelope=`<details class="message-envelope"><summary aria-label="${esc(`Berichtgegevens. Van ${from.name||from.address||'Onbekende afzender'}. ${shortDate}`)}"><strong>${esc(from.name||from.address||'Onbekende afzender')}</strong><time${validDate?` datetime="${esc(m.date)}"`:""}>${esc(shortDate)}</time>${icon('chevron')}</summary><dl><dt>Van</dt><dd>${esc(recipients(m.from))}</dd><dt>Aan</dt><dd>${esc(recipients(m.to)||a?.email)}</dd>${cc?`<dt>Cc</dt><dd>${esc(recipients(m.cc))}</dd>`:''}<dt>Datum</dt><dd>${esc(fullDate)}</dd><dt>Account</dt><dd>${esc(a?.label)} · ${esc(a?.email)}</dd></dl></details>`;
+     const remote=m.hasRemoteImages===true||/<img[^>]+src\s*=\s*["']?https?:/i.test(m.html||'');
+-    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
++    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}${S.folder==="sent"&&!m.fromToDo?"":shield(m)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${S.folder==="sent"&&!m.fromToDo?"":senderWarning(m)}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
+     paintMarkers();refreshReadingFrames();
+     const accountId=sourceId(m);
+@@ -2386,5 +2466,7 @@
+     try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('Dit agendabestand heeft geen geldige UTF-8-tekst. Exporteer het opnieuw vanuit de afzenderagenda.');}
+   }
+-  async function downloadAttachment(attachmentId){const m=S.selected;if(!m)return;try{
++  async function downloadAttachment(attachmentId){const m=S.selected;if(!m)return;
++    if(guardMessage(m)&&!confirm('Dit bericht bevat waarschuwingen. Open geen onverwachte bestanden. Wil je deze bijlage toch downloaden?'))return;
++    try{
+     let blob,filename;
+     if(DEMO){const a=MailDemo.attachment(sourceId(m),m.uid,m.folder,attachmentId);blob=new Blob([Uint8Array.from(atob(a.content||''),c=>c.charCodeAt(0))],{type:a.contentType});filename=a.filename;}
+@@ -2525,4 +2607,5 @@
+         ['compose','Opstellen','lettertype schrijven opmaak punten oorspronkelijk bericht origineel inline boven onder naast antwoorden doorsturen'],
+         ['signatures','Handtekeningen','ondertekening'],
++        ['sender-check','E-mailcontrole','beveiliging spam phishing afzender schildje dkim spf dmarc'],
+         ['images','Afbeeldingen','extern privacy laden']]],
+       ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do']]],
+@@ -2565,4 +2648,11 @@
+     </div>`;
+     if(tab==='appearance')body=`<div class="modal-body"><nav class="mail-action-links" aria-label="Snel naar instellingen"><button type="button" class="btn" data-jump-action="theme">Thema</button><button type="button" class="btn" data-jump-action="swipe">Veegacties</button><button type="button" class="btn" data-jump-action="menu">Rechtermuisknopmenu</button></nav>${window.MailAppearance?.settingsHTML()||'<p>De weergave-instellingen konden niet worden geladen. Vernieuw de app.</p>'}${markerSettings()}${swipeSettings()}${actions?.menuSettings(hiddenMenuActions)||''}</div>`;
++    if(tab==='sender-check')body=`<div class="modal-body auth-details"><h3>Afzendercontrole</h3>
++      <label class="field">Schildjes in de berichtenlijst<select id="sender-shields">
++        ${[['warnings','Alleen bij aandachtspunten'],['all','Alle berichten'],['hidden','Verbergen']].map(([key,title])=>`<option value="${key}"${senderShields===key?' selected':''}>${title}</option>`).join('')}
++      </select></label>
++      <p>Bij een geopend bericht blijft de controle zichtbaar. Tik op het schildje voor de afzender, het antwoordadres en de uitslagen van SPF, DKIM en DMARC.</p>
++      <p>De controle gebeurt lokaal bij het ophalen. Zonder vertrouwde uitslag blijft het domein onbekend. Er worden geen berichten automatisch verplaatst of verwijderd.</p>
++      <p>De app vergelijkt linkadressen en let op verdachte verzoeken, bestandsnamen en bestandstypen. Bij waarschuwingen vraagt de app om bevestiging voor het openen van weblinks, downloaden van bijlagen en laden van externe afbeeldingen. Dit is geen virusscan.</p></div>`;
+     if(tab==='readability')body=`<div class="modal-body">${window.MailWriting?.settingsHTML()||'<p>De typehulp kon niet worden geladen. Vernieuw de pagina.</p>'}<fieldset class="message-layout-settings"><legend><span class="setting-row"><span>Berichtopmaak</span><span id="message-layout-help" data-setting-help="berichtopmaak">Leesbaar volgt je tekstgrootte en contrast. Origineel volgt de afzender. Met het opmaakicoon naast voorlezen wissel je voor één bericht.</span></span></legend><div class="message-layout-options"><label><input type="radio" name="message-layout-default" data-message-layout-default value="readable" ${messageLayout==='readable'?'checked':''} aria-describedby="message-layout-help"><span>Leesbare opmaak</span></label><label><input type="radio" name="message-layout-default" data-message-layout-default value="original" ${messageLayout==='original'?'checked':''} aria-describedby="message-layout-help"><span>Originele opmaak</span></label></div></fieldset><section class="message-image-settings">
+       <div class="setting-row"><h3>Afbeeldingen</h3><span data-setting-help="externe afbeeldingen">Je kunt afbeeldingen ook per bericht toestaan. In de lokale modus blijven externe afbeeldingen uitgeschakeld.</span></div>
+@@ -2579,5 +2669,5 @@
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.104')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.106')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+@@ -2608,5 +2698,5 @@
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.104.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.106.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+@@ -2632,5 +2722,5 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.104.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.106.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+@@ -3001,4 +3091,9 @@
+     if(event.target.id==='select-loaded'){if(bulkOperation)return;if(event.target.checked)mailSelection.selectAll();else mailSelection.clear();updateSelection();return;}
+     const btn=event.target.closest('button,a,[data-message],[data-draft]');if(!btn)return;
++    if(btn.dataset.action==='sender-check'){
++      event.preventDefault();event.stopPropagation();
++      const row=btn.closest('[data-message]');
++      return senderDetails(row?findRow(row.dataset.message):S.selected);
++    }
+     if(btn.dataset.history){
+       event.preventDefault();event.stopPropagation();
+@@ -3152,5 +3247,8 @@
+       refreshLayoutControls();refreshReadingFrames();return;
+     }
+-    if(action==='message-images'&&S.selected)return openMessage(S.selected,false,true);
++    if(action==='message-images'&&S.selected){
++      if(guardMessage(S.selected)&&!confirm('Dit bericht bevat waarschuwingen. De afzender kan merken dat je afbeeldingen laadt. Toch laden?'))return;
++      return openMessage(S.selected,false,true);
++    }
+     if(action==='message-archive')return actionMessage('archive');
+     if(action==='message-trash')return actionMessage('trash');
+@@ -3248,4 +3346,9 @@
+     }
+     if(event.target.matches('[data-message-layout-default]')){if(event.target.checked)setMessageLayout(event.target.value);return;}
++    if(event.target.id==='sender-shields'){
++      senderShields=event.target.value;schedulePreferences();
++      if(!appDrafts())renderMessages();
++      return;
++    }
+     if(event.target.matches('[data-allow-external-images]')){
+       allowExternalImages=event.target.checked===true;if(DEMO)try{localStorage.setItem('webshade-allow-external-images',String(allowExternalImages));}catch{}
+diff -N -U2 -r '--exclude=downloads' base104/dist/demo.js webshade-mail/dist/demo.js
+--- a/dist/demo.js	2026-12-20 11:28:14.219253796 +0000
++++ b/dist/demo.js	2026-12-20 11:44:31.799003524 +0000
+@@ -152,5 +152,5 @@
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.104'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.106'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+diff -N -U2 -r '--exclude=downloads' base104/dist/index.html webshade-mail/dist/index.html
+--- a/dist/index.html	2026-12-20 11:28:14.275845808 +0000
++++ b/dist/index.html	2026-12-20 11:44:31.767468458 +0000
+@@ -12,7 +12,7 @@
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.104">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.106">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.104">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.106">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+@@ -25,8 +25,8 @@
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.104">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.106">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.104">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.106">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+@@ -34,12 +34,12 @@
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.104">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.104">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.106">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.106">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.106">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.106">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.106">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.106">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.106">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.106">
+ </head>
+ <body>
+@@ -120,5 +120,5 @@
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.104"></script>
++  <script src="/appearance.js?ui=0.6.106"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+@@ -127,5 +127,5 @@
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.104"></script>
++  <script src="/todo.js?ui=0.6.106"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+@@ -133,9 +133,9 @@
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.104"></script>
++  <script src="/profile-ui.js?ui=0.6.106"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.104"></script>
++  <script src="/reader-html.js?ui=0.6.106"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+@@ -146,5 +146,5 @@
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.104"></script>
++  <script src="/message-menu.js?ui=0.6.106"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+@@ -152,12 +152,12 @@
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.104"></script>
+-  <script src="/rich-format.js?ui=0.6.104"></script>
+-  <script src="/compose-format.js?ui=0.6.104"></script>
+-  <script src="/google-contacts.js?ui=0.6.104"></script>
+-  <script src="/address-book.js?ui=0.6.104"></script>
+-  <script src="/server-forms.js?ui=0.6.104"></script>
+-  <script src="/mail-services.js?ui=0.6.104"></script>
+-  <script src="/app.js?ui=0.6.104"></script>
++  <script src="/local-fonts.js?ui=0.6.106"></script>
++  <script src="/rich-format.js?ui=0.6.106"></script>
++  <script src="/compose-format.js?ui=0.6.106"></script>
++  <script src="/google-contacts.js?ui=0.6.106"></script>
++  <script src="/address-book.js?ui=0.6.106"></script>
++  <script src="/server-forms.js?ui=0.6.106"></script>
++  <script src="/mail-services.js?ui=0.6.106"></script>
++  <script src="/app.js?ui=0.6.106"></script>
+ </body>
+ </html>
+diff -N -U2 -r '--exclude=downloads' base104/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- a/dist/profile-ui.js	2026-12-20 11:28:14.287406101 +0000
++++ b/dist/profile-ui.js	2026-12-20 11:44:31.774162640 +0000
+@@ -303,5 +303,5 @@
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.104.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.106.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff -N -U2 -r '--exclude=downloads' base104/dist/reader-frame-size.js webshade-mail/dist/reader-frame-size.js
+--- a/dist/reader-frame-size.js	2026-12-20 11:28:14.288262780 +0000
++++ b/dist/reader-frame-size.js	2026-12-20 11:44:32.009494333 +0000
+@@ -5,4 +5,22 @@
+   const root = document.documentElement;
+   const narrow = matchMedia('(max-width:800px)');
++  if(document.currentScript.dataset.guard==='true'){
++    for(const link of body.querySelectorAll('a[href]')){
++      const url=link.href;
++      link.removeAttribute('href');
++      link.tabIndex=0;
++      link.setAttribute('role','link');
++      link.style.cursor='pointer';
++      link.style.textDecoration='underline';
++      const review=event=>{
++        if(!event.isTrusted)return;
++        event.preventDefault();
++        parent.postMessage({type:'webshade-check-link',nonce,url},'*');
++      };
++      link.addEventListener('click',review);
++      link.addEventListener('auxclick',review);
++      link.addEventListener('keydown',event=>{if(event.key==='Enter')review(event);});
++    }
++  }
+   const original = new Map();
+   let previous = 0, lastWidth = 0;
+diff -N -U2 -r '--exclude=downloads' base104/dist/reader-tools.css webshade-mail/dist/reader-tools.css
+--- a/dist/reader-tools.css	2026-12-20 11:28:14.507863101 +0000
++++ b/dist/reader-tools.css	2026-12-20 11:32:37.844782995 +0000
+@@ -131,2 +131,27 @@
+ 
+ @media(max-width:440px){.message-actions .form-grid,.message-layout-options{grid-template-columns:minmax(0,1fr)}.message-actions .btn{overflow-wrap:anywhere}}
++
++/* Shields use distinct symbols as well as color. */
++.auth-shield{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 8px;flex:none;border:none;background:transparent;border-radius:12px;font:inherit;font-weight:600;font-size:.88rem;color:var(--muted)}
++.auth-shield:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
++.auth-shield svg{flex:none}
++.mail-sender .auth-shield{width:26px;height:26px;min-height:26px;padding:2px;margin-right:3px}
++.auth-aligned{color:#08724b}
++.auth-notice,.auth-warning{color:#904600}
++.auth-high{color:#b12b37}
++[data-ui-theme=dark] .auth-aligned{color:#70e1ae}
++[data-ui-theme=dark] :is(.auth-notice,.auth-warning){color:#ffd084}
++[data-ui-theme=dark] .auth-high{color:#ff9ea9}
++div.auth-warning{padding:10px 12px;border:1px solid currentColor;background:color-mix(in srgb,currentColor 6%,var(--surface));border-radius:12px;line-height:1.45;margin:8px 0 12px;overflow-wrap:anywhere}
++.auth-warning button{font:inherit;background:transparent;color:inherit;text-decoration:underline;border:0;padding:4px}
++.auth-details{line-height:1.5;overflow-wrap:anywhere}
++.auth-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
++.auth-details dt{font-weight:600}
++.auth-details dd{margin:0}
++.auth-details ul{padding-left:1.25rem}
++.auth-details select{width:100%;min-width:0}
++.auth-details summary{cursor:pointer;font-weight:600}
++@media(max-width:680px){.follow-heading .auth-shield{min-height:44px;font-size:.82rem}}
++@media(max-width:680px){
++  #reader .response-detail button.response-icon{max-width:100%;white-space:normal;overflow-wrap:anywhere}
++}
+diff -N -U2 -r '--exclude=downloads' base104/dist/sw.js webshade-mail/dist/sw.js
+--- a/dist/sw.js	2026-12-20 11:28:14.391776758 +0000
++++ b/dist/sw.js	2026-12-20 11:44:31.772157383 +0000
+@@ -1,3 +1,3 @@
+-const CACHE = 'webshade-mail-shell-0.6.104';
++const CACHE = 'webshade-mail-shell-0.6.106';
+ const SHELL = [
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,5 +47,5 @@
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.104' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.106' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+diff -N -U2 -r '--exclude=downloads' base104/docs/CALENDAR.md webshade-mail/docs/CALENDAR.md
+--- a/docs/CALENDAR.md	2026-12-20 11:28:14.511290531 +0000
++++ b/docs/CALENDAR.md	2026-12-20 11:44:31.822313132 +0000
+@@ -1,3 +1,3 @@
+-# Agenda en ICS — Webshade Mail 0.6.104
++# Agenda en ICS — Webshade Mail 0.6.106
+ 
+ ## Zachte meldingsgeluiden
+diff -N -U2 -r '--exclude=downloads' base104/package-lock.json webshade-mail/package-lock.json
+--- a/package-lock.json	2026-12-20 11:28:14.551506489 +0000
++++ b/package-lock.json	2026-12-20 11:44:31.761672843 +0000
+@@ -1,5 +1,5 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.104",
++  "version": "0.6.106",
+   "lockfileVersion": 3,
+   "requires": true,
+@@ -7,5 +7,5 @@
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.104",
++      "version": "0.6.106",
+       "dependencies": {
+         "express": "^5.1.0",
+diff -N -U2 -r '--exclude=downloads' base104/package.json webshade-mail/package.json
+--- a/package.json	2026-12-20 11:28:14.552214855 +0000
++++ b/package.json	2026-12-20 11:44:31.763342968 +0000
+@@ -1,5 +1,5 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.104",
++  "version": "0.6.106",
+   "private": true,
+   "type": "module",
+diff -N -U2 -r '--exclude=downloads' base104/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- a/packaging/windows/BUILD.md	2026-12-20 11:28:14.586812076 +0000
++++ b/packaging/windows/BUILD.md	2026-12-20 11:44:31.983621947 +0000
+@@ -40,5 +40,5 @@
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.104-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.106-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+diff -N -U2 -r '--exclude=downloads' base104/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- a/packaging/windows/LEES-MIJ.txt	2026-12-20 11:28:14.588189148 +0000
++++ b/packaging/windows/LEES-MIJ.txt	2026-12-20 11:44:31.984181115 +0000
+@@ -1,5 +1,5 @@
+-Webshade Mail 0.6.104 voor Windows 10 en 11 x64
++Webshade Mail 0.6.106 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.104-x64.msi
++Webshade-Mail-Setup-0.6.106-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+diff -N -U2 -r '--exclude=downloads' base104/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- a/packaging/windows/WebshadeMail.cs	2026-12-20 11:28:14.590309820 +0000
++++ b/packaging/windows/WebshadeMail.cs	2026-12-20 11:44:31.983023195 +0000
+@@ -10,5 +10,5 @@
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.104.0")]
++[assembly: AssemblyVersion("0.6.106.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+diff -N -U2 -r '--exclude=downloads' base104/server/index.mjs webshade-mail/server/index.mjs
+--- a/server/index.mjs	2026-12-20 11:28:14.604336786 +0000
++++ b/server/index.mjs	2026-12-20 11:44:32.000156313 +0000
+@@ -1,2 +1,3 @@
++import {scanContent,riskLevel} from './mail-risk.mjs';
+ import {rememberSent,historyFor,parentKey,responseTarget,recordResponse,showResponses,showPage} from './response-status.mjs';
+ import {registerAddressBook,localRecipients} from './address-book.mjs';
+@@ -472,5 +473,7 @@
+     const withImages=cleanHtml(message.html,{allowRemoteImages:true,newsletter:true});
+     const hasRemoteImages=/<img\b[^>]*\bsrc="https?:\/\//i.test(withImages);
+-    const imagesAllowed=!offlineOnly(req)&&(req.query.images==='1'||store.data.preferences?.allowExternalImages===true);
++    if(!message.contentCheck)message.contentCheck=scanContent(message);
++    const guarded=['warning','high'].includes(riskLevel(message));
++    const imagesAllowed=!offlineOnly(req)&&(guarded?req.query.images==='confirm':req.query.images==='1'||store.data.preferences?.allowExternalImages===true);
+     res.json({...showResponses(store.data,req.params.id,message,await offline.history(req.params.id)),html:imagesAllowed?withImages:cleanHtml(message.html,{newsletter:true}),hasRemoteImages,imagesAllowed});
+   });
+diff -N -U2 -r '--exclude=downloads' base104/server/mail-auth.mjs webshade-mail/server/mail-auth.mjs
+--- a/server/mail-auth.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/server/mail-auth.mjs	2026-12-20 11:34:39.366776903 +0000
+@@ -0,0 +1,118 @@
++// Interpret receiver verdicts, never authenticate a sender by rechecking DNS
++// against the IMAP peer. Store only bounded verdicts, not raw delivery traces.
++import {domainToASCII} from 'node:url';
++import {getDomain} from 'tldts';
++
++const checkHeaders=['From','Authentication-Results','Received','X-Spam-Status','X-Spam-Flag','X-Spam-Score'];
++const googleHosts=new Set(['imap.gmail.com','imap.googlemail.com']);
++export function senderHeaders(host){
++  const peer=domain(host);
++  return checkHeaders.filter(key=>key==='Received'?googleHosts.has(peer):
++    key!=='Authentication-Results'||googleHosts.has(peer)||gateways.has(peer));
++}
++const names=new Set(checkHeaders.map(h=>h.toLowerCase()));
++function fields(input){
++  if(!input||input.length>65536)return [];
++  const text=input.toString('utf8');
++  if(text.length>65536||text.includes('\0'))return [];
++  const list=[];
++  for(const line of text.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/)){
++    if(!line)break;
++    const i=line.indexOf(':'),key=line.slice(0,i).toLowerCase();
++    if(i<1||list.length>=100)return [];
++    if(names.has(key))list.push([key,line.slice(i+1).trim()]);
++  }
++  return list;
++}
++function domain(s){
++  if(!s||s.length>253||/[\s@:/\\?#%]/u.test(s))return '';
++  const ascii=domainToASCII(s).toLowerCase();
++  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(ascii)?ascii:'';
++}
++function mailbox(address){
++  const m=/^[^\s@<>]+@([^@]+)$/.exec(address||'');
++  return m?domain(m[1]):'';
++}
++function site(host){return getDomain(host,{allowPrivateDomains:true})||host;}
++
++// An authserv-id alone proves nothing. Custom gateways must strip inbound
++// claims for their own ID. Only the administrator can establish this mapping.
++function receiver(host,rows,policy){
++  const gmail=googleHosts.has(host);
++  const id=gmail?'mx.google.com':policy.get(host);
++  if(!id)return null;
++  const auth=rows.filter(([k,v])=>k==='authentication-results'&&v.split(';',1)[0].trim().toLowerCase()===id);
++  if(auth.length!==1)return null;
++  if(gmail){
++    const hop=rows.findIndex(([k,v])=>k==='received'&&!/^by\s/i.test(v));
++    if(hop<0||!/^from\s.+?\sby mx\.google\.com\swith\s/i.test(rows[hop][1])||rows[hop+1]!==auth[0])return null;
++  }
++  return auth[0][1].toLowerCase();
++}
++function parsePolicy(value){
++  const policy=new Map();
++  for(const entry of (value||'').split(',')){
++    const parts=entry.trim().split('=').map(domain);
++    if(parts.length===2&&parts.every(Boolean))policy.set(...parts);
++  }
++  return policy;
++}
++const gateways=parsePolicy(process.env.WEBSHADE_AUTH_SERVERS);
++
++// Remove comments, tracking nesting, and mask quoted strings before splitting
++// methods. Ignore malformed syntax instead of deriving a positive result.
++function verdicts(value,sender){
++  if(!value||value.length>16384)return {};
++  let clean='',depth=0,quote=false,escape=false;
++  for(const c of value){
++    if(escape){escape=false;continue;}
++    if((quote||depth)&&c==='\\'){escape=true;continue;}
++    if(!depth&&c==='"'){quote=!quote;clean+=' ';continue;}
++    if(quote)continue;
++    if(c==='('){depth++;clean+=' ';continue;}
++    if(c===')'){if(!depth)return {};depth--;continue;}
++    if(!depth)clean+=c;
++  }
++  if(depth||quote||escape)return {};
++  const out={};
++  for(const part of clean.split(';').slice(1)){
++    const pair=/^\s*(spf|dkim|dmarc)\s*=\s*(pass|fail|softfail|neutral|none|temperror|permerror|policy)(?:\s|$)/.exec(part);
++    if(!pair)continue;
++    const [,method,result]=pair;
++    if(method==='dmarc'){
++      const from=[...part.matchAll(/\sheader\.from\s*=\s*([^\s;]+)/g)];
++      if(out.dmarc||from.length!==1||domain(from[0][1])!==sender||!sender)return {};
++    }
++    if(method==='spf'&&out.spf)return {};
++    if(out[method]!=='pass')out[method]=result;
++  }
++  return out;
++}
++export function checkSender({host,from=[],reply=[],headers,flags},policy=gateways){
++  const rows=fields(headers),values=key=>rows.filter(([k])=>k===key).map(([,v])=>v);
++  const a=from[0]||{},sender=mailbox(a.address),issues=[];
++  if(!sender||from.length!==1||values('from').length>1)issues.push('sender');
++  const label=String(a.name||'').slice(0,250);
++  if(/[\u202a-\u202e\u2066-\u2069\u200b-\u200f]/u.test(label))issues.push('hidden');
++  const shown=label.match(/[^\s<>()@,;]+@[^\s<>()@,;]+/gu)||[];
++  if(shown.some(x=>x.toLowerCase()!==a.address?.toLowerCase()))issues.push('display');
++  const different=reply.find(r=>{
++    const target=mailbox(r.address);
++    return target&&(site(target)!==site(sender)||
++      (['gmail.com','outlook.com','hotmail.com','yahoo.com','icloud.com','proton.me'].includes(sender)&&r.address.toLowerCase()!==a.address.toLowerCase()));
++  });
++  if(sender&&different)issues.push('reply');
++  const peer=domain(host);
++  const auth=values('from').length===1&&!issues.includes('sender')?receiver(peer,rows,policy):null;
++  const checks=verdicts(auth,sender);
++  if(checks.dmarc==='fail')issues.push('dmarc');
++  else if(checks.dmarc!=='pass'&&checks.spf==='fail'&&checks.dkim==='fail')issues.push('both');
++  const flagged=[...(flags||[])].some(x=>/^\$junk$/i.test(x));
++  const spam=flagged||values('x-spam-flag').some(x=>/^yes$/i.test(x))||values('x-spam-status').some(x=>/^yes\b/i.test(x));
++  if(spam)issues.push(flagged?'junk':'spam');
++  const score=values('x-spam-score')[0]||values('x-spam-status')[0]?.match(/\bscore=(-?\d+(?:\.\d+)?)\b/i)?.[1];
++  const risk=issues.some(x=>['display','hidden','sender','junk','spam','dmarc','both'].includes(x));
++  const level=risk?(issues.length>1&&issues.some(x=>['display','hidden','dmarc'].includes(x))?'high':'warning'):
++    issues.length?'notice':checks.dmarc==='pass'&&(checks.dkim==='pass'||checks.spf==='pass')?'aligned':'unknown';
++  return {level,issues,...checks,...(sender&&different?{replyAddress:different.address.slice(0,320)}:{}),...(/^-?\d{1,4}(?:\.\d{1,3})?$/.test(score||'')?{score:Number(score)}:{})};
++}
+diff -N -U2 -r '--exclude=downloads' base104/server/mail-risk.mjs webshade-mail/server/mail-risk.mjs
+--- a/server/mail-risk.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/server/mail-risk.mjs	2026-12-20 11:44:58.813668833 +0000
+@@ -0,0 +1,73 @@
++import {Parser} from 'htmlparser2';
++import {getDomain} from 'tldts';
++import {isIP} from 'node:net';
++
++const executable=/\.(?:exe|scr|com|bat|cmd|msi|vbs|vbe|js|jse|wsf|wsh|ps1|hta|lnk|reg|jar|apk|dmg|sh|appimage)$/i;
++const hidden=/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u;
++function site(host){return getDomain(host,{allowPrivateDomains:true})||host;}
++function target(value){
++  if(!value||value.length>8192)return;
++  try{
++    const url=new URL(value.startsWith('//')?'https:'+value:value);
++    if(['https:','http:'].includes(url.protocol))return url;
++  }catch{}
++}
++// Do not visit links or unpack attachments. Store only a small set of reason
++// codes and the first mismatched host pair, never query strings or tokens.
++export function scanContent({html='',text='',subject='',attachments=[]}){
++  const issues=new Set(),details={};
++  let link,links=0,skip=0,visible='';
++  function finish(){
++    if(!link)return;
++    const {url,label}=link;link=null;
++    const host=url.hostname.replace(/\.$/,'');
++    if(url.username||url.password||isIP(host.replace(/^\[|\]$/g,'')))issues.add('destination');
++    const printed=label.trim().replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu,'');
++    const match=/^(?:https?:\/\/)?(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,63}(?=[:/?#\s]|$)/iu.exec(printed);
++    const shown=match&&target(/^https?:/i.test(match[0])?match[0]:'https://'+match[0]);
++    if(shown&&site(shown.hostname)!==site(host)){
++      issues.add('misleading');
++      if(!details.shown){details.shown=shown.hostname.slice(0,255);details.actual=host.slice(0,255);}
++    }
++  }
++  if(html&&/<a[\s>]/i.test(html)){
++    const parser=new Parser({
++      onopentag(name,attrs){
++        if(name==='style'||name==='script')skip++;
++        if(name!=='a')return;
++        finish();
++        if(++links>500){issues.add('partial');return;}
++        const url=target(attrs.href);
++        if(url)link={url,label:''};
++      },
++      ontext(value){
++        if(skip)return;
++        if(visible.length<32000)visible+=value.slice(0,32000)+' ';
++        if(link&&link.label.length<512)link.label+=value.slice(0,512);
++      },
++      onclosetag(name){
++        if(name==='style'||name==='script')skip=Math.max(0,skip-1);
++        if(name==='a')finish();
++      }
++    });
++    parser.end(html);finish();
++  }
++  const sample=[subject,String(text||'').slice(0,32000),visible].join(' ').replace(/\s+/g,' ');
++  const urgent=/\b(?:direct|dringend|spoed|onmiddellijk|binnen (?:24|48) uur|geblokkeerd|immediately|urgent|suspended|within 24 hours)\b/i.test(sample);
++  const sensitive=/\b(?:wachtwoord|pincode|inloggen|log in|verifieer|bevestig je identiteit|betaal|overboeken|password|sign in|verify your account|payment)\b/i.test(sample);
++  if(urgent&&sensitive&&(links||/https?:\/\//i.test(sample)))issues.add('pressure');
++  if(/\b(?:stuur|deel|verstrek|send|share) (?:ons |us )?(?:je|jouw|uw|your) (?:pincode|wachtwoord|inlogcode|password|verification code)\b/i.test(sample))issues.add('secret');
++  for(const a of attachments||[]){
++    const file=String(a.filename||'').normalize('NFKC').trim().replace(/[. ]+$/,'');
++    if(hidden.test(file)||executable.test(file)||/^(?:application\/(?:x-msdownload|x-dosexec|x-msdos-program|vnd.android.package-archive|x-executable|javascript))$/i.test(a.contentType))issues.add('executable');
++    if(/\.(?:docm|xlsm|pptm|dotm|xlam|html?|svg|iso|img)$/i.test(file)||/macroenabled|^text\/html$/i.test(a.contentType))issues.add('active');
++  }
++  return {issues:[...issues],...details};
++}
++export function riskLevel(message){
++  const sender=message.senderCheck?.level;
++  const list=message.contentCheck?.issues||[];
++  if(sender==='high'||list.some(k=>['secret','executable','misleading'].includes(k))||
++    (list.length&&sender==='warning')||list.length>=2)return 'high';
++  return list.length?'warning':sender||'unknown';
++}
+diff -N -U2 -r '--exclude=downloads' base104/server/mail.mjs webshade-mail/server/mail.mjs
+--- a/server/mail.mjs	2026-12-20 11:28:14.605715342 +0000
++++ b/server/mail.mjs	2026-12-20 11:44:31.999344061 +0000
+@@ -1,2 +1,4 @@
++import {scanContent} from './mail-risk.mjs';
++import {senderHeaders,checkSender} from './mail-auth.mjs';
+ import {responseFlags} from './response-status.mjs';
+ import {NEWSLETTERS} from '../dist/newsletter-rules.js';
+@@ -13,4 +15,5 @@
+ const MAX_HTML = 2 * 1024 * 1024;
+ const FETCH_SUMMARY = { uid: true, envelope: true, flags: true, bodyStructure: true, internalDate: true, size: true };
++const fetchSummary=account=>({...FETCH_SUMMARY,headers:senderHeaders(account?.imap?.host)});
+ const SPECIAL_FOLDERS = {
+   inbox: ['\\Inbox'], sent: ['\\Sent'], archive: ['\\Archive', '\\All'],
+@@ -234,5 +237,5 @@
+     try {
+       assertMailboxVersion(client, options.uidValidity);
+-      const found = await client.fetchOne(uid, FETCH_SUMMARY, { uid: true });
++      const found = await client.fetchOne(uid, fetchSummary(account), { uid: true });
+       if (!found) throw error('MAIL_NOT_FOUND', 'Dit bericht bestaat niet meer in deze map.', 404);
+       return await operation(client, found, path);
+@@ -247,9 +250,12 @@
+ }
+ 
+-function summary(item, folder, uidValidity) {
++function summary(item, folder, uidValidity, account) {
+   const envelope = item.envelope || {};
++  const from=addresses(envelope.from),reply=addresses(envelope.replyTo);
++  const senderCheck=checkSender({host:account?.imap?.host,from,reply,headers:item.headers,flags:item.flags});
+   return {
++    senderCheck,
+     uid: item.uid, uidValidity: String(uidValidity), folder, subject: envelope.subject || '(geen onderwerp)',
+-    from: addresses(envelope.from), to: addresses(envelope.to), date: safeDate(envelope.date) ?? safeDate(item.internalDate),
++    from, to: addresses(envelope.to), date: safeDate(envelope.date) ?? safeDate(item.internalDate),
+     ...followUpFields(item.flags), ...responseFlags(item.flags), seen: Boolean(item.flags?.has('\\Seen')), flagged: Boolean(item.flags?.has('\\Flagged')),
+     hasAttachments: hasAttachments(item.bodyStructure), size: Number(item.size || 0), messageId: envelope.messageId || '',
+@@ -359,8 +365,8 @@
+         if (Number.isSafeInteger(end) && end>0) {
+           const start=Math.max(1,end-limit);
+-          const newest=await client.fetchAll(start+':'+(beforeUid?end:'*'), FETCH_SUMMARY);
++          const newest=await client.fetchAll(start+':'+(beforeUid?end:'*'), fetchSummary(account));
+           const visible=newest.filter(item=>(!beforeUid||item.uid<beforeUid)&&!item.flags?.has('\\Deleted'));
+           if (visible.length||start===1) {
+-            const messages=visible.sort((a,b)=>b.uid-a.uid).slice(0,limit).map(item=>summary(item,path,uidValidity));
++            const messages=visible.sort((a,b)=>b.uid-a.uid).slice(0,limit).map(item=>summary(item,path,uidValidity,account));
+             const hasMore=start>1||visible.length>limit;
+             return { messages,hasMore,nextBefore:hasMore?messages.at(-1).uid:null,folder:path,uidValidity };
+@@ -372,6 +378,6 @@
+       const page = sorted.slice(0, limit);
+       if (!page.length) return empty;
+-      const fetched = await client.fetchAll(page, FETCH_SUMMARY, { uid: true });
+-      const messages = fetched.sort((a, b) => b.uid - a.uid).map(item => summary(item, path, uidValidity));
++      const fetched = await client.fetchAll(page, fetchSummary(account), { uid: true });
++      const messages = fetched.sort((a, b) => b.uid - a.uid).map(item => summary(item, path, uidValidity, account));
+       return { messages, hasMore: sorted.length > limit, nextBefore: sorted.length > limit ? page.at(-1) : null, folder: path, uidValidity };
+     } finally { lock.release(); }
+@@ -611,5 +617,5 @@
+         const uids = page.filter(uid => !shared.has(uid)), requested = new Set(uids);
+         const rows = new Map();
+-        const items = uids.length ? await command(() => client.fetchAll(uids, FETCH_SUMMARY, { uid: true })) : [];
++        const items = uids.length ? await command(() => client.fetchAll(uids, fetchSummary(account), { uid: true })) : [];
+         if (!Array.isArray(items)) throw syncStateError();
+         for (const item of items) {
+@@ -618,5 +624,5 @@
+           if (typeof item.flags?.has !== 'function') throw syncStateError();
+           if (item.flags?.has('\\Deleted')) { removed.add(uid); continue; }
+-          const row = summary(item, folder, uidValidity);
++          const row = summary(item, folder, uidValidity, account);
+           rows.set(uid, row);
+           session?.remember(item.emailId, row);
+@@ -663,11 +669,13 @@
+ }
+ 
+-function parsedMessage(parsed, item, path, uidValidity) {
++function parsedMessage(parsed, item, path, uidValidity, account) {
+   const text = String(parsed.text || '').slice(0, MAX_HTML);
+   const html = sanitizeMailHtml(parsed.html ? String(parsed.html).slice(0, MAX_HTML) : `<pre>${escapeHtml(text)}</pre>`);
+   return {
+-    ...summary(item, path, uidValidity),
++    ...summary(item, path, uidValidity, account),
++    contentCheck:scanContent({html,text,subject:item.envelope?.subject,attachments:parsed.attachments}),
+     ...((parsed.html||parsed.text||'').length>MAX_HTML?{truncated:true}:{}),
+     from: addresses(parsed.from?.value || item.envelope?.from), to: addresses(parsed.to?.value || item.envelope?.to),
++    senderCheck:checkSender({host:account?.imap?.host,from:addresses(parsed.from?.value||item.envelope?.from),reply:addresses(parsed.replyTo?.value),headers:item.headers,flags:item.flags}),
+     cc: addresses(parsed.cc?.value), replyTo: addresses(parsed.replyTo?.value), html, text,
+     attachments: (parsed.attachments || []).map((attachment, index) => ({ id: String(index), filename: cleanFilename(attachment.filename), contentType: attachment.contentType || 'application/octet-stream', size: attachment.size || attachment.content.length })),
+@@ -680,5 +688,5 @@
+     const parsed = await parseMessage(client, item);
+     assertMailboxVersion(client, options.uidValidity);
+-    return parsedMessage(parsed, item, path, client.mailbox.uidValidity);
++    return parsedMessage(parsed, item, path, client.mailbox.uidValidity, account);
+   });
+ }
+@@ -689,5 +697,5 @@
+     const parsed = await parseMessage(client, item);
+     assertMailboxVersion(client, options.uidValidity);
+-    const message = parsedMessage(parsed, item, path, client.mailbox.uidValidity);
++    const message = parsedMessage(parsed, item, path, client.mailbox.uidValidity, account);
+     const attachments = (parsed.attachments || []).map((attachment, index) => ({
+       id: String(index), filename: message.attachments[index].filename,
+@@ -1099,7 +1107,7 @@
+       const ids=await client.search({header:{'message-id':messageId},deleted:false},{uid:true});
+       for(const uid of (ids||[]).slice(-5)){
+-        const item=await client.fetchOne(uid,FETCH_SUMMARY,{uid:true});
++        const item=await client.fetchOne(uid,fetchSummary(account),{uid:true});
+         if(item?.envelope?.messageId!==messageId||item.flags?.has('\\Deleted'))continue;
+-        return parsedMessage(await parseMessage(client,item),item,folder,String(client.mailbox.uidValidity));
++        return parsedMessage(await parseMessage(client,item),item,folder,String(client.mailbox.uidValidity),account);
+       }
+       return null;
+diff -N -U2 -r '--exclude=downloads' base104/server/offline.mjs webshade-mail/server/offline.mjs
+--- a/server/offline.mjs	2026-12-20 11:28:14.607242770 +0000
++++ b/server/offline.mjs	2026-12-20 11:44:31.999792249 +0000
+@@ -11,5 +11,5 @@
+ const MAGIC = Buffer.from('WMO1');
+ const PAGE_SIZE = 100;
+-const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','answered','forwarded','followUp','hasAttachments','size','messageId'];
++const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','answered','forwarded','followUp','hasAttachments','size','messageId','senderCheck','contentCheck'];
+ const MESSAGE_KEYS = [...SUMMARY_KEYS,'cc','replyTo','html','text','attachments','inReplyTo','references'];
+ const NETWORK_ERRORS = new Set(['MAIL_CONNECTION','MAIL_CONNECT','MAIL_TIMEOUT','ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ETIMEDOUT','ETIMEOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET']);
+@@ -35,5 +35,5 @@
+ // the last local mutation. A newer server response can also clear a flag.
+ function summaryFields(input,old,observedAt){
+-  const next={...pick(input,SUMMARY_KEYS),...pick(old||{},['flagColor','starColor'])};
++  const next={...pick(input,SUMMARY_KEYS),...pick(old||{},['flagColor','starColor']),...(!input.contentCheck&&old?.contentCheck?{contentCheck:old.contentCheck}:{})};
+   if(old?.followUpLocal){next.followUp=old.followUp;next.followUpLocal=true;}
+   if(Date.parse(old?.lastMutationAt)>=observedAt){
+@@ -704,5 +704,5 @@
+     const visible=project(summary?.data||record.data,editsFor(id,path,uidValidity));
+     if(!visible)throw failure('MAIL_NOT_FOUND','Het bericht is lokaal verplaatst.',404);
+-    return {...record.data,...pick(visible,['flagColor','starColor']),answered:visible.answered,forwarded:visible.forwarded,seen:visible.seen,flagged:visible.flagged,followUp:visible.followUp,followUpLocal:visible.followUpLocal,attachments:availability.attachments,cache:quality(record,{complete:availability.complete,reason,extra:{revision,bodyAvailable:true,attachmentsAvailable:availability.complete,availableAttachments:availability.available}})};
++    return {...record.data,...pick(visible,['flagColor','starColor','senderCheck']),answered:visible.answered,forwarded:visible.forwarded,seen:visible.seen,flagged:visible.flagged,followUp:visible.followUp,followUpLocal:visible.followUpLocal,attachments:availability.attachments,cache:quality(record,{complete:availability.complete,reason,extra:{revision,bodyAvailable:true,attachmentsAvailable:availability.complete,availableAttachments:availability.available}})};
+   }
+   async function getMessage(account,options={}) {
+diff -N -U2 -r '--exclude=downloads' base104/server/profile-runtime.mjs webshade-mail/server/profile-runtime.mjs
+--- a/server/profile-runtime.mjs	2026-12-20 11:28:14.607638641 +0000
++++ b/server/profile-runtime.mjs	2026-12-20 11:28:14.769702437 +0000
+@@ -52,4 +52,5 @@
+   if(input.appearance!==undefined)result.appearance=portableAppearance(input.appearance);
+   if(input.composeFormat!==undefined)result.composeFormat=portableComposeFormat(input.composeFormat);
++  if(['warnings','all','hidden'].includes(input.senderShields))result.senderShields=input.senderShields;
+   if(input.messageLayout!==undefined){
+     if(!['readable','original'].includes(input.messageLayout))throw fail('Kies leesbare of originele opmaak voor berichten.');
+diff -N -U2 -r '--exclude=downloads' base104/test/mail-auth.test.mjs webshade-mail/test/mail-auth.test.mjs
+--- a/test/mail-auth.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/test/mail-auth.test.mjs	2026-12-20 11:34:39.378214286 +0000
+@@ -0,0 +1,57 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {checkSender} from '../server/mail-auth.mjs';
++const a={name:'Afzender',address:'info@winkel.example'};
++const trace='Received: from sender.example (sender.example. [192.0.2.1])\r\n by mx.google.com with ESMTPS id example';
++const result='Authentication-Results: mx.google.com;\r\n spf=pass smtp.mailfrom=winkel.example; dkim=pass header.i=@winkel.example; dmarc=pass (p=REJECT) header.from=winkel.example';
++function check(lines=[],extra={},policy){
++  const headers=Buffer.from(['From: Afzender <info@winkel.example>',...lines,'',''].join('\r\n'));
++  return checkSender({host:'imap.gmail.com',from:[a],headers,...extra},policy);
++}
++test('trust a matching receiver and folded verdict, without persisting raw headers',()=>{
++  assert.deepEqual(check([trace,result]),{level:'aligned',issues:[],spf:'pass',dkim:'pass',dmarc:'pass'});
++});
++test('a submitted authentication claim or a lookalike IMAP host never suffices',()=>{
++  for(const lines of [[result],[trace,result,result],[result,trace],['Received: from source by other.example with SMTP',trace,result],[trace,result.replace('mx.google.com','mx.google.com.fake')]]){
++    assert.equal(check(lines).level,'unknown');
++  }
++  assert.equal(check([trace,result],{host:'imap.gmail.com.invalid'}).level,'unknown');
++  assert.equal(check([trace,result],{host:'imap.example'}).level,'unknown');
++});
++test('ambiguous authors, unaligned domains, oversized or malformed fields cannot earn confirmation',()=>{
++  for(const lines of [[trace,result,'From: other@winkel.example'],[trace,result.replace('header.from=winkel','header.from=other')],[trace,result+'; dmarc=fail header.from=winkel.example'],[trace,result+' ('],[trace,result+'x'.repeat(65000)]]){
++    assert.notEqual(check(lines).level,'aligned');
++  }
++  assert.equal(check([trace,'Authentication-Results: mx.google.com; spf=pass (test; dmarc=pass header.from=winkel.example)']).level,'unknown');
++  assert.equal(check([trace,'Authentication-Results: mx.google.com; spf=pass reason="test; dmarc=pass header.from=winkel.example"']).level,'unknown');
++});
++test('trusted custom gateway applies only to its own host and id',()=>{
++  const policy=new Map([['imap.example','filter.example']]);
++  const r=result.replace('mx.google.com','filter.example');
++  assert.equal(check([r],{host:'imap.example'},policy).level,'aligned');
++  assert.equal(check([r],{host:'mail.example'},policy).level,'unknown');
++  assert.equal(check([result],{host:'imap.example'},policy).level,'unknown');
++});
++test('forwarding can break SPF while DKIM and DMARC still pass',()=>{
++  assert.equal(check([trace,result.replace('spf=pass','spf=fail')]).level,'aligned');
++  assert.equal(check([trace,result.replace('dmarc=pass','dmarc=fail')]).level,'warning');
++  assert.equal(check([trace,result.replace('dmarc=pass','dmarc=none')]).level,'unknown');
++});
++test('reply domains use registrable domains including private suffixes',()=>{
++  assert.equal(check([],{reply:[{address:'shop@news.winkel.example'}]}).level,'unknown');
++  assert.equal(check([],{reply:[{address:'shop@other.example'}]}).level,'notice');
++  assert.equal(check([],{from:[{address:'a@gmail.com'}],reply:[{address:'b@gmail.com'}]}).level,'notice');
++  assert.equal(check([],{from:[{address:'a@one.github.io'}],reply:[{address:'a@two.github.io'}]}).level,'notice');
++});
++test('misleading display names, bidi controls and combinations of warning signs',()=>{
++  assert.equal(check([trace,result],{from:[{...a,name:'security@bank.example'}]}).level,'warning');
++  assert.equal(check([],{from:[{...a,name:'supp\u202eort'}]}).level,'warning');
++  assert.equal(check(['X-Spam-Flag: YES'],{from:[{...a,name:'security@bank.example'}]}).level,'high');
++});
++test('spam signals and absent results never imply safety',()=>{
++  assert.equal(check().level,'unknown');
++  assert.equal(check(['X-Spam-Status: No, score=-1.2']).level,'unknown');
++  assert.equal(check(['X-Spam-Status: Yes, score=7.1 required=5']).score,7.1);
++  assert.equal(check(['X-Spam-Flag: YES']).level,'warning');
++  assert.equal(check([],{flags:new Set(['$Junk'])}).level,'warning');
++});
+diff -N -U2 -r '--exclude=downloads' base104/test/mail-risk.test.mjs webshade-mail/test/mail-risk.test.mjs
+--- a/test/mail-risk.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/test/mail-risk.test.mjs	2026-12-20 11:44:58.817808358 +0000
+@@ -0,0 +1,33 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {scanContent,riskLevel} from '../server/mail-risk.mjs';
++function scan(html){return scanContent({html});}
++test('visible domains and actual links are checked locally without retaining private URLs',()=>{
++ const c=scan('<a href="https://other.example/path?secret=private"><b>www.</b>bank.example</a>');
++ assert.deepEqual(c,{issues:['misleading'],shown:'www.bank.example',actual:'other.example'});
++ assert.equal(riskLevel({contentCheck:c,senderCheck:{level:'aligned'}}),'high');
++ assert.deepEqual(scan('<a href="https://login.bank.example/privacy">https://bank.example</a>').issues,[]);
++ assert.deepEqual(scan('<a href="https://b.github.io">a.github.io</a>').issues,['misleading']);
++});
++test('suspicious destinations and time pressure require an extra check',()=>{
++ for(const dest of ['https://192.0.2.1','https://shop.example@other.example']){
++   const contentCheck=scan('<a href="'+dest+'">Meer informatie</a>');
++   assert.deepEqual(contentCheck.issues,['destination']);
++   assert.equal(riskLevel({contentCheck}),'warning');
++ }
++ assert.ok(scan('<p>Je account wordt geblokkeerd.</p><a href="https://example.org">Log in</a>').issues.includes('pressure'));
++ assert.deepEqual(scanContent({text:'Stuur ons je wachtwoord'}).issues,['secret']);
++ assert.deepEqual(scanContent({text:'Deel nooit je wachtwoord.'}).issues,[]);
++ assert.deepEqual(scanContent({text:'De betaling is ontvangen, bedankt!'}).issues,[]);
++});
++test('attachment type, double extension and hidden direction markers are handled',()=>{
++ for(const filename of ['factuur.pdf.EXE','foto.jpg.cmd ','_\u202efile.pdf']){
++   assert.deepEqual(scanContent({attachments:[{filename}]}).issues,['executable']);
++ }
++ assert.deepEqual(scanContent({attachments:[{filename:'werk.xlsm'}]}).issues,['active']);
++ assert.deepEqual(scanContent({attachments:[{filename:'werk.pdf',contentType:'application/x-msdownload'}]}).issues,['executable']);
++ assert.deepEqual(scanContent({attachments:[{filename:'werk.pdf',contentType:'application/pdf'}]}).issues,[]);
++});
++test('bounded link checks do not silently certify unchecked content',()=>{
++ assert.deepEqual(scan('<a href="https://example.org">Meer</a>'.repeat(501)).issues,['partial']);
++});
+diff -N -U2 -r '--exclude=downloads' base104/test/mail.test.mjs webshade-mail/test/mail.test.mjs
+--- a/test/mail.test.mjs	2026-12-20 11:28:14.633933914 +0000
++++ b/test/mail.test.mjs	2026-12-20 11:34:39.375406419 +0000
+@@ -474,2 +474,19 @@
+   await assert.rejects(sentEnvelopes(account,{folder:'Sent',uidValidity:'78',uids:[4,5]}),{code:'MAIL_MAILBOX_CHANGED'});
+ });
++
++test('IMAP sync checks new messages without fetching bodies or exposing delivery traces',async t=>{
++  const headers=Buffer.from('From: sender@example.com\r\nX-Spam-Status: Yes, score=8 required=5 tests=private-trace\r\n\r\n');
++  const envelope={from:[{address:'sender@example.com'}],replyTo:[{address:'reply@other.example'}]};
++  const calls=stubSync(t,{total:3,uidNext:4,highestModseq:12n,inventory:[3,2,1],
++    flagItems:[{uid:3,flags:new Set()}],summaries:[{uid:3,envelope,headers,flags:new Set(),size:123}]});
++  const result=await syncFolder(account,{folder:'INBOX',checkpoint:syncCheckpoint(),knownUids:[2,1]});
++  const request=calls.find(c=>c.query?.envelope);
++  assert.ok(request.query.headers.includes('X-Spam-Status'));
++  assert.ok(!request.query.headers.includes('Received'));
++  assert.ok(!request.query.source);
++  const [message]=result.messages;
++  assert.equal(message.senderCheck.level,'warning');
++  assert.deepEqual(message.senderCheck.issues,['reply','spam']);
++  assert.equal(message.senderCheck.replyAddress,'reply@other.example');
++  assert.doesNotMatch(JSON.stringify(message),/private-trace/);
++});

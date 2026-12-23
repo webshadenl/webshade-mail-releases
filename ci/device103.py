@@ -1,0 +1,77 @@
+import subprocess as sp,time,re,xml.etree.ElementTree as ET
+def find(names,tap=True,exact=False):
+ for i in range(35 if names[0]=='Je naam' else 12):
+  time.sleep(2)
+  sp.run(['adb','shell','uiautomator','dump','/sdcard/tree.xml'],stdout=sp.DEVNULL,timeout=22)
+  try:tree=ET.fromstring(sp.check_output(['adb','exec-out','cat','/sdcard/tree.xml']))
+  except ET.ParseError:continue
+  labels=[]
+  if any(n.get('text','').startswith(("Pixel Launcher isn","System UI isn")) for n in tree.iter('node')):
+   wait=next(n for n in tree.iter('node') if n.get('text')=='Wait')
+   x,y,r,b=map(int,re.findall(r'\d+',wait.get('bounds')))
+   sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
+   continue
+  if names[0] in ('Je naam','Kies een sterk wachtwoord'):
+   fields=[n for n in tree.iter('node') if n.attrib.get('class')=='android.widget.EditText']
+   if len(fields)<2:
+    print([a.get('text') for a in tree.iter('node') if a.get('text')][:8],flush=True)
+    if i==15: sp.run(['adb','shell','am','start','-n','nl.webshade.mail/.MainActivity'])
+    continue
+   field=fields[-1 if 'wachtwoord' in names[0] else 0]
+   print('Veld',field.attrib['bounds'],field.attrib.get('password'),flush=True)
+   x,y,r,b=map(int,re.findall(r'\d+',field.attrib['bounds']))
+   sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
+   time.sleep(1)
+   return
+  for node in tree.iter('node'):
+   a=node.attrib
+   label=(a.get('text') or a.get('content-desc') or '').strip()
+   if label:labels.append(label)
+   if (label in names if exact else any(x.lower() in label.lower() for x in names)) or (names==['Zoek in instellingen'] and a.get('class')=='android.widget.EditText'):
+    print('Gevonden',label,flush=True)
+    x,y,r,b=map(int,re.findall(r'\d+',a['bounds']))
+    print(a['bounds'],a.get('class'),flush=True)
+    if tap and names==['E-mail'] and (r<=x or b<=y):continue
+    if tap:sp.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])
+    return
+  print(labels[-5:],flush=True)
+  if i in (1,5) and 'Mailomgeving aanmaken' in labels and 'Notities' in names:
+   sp.check_call(['adb','shell','input','keyevent','4'])
+   time.sleep(2)
+   find(['Mailomgeving aanmaken'])
+  if i==2 and 'Nieuw contact' in labels and 'Jouw mail begint hier' in names:
+   sp.check_call(['adb','shell','input','keyevent','4'])
+   time.sleep(2)
+   find(['E-mail'],exact=True)
+ raise AssertionError(names)
+# Use hardware input in this disposable emulator for predictable field positions.
+for ime in sp.check_output(['adb','shell','ime','list','-s'],text=True).splitlines():
+ sp.run(['adb','shell','ime','disable',ime.strip()])
+time.sleep(4)
+find(['Je naam'])
+time.sleep(2)
+sp.check_call(['adb','shell','input','text','Testprofiel'])
+time.sleep(2)
+find(['Kies een sterk wachtwoord'])
+time.sleep(2)
+sp.check_call(['adb','shell','input','text','TestProfiel96ABC8721'])
+time.sleep(2)
+sp.check_call(['adb','shell','input','keyevent','66'])
+time.sleep(6)
+find(['Notities'],exact=True)
+find(['Nieuwe notitie'],False)
+find(['Zoeken in Notities'],False)
+find(['Agenda'],False,True)
+find(['Contacten'],exact=True)
+find(['Nieuw contact'],False)
+find(['Zoeken in Contacten'],False)
+# Hide the keyboard opened by the address book search field before tapping.
+shown='mInputShown=true' in sp.check_output(['adb','shell','dumpsys','input_method'],text=True)
+print('Keyboard visible',shown,flush=True)
+if shown or 'mIsInputViewShown=true' in sp.check_output(['adb','shell','dumpsys','input_method'],text=True):
+ sp.check_call(['adb','shell','input','keyevent','4'])
+ time.sleep(2)
+find(['E-mail'],exact=True)
+time.sleep(2)
+find(['Jouw mail begint hier','Account toevoegen','Nog geen accounts','Accounts & mappen'],False)
+print('0.6.103 onderbalk getest vanuit E-mail, Notities en Contacten')

@@ -1,0 +1,627 @@
+diff --git a/README.md b/README.md
+index 08f5b86..692e49f 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.128
++# Webshade Mail 0.6.129
+ 
+ **Mail bewaren op Android** — Kies onder Instellingen → Offline & verhuizen → Mail op dit toestel bewaren hoeveel dagen je lokaal wilt houden voor alle accounts. De accountwizard toont de synchronisatieperiode voor alle accounts op het toestel. Op een Android-telefoon met een nieuw profiel staat deze standaard op 14 dagen. Bestaande profielen met accounts houden hun periode. Op grotere Android-apparaten is de standaard onbeperkt. Begin bij grote mailboxen bijvoorbeeld met 7 dagen. Elke gesynchroniseerde map gebruikt de ontvangstdatum van de mailserver. De termijn schuift dagelijks op om 00.00 UTC. Gepauzeerde accounts worden na hervatten bijgewerkt. Ook eerder geopende berichten en bijlagen buiten de periode verdwijnen uit de lokale opslag. Oudere mail blijft op de server staan. Verleng de periode om de berichten weer te kunnen vinden. Lokale concepten en nog niet verzonden berichten blijven bewaard.
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 4742a0d..105e112 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2210,6 +2210,9 @@
+         (S.windowBefore!=null?'<button class="btn" data-action="latest-messages">Nieuwste berichten</button>':'')+
+         (S.hasMore?'<button class="btn" data-action="load-more">'+(S.messages.length>=MAX_LOADED_MESSAGES?'Verder naar oudere berichten':'Meer laden')+'</button>':'')+'</div>':''));
+     }
++    if(!DEMO&&S.mailRetention?.days&&!S.hasMore&&!searching&&!appDrafts()&&!pendingFolder(mailboxView())&&['all','unread'].includes(S.filter)){
++      el.insertAdjacentHTML('beforeend','<div style="text-align:center;padding:16px 8px"><button class="btn" style="white-space:normal;max-width:100%" data-action="server-older">Oudere berichten ophalen van server</button></div>');
++    }
+     const older=S.windowBefore!=null,bottom=$('#list-bottom');bottom.style.flexWrap='wrap';bottom.style.gap='8px';
+     bottom.innerHTML=`<span>${S.messages.length} bericht${S.messages.length===1?'':'en'} geladen${older?' · Oudere berichten':''}</span><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${older?'<button type="button" class="btn small soft" style="min-height:44px" data-action="latest-messages">Nieuwste berichten</button>':''}${S.hasMore?`<button type="button" class="btn small soft" style="min-height:44px" data-action="load-more">${S.messages.length>=MAX_LOADED_MESSAGES?'Verder naar oudere berichten':'Meer laden (max. 100)'}</button>`:!older?`<span>${DEMO?'Voorbeeldomgeving':S.cache?.offline?'Lokale kopie':combined()?'Alle inboxen':'Alleen dit account'}</span>`:''}</div>`;updateSelection();
+   }
+@@ -2633,12 +2636,12 @@
+       };
+     }catch(e){if(active())toast(e.message,true);}
+   }
+-  async function downloadAttachment(attachmentId){const m=S.selected;if(!m)return;
++  async function downloadAttachment(attachmentId,m=S.selected,remote=false){if(!m)return;
+     if(guardMessage(m)&&!confirm('Dit bericht bevat waarschuwingen. Open geen onverwachte bestanden. Wil je deze bijlage toch downloaden?'))return;
+     try{
+     let blob,filename;
+     if(DEMO){const a=MailDemo.attachment(sourceId(m),m.uid,m.folder,attachmentId);blob=new Blob([Uint8Array.from(atob(a.content||''),c=>c.charCodeAt(0))],{type:a.contentType});filename=a.filename;}
+-    else {const params=new URLSearchParams({folder:m.folder,uidValidity:m.uidValidity});const res=await fetch(`${base(sourceId(m))}/messages/${m.uid}/attachments/${encodeURIComponent(attachmentId)}?${params}`,{credentials:'same-origin',cache:'no-store',headers:offlineRequested()||m.cache?.offline?{'X-Mail-Offline':'1'}:{}});if(!res.ok){const r=await res.json().catch(()=>({}));throw Error(r.code==='OFFLINE_ATTACHMENT_NOT_CACHED'?'Deze bijlage is nog niet lokaal opgeslagen. Probeer opnieuw nadat de synchronisatie is bijgewerkt.':r.error||'De bijlage kon niet worden geopend.');}blob=await res.blob();filename=m.attachments.find(x=>String(x.id)===attachmentId)?.filename||'bijlage';}
++    else {const params=new URLSearchParams({folder:m.folder,uidValidity:m.uidValidity});if(remote)params.set('remote','1');const res=await fetch(`${base(sourceId(m))}/messages/${m.uid}/attachments/${encodeURIComponent(attachmentId)}?${params}`,{credentials:'same-origin',cache:'no-store',headers:offlineRequested()||m.cache?.offline?{'X-Mail-Offline':'1'}:{}});if(!res.ok){const r=await res.json().catch(()=>({}));throw Error(r.code==='OFFLINE_ATTACHMENT_NOT_CACHED'?'Deze bijlage is nog niet lokaal opgeslagen. Probeer opnieuw nadat de synchronisatie is bijgewerkt.':r.error||'De bijlage kon niet worden geopend.');}blob=await res.blob();filename=m.attachments.find(x=>String(x.id)===attachmentId)?.filename||'bijlage';}
+     if(window.WebshadeNative?.platform==='android'){await window.WebshadeNative.saveBlob(blob,filename);toast('De bijlage is opgeslagen.');return;}
+     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+   }catch(e){if(e.name!=='AbortError')toast(e.message,true);}}
+@@ -2678,6 +2681,106 @@
+     if(searchPeriod(S.searchFields)!=='all')fields.period='all';
+     return applyMailSearch(S.query,fields);
+   }
++  function openServerMail(mode,query='',fields={}){
++    if(offlineRequested())return toast('Ga online om mail van de server te lezen.',true);
++    const all=combined(),folder=all?'inbox':S.folder,session=S.session;
++    const accounts=all?S.accounts:[account()];
++    const streams=accounts.map(a=>({id:a.id,label:a.label||a.email,rows:[],more:true}));
++    const params=new URLSearchParams({mode,folder});
++    if(mode==='search'){
++      if(query)params.set('q',query);
++      for(const key of ['from','to','subject','dateFrom','dateTo'])if(fields[key])params.set(key,fields[key]);
++      if(fields.attachments)params.set('attachments','1');
++    }else{
++      if(S.filter==='unread')params.set('unread','1');
++      if(S.starred)params.set('starred','1');
++    }
++    const controller=new AbortController(),{signal}=controller;
++    modal(mode==='older'?'Oudere berichten':'Zoekresultaten op de server',
++      '<div id="server-mail" class="modal-body" style="padding:12px;overflow-wrap:anywhere">'+
++      '<div data-results><div data-rows></div><p role="status"></p><button class="btn" data-more hidden>Meer laden</button></div>'+
++      '<div data-detail hidden><button class="btn" data-back>Terug naar de lijst</button><div data-body></div></div></div>',
++      '',folderTitle()+' · Alleen bekijken · Niet offline bewaard');
++    const dialog=$('#modal'),root=$('#server-mail'),results=$('[data-results]',root),rows=$('[data-rows]',root),
++      more=$('[data-more]',root),status=$('[role=status]',root),detail=$('[data-detail]',root),body=$('[data-body]',root);
++    let loading=false,opened=0,position=0,last,failed=false;
++    const active=()=>dialog.open&&root.isConnected&&session===S.session&&!signal.aborted;
++    dialog.addEventListener('close',()=>{controller.abort();root.remove();},{once:true});
++    $('[data-back]',root).onclick=()=>{
++      opened++;body.replaceChildren();detail.hidden=true;results.hidden=false;
++      last?.focus({preventScroll:true});root.scrollTop=position;
++    };
++    async function read(m,button){
++      if(offlineRequested())return toast('Ga online om dit bericht te openen.',true);
++      const token=++opened;
++      last=button;position=root.scrollTop;results.hidden=true;detail.hidden=false;root.scrollTop=0;
++      body.textContent='Bericht ophalen…';
++      try{
++        const p=new URLSearchParams({folder:m.folder,uidValidity:m.uidValidity,remote:'1'});
++        const message=await api(base(m.sourceAccountId)+'/messages/'+m.uid+'?'+p,'GET',undefined,{signal});
++        if(!active()||token!==opened)return;
++        message.sourceAccountId=m.sourceAccountId;
++        body.innerHTML='<h3>'+esc(message.subject||'(Geen onderwerp)')+'</h3><p>'+
++          esc((message.from||[]).map(a=>[a.name,a.address].filter(Boolean).join(' ')).join(', '))+
++          ' · '+esc(fmtDate(message.date))+'</p>'+
++          (guardMessage(message)?'<p role="alert">Let op! Controleer de afzender voordat je een bijlage opent.</p>':'')+
++          '<iframe title="Bericht op de server" sandbox="" style="border:0;width:100%;height:50dvh"></iframe>';
++        const frame=$('iframe',body);
++        frame.srcdoc=frameDoc(message.html||'<pre style="white-space:pre-wrap">'+esc(message.text||'')+'</pre>');
++        for(const a of message.attachments||[]){
++          const b=document.createElement('button');b.className='btn';b.textContent='Download '+(a.filename||'bijlage');
++          b.onclick=()=>downloadAttachment(String(a.id),message,true);body.insertBefore(b,frame);
++        }
++      }catch(e){if(active()&&token===opened)body.textContent=e.message;}
++    }
++    async function fill(s){
++      if(!s.more||s.rows.length)return;
++      const p=new URLSearchParams(params);
++      if(s.before){p.set('before',s.before);p.set('uidValidity',s.validity);}
++      try{
++        const page=await api(base(s.id)+'/server-mail?'+p,'GET',undefined,{signal});
++        if(!active())return;
++        if(page.hasMore&&(!page.nextBefore||s.before&&+page.nextBefore>=+s.before))throw Error('De map is gewijzigd. Open de lijst opnieuw.');
++        s.validity=page.uidValidity;s.before=page.nextBefore;s.more=page.hasMore;
++        s.rows=page.messages.map(m=>({...m,sourceAccountId:s.id}));
++        s.error='';
++      }catch(e){s.error=s.label+': '+e.message;}
++    }
++    async function load(){
++      if(loading||!active()||!detail.hidden)return;
++      if(offlineRequested()){status.textContent='Ga online om verder te laden.';return;}
++      loading=true;more.hidden=true;status.textContent='Berichten ophalen…';
++      await Promise.all(streams.map(fill));
++      if(!active())return;
++      let added=0;
++      while(added<50){
++        const s=streams.filter(x=>x.rows.length).sort((a,b)=>Date.parse(b.rows[0].date)-Date.parse(a.rows[0].date))[0];
++        if(!s)break;
++        const m=s.rows.shift(),b=document.createElement('button');
++        b.type='button';b.style.cssText='display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-bottom:1px solid #879ab944;padding:12px 4px;cursor:pointer;white-space:normal;overflow-wrap:anywhere';
++        const who=(folder==='sent'?m.to:m.from)?.[0];
++        b.innerHTML='<small>'+esc([all?s.label:'',fmtDate(m.date)].filter(Boolean).join(' · '))+'</small><br><strong>'+
++          esc(who?.name||who?.address||'Onbekend')+'</strong><br>'+esc(m.subject||'(Geen onderwerp)')+(m.hasAttachments?' · Bijlage':'');
++        b.onclick=()=>read(m,b);rows.append(b);added++;
++        if(s.more&&!s.rows.length&&added<50&&all){
++          await fill(s);
++          if(!active())return;
++        }
++      }
++      const errors=streams.map(s=>s.error).filter(Boolean);
++      failed=!!errors.length;
++      more.hidden=!streams.some(s=>s.more||s.rows.length);
++      more.textContent=failed?'Opnieuw proberen':'Meer laden';
++      status.textContent=errors.join(' ')||(more.hidden?(rows.childElementCount?'Alle resultaten zijn geladen.':'Geen berichten gevonden.') :
++        !added?'Geen treffers in deze reeks. Zoek verder in oudere berichten.':rows.childElementCount+' berichten geladen');
++      loading=false;
++    }
++    more.onclick=load;
++    root.addEventListener('scroll',()=>{
++      if(!failed&&!more.hidden&&root.scrollTop>0&&root.scrollTop+root.clientHeight>=root.scrollHeight-60)void load();
++    });
++    void load();
++  }
+   function openMailSearch(){
+     if(!S.accountId||appDrafts()||S.mode!=='mail')return;
+     const filters=S.searchFields||{},period=searchPeriod(filters);
+@@ -2696,6 +2799,7 @@
+         ${field('dateFrom','Vanaf','date')}${field('dateTo','Tot en met','date')}
+       </fieldset>
+       <label><input type="checkbox" name="attachments" ${filters.attachments?'checked':''}> Met bijlage</label>
++      ${!DEMO&&!appDrafts()&&!pendingFolder(mailboxView())?'<label><input type="checkbox" name="server" '+(offlineRequested()?'disabled':'')+'> Ook op de mailserver zoeken</label><small>Opent een tijdelijke lijst met recente en oudere servermail. De datum is de ontvangstdatum.'+(offlineRequested()?' Ga hiervoor online.':'')+'</small>':''}
+       <div class="mail-search-actions"><button class="btn" type="button" data-action="clear-mail-search">Wissen</button><button class="btn primary" type="submit">Zoeken</button></div>
+     </form>`);
+   }
+@@ -2837,7 +2941,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.128')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.129')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2866,7 +2970,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.128.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.129.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2890,7 +2994,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention)S.mailRetention.days=days;},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.128.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.129.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -3687,6 +3791,7 @@
+       const result=applyMailSearch('',{});
+       $('#search')?.focus();return result;
+     }
++    if(action==='server-older')return openServerMail('older');
+     if(action==='load-more')return loadMessages(true);
+     if(action==='latest-messages')return loadMessages(false,false,{newest:true});
+     if(btn.dataset.phoneItem==='filter-unread'&&S.filter==='unread'){S.filter='all';return loadMessages();}
+@@ -3761,6 +3866,10 @@
+         fields.dateFrom&&fields.dateTo&&fields.dateTo<fields.dateFrom?'De einddatum ligt voor de begindatum.':'');
+       if(!form.reportValidity())return;
+       if(data.has('attachments'))fields.attachments=true;
++      if(data.has('server')){
++        if(period==='recent'){fields.dateFrom=calendarDay(-29,new Date());fields.dateTo=calendarDay(0,new Date());}
++        return openServerMail('search',query,fields);
++      }
+       if(period==='all'||(period==='recent'&&!query&&!Object.keys(fields).length))fields.period=period;
+       return applyMailSearch(query,fields);
+     }
+@@ -3778,6 +3887,10 @@
+     if(event.target.id!=='signature-account'&&event.target.closest('#signature-settings')&&S.signature)S.signature.dirty=true;
+   });
+   document.addEventListener('change',event=>{
++    if(event.target.matches('#mail-search-form [name="server"]')&&event.target.checked){
++      const period=event.target.form.elements.period;
++      if(period.value==='recent')period.value='all';
++    }
+     if(event.target.matches('#mail-search-form select[name="period"]')){
+       const form=event.target.form,dates=$('#mail-search-dates',form);
+       dates.hidden=dates.disabled=event.target.value!=='custom';
+diff --git a/dist/demo.js b/dist/demo.js
+index b968444..2babeb8 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.128'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.129'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index bab83b8..a740964 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.128">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.129">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.128">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.129">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.128">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.129">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.128">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.129">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.128">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.128">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.129">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.129">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.129">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.129">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.129">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.129">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.129">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.129">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.128"></script>
++  <script src="/appearance.js?ui=0.6.129"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.128"></script>
++  <script src="/todo.js?ui=0.6.129"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.128"></script>
++  <script src="/profile-ui.js?ui=0.6.129"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.128"></script>
++  <script src="/reader-html.js?ui=0.6.129"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,23 +145,23 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.128"></script>
++  <script src="/message-menu.js?ui=0.6.129"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.128"></script>
+-  <script src="/rich-format.js?ui=0.6.128"></script>
+-  <script src="/compose-format.js?ui=0.6.128"></script>
+-  <script src="/google-contacts.js?ui=0.6.128"></script>
+-  <script src="/address-book.js?ui=0.6.128"></script>
+-  <script src="/server-forms.js?ui=0.6.128"></script>
+-  <script src="/mail-services.js?ui=0.6.128"></script>
++  <script src="/local-fonts.js?ui=0.6.129"></script>
++  <script src="/rich-format.js?ui=0.6.129"></script>
++  <script src="/compose-format.js?ui=0.6.129"></script>
++  <script src="/google-contacts.js?ui=0.6.129"></script>
++  <script src="/address-book.js?ui=0.6.129"></script>
++  <script src="/server-forms.js?ui=0.6.129"></script>
++  <script src="/mail-services.js?ui=0.6.129"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.128"></script>
++  <script src="/app.js?ui=0.6.129"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 2dc6be2..d16274e 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.128.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.129.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+@@ -323,7 +323,7 @@
+           <label>Mail op dit toestel bewaren
+             <select data-retention-days disabled></select>
+           </label>
+-          <p class="profile-help">Geldt voor alle accounts en mappen. Bij de volgende synchronisatie verdwijnen oudere berichten en bijlagen alleen van dit toestel. Je mail op de server, lokale concepten en uitgaande berichten blijven bewaard. Kies een langere periode om oudere mail weer op te halen.</p>
++          <p class="profile-help">Geldt voor alle accounts en mappen. Bij de volgende synchronisatie verdwijnen oudere berichten en bijlagen alleen van dit toestel. Je mail op de server, lokale concepten en uitgaande berichten blijven bewaard. Open oudere mail tijdelijk via de knop onderaan de berichtenlijst of via Uitgebreid zoeken. Kies een langere periode als je die mail ook offline wilt bewaren.</p>
+           <p class="profile-status" role="status" data-retention-status></p>
+         </div>`:''}
+       </section>
+diff --git a/dist/sw.js b/dist/sw.js
+index c8dfccb..1cd0380 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.128';
++const CACHE = 'webshade-mail-shell-0.6.129';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.128' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.129' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 37da670..9051e58 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.128",
++  "version": "0.6.129",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.128",
++      "version": "0.6.129",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index e9e128d..1cd79c3 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.128",
++  "version": "0.6.129",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index 4c8351f..ce2f772 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.128-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.129-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 35039aa..8a287b5 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.128 voor Windows 10 en 11 x64
++Webshade Mail 0.6.129 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.128-x64.msi
++Webshade-Mail-Setup-0.6.129-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 427d577..4bc002d 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.128.0")]
++[assembly: AssemblyVersion("0.6.129.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 7e5f0a2..ecf99d2 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.128'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.129'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/server/index.mjs b/server/index.mjs
+index 5c2c64a..2f8df5d 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -474,6 +474,40 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     const folder=cleanText(req.query.folder||'inbox',1024,true);
+     res.json({page:showPage(store.data,req.params.id,await offline.previewMessages(accountFor(req.params.id),{folder,offlineOnly:offlineOnly(req)}),await offline.history(req.params.id))});
+   });
++  // Explicit, read-only IMAP requests never enter the offline store or sync checkpoints.
++  async function remoteAccount(req){
++    if(offlineOnly(req))throw fail('Voor servermail is een internetverbinding en online modus nodig.',409,'OFFLINE_ONLY');
++    return readyAccount(req.params.id);
++  }
++  function remoteDate(value){
++    if(!value)return;
++    const day=new Date(value+'T00:00:00Z');
++    if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(+day)||day.toISOString().slice(0,10)!==value)throw fail('Ongeldige zoekdatum.');
++    return day;
++  }
++  app.get('/api/accounts/:id/server-mail',async(req,res)=>{
++    const q=req.query,folder=cleanText(q.folder||'inbox',1024,true);
++    const before=q.before===undefined?undefined:Number(q.before);
++    if(/[\r\n]/.test(folder)||before!==undefined&&(!Number.isSafeInteger(before)||before<1||before>4294967295||!/^\d+$/.test(q.uidValidity||'')))throw fail('Ongeldige map of paginering.');
++    const remote={uidValidity:before?String(q.uidValidity):undefined};
++    const options={folder,before,limit:50,remote,unread:q.unread==='1',starred:q.starred==='1'};
++    if(q.mode==='older'){
++      const days=retentionDays();
++      if(!days)throw fail('Er is geen beperkte bewaartermijn ingesteld.');
++      const day=new Date();day.setUTCHours(0,0,0,0);day.setUTCDate(day.getUTCDate()-days+1);
++      remote.before=day;
++    }else if(q.mode==='search'){
++      options.search=cleanText(q.q||'',500);
++      for(const field of ['from','to','subject'])remote[field]=cleanText(q[field]||'',250);
++      options.since=remoteDate(q.dateFrom);
++      remote.before=remoteDate(q.dateTo);
++      if(remote.before)remote.before.setUTCDate(remote.before.getUTCDate()+1);
++      if(options.since>=remote.before)throw fail('Ongeldige zoekperiode.');
++    }else throw fail('Kies een geldige serveractie.');
++    const page=await mail.listMessages(await remoteAccount(req),options);
++    if(q.attachments==='1')page.messages=page.messages.filter(m=>m.hasAttachments);
++    res.json(showPage(store.data,req.params.id,page,await offline.history(req.params.id)));
++  });
+   app.get('/api/accounts/:id/messages',async(req,res) => {
+     const folder=cleanText(req.query.folder || 'inbox',1024,true),search=cleanText(req.query.q || '',500);
+     const limit=Math.min(100,Math.max(1,Number(req.query.limit)||40));
+@@ -522,14 +556,14 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     res.json({subject:message.subject,to:message.to,cc:message.cc,date:message.date,text:message.text,html:cleanHtml(message.html),truncated:message.truncated});
+   });
+   app.get('/api/accounts/:id/messages/:uid',async(req,res) => {
+-    const raw=await offline.getMessage(accountFor(req.params.id),{...messageTarget(req),offlineOnly:offlineOnly(req)});
++    const raw=req.query.remote==='1'?await mail.getMessage(await remoteAccount(req),{...messageTarget(req),readOnly:true}):await offline.getMessage(accountFor(req.params.id),{...messageTarget(req),offlineOnly:offlineOnly(req)});
+     const history=await offline.history(req.params.id);
+     const message=compareSender(req.params.id,history)({...raw});
+     const withImages=cleanHtml(message.html,{allowRemoteImages:true,newsletter:true});
+     const hasRemoteImages=/<img\b[^>]*\bsrc="https?:\/\//i.test(withImages);
+     if(!message.contentCheck)message.contentCheck=scanContent(message);
+     const guarded=['warning','high'].includes(riskLevel(message));
+-    const imagesAllowed=!offlineOnly(req)&&(guarded?req.query.images==='confirm':req.query.images==='1'||store.data.preferences?.allowExternalImages===true);
++    const imagesAllowed=req.query.remote!=='1'&&!offlineOnly(req)&&(guarded?req.query.images==='confirm':req.query.images==='1'||store.data.preferences?.allowExternalImages===true);
+     res.json({...showResponses(store.data,req.params.id,message,history),html:imagesAllowed?withImages:cleanHtml(message.html,{newsletter:true}),hasRemoteImages,imagesAllowed});
+   });
+   app.post('/api/accounts/:id/messages/:uid/colors',async(req,res)=>{
+@@ -587,7 +621,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+   });
+   app.get('/api/accounts/:id/messages/:uid/attachments/:attachmentId',async(req,res) => {
+     const attachmentId=cleanText(req.params.attachmentId,150,true);
+-    const result=await offline.downloadAttachment(accountFor(req.params.id),{...messageTarget(req),attachmentId,offlineOnly:offlineOnly(req)});
++    const result=req.query.remote==='1'?await mail.downloadAttachment(await remoteAccount(req),{...messageTarget(req),attachmentId,readOnly:true}):await offline.downloadAttachment(accountFor(req.params.id),{...messageTarget(req),attachmentId,offlineOnly:offlineOnly(req)});
+     res.set('X-Content-Type-Options','nosniff').type('application/octet-stream').attachment(result.filename || 'bijlage').send(result.content);
+   });
+ 
+diff --git a/server/mail.mjs b/server/mail.mjs
+index 96c0646..e843a3e 100644
+--- a/server/mail.mjs
++++ b/server/mail.mjs
+@@ -233,7 +233,7 @@ async function withMessage(account, options, operation) {
+   const uid = validateUid(options.uid);
+   return withImap(account, async client => {
+     const path = await resolveFolder(client, account, options.folder);
+-    const lock = await client.getMailboxLock(path);
++    const lock = await client.getMailboxLock(path,options.readOnly?{readOnly:true}:undefined);
+     try {
+       assertMailboxVersion(client, options.uidValidity);
+       const found = await client.fetchOne(uid, fetchSummary(account), { uid: true });
+@@ -336,16 +336,17 @@ export async function listFolders(account, { session } = {}) {
+   });
+ }
+ 
+-export async function listMessages(account, { folder = 'inbox', search = '', unread = false, starred = false, before, limit = 40, since, previewCheckpoint } = {}) {
++export async function listMessages(account, { folder = 'inbox', search = '', unread = false, starred = false, before, limit = 40, since, previewCheckpoint, remote } = {}) {
+   limit = Math.max(1, Math.min(100, Math.floor(Number(limit)) || 40));
+   const beforeUid = before ? validateUid(before) : null;
+-  const searchText = String(search || '').trim().slice(0, 300);
++  const searchText = String(search || '').trim().slice(0, remote ? 500 : 300);
+   return withImap(account, async client => {
+     // INBOX is the standard IMAP mailbox; listing all folders delays the first page.
+     const path = /^inbox$/i.test(folder) ? 'INBOX' : await resolveFolder(client, account, folder);
+     const lock = await client.getMailboxLock(path, { readOnly: true });
+     try {
+       const uidValidity = String(client.mailbox.uidValidity);
++      if(remote?.uidValidity)assertMailboxVersion(client,remote.uidValidity);
+       const empty = { messages: [], hasMore: false, nextBefore: null, folder: path, uidValidity };
+       if (!beforeUid && !searchText && !starred && !unread && previewCheckpoint?.folder === path &&
+           tracksChanges(client) && !client.mailbox.noModseq && matchesCheckpoint({
+@@ -355,10 +356,13 @@ export async function listMessages(account, { folder = 'inbox', search = '', unr
+       if (!client.mailbox.exists || beforeUid === 1) return empty;
+       // Search returns UIDs only; the selected page fetches metadata, not message bodies.
+       const query = { deleted: false, ...(since?{since}:{}), ...(beforeUid ? { uid: `1:${beforeUid - 1}` } : {}), ...(unread ? { seen: false } : {}), ...(starred ? { flagged: true } : {}), ...(searchText ? { text: searchText } : {}) };
++      if(remote){
++        for(const key of ['from','to','subject','before'])if(remote[key])query[key]=remote[key];
++      }
+       // Bound the IMAP response to one page, even deep into a large inbox.
+       // Resolve the stable UID again on every connection because EXPUNGE shifts
+       // sequence numbers. Fall back to a UID search if the anchor disappeared.
+-      if (!since && !searchText && !unread && !starred) {
++      if (!remote && !since && !searchText && !unread && !starred) {
+         const anchor = beforeUid ? await client.fetchOne(beforeUid, { uid:true }, { uid:true }) : null;
+         const end = beforeUid ? (anchor?.uid===beforeUid ? anchor.seq-1 : NaN) : client.mailbox.exists;
+         if (end===0) return empty;
+@@ -374,7 +378,7 @@ export async function listMessages(account, { folder = 'inbox', search = '', unr
+         }
+       }
+       const matches = await client.search(query, { uid: true });
+-      if(since&&!Array.isArray(matches))throw syncStateError();
++      if((since||remote)&&!Array.isArray(matches))throw syncStateError();
+       const sorted = (Array.isArray(matches) ? matches : []).filter(uid => !beforeUid || uid < beforeUid).sort((a, b) => b - a);
+       const page = sorted.slice(0, limit);
+       if (!page.length) return empty;
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index 7379c6d..b4c5749 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -999,3 +999,34 @@ test('phone default persists after adding the first account and honors explicit
+   await f.add('next@example.com',{retentionDays:0});
+   assert.equal(f.store.data.androidRetentionDays,0);
+ });
++
++test('temporary server mail uses read-only requests, respects offline mode and preserves local retention',async t=>{
++  const f=await fixture(t,'phone');await f.setup();
++  const a=await f.add('older@example.com',{retentionDays:14});
++  await f.synchronize(a);
++  const base='/api/accounts/'+a.id, path=base+'/server-mail?mode=older';
++  const page=await f.request(path);
++  assert.equal(page.status,200,JSON.stringify(page.data));
++  assert.equal(page.headers.get('cache-control'),'no-store');
++  const opt=f.calls.find(c=>c.options?.remote).options;
++  assert.equal(opt.limit,50);
++  const day=new Date();day.setUTCHours(0,0,0,0);day.setUTCDate(day.getUTCDate()-13);
++  assert.equal(+opt.remote.before,+day);
++  assert.equal((await f.request(path+'&before=700')).status,400);
++  const search=await f.request(base+'/server-mail?mode=search&from=Anna&subject=Factuur&dateFrom=2021-01-01&dateTo=2021-01-31&before=700&uidValidity=1');
++  assert.equal(search.status,200);
++  const opts=f.calls.filter(c=>c.options?.remote).at(-1).options;
++  assert.equal(opts.remote.from,'Anna');assert.equal(opts.remote.subject,'Factuur');
++  assert.equal(opts.remote.before.toISOString(),'2021-02-01T00:00:00.000Z');
++  assert.equal(opts.since.toISOString(),'2021-01-01T00:00:00.000Z');
++  assert.equal(opts.before,700);
++  const detail=base+'/messages/9999?folder=INBOX&uidValidity=1';
++  const result=await f.request(detail+'&remote=1');
++  assert.equal(result.status,200);assert.doesNotMatch(result.data.html,/stolen|tracker.test/);
++  assert.equal(f.calls.filter(c=>c.kind==='get').at(-1).options.readOnly,true);
++  for(const endpoint of [path,detail+'&remote=1',base+'/messages/9999/attachments/0?uidValidity=1&remote=1']){
++    assert.equal((await f.request(endpoint,{headers:{'X-Mail-Offline':'1'}})).status,409);
++  }
++  assert.notEqual((await f.request(detail,{headers:{'X-Mail-Offline':'1'}})).status,200);
++  assert.equal((await f.request('/api/mail-retention')).data.days,14);
++});

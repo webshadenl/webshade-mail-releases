@@ -1,0 +1,712 @@
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/README.md webshade-mail/README.md
+--- a/README.md	2026-12-08 00:00:00.000000000 +0000
++++ b/README.md	2026-12-19 14:33:00.960581191 +0000
+@@ -1,2 +1,4 @@
+-# Webshade Mail 0.6.99
++# Webshade Mail 0.6.100
++
++Met **Agenda** zie je alle gekoppelde agenda’s samen, ongeacht de geopende mailbox. Via **Agenda’s** kun je per agenda de zichtbaarheid aanpassen. Bij nieuwe afspraken en ICS-import kies je zelf de bestemming.
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/app.js webshade-mail/dist/app.js
+--- a/dist/app.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/app.js	2026-12-19 14:38:35.312164499 +0000
+@@ -1395,3 +1395,3 @@
+       <button type="button" data-action="filter-star" data-quick="star">${icon('star')}Ster</button>
+-      ${iconBtn('phone-options','more','Meer opties','phone-options')}</div><div class="list-filters"><div class="segmented" aria-label="Berichtenfilter"><button data-action="filter-all" class="selected" aria-pressed="true" aria-label="Alle berichten">Alle<span class="filter-long"> berichten</span></button><button data-action="filter-unread" aria-pressed="false">Ongelezen</button></div><div class="filter-actions">${iconBtn('filter-follow','flag','Alleen openstaande opvolging')}${iconBtn('filter-star','star','Alleen berichten met ster')}${iconBtn('filter-watched','senderWatch','Alleen gevolgde afzenders')}${iconBtn('compose','compose','Nieuw bericht')}</div></div><div id="mail-search-period" role="group" aria-label="Zoekperiode" hidden><span id="mail-period-label" aria-live="polite"></span><button type="button" class="action-link" id="mail-period-switch" data-action="switch-mail-period">Alle datums</button>${iconBtn('clear-mail-search','close','Zoekopdracht wissen')}</div><section id="mail-selection" class="mail-selection" aria-label="Meerdere berichten selecteren"><div class="selection-summary"><label><input id="select-loaded" type="checkbox"><span>Alles selecteren</span></label><button type="button" class="phone-only phone-done" data-action="phone-select-end">Klaar</button><span id="selected-count">Geen berichten geselecteerd</span><button type="button" class="btn danger small" data-action="news-trash" hidden>Alles naar prullenbak</button><button type="button" class="btn danger small" data-action="empty-trash"  hidden>${icon('trash')}<span>Prullenbak legen</span></button></div><div id="selection-actions" class="selection-actions" hidden><button type="button" class="btn" data-action="news-restore" hidden>Terug naar inbox</button><button type="button" class="btn" data-bulk-action="watch">${icon('senderWatch')}<span>Afzenders volgen</span></button><button type="button" class="btn" data-bulk-action="archive">Archiveren</button><button type="button" class="btn" data-bulk-action="trash">Prullenbak</button><button type="button" class="btn" data-bulk-action="read">Gelezen</button><button type="button" class="btn" data-bulk-action="unread">Ongelezen</button><button type="button" class="btn" data-bulk-action="star">Ster toevoegen</button><button type="button" class="btn" data-bulk-action="unstar">Ster verwijderen</button><button type="button" class="btn" data-action="clear-selection">Selectie opheffen</button></div><p id="selection-status" class="selection-status" role="status" aria-live="polite" hidden></p></section><div class="mail-items" id="mail-items" tabindex="-1"></div></div><div class="list-bottom" id="list-bottom"></div>${iconBtn('compose','compose','Nieuw bericht','phone-only phone-new')}</section>${paneDivider('listWidth','mail-list-pane','Breedte van de berichtenlijst',250,620,360)}<article class="reader" id="reader" aria-label="Geopend bericht"></article><section id="calendar-pane" class="calendar-pane" aria-label="Agenda van dit account" hidden></section><section id="notes-pane" class="notes-pane" aria-label="Lokale notities" hidden></section></section></main>`;
++      ${iconBtn('phone-options','more','Meer opties','phone-options')}</div><div class="list-filters"><div class="segmented" aria-label="Berichtenfilter"><button data-action="filter-all" class="selected" aria-pressed="true" aria-label="Alle berichten">Alle<span class="filter-long"> berichten</span></button><button data-action="filter-unread" aria-pressed="false">Ongelezen</button></div><div class="filter-actions">${iconBtn('filter-follow','flag','Alleen openstaande opvolging')}${iconBtn('filter-star','star','Alleen berichten met ster')}${iconBtn('filter-watched','senderWatch','Alleen gevolgde afzenders')}${iconBtn('compose','compose','Nieuw bericht')}</div></div><div id="mail-search-period" role="group" aria-label="Zoekperiode" hidden><span id="mail-period-label" aria-live="polite"></span><button type="button" class="action-link" id="mail-period-switch" data-action="switch-mail-period">Alle datums</button>${iconBtn('clear-mail-search','close','Zoekopdracht wissen')}</div><section id="mail-selection" class="mail-selection" aria-label="Meerdere berichten selecteren"><div class="selection-summary"><label><input id="select-loaded" type="checkbox"><span>Alles selecteren</span></label><button type="button" class="phone-only phone-done" data-action="phone-select-end">Klaar</button><span id="selected-count">Geen berichten geselecteerd</span><button type="button" class="btn danger small" data-action="news-trash" hidden>Alles naar prullenbak</button><button type="button" class="btn danger small" data-action="empty-trash"  hidden>${icon('trash')}<span>Prullenbak legen</span></button></div><div id="selection-actions" class="selection-actions" hidden><button type="button" class="btn" data-action="news-restore" hidden>Terug naar inbox</button><button type="button" class="btn" data-bulk-action="watch">${icon('senderWatch')}<span>Afzenders volgen</span></button><button type="button" class="btn" data-bulk-action="archive">Archiveren</button><button type="button" class="btn" data-bulk-action="trash">Prullenbak</button><button type="button" class="btn" data-bulk-action="read">Gelezen</button><button type="button" class="btn" data-bulk-action="unread">Ongelezen</button><button type="button" class="btn" data-bulk-action="star">Ster toevoegen</button><button type="button" class="btn" data-bulk-action="unstar">Ster verwijderen</button><button type="button" class="btn" data-action="clear-selection">Selectie opheffen</button></div><p id="selection-status" class="selection-status" role="status" aria-live="polite" hidden></p></section><div class="mail-items" id="mail-items" tabindex="-1"></div></div><div class="list-bottom" id="list-bottom"></div>${iconBtn('compose','compose','Nieuw bericht','phone-only phone-new')}</section>${paneDivider('listWidth','mail-list-pane','Breedte van de berichtenlijst',250,620,360)}<article class="reader" id="reader" aria-label="Geopend bericht"></article><section id="calendar-pane" class="calendar-pane" aria-label="Alle gekoppelde agenda’s" hidden></section><section id="notes-pane" class="notes-pane" aria-label="Lokale notities" hidden></section></section></main>`;
+     window.MailToDo?.mount({S,esc,icon,account,colorStyle,listContact,markerValue,fmtTime,sourceId,
+@@ -1428,3 +1428,3 @@
+       if(button.dataset.action==='contacts')button.setAttribute('aria-expanded',String(opened));
+-      if(button.dataset.action==='calendar')button.disabled=!account();
++      if(button.dataset.action==='calendar')button.disabled=!S.accounts.length;
+     }
+@@ -1577,3 +1577,3 @@
+     closeNotes();
+-    if(!S.accountId)return accountForm();
++    if(!S.accounts.length)return accountForm();
+     setMobileNav(false);window.MailWriting?.stop();window.MailReadAloud?.stop();
+@@ -1584,4 +1584,4 @@
+     if(!calendarController){
+-      const accountId=S.accountId,session=S.session;
+-      calendarController=window.MailCalendar?.mount(pane,{api,sendNotices,accountId,account:account(),demo:DEMO,isOffline:offlineRequested,toast,
++      const accountId=S.accounts[0]?.id,session=S.session;
++      calendarController=window.MailCalendar?.mount(pane,{api,sendNotices,accountId,accounts:S.accounts,account:S.accounts[0],demo:DEMO,isOffline:offlineRequested,toast,
+         weekNumbers:DEMO?window.MailDemo?.getWeekNumbers():calendarWeekNumbers,
+@@ -1594,4 +1594,4 @@
+         initialView:DEMO?window.MailDemo?.getCalendarView(accountId):calendarViews[accountId],
+-        visibility:normalizedCalendarVisibility(DEMO?window.MailDemo?.getCalendarVisibility(accountId):calendarVisibility[accountId])||{hidden:[]},
+-        onVisibilityChange:value=>{
++        visibilityFor:accountId=>normalizedCalendarVisibility(DEMO?window.MailDemo?.getCalendarVisibility(accountId):calendarVisibility[accountId])||{hidden:[]},
++        onVisibilityChange:(value,accountId)=>{
+           const next=normalizedCalendarVisibility(value);
+@@ -1605,3 +1605,3 @@
+           if(DEMO){try{window.MailDemo?.setCalendarView(accountId,view);}catch(error){toast(error.message,true);}return;}
+-          calendarViews[accountId]=view;schedulePreferences();
++          for(const a of S.accounts)calendarViews[a.id]=view;schedulePreferences();
+           flushPreferences().catch(()=>toast('De agendaweergave kon nog niet in je lokale profiel worden bewaard.',true));
+@@ -1721,3 +1721,6 @@
+     if(!S.accounts.some(a=>a.id===accountId))return;
+-    const showCalendar=S.mode==='calendar',showNotes=S.mode==='notes';calendarController?.dispose();calendarController=null;
++    const showCalendar=S.mode==='calendar',showNotes=S.mode==='notes';
++    if(!showCalendar||!calendarController?.matchesAccounts?.(S.accounts)){
++      calendarController?.dispose();calendarController=null;
++    }
+     setMobileNav(false);
+@@ -2561,3 +2564,3 @@
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.99')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.100')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+@@ -2590,3 +2593,3 @@
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.99.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.100.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+@@ -2610,4 +2613,3 @@
+       if(!closeModal())return;
+-      if(S.accountId!==id)void activateAccount(id);
+-      openCalendar()?.openGoogle().catch(error=>toast(error.message,true));
++      openCalendar()?.openGoogle(id).catch(error=>toast(error.message,true));
+     }});
+@@ -2615,3 +2617,3 @@
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.99.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.100.zip'});
+     if(tab==='accounts'){
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/calendar-ui.js webshade-mail/dist/calendar-ui.js
+--- a/dist/calendar-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/calendar-ui.js	2026-12-19 14:33:00.951507600 +0000
+@@ -101,6 +101,21 @@
+     mounted.get(root)?.dispose();
+-    const id=++sequence,accountId=String(options.accountId||''),account=options.account||{};
+-    const path=`/api/accounts/${encodeURIComponent(accountId)}/calendar`,googlePath=path+'/google';
++    const id=++sequence;
++    const accounts=options.accounts?.length?options.accounts:[{...options.account,id:options.accountId||''}];
++    const multiple=accounts.length>1;
++    const owners=accounts.map(account=>{
++      const id=String(account.id),path=`/api/accounts/${encodeURIComponent(id)}/calendar`;
++      return {id,account,path,googlePath:path+'/google',google:null,label:account.label||account.email||id,
++        prefix:multiple?encodeURIComponent(id)+':':'',hidden:readVisibility(options.visibilityFor?.(id)||options.visibility)};
++    });
++    let owner,accountId,account,path,googlePath;
++    function selectOwner(item){
++      owner=item;
++      ({id:accountId,account,path,googlePath}=item);
++    }
++    selectOwner(owners[0]);
++    const viewId=owners[0].id;
++    const scoped=key=>owner.prefix+key;
++    const eventKey=event=>event.ownerPrefix+visibilityKey(event);
+     const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Amsterdam';
+-    const remembered=viewMemory.get(accountId),initialDate=dateOnly(options.date),state={view:initialDate?'day':views.has(options.initialView)?options.initialView:views.has(remembered?.view)?remembered.view:'week',anchor:initialDate?dateKey(initialDate):remembered?.anchor||dateKey(new Date()),events:[],warnings:[],google:null,loading:false,error:'',busy:false};
++    const remembered=viewMemory.get(viewId),initialDate=dateOnly(options.date),state={view:initialDate?'day':views.has(options.initialView)?options.initialView:views.has(remembered?.view)?remembered.view:'week',anchor:initialDate?dateKey(initialDate):remembered?.anchor||dateKey(new Date()),events:[],warnings:[],loading:false,error:'',busy:false};
+     let teamsConnected=false,clockTimer,renderedDay,resetScroll=false;
+@@ -108,3 +123,3 @@
+     const syncAttempts=new Map(),scrollMemory=new Map();
+-    let hiddenCalendars=readVisibility(options.visibility),sourceCatalog=new Map();
++    let hiddenCalendars=new Set(owners.flatMap(o=>[...o.hidden].map(key=>o.prefix+key))),sourceCatalog=new Map();
+     const narrow=window.matchMedia?.('(max-width: 980px)');
+@@ -124,3 +139,3 @@
+     const api=(endpoint,method='GET',body,extra)=>options.api(endpoint,method,body,extra);
+-    const saveView=()=>viewMemory.set(accountId,{view:state.view,anchor:state.anchor,showGrid});
++    const saveView=()=>viewMemory.set(viewId,{view:state.view,anchor:state.anchor,showGrid});
+     function changeView(view,day){
+@@ -138,7 +153,19 @@
+     function calendarSources(){
++      const used=new Set();
++      return owners.flatMap(item=>sourcesFor(item).map(source=>{
++        const key=item.prefix+source.key;
++        if(!multiple)return source;
++        const color=used.has(source.color)?calendarPalette.find(c=>!used.has(c))||source.color:source.color;
++        used.add(color);
++        return {...source,key,color,name:source.name+' · '+item.label,
++          label:source.provider==='local'?source.label:source.label+' · '+item.label};
++      }));
++    }
++    function sourcesFor(owner){
++      const {id:accountId,account}=owner;
+       if(!accountId)return [];
+       const local={key:'local',name:'Lokale agenda',label:`Lokale agenda · ${account.label||account.email||'dit account'}`,description:'Op dit apparaat',color:'#64748b',provider:'local'},google=new Map();
+-      for(const calendar of state.google?.calendars||[])if(calendar.selected===true&&validVisibilityKey('google:'+calendar.id))google.set(calendar.id,calendar);
++      for(const calendar of owner.google?.calendars||[])if(calendar.selected===true&&validVisibilityKey('google:'+calendar.id))google.set(calendar.id,calendar);
+       // If the status request temporarily fails, cached events still identify their calendar.
+-      for(const event of state.events)if(event?.source==='google'&&validVisibilityKey(visibilityKey(event))&&!google.has(event.calendarId)&&!(state.google?.calendars||[]).some(calendar=>calendar.id===event.calendarId&&calendar.selected===false))google.set(event.calendarId,{id:event.calendarId,name:event.calendarName,color:event.color,writable:!event.readOnly});
++      for(const event of state.events)if(event.ownerPrefix===owner.prefix&&event?.source==='google'&&validVisibilityKey(visibilityKey(event))&&!google.has(event.calendarId)&&!(owner.google?.calendars||[]).some(calendar=>calendar.id===event.calendarId&&calendar.selected===false))google.set(event.calendarId,{id:event.calendarId,name:event.calendarName,color:event.color,writable:!event.readOnly});
+       const used=new Set([local.color]),names=new Map(),result=[local];
+@@ -154,5 +181,5 @@
+     }
+-    function eventSource(event){return sourceCatalog.get(visibilityKey(event))||{key:visibilityKey(event),name:event?.calendarName||'Google-agenda',label:event?.source==='google'?'Google · '+(event.calendarName||'Agenda'):'Lokale agenda',color:color(event?.color),provider:event?.source==='google'?'google':'local'};}
++    function eventSource(event){return sourceCatalog.get(eventKey(event))||{key:visibilityKey(event),name:event?.calendarName||'Google-agenda',label:event?.source==='google'?'Google · '+(event.calendarName||'Agenda'):'Lokale agenda',color:color(event?.color),provider:event?.source==='google'?'google':'local'};}
+     function sourceSwatch(source){return `<span class="calendar-source-swatch" style="--calendar-source-color:${source.color}" aria-hidden="true"></span>`;}
+-    function sourceBadge(source){return `<span class="calendar-event-source calendar-event-source-badge">${sourceSwatch(source)}<span>${escape(source.provider==='local'?'Lokale agenda':source.label)}</span></span>`;}
++    function sourceBadge(source){return `<span class="calendar-event-source calendar-event-source-badge">${sourceSwatch(source)}<span>${escape(source.provider==='local'&&!multiple?'Lokale agenda':source.label)}</span></span>`;}
+     function visibilityMenu(sources,open){
+@@ -160,3 +187,3 @@
+       const row=source=>`<label class="calendar-source-option" style="--calendar-source-color:${source.color}"><input type="checkbox" data-calendar-visible="${escape(source.key)}" data-calendar-focus="source-${escape(source.key)}" aria-label="${escape(source.label)} tonen" title="${escape((hiddenCalendars.has(source.key)?'Toon ':'Verberg ')+source.label)}" ${hiddenCalendars.has(source.key)?'':'checked'}>${sourceSwatch(source)}<span class="calendar-source-copy"><strong>${escape(source.name)}</strong><small>${escape(source.description)}</small></span></label>`;
+-      return `<details class="calendar-options calendar-sources" data-calendar-sources${open?' open':''}><summary data-calendar-focus="sources" aria-label="Agenda’s tonen of verbergen, ${shown} van ${sources.length} zichtbaar" title="Agenda’s tonen of verbergen">${icon('layers')}<span class="calendar-sources-label">Agenda’s</span><span class="calendar-sources-count" aria-hidden="true">${shown}/${sources.length}</span></summary><div class="calendar-options-menu calendar-sources-menu"><div class="calendar-sources-heading"><strong>Agenda’s tonen</strong><button type="button" class="calendar-sources-all" data-calendar-action="show-all" data-calendar-focus="sources-all" title="Alle agenda’s tonen" ${shown===sources.length?'disabled':''}>Alles tonen</button></div><fieldset class="calendar-sources-group"><legend>Op dit apparaat</legend><p class="calendar-sources-account">${escape(account.label||account.email||'Dit account')}</p>${sources.filter(source=>source.provider==='local').map(row).join('')}</fieldset><fieldset class="calendar-sources-group"><legend>Google Agenda</legend>${state.google?.email?`<p class="calendar-sources-account">${escape(state.google.email)}</p>`:''}${sources.filter(source=>source.provider==='google').map(row).join('')||`<p class="calendar-sources-help">${options.demo?'Google koppelen kan in de geïnstalleerde app.':state.google?.connected?'Kies welke Google-agenda’s je wilt gebruiken.':'Koppel Google Agenda om hier je agenda’s te zien.'}</p>`}</fieldset><p class="calendar-sources-help">Je keuze blijft bewaard. Verbergen verandert niets aan de koppeling of synchronisatie.</p><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="sources-google" title="${state.google?.connected?'Google-agenda’s kiezen':'Google Agenda koppelen'}"><span class="calendar-google-mark" aria-hidden="true">G</span>${state.google?.connected?'Google-agenda’s kiezen':'Google Agenda koppelen'}</button></div></details>`;
++      return `<details class="calendar-options calendar-sources" data-calendar-sources${open?' open':''}><summary data-calendar-focus="sources" aria-label="Agenda’s tonen of verbergen, ${shown} van ${sources.length} zichtbaar" title="Agenda’s tonen of verbergen">${icon('layers')}<span class="calendar-sources-label">Agenda’s</span><span class="calendar-sources-count" aria-hidden="true">${shown}/${sources.length}</span></summary><div class="calendar-options-menu calendar-sources-menu"><div class="calendar-sources-heading"><strong>Agenda’s tonen</strong><button type="button" class="calendar-sources-all" data-calendar-action="show-all" data-calendar-focus="sources-all" title="Alle agenda’s tonen" ${shown===sources.length?'disabled':''}>Alles tonen</button></div><fieldset class="calendar-sources-group"><legend>Op dit apparaat</legend><p class="calendar-sources-account">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</p>${sources.filter(source=>source.provider==='local').map(row).join('')}</fieldset><fieldset class="calendar-sources-group"><legend>Google Agenda</legend>${!multiple&&owner.google?.email?`<p class="calendar-sources-account">${escape(owner.google.email)}</p>`:''}${sources.filter(source=>source.provider==='google').map(row).join('')||`<p class="calendar-sources-help">${options.demo?'Google koppelen kan in de geïnstalleerde app.':owners.some(o=>o.google?.connected)?'Kies welke Google-agenda’s je wilt gebruiken.':'Koppel Google Agenda om hier je agenda’s te zien.'}</p>`}</fieldset><p class="calendar-sources-help">Je keuze blijft bewaard. Verbergen verandert niets aan de koppeling of synchronisatie.</p><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="sources-google" title="${owners.some(o=>o.google?.connected)?'Google-agenda’s kiezen':'Google Agenda koppelen'}"><span class="calendar-google-mark" aria-hidden="true">G</span>${owners.some(o=>o.google?.connected)?'Google-agenda’s kiezen':'Google Agenda koppelen'}</button></div></details>`;
+     }
+@@ -164,3 +191,10 @@
+       const previous=hiddenCalendars;hiddenCalendars=new Set(next);
+-      try{options.onVisibilityChange?.({hidden:[...hiddenCalendars]});}
++      try{
++        for(const item of owners){
++          const keys=set=>[...set].filter(k=>k.startsWith(item.prefix)).map(k=>k.slice(item.prefix.length));
++          const hidden=keys(hiddenCalendars);
++          if(JSON.stringify(hidden)===JSON.stringify(keys(previous)))continue;
++          options.onVisibilityChange?.({hidden},item.id);
++        }
++      }
+       catch(error){hiddenCalendars=previous;render();announce(message(error,'De agendakeuze kon niet worden bewaard.'));return;}
+@@ -183,4 +217,4 @@
+     }
+-    function allEvents(){return state.events.filter(event=>event&&typeof event.title==='string'&&event.start&&event.end&&!hiddenCalendars.has(visibilityKey(event))).sort(sortEvents);}
+-    function keyFor(event){return [event.source||'local',event.calendarId||'',event.id,event.instanceId||''].join('|');}
++    function allEvents(){return state.events.filter(event=>event&&typeof event.title==='string'&&event.start&&event.end&&!hiddenCalendars.has(eventKey(event))).sort(sortEvents);}
++    function keyFor(event){return event.ownerPrefix+[event.source||'local',event.calendarId||'',event.id,event.instanceId||''].join('|');}
+     function eventAt(key){return state.events.find(event=>keyFor(event)===key);}
+@@ -222,3 +256,3 @@
+         const outside=month&&key.slice(0,7)!==day.slice(0,7);
+-        const dots=[...new Set(rows.map(visibilityKey))].slice(0,3).map(key=>sourceSwatch(sourceCatalog.get(key)||eventSource(rows.find(row=>visibilityKey(row)===key)))).join('');
++        const dots=[...new Set(rows.map(eventKey))].slice(0,3).map(key=>sourceSwatch(sourceCatalog.get(key)||eventSource(rows.find(row=>eventKey(row)===key)))).join('');
+         const label=longDay(key)+(key===today?', vandaag':'')+', '+(rows.length===1?'1 afspraak':rows.length+' afspraken');
+@@ -465,5 +499,5 @@
+       const shortHeading=state.view==='month'?heading:state.view==='day'?anchor.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):`${firstDay.toLocaleDateString('nl-NL',firstDay.getMonth()===lastDay.getMonth()&&firstDay.getFullYear()===lastDay.getFullYear()?{day:'numeric'}:{day:'numeric',month:'short',...(firstDay.getFullYear()!==lastDay.getFullYear()?{year:'numeric'}:{})})}–${lastDay.toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}`;
+-      const sourceText=options.demo?'Voorbeeldagenda’s op dit apparaat':`Agenda’s bij ${account.label||account.email||'dit account'}`;
++      const sourceText=options.demo?'Voorbeeldagenda’s op dit apparaat':`Alle gekoppelde agenda’s`;
+       root.classList.add('mail-calendar');root.setAttribute('aria-label','Agenda');
+-      root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda</h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button>${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details></div></header>
++      root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda</h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button>${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details></div></header>
+         <div class="calendar-toolbar"><div class="calendar-period"><div class="calendar-nav"><button type="button" class="btn-icon" data-calendar-action="previous" data-calendar-focus="previous" aria-label="Vorige ${period}">${icon('previous')}</button><button type="button" class="btn" data-calendar-action="today" data-calendar-focus="today" aria-label="Vandaag" title="Vandaag"><span class="calendar-today-text">Vandaag</span><span class="calendar-today-icon" aria-hidden="true">${Number(today.slice(-2))}</span></button><button type="button" class="btn-icon" data-calendar-action="next" data-calendar-focus="next" aria-label="Volgende ${period}">${icon('next')}</button></div><h2 id="calendar-period-${id}" tabindex="-1"><span class="calendar-period-long">${escape(heading)}</span><span class="calendar-period-short">${escape(shortHeading)}</span>${isWeek(state.view)||state.view==='day'?weekLabel(range.days[0]):''}</h2></div><div class="calendar-view-buttons" role="group" aria-label="Agendaweergave">${[['day','Dag'],['week','Week'],['workweek','Werkweek'],['month','Maand'],['list','Lijst']].map(([value,label])=>`<button type="button" data-calendar-view="${value}" data-calendar-focus="view-${value}" aria-pressed="${state.view===value}">${label}</button>`).join('')}${mobileToggle()}</div></div>
+@@ -508,13 +542,23 @@
+       loadPromise=(async()=>{
+-        const [localResult,googleResult]=await Promise.allSettled([api(`${path}/events?${query}`,'GET',undefined,{signal}),api(googlePath,'GET',undefined,{signal})]);
+-        if(!current())return;
+-        const warnings=[];let events=[];
+-        if(localResult.status==='fulfilled'){events=localResult.value.events||[];warnings.push(...(localResult.value.warnings||[]));}else state.error=message(localResult.reason,'De lokale agenda kon niet worden geladen.');
+-        if(googleResult.status==='fulfilled')state.google=googleResult.value;
+-        else if(!options.demo)warnings.push(message(googleResult.reason,'De Google-koppeling kon niet worden gelezen.'));
+-        if(state.google?.connected){
+-          try{const google=await api(`${googlePath}/events?${query}`,'GET',undefined,{signal});if(!current())return;events.push(...(google.events||[]));warnings.push(...(google.warnings||[]));if(google.cache){state.google.cache=google.cache;if(google.cache.needsAuthorization)state.google.needsAuthorization=true;}}
+-          catch(error){if(!current())return;warnings.push(message(error,'De lokale kopie van Google Agenda kon niet worden gelezen.'));}
+-        }
++        const results=await Promise.all(owners.map(async owner=>{
++          const {path,googlePath}=owner;
++          const [localResult,googleResult]=await Promise.allSettled([api(`${path}/events?${query}`,'GET',undefined,{signal}),api(googlePath,'GET',undefined,{signal})]);
++          if(!current())return;
++          const warnings=[];let events=[];
++          if(localResult.status==='fulfilled'){events=[...(localResult.value.events||[])];warnings.push(...(localResult.value.warnings||[]));}else {
++            const error=message(localResult.reason,'De lokale agenda kon niet worden geladen.');
++            if(multiple)warnings.push(error);else state.error=error;
++          }
++          if(googleResult.status==='fulfilled')owner.google=googleResult.value;
++          else if(!options.demo)warnings.push(message(googleResult.reason,'De Google-koppeling kon niet worden gelezen.'));
++          if(owner.google?.connected){
++            try{const google=await api(`${googlePath}/events?${query}`,'GET',undefined,{signal});if(!current())return;events.push(...(google.events||[]));warnings.push(...(google.warnings||[]));if(google.cache){owner.google.cache=google.cache;if(google.cache.needsAuthorization)owner.google.needsAuthorization=true;}}
++            catch(error){if(!current())return;warnings.push(message(error,'De lokale kopie van Google Agenda kon niet worden gelezen.'));}
++          }
++          if(!current())return;
++          return {events:events.map(event=>({...event,ownerPrefix:owner.prefix})),
++            warnings:warnings.map(w=>multiple?owner.label+' · '+(w?.message||w?.code||w):w)};
++        }));
+         if(!current())return;
++        const events=results.flatMap(r=>r.events),warnings=results.flatMap(r=>r.warnings);
+         state.events=events;state.warnings=warnings;state.loading=false;render();queueBackgroundSync();
+@@ -561,5 +605,5 @@
+     function targetHelp(calendarId,event=null) {
+-      const local=calendarId==='local',key=local?'local':'google:'+calendarId,source=sourceCatalog.get(key);
++      const local=calendarId==='local',key=local?'local':'google:'+calendarId,source=sourceCatalog.get(scoped(key));
+       const destination=local?'Deze afspraak wordt op dit apparaat in je lokale profiel bewaard.':`Deze afspraak wordt bij opslaan naar ${source?.label||'Google Agenda'} verstuurd.`;
+-      return destination+(event?.recurring&&!local?' Alleen deze afspraak uit de reeks wordt gewijzigd.':'')+(hiddenCalendars.has(key)?' Deze agenda is verborgen in het overzicht. Je kunt hem via Agenda’s weer tonen.':'');
++      return destination+(event?.recurring&&!local?' Alleen deze afspraak uit de reeks wordt gewijzigd.':'')+(hiddenCalendars.has(scoped(key))?' Deze agenda is verborgen in het overzicht. Je kunt hem via Agenda’s weer tonen.':'');
+     }
+@@ -777,5 +821,12 @@
+     }
+-    function eventForm(event=null,day,minute) {
+-      const calendars=(state.google?.calendars||[]).filter(calendar=>calendar.selected===true&&calendar.writable===true);
+-      const defaultGoogle=hiddenCalendars.has('local')&&!isOffline()?calendars.find(calendar=>!hiddenCalendars.has('google:'+calendar.id)):null;
++    function chooseOwner(title,run){
++      if(!multiple)return run();
++      openDialog(title,`<p>Kies het account voor deze actie.</p><div class="calendar-dialog-actions">${owners.map((item,index)=>
++        `<button type="button" class="btn" data-calendar-dialog-action="owner" data-index="${index}">${escape(item.label)}${item.account.email&&item.account.email!==item.label?' · '+escape(item.account.email):''}</button>`).join('')}</div>`,'owner',{run});
++    }
++    function eventForm(event=null,day,minute,chosen=false) {
++      if(!event&&!chosen)return chooseOwner('Nieuwe afspraak',()=>eventForm(null,day,minute,true));
++      teamsConnected=false;
++      const calendars=(owner.google?.calendars||[]).filter(calendar=>calendar.selected===true&&calendar.writable===true);
++      const defaultGoogle=hiddenCalendars.has(scoped('local'))&&!isOffline()?calendars.find(calendar=>!hiddenCalendars.has(scoped('google:'+calendar.id))):null;
+       const existing=!!event,values=event?.repeat?{...event,start:event.seriesStart,end:event.seriesEnd}:event||{...defaultDates(day,minute),title:'',description:'',location:'',allDay:false,source:defaultGoogle?'google':'local',calendarId:defaultGoogle?.id};
+@@ -784,3 +835,3 @@
+       const selected=google?values.calendarId:'local';
+-      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':''}><option value="local" ${selected==='local'?'selected':''}>Lokale agenda · ${escape(account.label||account.email||'dit account')}${hiddenCalendars.has('local')?' (verborgen)':''}</option>${calendars.map(calendar=>`<option value="${escape(calendar.id)}" ${selected===calendar.id?'selected':''}>${escape(sourceCatalog.get('google:'+calendar.id)?.label||'Google · '+calendar.name)}${hiddenCalendars.has('google:'+calendar.id)?' (verborgen)':''}</option>`).join('')}</select></label><p class="calendar-help" data-calendar-target-help>${escape(targetHelp(selected,event))}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required autofocus autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,requestId:crypto.randomUUID()});
++      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':''}><option value="local" ${selected==='local'?'selected':''}>Lokale agenda · ${escape(account.label||account.email||'dit account')}${hiddenCalendars.has(scoped('local'))?' (verborgen)':''}</option>${calendars.map(calendar=>`<option value="${escape(calendar.id)}" ${selected===calendar.id?'selected':''}>${escape(sourceCatalog.get(scoped('google:'+calendar.id))?.label||'Google · '+calendar.name)}${hiddenCalendars.has(scoped('google:'+calendar.id))?' (verborgen)':''}</option>`).join('')}</select></label><p class="calendar-help" data-calendar-target-help>${escape(targetHelp(selected,event))}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required autofocus autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,requestId:crypto.randomUUID()});
+       const form=d$('[data-calendar-event-form]'),current=dialogState;
+@@ -803,2 +854,5 @@
+       if(!event)return;
++      const item=owners.find(o=>o.prefix===event.ownerPrefix);
++      if(!item)return;
++      selectOwner(item);
+       const source=eventSource(event),google=event.source==='google',editable=event.editable!==false&&!event.readOnly&&(!google||!isOffline()),deletable=event.deletable!==false&&!event.readOnly&&(!google||!isOffline());
+@@ -865,3 +919,3 @@
+         const status=d$('[data-calendar-dialog-status]');status.textContent='';status.classList.remove('calendar-error');
+-        const from=target==='local'?account.email:sourceCatalog.get('google:'+target)?.label||'Google Agenda';
++        const from=target==='local'?account.email:sourceCatalog.get(scoped('google:'+target))?.label||'Google Agenda';
+         const legacy=target==='local'&&before.length&&event?.invitedGuests==null;
+@@ -899,3 +953,3 @@
+         const key=target==='local'?'local':'google:'+target;
+-        success(notice||`Afspraak opgeslagen in ${sourceCatalog.get(key)?.label||'de agenda'}${hiddenCalendars.has(key)?' (verborgen in het overzicht)':''}.`);
++        success(notice||`Afspraak opgeslagen in ${sourceCatalog.get(scoped(key))?.label||'de agenda'}${hiddenCalendars.has(scoped(key))?' (verborgen in het overzicht)':''}.`);
+       }catch(error){if(alive()&&dialogState===current){dialogBusy(false);dialogError(error);}}
+@@ -978,9 +1032,10 @@
+     const visible=()=>document.hidden!==true;
+-    function googleRangeKey(range){return [range.from,range.to,timeZone,...(state.google?.calendars||[]).filter(calendar=>calendar.selected).map(calendar=>calendar.id).sort()].join('|');}
+-    function needsGoogleSync(){const cache=state.google?.cache,last=Date.parse(cache?.lastSyncedAt);return cache?.complete!==true||!Number.isFinite(last)||Date.now()-last>5*60*1000;}
+-    let silentRenewalNeedsConsent=false;
+-    function canRenewSilently(){return state.google?.platform==='android'&&!silentRenewalNeedsConsent&&typeof window.WebshadeNative?.googleCalendar?.authorize==='function';}
+-    function mayBackgroundSync(){return alive()&&visible()&&!options.demo&&!isOffline()&&!state.loading&&!state.busy&&!dialog.open&&state.google?.connected===true&&(!state.google.needsAuthorization||canRenewSilently())&&(state.google.calendars||[]).some(calendar=>calendar.selected);}
+-    async function syncRange(range) {
+-      const key=googleRangeKey(range);
++    function googleRangeKey(range,owner){return [owner.id,range.from,range.to,timeZone,...(owner.google?.calendars||[]).filter(calendar=>calendar.selected).map(calendar=>calendar.id).sort()].join('|');}
++    function needsGoogleSync(owner){const cache=owner.google?.cache,last=Date.parse(cache?.lastSyncedAt);return cache?.complete!==true||!Number.isFinite(last)||Date.now()-last>5*60*1000;}
++    
++    function canRenewSilently(owner){return owner.google?.platform==='android'&&!owner.needsConsent&&typeof window.WebshadeNative?.googleCalendar?.authorize==='function';}
++    function mayBackgroundSync(owner){return alive()&&visible()&&!options.demo&&!isOffline()&&!state.loading&&!state.busy&&!dialog.open&&owner.google?.connected===true&&(!owner.google.needsAuthorization||canRenewSilently(owner))&&(owner.google.calendars||[]).some(calendar=>calendar.selected);}
++    async function syncRange(range,item=owner) {
++      const {googlePath}=item;
++      const key=googleRangeKey(range,item);
+       if(googleSync){if(googleSync.key===key)return googleSync.promise;await googleSync.promise.catch(()=>{});}
+@@ -993,3 +1048,3 @@
+         catch(error){
+-          if(error.code!=='GOOGLE_CALENDAR_RECONNECT'||!canRenewSilently()||signal.aborted||isOffline())throw error;
++          if(error.code!=='GOOGLE_CALENDAR_RECONNECT'||!canRenewSilently(item)||signal.aborted||isOffline())throw error;
+           try{
+@@ -1000,5 +1055,5 @@
+             const status=await api(googlePath+'/complete','POST',{...authorization,flowId},{signal});
+-            if(!signal.aborted)state.google=status;
++            if(!signal.aborted)item.google=status;
+           }catch(renewalError){
+-            if(renewalError.code==='GOOGLE_CALENDAR_RECONNECT'&&!signal.aborted&&!isOffline())silentRenewalNeedsConsent=true;
++            if(renewalError.code==='GOOGLE_CALENDAR_RECONNECT'&&!signal.aborted&&!isOffline())item.needsConsent=true;
+             throw renewalError;
+@@ -1011,8 +1066,10 @@
+     }
+-    function backgroundSyncNeeded(){return needsGoogleSync()||(state.google?.needsAuthorization&&canRenewSilently());}
++    function backgroundSyncNeeded(owner){return needsGoogleSync(owner)||(owner.google?.needsAuthorization&&canRenewSilently(owner));}
++    function pendingOwner(range){
++      return owners.find(item=>mayBackgroundSync(item)&&backgroundSyncNeeded(item)&&
++        Date.now()-(syncAttempts.get(googleRangeKey(range,item))||0)>=60000);
++    }
+     function queueBackgroundSync() {
+       if(autoTimer)clearTimeout(autoTimer);autoTimer=null;
+-      if(!mayBackgroundSync()||!backgroundSyncNeeded()||googleSync)return;
+-      const range=calendarRange(state.view,state.anchor),key=googleRangeKey(range),last=syncAttempts.get(key)||0;
+-      if(Date.now()-last<60000)return;
++      if(googleSync||!pendingOwner(calendarRange(state.view,state.anchor)))return;
+       autoTimer=setTimeout(()=>{autoTimer=null;backgroundSync();},500);
+@@ -1020,11 +1077,12 @@
+     async function backgroundSync() {
+-      if(!mayBackgroundSync()||!backgroundSyncNeeded()||googleSync)return;
+-      const range=calendarRange(state.view,state.anchor),key=googleRangeKey(range);
+-      if(Date.now()-(syncAttempts.get(key)||0)<60000)return;
++      const range=calendarRange(state.view,state.anchor),item=pendingOwner(range);
++      if(!item||googleSync)return;
++      const key=googleRangeKey(range,item);
+       syncAttempts.set(key,Date.now());if(syncAttempts.size>100)syncAttempts.delete(syncAttempts.keys().next().value);
+       announce('Google-agenda’s worden bijgewerkt…');
+-      try{await syncRange(range);if(alive())await refresh({silent:true});}
++      try{await syncRange(range,item);if(alive())await refresh({silent:true});}
+       catch(error){
+         if(!alive())return;
+-        if(error.code==='GOOGLE_CALENDAR_RECONNECT'&&state.google)state.google.needsAuthorization=true;
++        if(error.code==='GOOGLE_CALENDAR_RECONNECT'&&item.google)item.google.needsAuthorization=true;
++        queueBackgroundSync();
+         announce(error.code==='GOOGLE_CALENDAR_RECONNECT'?'Bevestig de Google-koppeling via Google Agenda. Je ziet de bewaarde afspraken.':message(error,'Google Agenda kon niet worden bijgewerkt. Je ziet de bewaarde afspraken.'));
+@@ -1032,3 +1090,3 @@
+     }
+-    function refreshVisible(){tick();if(alive()&&visible()&&!state.loading&&!state.busy&&!dialog.open&&state.google?.connected)refresh({silent:true});}
++    function refreshVisible(){tick();if(alive()&&visible()&&!state.loading&&!state.busy&&!dialog.open&&owners.some(o=>o.google?.connected))refresh({silent:true});}
+     function googleHelp(status) {
+@@ -1038,3 +1096,3 @@
+     }
+-    function showGoogle(status=state.google) {
++    function showGoogle(status=owner.google) {
+       if(options.demo){openDialog('Google Agenda',`<p>Google Agenda koppelen is beschikbaar in de geïnstalleerde app. Deze webdemo gebruikt alleen voorbeeldgegevens.</p><p>Je lokale agenda en ICS-import kun je hier wel uitproberen.</p><button type="button" class="btn" data-calendar-dialog-action="close">Sluiten</button>`,'google-demo');return;}
+@@ -1050,3 +1108,3 @@
+       if(!alive())return;
+-      const status=await api(googlePath);if(!alive())return;state.google=status;showGoogle(status);
++      const status=await api(googlePath);if(!alive())return;owner.google=status;showGoogle(status);
+     }
+@@ -1071,6 +1129,6 @@
+           if(!window.WebshadeNative?.googleCalendar?.authorize)throw new Error('De Google-aanmelding is in deze appversie niet beschikbaar. Werk de Android-app bij.');
+-          const authorization=await window.WebshadeNative.googleCalendar.authorize({selectAccount:!state.google?.connected});
++          const authorization=await window.WebshadeNative.googleCalendar.authorize({selectAccount:!owner.google?.connected});
+           if(!alive()||dialogState!==current)return;
+           await api(googlePath+'/complete','POST',{accessToken:authorization.accessToken,grantedScopes:authorization.grantedScopes,flowId:result.flowId});
+-          if(!alive()||dialogState!==current)return;silentRenewalNeedsConsent=false;dialogBusy(false);await connectedGoogleReady(current);return;
++          if(!alive()||dialogState!==current)return;owner.needsConsent=false;dialogBusy(false);await connectedGoogleReady(current);return;
+         }
+@@ -1078,6 +1136,6 @@
+         openDialog('Aanmelden bij Google',`<p>Open Google en geef Webshade Mail toegang tot de gekozen agenda’s. Kom daarna terug naar dit venster.</p><a class="btn primary" href="${escape(url)}" target="_blank" rel="noopener noreferrer">Verder naar Google</a><p class="calendar-help">Dit venster controleert of het aanmelden is afgerond.</p><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="button" class="btn" data-calendar-dialog-action="check-google">Aanmelding controleren</button></div>`,'google-wait');
+-        const waiting=dialogState;pollTimer=setInterval(async()=>{if(!alive()||dialogState!==waiting||++pollCount>100){stopPolling();return;}try{const status=await api(googlePath);if(!alive()||dialogState!==waiting)return;if(status.connected&&!status.needsAuthorization){state.google=status;stopPolling();await connectedGoogleReady(waiting);}}catch{}},3000);
++        const waiting=dialogState;pollTimer=setInterval(async()=>{if(!alive()||dialogState!==waiting||++pollCount>100){stopPolling();return;}try{const status=await api(googlePath);if(!alive()||dialogState!==waiting)return;if(status.connected&&!status.needsAuthorization){owner.google=status;stopPolling();await connectedGoogleReady(waiting);}}catch{}},3000);
+       }catch(error){if(alive()&&dialogState===current){
+         dialogBusy(false);dialogError(error);
+-        if(state.google?.platform==='android'&&error.code==='GOOGLE_CALENDAR_SETUP'){
++        if(owner.google?.platform==='android'&&error.code==='GOOGLE_CALENDAR_SETUP'){
+           const setup=d$('.calendar-google-setup');if(setup)setup.open=true;
+@@ -1088,6 +1146,6 @@
+       if(dialogState?.busy||isOffline())return;
+-      if(state.google?.needsAuthorization){await connectGoogle();return;}
++      if(owner.google?.needsAuthorization){await connectGoogle();return;}
+       const current=dialogState;dialogBusy(true,'Google-agenda’s worden gesynchroniseerd…');
+       try{const range=calendarRange(state.view,state.anchor);await syncRange(range);if(!alive()||dialogState!==current)return;dialogBusy(false);await refresh();showGoogle();success('Google-agenda’s bijgewerkt.');}
+-      catch(error){if(alive()&&dialogState===current){dialogBusy(false);if(error.code==='GOOGLE_CALENDAR_RECONNECT'){try{await refreshGoogleDialog();}catch{}if(state.google)state.google.needsAuthorization=true;}dialogError(error);}}
++      catch(error){if(alive()&&dialogState===current){dialogBusy(false);if(error.code==='GOOGLE_CALENDAR_RECONNECT'){try{await refreshGoogleDialog();}catch{}if(owner.google)owner.google.needsAuthorization=true;}dialogError(error);}}
+     }
+@@ -1168,5 +1226,5 @@
+         }
+-        case 'import':chooseImport();break;
+-        case 'export':exportCalendar();break;
+-        case 'google':{const menu=$('[data-calendar-sources]');if(menu)menu.open=false;showGoogle();break;}
++        case 'import':chooseOwner('Importeren',chooseImport);break;
++        case 'export':chooseOwner('Exporteren',exportCalendar);break;
++        case 'google':{const menu=$('[data-calendar-sources]');if(menu)menu.open=false;chooseOwner('Google Agenda',()=>showGoogle());break;}
+         case 'refresh':refresh();break;
+@@ -1214,2 +1272,7 @@
+       switch(button.dataset.calendarDialogAction){
++        case 'owner':{
++          const item=owners[Number(button.dataset.index)];
++          if(data.kind!=='owner'||!item)return;
++          selectOwner(item);closeDialog();await data.run();break;
++        }
+         case 'close':closeDialog();break;
+@@ -1256,3 +1319,3 @@
+         case 'connect-google':await connectGoogle();break;
+-        case 'check-google':try{const status=await api(googlePath);if(!alive()||dialogState!==data)return;if(status.connected&&!status.needsAuthorization){state.google=status;stopPolling();await connectedGoogleReady(data);}else d$('[data-calendar-dialog-status]').textContent='De aanmelding is nog niet afgerond. Rond het Google-venster af en probeer opnieuw.';}catch(error){dialogError(error);}break;
++        case 'check-google':try{const status=await api(googlePath);if(!alive()||dialogState!==data)return;if(status.connected&&!status.needsAuthorization){owner.google=status;stopPolling();await connectedGoogleReady(data);}else d$('[data-calendar-dialog-status]').textContent='De aanmelding is nog niet afgerond. Rond het Google-venster af en probeer opnieuw.';}catch(error){dialogError(error);}break;
+         case 'sync-google':await syncGoogle();break;
+@@ -1269,3 +1332,3 @@
+       root.removeEventListener('touchcancel',touchCancel);root.removeEventListener('touchend',touchEnd);gesture=null;
+-      clearTimeout(clockTimer);requestNumber++;dialogNumber++;controller?.abort();googleSyncController?.abort();stopPolling();if(autoTimer)clearTimeout(autoTimer);if(autoPoll)clearInterval(autoPoll);syncAttempts.clear();window.removeEventListener('focus',refreshVisible);document.removeEventListener?.('visibilitychange',refreshVisible);root.removeEventListener('click',click);root.removeEventListener('keydown',slotKeydown);root.removeEventListener('change',visibilityChange);root.removeEventListener('toggle',menuToggle,true);document.removeEventListener?.('pointerdown',outsideMenus);dialog.removeEventListener('click',dialogClick);dialog.removeEventListener('change',change);dialog.removeEventListener('submit',submit);dialog.removeEventListener('cancel',cancel);window.removeEventListener('online',onlineChange);window.removeEventListener('offline',onlineChange);window.removeEventListener('mail-offline-mode-change',onlineChange);if(dialog.open)dialog.close();dialog.remove();state.events=[];state.google=null;dialogState=null;mounted.delete(root);}
++      clearTimeout(clockTimer);requestNumber++;dialogNumber++;controller?.abort();googleSyncController?.abort();stopPolling();if(autoTimer)clearTimeout(autoTimer);if(autoPoll)clearInterval(autoPoll);syncAttempts.clear();window.removeEventListener('focus',refreshVisible);document.removeEventListener?.('visibilitychange',refreshVisible);root.removeEventListener('click',click);root.removeEventListener('keydown',slotKeydown);root.removeEventListener('change',visibilityChange);root.removeEventListener('toggle',menuToggle,true);document.removeEventListener?.('pointerdown',outsideMenus);dialog.removeEventListener('click',dialogClick);dialog.removeEventListener('change',change);dialog.removeEventListener('submit',submit);dialog.removeEventListener('cancel',cancel);window.removeEventListener('online',onlineChange);window.removeEventListener('offline',onlineChange);window.removeEventListener('mail-offline-mode-change',onlineChange);if(dialog.open)dialog.close();dialog.remove();state.events=[];owner.google=null;dialogState=null;mounted.delete(root);}
+     narrow?.addEventListener?.('change',viewportChange);
+@@ -1278,3 +1341,9 @@
+     window.addEventListener('focus',refreshVisible);document.addEventListener?.('visibilitychange',refreshVisible);autoPoll=setInterval(refreshVisible,60000);
+-    const publicController={dispose,refresh,openGoogle:refreshGoogleDialog,importText,openNew:()=>eventForm(),hasUnsavedChanges:()=>!disposed&&(state.busy||!!googleSync||!!dialogState&&(dialogState.busy||['editor','import','file','google-wait'].includes(dialogState.kind)))};mounted.set(root,publicController);render();refresh();return publicController;
++    const publicController={dispose,refresh,
++      matchesAccounts:list=>list.length===owners.length&&list.every((a,i)=>a.id===owners[i].id&&a.label===owners[i].account.label&&a.email===owners[i].account.email),
++      openGoogle:async id=>{
++      const item=owners.find(o=>o.id===id);
++      if(item)selectOwner(item);
++      await refreshGoogleDialog();
++    },importText:(...args)=>chooseOwner('Importeren',()=>importText(...args)),openNew:()=>eventForm(),hasUnsavedChanges:()=>!disposed&&(state.busy||!!googleSync||!!dialogState&&(dialogState.busy||['editor','import','file','google-wait'].includes(dialogState.kind)))};mounted.set(root,publicController);render();refresh();return publicController;
+   }
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/demo.js webshade-mail/dist/demo.js
+--- a/dist/demo.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/demo.js	2026-12-19 14:33:00.957998143 +0000
+@@ -153,3 +153,3 @@
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.99'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.100'};
+     if(parts[1]!=='accounts')return {ok:true};
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/index.html webshade-mail/dist/index.html
+--- a/dist/index.html	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/index.html	2026-12-19 14:33:00.957958624 +0000
+@@ -13,5 +13,5 @@
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.99">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.100">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.99">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.100">
+   <link rel="stylesheet" href="/update-ui.css">
+@@ -26,6 +26,6 @@
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.99">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.100">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.99">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.100">
+   <link rel="stylesheet" href="/settings-help.css">
+@@ -35,10 +35,10 @@
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.99">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.99">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.100">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.100">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.100">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.100">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.100">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.100">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.100">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.100">
+ </head>
+@@ -121,3 +121,3 @@
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.99"></script>
++  <script src="/appearance.js?ui=0.6.100"></script>
+   <script src="/config.js"></script>
+@@ -128,3 +128,3 @@
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.99"></script>
++  <script src="/todo.js?ui=0.6.100"></script>
+   <script src="/demo.js"></script>
+@@ -134,3 +134,3 @@
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.99"></script>
++  <script src="/profile-ui.js?ui=0.6.100"></script>
+   <script src="/update-ui.js"></script>
+@@ -138,3 +138,3 @@
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.99"></script>
++  <script src="/reader-html.js?ui=0.6.100"></script>
+   <script src="/calendar-layout.js"></script>
+@@ -147,3 +147,3 @@
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.99"></script>
++  <script src="/message-menu.js?ui=0.6.100"></script>
+   <script src="/folder-ui.js"></script>
+@@ -153,10 +153,10 @@
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.99"></script>
+-  <script src="/rich-format.js?ui=0.6.99"></script>
+-  <script src="/compose-format.js?ui=0.6.99"></script>
+-  <script src="/google-contacts.js?ui=0.6.99"></script>
+-  <script src="/address-book.js?ui=0.6.99"></script>
+-  <script src="/server-forms.js?ui=0.6.99"></script>
+-  <script src="/mail-services.js?ui=0.6.99"></script>
+-  <script src="/app.js?ui=0.6.99"></script>
++  <script src="/local-fonts.js?ui=0.6.100"></script>
++  <script src="/rich-format.js?ui=0.6.100"></script>
++  <script src="/compose-format.js?ui=0.6.100"></script>
++  <script src="/google-contacts.js?ui=0.6.100"></script>
++  <script src="/address-book.js?ui=0.6.100"></script>
++  <script src="/server-forms.js?ui=0.6.100"></script>
++  <script src="/mail-services.js?ui=0.6.100"></script>
++  <script src="/app.js?ui=0.6.100"></script>
+ </body>
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- a/dist/profile-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/profile-ui.js	2026-12-19 14:33:00.958834173 +0000
+@@ -304,3 +304,3 @@
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.99.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.100.zip';
+     let disposed=false,profile=null,profileError='';
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/dist/sw.js webshade-mail/dist/sw.js
+--- a/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/sw.js	2026-12-19 14:33:00.959038049 +0000
+@@ -1,2 +1,2 @@
+-const CACHE = 'webshade-mail-shell-0.6.99';
++const CACHE = 'webshade-mail-shell-0.6.100';
+ const SHELL = [
+@@ -48,3 +48,3 @@
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.99' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.100' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/docs/CALENDAR.md webshade-mail/docs/CALENDAR.md
+--- a/docs/CALENDAR.md	2026-12-08 00:00:00.000000000 +0000
++++ b/docs/CALENDAR.md	2026-12-19 14:33:00.951938236 +0000
+@@ -1,2 +1,2 @@
+-# Agenda en ICS — Webshade Mail 0.6.86
++# Agenda en ICS — Webshade Mail 0.6.100
+ 
+@@ -36,3 +36,3 @@
+ 
+-Kies eerst je mailaccount en open **Agenda** in het vaste menu onderaan. Ieder mailaccount heeft een eigen lokale agenda. Je kunt daarnaast Google-agenda’s koppelen aan dat account. Agenda’s van verschillende mailaccounts worden niet samengevoegd.
++Open **Agenda** vanuit een willekeurige mailbox. Je ziet de lokale agenda’s en de geselecteerde Google-agenda’s van alle accounts samen. Bij een nieuwe afspraak kies je eerst het account en daarna de agenda. Bestaande afspraken blijven bij hun oorspronkelijke agenda.
+ 
+@@ -54,3 +54,3 @@
+ 
+-Met de pijlen ga je naar de vorige of volgende periode. **Vandaag** brengt je terug naar de huidige datum. De gekozen weergave wordt per mailaccount in je lokale profiel bewaard, ook na opnieuw openen en bij een profielexport. Je kunt dus voor het ene account Week en voor het andere Maand gebruiken.
++Met de pijlen ga je naar de vorige of volgende periode. **Vandaag** brengt je terug naar de huidige datum. De gekozen weergave geldt voor alle accounts.
+ 
+@@ -64,3 +64,3 @@
+ 
+-Open **Agenda’s** boven het overzicht. Het menu toont de **Lokale agenda** van het gekozen mailaccount onder **Op dit apparaat** en de geselecteerde Google-agenda’s onder **Google Agenda**. Bij iedere agenda staat een vinkje en een kleur. De teller bij de menuknop laat zien hoeveel agenda’s zichtbaar zijn.
++Open **Agenda’s** boven het overzicht. Het menu toont de **lokale agenda’s** van alle accounts onder **Op dit apparaat** en de geselecteerde Google-agenda’s onder **Google Agenda**. Bij iedere agenda staat een vinkje en een kleur. De teller bij de menuknop laat zien hoeveel agenda’s zichtbaar zijn.
+ 
+@@ -92,4 +92,4 @@
+ 
+-1. Open de agenda van het gewenste mailaccount.
+-2. Open **⋯ Meer opties**, kies **ICS importeren** en selecteer het `.ics`-bestand.
++1. Open **Agenda**.
++2. Open **⋯ Meer opties**, kies **ICS importeren** en kies bij meerdere accounts de bestemming. Selecteer daarna het `.ics`-bestand.
+ 3. Kies **Bestand controleren**. De app toont nieuwe, gewijzigde en al aanwezige afspraken.
+@@ -105,3 +105,3 @@
+ 
+-Bij een ondersteunde ICS-bijlage kun je de afspraak in de mail bekijken en **Toevoegen aan agenda** kiezen. Je krijgt hetzelfde controleoverzicht als bij een bestandimport en bevestigt zelf welke afspraken moeten worden toegevoegd. Het actieve mailaccount bepaalt de lokale agenda waarin de afspraak terechtkomt.
++Bij een ondersteunde ICS-bijlage kun je de afspraak in de mail bekijken en **Toevoegen aan agenda** kiezen. Je krijgt hetzelfde controleoverzicht als bij een bestandimport en bevestigt zelf welke afspraken moeten worden toegevoegd. Bij meerdere accounts kies je zelf de lokale agenda.
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/package-lock.json webshade-mail/package-lock.json
+--- a/package-lock.json	2026-12-08 00:00:00.000000000 +0000
++++ b/package-lock.json	2026-12-19 14:33:00.956850520 +0000
+@@ -2,3 +2,3 @@
+   "name": "webshade-mail",
+-  "version": "0.6.99",
++  "version": "0.6.100",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "webshade-mail",
+-      "version": "0.6.99",
++      "version": "0.6.100",
+       "dependencies": {
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/package.json webshade-mail/package.json
+--- a/package.json	2026-12-08 00:00:00.000000000 +0000
++++ b/package.json	2026-12-19 14:33:00.957238923 +0000
+@@ -2,3 +2,3 @@
+   "name": "webshade-mail",
+-  "version": "0.6.99",
++  "version": "0.6.100",
+   "private": true,
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- a/packaging/windows/BUILD.md	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/BUILD.md	2026-12-19 14:33:00.959438576 +0000
+@@ -41,3 +41,3 @@
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.99-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.100-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- a/packaging/windows/LEES-MIJ.txt	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/LEES-MIJ.txt	2026-12-19 14:33:00.959323673 +0000
+@@ -1,4 +1,4 @@
+-Webshade Mail 0.6.99 voor Windows 10 en 11 x64
++Webshade Mail 0.6.100 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.99-x64.msi
++Webshade-Mail-Setup-0.6.100-x64.msi
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- a/packaging/windows/WebshadeMail.cs	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/WebshadeMail.cs	2026-12-19 14:33:00.959175200 +0000
+@@ -11,3 +11,3 @@
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.99.0")]
++[assembly: AssemblyVersion("0.6.100.0")]
+ 
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/test/calendar-ui.test.mjs webshade-mail/test/calendar-ui.test.mjs
+--- a/test/calendar-ui.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ b/test/calendar-ui.test.mjs	2026-12-19 14:33:00.914860777 +0000
+@@ -763 +763,42 @@
+ 
++
++test('combined calendar isolates identical local and Google IDs across accounts',async()=>{
++  for(const accountId of ['a','b']){
++    const changes=[],accounts=[{id:'a',label:'Privé'},{id:'b',label:'Werk'}];
++    const google=localEvent({source:'google',calendarId:'primary'});
++    const h=harness({accountId,timers:controlledTimers(),options:{accounts,date:'2026-12-08',
++      onVisibilityChange:(value,id)=>changes.push([id,...value.hidden])},
++      response:path=>{
++        const id=path.split('/')[3];
++        return calendarResponse({local:[localEvent({title:'Local'+id})],google:[{...google,title:'Google'+id}],
++          calendars:[{id:'primary',name:'Agenda',selected:true,writable:true}]})(path);
++      }});
++    try{
++      await flush();
++      for(const name of ['Locala','Localb','Googlea','Googleb'])assert.ok(h.root.innerHTML.includes(name),name);
++      changeCalendarVisibility(h,'b:local',false);
++      assert.deepEqual(changes,[['b','local']]);
++      assert.ok(!h.root.innerHTML.includes('Localb')&&h.root.innerHTML.includes('Locala'));
++      clickCalendar(h,{calendarEvent:'b:'+eventKey(google)});
++      assert.ok(h.dialog.innerHTML.includes('Googleb')&&h.dialog.innerHTML.includes('Werk'));
++      clickCalendarDialog(h,'delete');clickCalendarDialog(h,'confirm-delete');await flush();
++      assert.equal(h.calls.find(x=>x.method==='DELETE')?.path,'/api/accounts/b/calendar/google/events/local-one');
++      h.controller.openNew();assert.ok(h.dialog.innerHTML.includes('Werk')&&h.dialog.innerHTML.includes('Privé'));
++    }finally{h.controller.dispose();}
++  }
++});
++
++test('background sync handles each account while a local calendar is unavailable',async()=>{
++  const timers=controlledTimers(),accounts=[{id:'a',label:'Private'},{id:'b',label:'Work'}];
++  const h=harness({timers,options:{accounts,date:'2026-12-08'},response:path=>{
++    if(path.endsWith('/google'))return {connected:true,calendars:[{id:'primary',selected:true}]};
++    if(path.includes('/google/'))return {events:[],cache:{complete:false}};
++    if(path.includes('/a/'))throw Error('Unavailable');
++    return {events:[localEvent({title:'Still available'})]};
++  }});
++  try{
++    await flush();assert.match(h.root.innerHTML,/Still available/);assert.match(h.root.innerHTML,/Private · Unavailable/);
++    await timers.runTimeouts();await timers.runTimeouts();await timers.runTimeouts();
++    assert.deepEqual(h.calls.filter(c=>c.path.endsWith('/sync')).map(c=>c.path.split('/')[3]),['a','b']);
++  }finally{h.controller.dispose();}
++});
+diff -U1 -r '--exclude=downloads' '--exclude=release' old/webshade-mail/test/list-navigation.test.mjs webshade-mail/test/list-navigation.test.mjs
+--- a/test/list-navigation.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ b/test/list-navigation.test.mjs	2026-12-19 14:38:35.321802833 +0000
+@@ -197,8 +197,8 @@
+     mounted.onViewChange('workweek');await flush();
+-    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'workweek',b:'month'});
++    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'workweek',b:'workweek'});
+     await assert.rejects(h.app.api(path,'POST',{}),{code:'PROFILE_CALENDAR_ACTIONS_RUNNING'});
+     assert.equal(h.app.S.session.authenticated,true);h.app.openCalendar();assert.equal(mounted.initialView,'workweek');
+-    await h.app.activateAccount('b');assert.equal(mounted.initialView,'month');
+-    mounted.onViewChange('day');await flush();await h.app.activateAccount('a');assert.equal(mounted.initialView,'workweek');
+-    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'workweek',b:'day'});
++    await h.app.activateAccount('b');assert.equal(mounted.initialView,'workweek');
++    mounted.onViewChange('day');await flush();await h.app.activateAccount('a');assert.equal(mounted.initialView,'day');
++    assert.deepEqual(h.calls.filter(call=>call.path==='/api/preferences'&&call.method==='PUT').at(-1).body.calendarViews,{a:'day',b:'day'});
+   }
+@@ -211,7 +211,7 @@
+   h.app.S.accountId='a';await h.app.loadPreferences();h.context.MailProfile.setOfflineOnly(true);h.app.openCalendar();
+-  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),saved.a);
+-  mounted.visibility.hidden.push('google:unintended@example.test');
++  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('a'))),saved.a);
++  mounted.visibilityFor('a').hidden.push('google:unintended@example.test');
+   assert.deepEqual(JSON.parse(JSON.stringify(h.app.preferenceSnapshot().calendarVisibility)),saved,'mount options do not expose mutable profile state');
+   const value={hidden:['local','google:shared@example.test','google:shared@example.test']};
+-  mounted.onVisibilityChange(value);value.hidden.push('google:changed-after-save@example.test');await flush();
++  mounted.onVisibilityChange(value,'a');value.hidden.push('google:changed-after-save@example.test');await flush();
+   const expected={a:{hidden:['local','google:shared@example.test']},b:{hidden:['local']}};
+@@ -220,6 +220,6 @@
+   assert.deepEqual([...new Set(h.calls.map(call=>call.path))],['/api/preferences'],'visibility changes use only local profile preferences, including offline');
+-  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),saved.b);
+-  mounted.onVisibilityChange({hidden:['google:shared@example.test']});await flush();
+-  await h.app.activateAccount('a');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),expected.a);
+-  mounted.onVisibilityChange({hidden:[]});await flush();
++  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('b'))),saved.b);
++  mounted.onVisibilityChange({hidden:['google:shared@example.test']},'b');await flush();
++  await h.app.activateAccount('a');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('a'))),expected.a);
++  mounted.onVisibilityChange({hidden:[]},'a');await flush();
+   assert.deepEqual(h.calls.filter(call=>call.method==='PUT').at(-1).body.calendarVisibility,{a:{hidden:[]},b:{hidden:['google:shared@example.test']}},'the same Google ID can have different visibility for each mailaccount');
+@@ -233,5 +233,5 @@
+   assert.deepEqual(JSON.parse(JSON.stringify(h.app.preferenceSnapshot().calendarVisibility)),{a:{hidden:['local']}},'invalid imported values are not reused');
+-  for(const value of [null,[],{}, {hidden:'local'},{hidden:[true]},{hidden:['google:']},{hidden:['ics']},{hidden:['google:bad\nname']},{hidden:Array(251).fill('local')}])mounted.onVisibilityChange(value);
++  for(const value of [null,[],{}, {hidden:'local'},{hidden:[true]},{hidden:['google:']},{hidden:['ics']},{hidden:['google:bad\nname']},{hidden:Array(251).fill('local')}])mounted.onVisibilityChange(value,'a');
+   await flush();assert.equal(h.calls.filter(call=>call.method==='PUT').length,0);
+-  mounted.onVisibilityChange({hidden:['google:shared@example.test']});await flush();
++  mounted.onVisibilityChange({hidden:['google:shared@example.test']},'a');await flush();
+   assert.equal(h.calls.filter(call=>call.method==='PUT').length,1);
+@@ -239,3 +239,3 @@
+   assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarVisibility),[{a:{hidden:['google:shared@example.test']}},{a:{hidden:['google:shared@example.test']}}],'a transient local save failure retains the pending visibility preference');
+-  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),{hidden:[]},'missing or invalid preferences show all calendars by default');
++  await h.app.activateAccount('b');assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('b'))),{hidden:[]},'missing or invalid preferences show all calendars by default');
+ });
+@@ -252,6 +252,6 @@
+   newProfile=true;h.app.S.session={authenticated:true,csrfToken:'new-session'};h.app.S.accountId='a';h.app.renderShell();await h.app.loadPreferences();h.app.openCalendar();
+-  oldCallback({hidden:['google:old-profile@example.test']});await flush();
++  oldCallback({hidden:['google:old-profile@example.test']},'a');await flush();
+   assert.equal(h.calls.filter(call=>call.method==='PUT').length,0);
+-  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibility)),{hidden:['google:new-profile@example.test']});
+-  mounted.onVisibilityChange({hidden:['local']});await flush();
++  assert.deepEqual(JSON.parse(JSON.stringify(mounted.visibilityFor('a'))),{hidden:['google:new-profile@example.test']});
++  mounted.onVisibilityChange({hidden:['local']},'a');await flush();
+   assert.deepEqual(h.calls.filter(call=>call.method==='PUT').at(-1).body.calendarVisibility,{a:{hidden:['local']}});
+@@ -295,3 +295,3 @@
+   mounted.onViewChange('month');await flush();
+-  assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month'},{c:'month',d:'day'}]);
++  assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month',b:'month'},{c:'month',d:'month'}]);
+ });
+@@ -320,3 +320,3 @@
+     newSave.resolve();await flush();assert.equal(newWrites,2);
+-    assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month'},{c:'month'},{c:'workweek'}]);
++    assert.deepEqual(h.calls.filter(call=>call.method==='PUT').map(call=>call.body.calendarViews),[{a:'month',b:'month'},{c:'month'},{c:'workweek'}]);
+   }

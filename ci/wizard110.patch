@@ -1,0 +1,346 @@
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/README.md webshade-mail/README.md
+--- a/README.md	2026-12-08 00:00:00.000000000 +0000
++++ b/README.md	2026-12-20 16:47:27.737033631 +0000
+@@ -1 +1 @@
+-# Webshade Mail 0.6.109
++# Webshade Mail 0.6.110
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/dist/app.js webshade-mail/dist/app.js
+--- a/dist/app.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/app.js	2026-12-20 16:47:27.743205375 +0000
+@@ -2748 +2748 @@
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.109')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.110')}</span></div></div>
+@@ -2777 +2777 @@
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.109.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.110.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+@@ -2801 +2801 @@
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.109.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.110.zip'});
+@@ -2830 +2830,3 @@
+-    let body=`<div class="modal-body"><form id="account-form" class="account-form"><div class="provider-options"><button type="button" class="provider-option ${provider==='gmail'?'selected':''}" data-provider="gmail" ${existing?'disabled':''}><span class="provider-icon">G</span>Gmail</button><button type="button" class="provider-option ${provider==='imap'?'selected':''}" data-provider="imap" ${existing?'disabled':''}>${icon('mail')}IMAP-account</button></div>`;
++    let body=`<div class="modal-body"><form id="account-form" class="account-form" novalidate>
++      <div class="wizard-head" role="status" aria-live="polite"></div>
++      <section data-stage="account"><div class="provider-options"><button type="button" class="provider-option ${provider==='gmail'?'selected':''}" data-provider="gmail" ${existing?'disabled':''}><span class="provider-icon">G</span>Gmail</button><button type="button" class="provider-option ${provider==='imap'?'selected':''}" data-provider="imap" ${existing?'disabled':''}>${icon('mail')}IMAP-account</button></div>`;
+@@ -2833,2 +2835,2 @@
+-    body+=`<div class="form-grid"><label class="field">Accountnaam<input name="label" value="${esc(a.label)}" placeholder="Bijvoorbeeld Werk of Persoonlijk" required maxlength="80"></label><label class="field">Naam afzender<input name="name" value="${esc(a.name)}" placeholder="Je naam" required maxlength="120"></label><label class="field full">E-mailadres<input name="email" type="email" value="${esc(a.email)}" placeholder="${DEMO?'naam@voorbeeld.example':provider==='gmail'?'naam@gmail.com':'naam@jouwdomein.nl'}" required ${existing?'readonly':''}></label><div class="account-discovery field full"><div class="setting-row"><button type="button" class="btn soft" data-action="discover-account" aria-describedby="account-discovery-help account-discovery-status">${icon('search')}Serverinstellingen zoeken</button><span id="account-discovery-help" data-setting-help="serverinstellingen zoeken">${DEMO?'De demo toont alleen gefingeerde instellingen voor adressen op .example.':'Zoekt alleen servergegevens. Je wachtwoord wordt niet meegestuurd.'}</span></div><div id="account-discovery-status" class="discovery-status" role="status" aria-live="polite" aria-atomic="true" hidden></div></div><label class="field">Accountkleur<input name="color" type="color" value="${esc(a.color||'#2762e8')}"></label>${existing?signatureShortcut(existing,'btn soft'):''}</div>`;
+-    if(!DEMO)body+=`<div class="form-heading">${provider==='gmail'?'Inloggen bij Gmail':'Inloggen bij je mailserver'}</div><div class="form-grid"><label class="field full">${provider==='gmail'?'Google-appwachtwoord':'Wachtwoord'}<input name="password" type="password" autocomplete="new-password" ${existing?'':'required'} placeholder="${existing?'Leeg laten om het huidige wachtwoord te behouden':provider==='gmail'?'Het appwachtwoord van 16 tekens':'Het wachtwoord van je mailaccount'}"><small>${provider==='gmail'?'Gebruik hier geen gewoon Google-wachtwoord.':'De verbinding wordt via TLS beveiligd.'}</small></label></div>`;
++    body+=`<div class="form-grid"><label class="field">Accountnaam<input name="label" value="${esc(a.label)}" placeholder="Bijvoorbeeld Werk of Persoonlijk" required maxlength="80"></label><label class="field">Naam afzender<input name="name" value="${esc(a.name)}" placeholder="Je naam" required maxlength="120"></label><label class="field full">E-mailadres<input name="email" type="email" value="${esc(a.email)}" placeholder="${DEMO?'naam@voorbeeld.example':provider==='gmail'?'naam@gmail.com':'naam@jouwdomein.nl'}" required ${existing?'readonly':''}></label><label class="field">Accountkleur<input name="color" type="color" value="${esc(a.color||'#2762e8')}"></label>${existing?signatureShortcut(existing,'btn soft'):''}</div>`;
++    body+='</section>';
+@@ -2836 +2838 @@
+-      body+=`<div class="form-heading">Inloggen en serverinstellingen</div><div class="form-grid"><label class="field full">Gebruikersnaam<input name="username" value="${esc(a.username||a.email)}" placeholder="Meestal je volledige e-mailadres" autocomplete="off"></label></div><div class="form-heading">Inkomende mail · IMAP</div><div class="form-grid"><label class="field full">Serveradres<input name="imapHost" value="${esc(a.imap.host)}" placeholder="${DEMO?'imap.voorbeeld.example':'mail.jouwdomein.nl'}" required></label><label class="field">Poort<input name="imapPort" type="number" min="1" max="65535" value="${esc(a.imap.port)}" required></label><label class="field">Versleuteling<select name="imapSecure"><option value="true" ${a.imap.secure?'selected':''}>SSL/TLS</option><option value="false" ${!a.imap.secure?'selected':''}>STARTTLS (verplicht)</option></select></label></div><div class="form-heading">Uitgaande mail · SMTP</div><div class="form-grid"><label class="field full">Serveradres<input name="smtpHost" value="${esc(a.smtp.host)}" placeholder="${DEMO?'smtp.voorbeeld.example':'mail.jouwdomein.nl'}" required></label><label class="field">Poort<input name="smtpPort" type="number" min="1" max="65535" value="${esc(a.smtp.port)}" required></label><label class="field">Versleuteling<select name="smtpSecure"><option value="true" ${a.smtp.secure?'selected':''}>SSL/TLS</option><option value="false" ${!a.smtp.secure?'selected':''}>STARTTLS (verplicht)</option></select></label><label class="field full">Andere SMTP-gebruikersnaam (optioneel)<input name="smtpUsername" value="${esc(a.smtpUsername||'')}" placeholder="Leeg = dezelfde gebruikersnaam als IMAP"></label>${!DEMO?'<label class="field full">Ander SMTP-wachtwoord (optioneel)<input name="smtpPassword" type="password" autocomplete="new-password" placeholder="Leeg = bestaand of hetzelfde als IMAP"></label>':''}</div>`;
++      body+=`<section data-stage="servers" hidden><div class="account-discovery field full"><div class="setting-row"><button type="button" class="btn soft" data-action="discover-account" aria-describedby="account-discovery-help account-discovery-status">${icon('search')}Serverinstellingen zoeken</button><span id="account-discovery-help" data-setting-help="serverinstellingen zoeken">${DEMO?'De demo toont alleen gefingeerde instellingen voor adressen op .example.':'Zoekt alleen servergegevens. Je wachtwoord wordt niet meegestuurd.'}</span></div><div id="account-discovery-status" class="discovery-status" role="status" aria-live="polite" aria-atomic="true" hidden></div></div><div class="form-heading">Gebruikersnaam en servers</div><div class="form-grid"><label class="field full">Gebruikersnaam<input name="username" value="${esc(a.username||a.email)}" placeholder="Meestal je volledige e-mailadres" autocomplete="off"></label></div><div class="form-heading">Inkomende mail · IMAP</div><div class="form-grid"><label class="field full">Serveradres<input name="imapHost" value="${esc(a.imap.host)}" placeholder="${DEMO?'imap.voorbeeld.example':'mail.jouwdomein.nl'}" required></label><label class="field">Poort<input name="imapPort" type="number" min="1" max="65535" value="${esc(a.imap.port)}" required></label><label class="field">Versleuteling<select name="imapSecure"><option value="true" ${a.imap.secure?'selected':''}>SSL/TLS</option><option value="false" ${!a.imap.secure?'selected':''}>STARTTLS (verplicht)</option></select></label></div><div class="form-heading">Uitgaande mail · SMTP</div><div class="form-grid"><label class="field full">Serveradres<input name="smtpHost" value="${esc(a.smtp.host)}" placeholder="${DEMO?'smtp.voorbeeld.example':'mail.jouwdomein.nl'}" required></label><label class="field">Poort<input name="smtpPort" type="number" min="1" max="65535" value="${esc(a.smtp.port)}" required></label><label class="field">Versleuteling<select name="smtpSecure"><option value="true" ${a.smtp.secure?'selected':''}>SSL/TLS</option><option value="false" ${!a.smtp.secure?'selected':''}>STARTTLS (verplicht)</option></select></label><label class="field full">Andere SMTP-gebruikersnaam (optioneel)<input name="smtpUsername" value="${esc(a.smtpUsername||'')}" placeholder="Leeg = dezelfde gebruikersnaam als IMAP"></label></div></section>`;
+@@ -2838 +2840,2 @@
+-    body+='<div class="form-error" id="account-error" role="alert"></div><div id="account-progress"></div><div class="confirm-actions"><button type="button" class="btn" data-action="settings">Annuleren</button><button class="btn primary" type="submit">'+(DEMO?'Voorbeeldaccount opslaan':existing?'Wijzigingen opslaan':'Verbinden en opslaan')+'</button></div></form></div>';
++    if(!DEMO)body+=`<section data-stage="login" hidden><div class="form-heading">${provider==='gmail'?'Inloggen bij Gmail':'Inloggen bij je mailserver'}</div><div class="form-grid"><label class="field full">${provider==='gmail'?'Google-appwachtwoord':'Wachtwoord'}<input name="password" type="password" autocomplete="new-password" ${existing?'':'required'} placeholder="${existing?'Leeg laten om het huidige wachtwoord te behouden':provider==='gmail'?'Het appwachtwoord van 16 tekens':'Het wachtwoord van je mailaccount'}"><small>${provider==='gmail'?'Gebruik hier geen gewoon Google-wachtwoord.':'De verbinding wordt via TLS beveiligd.'}</small></label>${provider==='imap'?'<label class="field full">Ander SMTP-wachtwoord (optioneel)<input name="smtpPassword" type="password" autocomplete="new-password" placeholder="Leeg = bestaand of hetzelfde als IMAP"></label>':''}</div></section>`;
++    body+='<section data-stage="review" hidden></section><div class="form-error" id="account-error" role="alert"></div><div id="account-progress" role="status"></div><div class="confirm-actions"><button type="button" class="btn" data-action="settings">Annuleren</button><button class="btn" type="button" data-previous hidden>Terug</button><button class="btn primary" type="submit">'+(DEMO?'Voorbeeldaccount opslaan':existing?'Wijzigingen opslaan':'Testen en opslaan')+'</button></div></form></div>';
+@@ -2843,0 +2847 @@
++    initAccountWizard($('#account-form'),S.accountForm,restored);
+@@ -2845,0 +2850,59 @@
++  function initAccountWizard(form,ctx,restored){
++    if(!form?.elements)return;
++    const steps=Array.from(form.querySelectorAll('[data-stage]'));
++    const titles={account:'Kies je account',servers:'Controleer de mailservers',login:'Vul je inloggegevens in',review:'Controleer je gegevens'};
++    const submit=$('button[type=submit]',form),saveText=submit.textContent,prev=$('[data-previous]',form);
++    let index=0,lookedUp=restored.result?form.elements.email.value:'';
++    function review(){
++      const v=accountValues(),gmail=ctx.provider==='gmail';
++      const endpoint=key=>gmail?key+'.gmail.com · '+(key==='imap'?993:465)+' · SSL/TLS':
++        v[key+'Host'].trim()+' · '+v[key+'Port']+' · '+(v[key+'Secure']==='true'?'SSL/TLS':'STARTTLS');
++      const rows=[['Account',v.label],['Afzender',v.name+' <'+v.email+'>'],['Inkomend · IMAP',endpoint('imap')],['Uitgaand · SMTP',endpoint('smtp')]];
++      if(!gmail)rows.push(['Gebruikersnaam',v.username.trim()||v.email],['SMTP-gebruiker',v.smtpUsername.trim()||v.username.trim()||v.email]);
++      const info=DEMO?'Dit voorbeeld maakt geen verbinding met een mailserver.':ctx.editId?'Webshade controleert gewijzigde verbindingsgegevens voordat je wijzigingen worden opgeslagen.':'Webshade test het ontvangen en verzenden van mail. Alleen als beide controles slagen, wordt je account opgeslagen. Er wordt geen testmail verzonden.';
++      steps[index].innerHTML='<dl class="wizard-review">'+rows.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><p class="note">'+info+'</p>';
++    }
++    function show(i){
++      index=i;
++      const stage=steps[i].dataset.stage;
++      steps.forEach((node,n)=>node.hidden=n!==i);
++      $('.wizard-head',form).innerHTML='<span>Stap '+(i+1)+' van '+steps.length+'</span><strong>'+titles[stage]+'</strong><progress max="'+steps.length+'" value="'+(i+1)+'"></progress>';
++      prev.hidden=!i;
++      $('[data-action="settings"]',form).hidden=!!i;
++      submit.textContent=stage==='review'?saveText:'Volgende';
++      $('#account-error').textContent='';
++      form.parentElement.scrollTop=0;
++      if(stage==='review')review();
++      if(stage==='servers'&&!ctx.editId){
++        const email=form.elements.email.value.trim();
++        if(email!==lookedUp&&!ctx.manualFields.size){
++          lookedUp=email;
++          for(const key of ['imapHost','smtpHost','smtpUsername'])form.elements[key].value='';
++          form.elements.username.value=email;
++          discoverAccount();
++        }
++      }
++    }
++    ctx.back=()=>{
++      if(ctx.saving)return true;
++      if(!index)return false;
++      if(ctx.discoveryBusy){cancelAccountDiscovery();lookedUp='';discoveryStatus('');}
++      show(index-1);return true;
++    };
++    prev.addEventListener('click',ctx.back);
++    ctx.advance=()=>{
++      if(ctx.saving||ctx.discoveryBusy)return false;
++      for(let i=0;i<=index;i++){
++        for(const field of steps[i].querySelectorAll('input,select')){
++          if(field.checkValidity()&&(!field.required||field.value.trim()))continue;
++          if(i!==index)show(i);
++          $('#account-error').textContent=field.validationMessage||'Vul alle verplichte velden in.';
++          field.scrollIntoView({block:'nearest'});
++          field.reportValidity();return false;
++        }
++      }
++      if(index===steps.length-1)return true;
++      show(index+1);return false;
++    };
++    show(Math.max(0,steps.findIndex(node=>node.dataset.stage===restored.stage)));
++  }
+@@ -2889,2 +2952,2 @@
+-    accountForm(ctx.editId,provider,{values,manualFields:[],status,result});
+-    $('[data-action="discover-account"]')?.focus({preventScroll:true});
++    if(provider!==ctx.provider){delete values.password;delete values.smtpPassword;}
++    accountForm(ctx.editId,provider,{values,manualFields:[],status,result,stage:provider==='imap'?'servers':'account'});
+@@ -2895,3 +2958,5 @@
+-    cancelAccountDiscovery();ctx.revision++;const btn=$('button[type=submit]',form);btn.disabled=true;$('#account-error').textContent='';$('#account-progress').innerHTML=`<div class="connecting-note"><span class="spinner"></span>${DEMO?'Voorbeeldaccount opslaan…':'Verbinding met IMAP en SMTP controleren…'}</div>`;
+-    try{const r=await api(ctx.editId?base(ctx.editId):'/api/accounts',ctx.editId?'PATCH':'POST',payload);const i=S.accounts.findIndex(a=>a.id===r.account.id);if(i>=0)S.accounts[i]=r.account;else S.accounts.push(r.account);closeModal();if(!ctx.editId||!S.accountId)await activateAccount(r.account.id);else{if(S.accountId===r.account.id){S.selected=null;S.readToken++;S.hasView=false;S.viewKey=null;await loadMessages();refreshFolders();}renderSidebar();renderReader();}toast(DEMO?'Voorbeeldaccount opgeslagen.':'Account opgeslagen en verbonden.');}
+-    catch(e){$('#account-error').textContent=e.message;btn.disabled=false;$('#account-progress').innerHTML='';}
++    cancelAccountDiscovery();ctx.revision++;ctx.saving=true;form.inert=true;const btn=$('button[type=submit]',form);btn.disabled=true;$('#account-error').textContent='';$('#account-progress').innerHTML=`<div class="connecting-note"><span class="spinner"></span>${DEMO?'Voorbeeldaccount opslaan…':'Verbinding met IMAP en SMTP controleren…'}</div>`;
++    try{const r=await api(ctx.editId?base(ctx.editId):'/api/accounts',ctx.editId?'PATCH':'POST',payload);const i=S.accounts.findIndex(a=>a.id===r.account.id);if(i>=0)S.accounts[i]=r.account;else S.accounts.push(r.account);if(ctx!==S.accountForm){renderSidebar();return;}closeModal();if(!ctx.editId||!S.accountId)await activateAccount(r.account.id);else{if(S.accountId===r.account.id){S.selected=null;S.readToken++;S.hasView=false;S.viewKey=null;await loadMessages();refreshFolders();}renderSidebar();renderReader();}toast(DEMO?'Voorbeeldaccount opgeslagen.':'Account opgeslagen en verbonden.');}
++    catch(e){if(ctx!==S.accountForm||!form.isConnected)return;
++      ctx.saving=false;form.inert=false;
++      $('#account-error').textContent=e.message;btn.disabled=false;$('#account-progress').innerHTML='';}
+@@ -3231 +3296,5 @@
+-    if(btn.dataset.provider){accountForm(S.accountForm?.editId,btn.dataset.provider,{values:accountValues(),manualFields:[...(S.accountForm?.manualFields||[])]});return;}
++    if(btn.dataset.provider){
++      if(btn.dataset.provider===S.accountForm?.provider)return;
++      const {email,label,name,color}=accountValues();
++      accountForm(null,btn.dataset.provider,{values:{email,label,name,color}});return;
++    }
+@@ -3387 +3456 @@
+-    if(event.target.id==='account-form'){event.preventDefault();await saveAccount(event.target);}
++    if(event.target.id==='account-form'){event.preventDefault();if(S.accountForm?.advance?.())await saveAccount(event.target);}
+@@ -3463,0 +3533 @@
++      if(editor?.id==='account-form'&&S.accountForm?.back?.())return true;
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/dist/demo.js webshade-mail/dist/demo.js
+--- a/dist/demo.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/demo.js	2026-12-20 16:47:27.736193022 +0000
+@@ -154 +154 @@
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.109'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.110'};
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/dist/index.html webshade-mail/dist/index.html
+--- a/dist/index.html	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/index.html	2026-12-20 16:47:27.736013703 +0000
+@@ -14 +14 @@
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.109">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.110">
+@@ -16 +16 @@
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.109">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.110">
+@@ -27 +27 @@
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.109">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.110">
+@@ -30 +30 @@
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.109">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.110">
+@@ -36,8 +36,8 @@
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.109">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.109">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.110">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.110">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.110">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.110">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.110">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.110">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.110">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.110">
+@@ -122 +122 @@
+-  <script src="/appearance.js?ui=0.6.109"></script>
++  <script src="/appearance.js?ui=0.6.110"></script>
+@@ -129 +129 @@
+-  <script src="/todo.js?ui=0.6.109"></script>
++  <script src="/todo.js?ui=0.6.110"></script>
+@@ -135 +135 @@
+-  <script src="/profile-ui.js?ui=0.6.109"></script>
++  <script src="/profile-ui.js?ui=0.6.110"></script>
+@@ -139 +139 @@
+-  <script src="/reader-html.js?ui=0.6.109"></script>
++  <script src="/reader-html.js?ui=0.6.110"></script>
+@@ -148 +148 @@
+-  <script src="/message-menu.js?ui=0.6.109"></script>
++  <script src="/message-menu.js?ui=0.6.110"></script>
+@@ -154,8 +154,8 @@
+-  <script src="/local-fonts.js?ui=0.6.109"></script>
+-  <script src="/rich-format.js?ui=0.6.109"></script>
+-  <script src="/compose-format.js?ui=0.6.109"></script>
+-  <script src="/google-contacts.js?ui=0.6.109"></script>
+-  <script src="/address-book.js?ui=0.6.109"></script>
+-  <script src="/server-forms.js?ui=0.6.109"></script>
+-  <script src="/mail-services.js?ui=0.6.109"></script>
+-  <script src="/app.js?ui=0.6.109"></script>
++  <script src="/local-fonts.js?ui=0.6.110"></script>
++  <script src="/rich-format.js?ui=0.6.110"></script>
++  <script src="/compose-format.js?ui=0.6.110"></script>
++  <script src="/google-contacts.js?ui=0.6.110"></script>
++  <script src="/address-book.js?ui=0.6.110"></script>
++  <script src="/server-forms.js?ui=0.6.110"></script>
++  <script src="/mail-services.js?ui=0.6.110"></script>
++  <script src="/app.js?ui=0.6.110"></script>
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- a/dist/profile-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/profile-ui.js	2026-12-20 16:47:27.736516466 +0000
+@@ -305 +305 @@
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.109.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.110.zip';
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/dist/styles.css webshade-mail/dist/styles.css
+--- a/dist/styles.css	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/styles.css	2026-12-20 16:47:44.264655770 +0000
+@@ -105,0 +106,19 @@
++
++/* E-mailaccountwizard */
++#account-form [hidden]{display:none!important}
++.wizard-head{display:grid;gap:6px;margin-bottom:20px}
++.wizard-head span,.wizard-review dt{font-size:.875em;color:var(--blue-dark)}
++.wizard-head strong{font-size:1.16em}
++.wizard-head progress{width:100%;height:5px;border:none;border-radius:8px;overflow:hidden;background:var(--line);accent-color:var(--blue)}
++.wizard-head progress::-webkit-progress-bar{background:var(--line)}
++.wizard-head progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
++.wizard-review{margin:0 0 16px}
++.wizard-review div{padding:10px 0;border-bottom:1px solid var(--line)}
++.wizard-review dd{margin:4px 0 0;overflow-wrap:anywhere}
++#account-form .confirm-actions{flex-wrap:wrap;justify-content:space-between}
++#account-form [data-stage="servers"] .account-discovery{margin-bottom:16px}
++@media(max-width:540px){
++ #account-form .form-grid{grid-template-columns:minmax(0,1fr)}
++ #account-form .provider-option{min-width:0;padding:10px 4px;flex-wrap:wrap}
++ #account-form .confirm-actions .btn{min-height:44px;white-space:normal}
++}
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/dist/sw.js webshade-mail/dist/sw.js
+--- a/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
++++ b/dist/sw.js	2026-12-20 16:47:27.736355215 +0000
+@@ -1 +1 @@
+-const CACHE = 'webshade-mail-shell-0.6.109';
++const CACHE = 'webshade-mail-shell-0.6.110';
+@@ -49 +49 @@
+-  const versioned = url.search === '?ui=0.6.109' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.110' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/package-lock.json webshade-mail/package-lock.json
+--- a/package-lock.json	2026-12-08 00:00:00.000000000 +0000
++++ b/package-lock.json	2026-12-20 16:47:27.729923902 +0000
+@@ -3 +3 @@
+-  "version": "0.6.109",
++  "version": "0.6.110",
+@@ -9 +9 @@
+-      "version": "0.6.109",
++      "version": "0.6.110",
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/package.json webshade-mail/package.json
+--- a/package.json	2026-12-08 00:00:00.000000000 +0000
++++ b/package.json	2026-12-20 16:47:27.729079498 +0000
+@@ -3 +3 @@
+-  "version": "0.6.109",
++  "version": "0.6.110",
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- a/packaging/windows/BUILD.md	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/BUILD.md	2026-12-20 16:47:27.737414731 +0000
+@@ -42 +42 @@
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.109-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.110-x64.msi'
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- a/packaging/windows/LEES-MIJ.txt	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/LEES-MIJ.txt	2026-12-20 16:47:27.737502473 +0000
+@@ -1 +1 @@
+-Webshade Mail 0.6.109 voor Windows 10 en 11 x64
++Webshade Mail 0.6.110 voor Windows 10 en 11 x64
+@@ -3 +3 @@
+-Webshade-Mail-Setup-0.6.109-x64.msi
++Webshade-Mail-Setup-0.6.110-x64.msi
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- a/packaging/windows/WebshadeMail.cs	2026-12-08 00:00:00.000000000 +0000
++++ b/packaging/windows/WebshadeMail.cs	2026-12-20 16:47:27.737292248 +0000
+@@ -12 +12 @@
+-[assembly: AssemblyVersion("0.6.109.0")]
++[assembly: AssemblyVersion("0.6.110.0")]
+diff -rN -U0 '--exclude=downloads' base109/webshade-mail/scripts/test-wizard.py webshade-mail/scripts/test-wizard.py
+--- a/scripts/test-wizard.py	1970-01-01 00:00:00.000000000 +0000
++++ b/scripts/test-wizard.py	2026-12-20 16:48:14.668496293 +0000
+@@ -0,0 +1,75 @@
++"""Run with Playwright and Chromium. All mail endpoints are simulated."""
++import http.server, threading, functools, os
++from pathlib import Path
++from playwright.sync_api import sync_playwright, expect
++class Handler(http.server.SimpleHTTPRequestHandler):
++    def log_message(self,*args): pass
++server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(Path(__file__).resolve().parents[1]/'dist')))
++threading.Thread(target=server.serve_forever,daemon=True).start()
++with sync_playwright() as pw:
++    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
++    for width in [360,1280]:
++        p=browser.new_page(viewport={'width':width,'height':780},service_workers='block')
++        p.set_default_timeout(4500)
++        errors=[]; saves=[]; searches=[]
++        p.on('pageerror',lambda e: errors.append(str(e)))
++        p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
++        def api(r):
++            path=r.request.url.split('/api/')[1]
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.110'))
++            if path=='account-discovery':
++                searches.append(r.request.post_data_json)
++                if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
++                return r.fulfill(json=dict(found=True,provider='imap',imap=dict(host='imap.test.example',port=993,secure=True),smtp=dict(host='smtp.test.example',port=587,secure=False)))
++            if path=='accounts' and r.request.method=='POST':
++                saves.append(r.request.post_data_json)
++                return r.fulfill(status=422,json=dict(error='Controleer je wachtwoord.',code='MAIL_AUTH'))
++            r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
++        p.route('**/api/**',api)
++        p.goto('http://127.0.0.1:'+str(server.server_port))
++        f=p.locator('#account-form')
++        def check(stage):
++            f.locator('[data-stage='+stage+']').wait_for()
++            assert f.evaluate('el=>el.parentElement.scrollWidth<=el.parentElement.clientWidth+1'),stage
++        def advance(): f.locator('button[type=submit]').click()
++        def back(): f.locator('[data-previous]').click()
++        try:
++            p.locator('[data-action=add-account]:visible').first.click()
++            check('account')
++            assert f.locator('a[href="/api/oauth/gmail/start"]').is_visible()
++            f.locator('[data-provider=imap]').click()
++            f.locator('input[name=label]').fill('Werk')
++            f.locator('input[name=email]').fill('linde@test.example')
++            advance()
++            expect(f.locator("[name=imapHost]")).to_have_value("imap.test.example")
++            check('servers')
++            assert searches==[dict(email='linde@test.example')]
++            advance();check('login')
++            f.locator('[name=password]').fill('example-secret')
++            advance();check('review')
++            assert 'example-secret' not in f.inner_text() and not saves
++            assert 'STARTTLS' in f.inner_text()
++            advance()
++            f.get_by_text('Controleer je wachtwoord.').wait_for()
++            assert saves[0]['smtp']['port']==587
++            back();check('login');back();back()
++            f.locator('input[name=email]').fill('ander@test.example')
++            advance();f.get_by_text('Vul zelf de servers in.').wait_for()
++            assert not f.locator('[name=imapHost]').input_value()
++            f.locator('[name=imapHost]').fill('in.test.example')
++            f.locator('[name=smtpHost]').fill('out.test.example')
++            advance();check('login');back();back()
++            f.locator('[data-provider=gmail]').click()
++            advance();check('login')
++            assert not f.locator('[name=password]').input_value()
++            f.locator('[name=password]').fill('abcd efgh ijkl mnop')
++            advance();check('review');advance()
++            f.get_by_text('Controleer je wachtwoord.').wait_for()
++            assert saves[-1]['password']=='abcdefghijklmnop' and saves[-1]['imap']['host']=='imap.gmail.com'
++            assert not errors,errors
++            print('Wizard OK',width)
++        except Exception:
++            print(errors,p.locator('body').inner_text()[-600:]);raise
++        p.close()
++    browser.close()
++server.shutdown()

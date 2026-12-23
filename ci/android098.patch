@@ -1,0 +1,587 @@
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/README.md webshade-mail/README.md
+--- orig97/README.md	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/README.md	2026-12-18 22:49:47.935438190 +0000
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.97
++# Webshade Mail 0.6.98
+ 
+ Open **Contacten** tussen Agenda en Notities. Beheer lokale contacten, zoek op naam, telefoon, bedrijf of e-mailadres en filter op groepen, favorieten of Google-account. Kies bovenaan de afzender. Groepen, notities en extra gegevens blijven in het lokale profiel. Met **Google-contact openen** kun je bij schrijftoegang de oorspronkelijke Google-gegevens bewerken. Instellingen vind je bovenaan of op je telefoon bij Meer opties.
+ 
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/app.js webshade-mail/dist/app.js
+--- orig97/dist/app.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/app.js	2026-12-18 22:49:47.948302486 +0000
+@@ -2503,7 +2503,7 @@
+         ['signatures','Handtekeningen','ondertekening'],
+         ['images','Afbeeldingen','extern privacy laden']]],
+       ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do']]],
+-      ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties']]],
++      ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties lentegloed zijde parel feestdagen thema logo']]],
+       ['Toegankelijkheid',[['readability','Leesbaarheid & typen','voorlezen stem snelheid tekstgrootte contrast spelling typehulp berichtopmaak correctie']]],
+       ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag'],['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
+     ].filter(([,items])=>items.length);
+@@ -2555,7 +2555,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.97')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.98')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2584,7 +2584,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.97.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.98.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2609,7 +2609,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.97.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.98.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/demo.js webshade-mail/dist/demo.js
+--- orig97/dist/demo.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/demo.js	2026-12-18 22:49:47.935868301 +0000
+@@ -151,7 +151,7 @@
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.97'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.98'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/holiday.js webshade-mail/dist/holiday.js
+--- orig97/dist/holiday.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/holiday.js	2026-12-18 22:49:47.948804535 +0000
+@@ -92,7 +92,7 @@
+     }
+   }
+   window.MailHoliday=Object.freeze({
+-    enabled:()=>enabled,allowed,options,validBirthday,
++    current:()=>enabled ? holiday(new Date()) : null,enabled:()=>enabled,allowed,options,validBirthday,
+     restoreNative(value,settings){
+       if(changed||typeof value!=='boolean')return;
+       enabled=value;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/index.html webshade-mail/dist/index.html
+--- orig97/dist/index.html	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/index.html	2026-12-18 22:49:47.935962742 +0000
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.97">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.98">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.97">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.98">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.97">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.98">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.97">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.98">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.97">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.97">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.98">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.98">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.98">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.98">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.98">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.98">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.98">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.98">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.97"></script>
++  <script src="/appearance.js?ui=0.6.98"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.97"></script>
++  <script src="/todo.js?ui=0.6.98"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.97"></script>
++  <script src="/profile-ui.js?ui=0.6.98"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.97"></script>
++  <script src="/reader-html.js?ui=0.6.98"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,19 +145,19 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.97"></script>
++  <script src="/message-menu.js?ui=0.6.98"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.97"></script>
+-  <script src="/rich-format.js?ui=0.6.97"></script>
+-  <script src="/compose-format.js?ui=0.6.97"></script>
+-  <script src="/google-contacts.js?ui=0.6.97"></script>
+-  <script src="/address-book.js?ui=0.6.97"></script>
+-  <script src="/server-forms.js?ui=0.6.97"></script>
+-  <script src="/mail-services.js?ui=0.6.97"></script>
+-  <script src="/app.js?ui=0.6.97"></script>
++  <script src="/local-fonts.js?ui=0.6.98"></script>
++  <script src="/rich-format.js?ui=0.6.98"></script>
++  <script src="/compose-format.js?ui=0.6.98"></script>
++  <script src="/google-contacts.js?ui=0.6.98"></script>
++  <script src="/address-book.js?ui=0.6.98"></script>
++  <script src="/server-forms.js?ui=0.6.98"></script>
++  <script src="/mail-services.js?ui=0.6.98"></script>
++  <script src="/app.js?ui=0.6.98"></script>
+ </body>
+ </html>
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/notifications.js webshade-mail/dist/notifications.js
+--- orig97/dist/notifications.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/notifications.js	2026-12-18 22:49:47.951201810 +0000
+@@ -8,19 +8,34 @@
+   const initial={mail:false,calendar:false,lead:15};
+   let settings={...initial},runtime=null,epoch=0,timer,scheduled,busy=false,again=false,calendarNext=0,mailNext=0,plan=[];
+   const tones=new Map([['dauw','Dauw · 1 noot'],['zijde','Zijde · 2 noten'],['luwte','Luwte · 3 noten'],['linnen','Linnen · 4 noten']]);
++  tones.set('lente_zijde','Lentegloed · Zijde');
++  tones.set('lente_parel','Lentegloed · Parel');
++  const themeNames=new Map(Object.entries({
++    standard:'Standaard',christmas:'Kerst',fireworks:'Oud en nieuw',champagne:'Nieuwjaar',
++    valentine:'Valentijn',carnival:'Carnaval',easter:'Pasen',kingsday:'Koningsdag',
++    liberation:'Bevrijdingsdag',summer:'Zomer',halloween:'Halloween',lantern:'Sint-Maarten',
++    sinterklaas:'Sinterklaas',advent:'Advent & Sinterklaas',birthday:'Verjaardag'
++  }));
++  const lentegloed=tone=>tone==='lente_zijde'||tone==='lente_parel';
++  function activeTheme(kind){
++    const id=settings[kind+'Theme']!==false && window.MailHoliday?.current?.();
++    return themeNames.has(id)?id:'standard';
++  }
+   const sound=value=>tones.has(value)||value==='silent'?value:'system';
+   function sounds(data){
+-    return {mailSound:sound(data.mailSound),calendarSound:sound(data.calendarSound)};
++    return {mailSound:sound(data.mailSound),calendarSound:sound(data.calendarSound),
++      mailTheme:data.mailTheme!==false,calendarTheme:data.calendarTheme!==false};
+   }
+   async function status(){
+     const saved=android?await native('status'):{...initial,...read('settings',{}),allowed:window.Notification?.permission==='granted'};
+     return {...saved,...sounds(saved)};
+   }
+   let playing;
+-  async function play(tone){
++  async function play(tone,theme){
+     if(!tones.has(tone))return;
+     playing?.pause();
+-    const clip=playing=new Audio('/sounds/'+tone+'.wav');
++    const file=lentegloed(tone)?tone+'_'+(themeNames.has(theme)?theme:'standard')+'.mp3':tone+'.wav';
++    const clip=playing=new Audio('/sounds/'+file);
+     try{await clip.play();}catch(e){if(clip===playing)throw e;}
+   }
+   async function notify(body,tag,kind=tag){
+@@ -36,7 +51,7 @@
+           n.onclick=()=>{window.focus();n.close();};
+         }
+         // Keep the visual alert even when the browser blocks media autoplay.
+-        try{await play(tone);}catch{return false;}
++        try{await play(tone,activeTheme(kind));}catch{return false;}
+         return true;
+       }catch{}
+     }
+@@ -141,6 +156,18 @@
+         <option value="silent">Stil</option>
+       </select></label>
+       <button class="btn" type="button" data-listen="${kind}" disabled aria-label="${label} beluisteren">Luister</button>
++    </div>
++    <div data-season="${kind}" hidden>
++      <label class="notice-check"><input type="checkbox" name="${kind}Theme" disabled>Geluid laten meewisselen met het logo</label>
++      <p>Bij een feestdagenlogo hoor je de bijbehorende variant. Anders hoor je de gewone toon.</p>
++      <details><summary>Alle thema’s beluisteren</summary>
++        <div class="notice-sound">
++          <label class="field">Voorbeeld voor ${label.toLowerCase()}<select data-example="${kind}">
++            ${Array.from(themeNames,([key,title])=>`<option value="${key}">${title}</option>`).join('')}
++          </select></label>
++          <button type="button" class="btn" data-demo-tone="${kind}">Afspelen</button>
++        </div>
++      </details>
+     </div>`;
+   }
+   async function mount(root,background,calendarOnly=false){
+@@ -161,6 +188,8 @@
+     const say=text=>{get('[data-result]').textContent=text;};
+     const kinds=calendarOnly?['calendar']:['mail','calendar'];
+     const field=kind=>get(`[name=${kind}Sound]`);
++    const follow=kind=>get(`[name=${kind}Theme]`);
++    const demo=kind=>get(`[data-demo-tone=${kind}]`);
+     const listen=kind=>get(`[data-listen=${kind}]`);
+     const test=kind=>get(`[data-test-notice=${kind}]`);
+     function display(locked=false){
+@@ -171,15 +200,20 @@
+         if(!locked)field(kind).value=tone;
+         field(kind).disabled=test(kind).disabled=locked;
+         listen(kind).disabled=locked||!tones.has(tone);
++        const themed=lentegloed(tone);
++        get(`[data-season=${kind}]`).hidden=!themed;
++        if(!locked)follow(kind).checked=settings[kind+'Theme'];
++        follow(kind).disabled=demo(kind).disabled=locked||!themed;
+       }
+     }
+     if(android){if(!calendarOnly)void background();get('[data-notice-os]').onclick=()=>native('settings').catch(e=>say(e.message));}
+     try{settings=await status();if(!root.isConnected)return;display();}
+     catch{say('De meldingsinstellingen zijn niet bereikbaar.');return;}
+     async function change(e){
+-      const isSound=kinds.some(kind=>e.target===field(kind));
++      const isSound=kinds.some(kind=>e.target===field(kind)||e.target===follow(kind));
+       const next={mail:mail.checked,calendar:calendar.checked,lead:Number(lead.value),...sounds(settings)};
+       for(const kind of kinds)next[kind+'Sound']=sound(field(kind).value);
++      for(const kind of kinds)next[kind+'Theme']=follow(kind).checked;
+       if(isSound){playing?.pause();playing=null;}
+       display(true);
+       try{
+@@ -195,9 +229,15 @@
+     }
+     mail.onchange=calendar.onchange=lead.onchange=change;
+     for(const kind of kinds){
+-      field(kind).onchange=change;
+-      listen(kind).onclick=async()=>{
+-        try{await play(field(kind).value);say('Voorbeeld van '+tones.get(field(kind).value)+'.');}
++      field(kind).onchange=follow(kind).onchange=change;
++      listen(kind).onclick=()=>preview(activeTheme(kind));
++      demo(kind).onclick=()=>preview(get(`[data-example=${kind}]`).value);
++      async function preview(theme){
++        const tone=field(kind).value;
++        try{
++          await play(tone,theme);
++          say('Voorbeeld van '+tones.get(tone)+(lentegloed(tone)?' · '+themeNames.get(theme):'')+'.');
++        }
+         catch{say('Afspelen lukt niet. Controleer of geluid is toegestaan.');}
+       };
+       test(kind).onclick=async()=>{
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- orig97/dist/profile-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/profile-ui.js	2026-12-18 22:49:47.935930113 +0000
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.97.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.98.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/dist/sw.js webshade-mail/dist/sw.js
+--- orig97/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/sw.js	2026-12-18 22:49:47.951248700 +0000
+@@ -1,7 +1,9 @@
+-const CACHE = 'webshade-mail-shell-0.6.97';
++const CACHE = 'webshade-mail-shell-0.6.98';
+ const SHELL = [
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
++  ...['lente_zijde','lente_parel'].flatMap(tone=>
++    'fireworks champagne valentine carnival easter kingsday liberation summer halloween lantern sinterklaas advent christmas birthday standard'.split(' ').map(theme=>'/sounds/'+tone+'_'+theme+'.mp3')),
+   '/sounds/dauw.wav', '/sounds/zijde.wav', '/sounds/luwte.wav', '/sounds/linnen.wav',
+   '/icons/line-silk.svg',
+   '/icons/line-silk-phone.svg',
+@@ -44,7 +46,7 @@
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.97' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.98' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/package-lock.json webshade-mail/package-lock.json
+--- orig97/package-lock.json	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/package-lock.json	2026-12-18 22:49:47.935635334 +0000
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.97",
++  "version": "0.6.98",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.97",
++      "version": "0.6.98",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/package.json webshade-mail/package.json
+--- orig97/package.json	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/package.json	2026-12-18 22:49:47.935548965 +0000
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.97",
++  "version": "0.6.98",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/packaging/android/app/build.gradle webshade-mail/packaging/android/app/build.gradle
+--- orig97/packaging/android/app/build.gradle	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/android/app/build.gradle	2026-12-18 22:49:47.951289791 +0000
+@@ -122,7 +122,7 @@
+ // Use the very same local sounds for previews and native background alerts.
+ def soundRes = layout.buildDirectory.dir('generated/soundRes')
+ tasks.register('copyNotificationSounds', Sync) {
+-    from(rootProject.file('../../dist/sounds')) { include '*.wav' }
++    from(rootProject.file('../../dist/sounds')) { include '*.wav', 'lente_*.mp3' }
+     into(soundRes.map { it.dir('raw') })
+ }
+ android.sourceSets.main.res.srcDir(soundRes)
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+--- orig97/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java	2026-12-18 22:49:47.952699864 +0000
+@@ -33,24 +33,46 @@
+     }
+     private static String sound(String value) {
+         switch(value) {
+-            case "dauw": case "zijde": case "luwte": case "linnen": case "silent": return value;
++            case "lente_zijde": case "lente_parel": case "dauw": case "zijde": case "luwte": case "linnen": case "silent": return value;
+             default: return "system";
+         }
+     }
+     private static String selection(SharedPreferences p,String key) {
+         return sound(p.getString(key,"system"));
+     }
++    private static String holidayLabel(Holiday h) {
++        switch(h) {
++            case CHRISTMAS:return "Kerst"; case SINTERKLAAS:return "Sinterklaas";
++            case VALENTINE:return "Valentijn"; case EASTER:return "Pasen";
++            case FIREWORKS:return "Oud en nieuw"; case CHAMPAGNE:return "Nieuwjaar";
++            case CARNIVAL:return "Carnaval"; case KINGSDAY:return "Koningsdag";
++            case LIBERATION:return "Bevrijdingsdag"; case SUMMER:return "Zomer";
++            case HALLOWEEN:return "Halloween"; case LANTERN:return "Sint-Maarten";
++            case ADVENT:return "Advent & Sinterklaas"; case BIRTHDAY:return "Verjaardag";
++            default:return "Standaard";
++        }
++    }
+     // A channel's sound is persistent and user-controlled in Android. Keep the
+     // original IDs for system settings and reuse at most one per preset and kind.
+     private static String selectedChannel(Context context,String base) {
+         boolean mail=MAIL.equals(base);
+         String tone=selection(prefs(context),mail?"mailSound":"calendarSound");
+         if("system".equals(tone))return base;
++        // Android fixes the sound URI on first creation. Create a channel only
++        // when this specific combination is actually used, even in the worker.
++        String label=tone.substring(0,1).toUpperCase(Locale.ROOT)+tone.substring(1);
++        if(tone.startsWith("lente_")) {
++            Holiday h=prefs(context).getBoolean(mail?"mailTheme":"calendarTheme",true)
++                ?StartupBrand.currentHoliday(context):Holiday.NONE;
++            label=tone.equals("lente_zijde")?"Zijde":"Parel";
++            if(h!=Holiday.NONE)label+=" · "+holidayLabel(h);
++            tone+="_"+(h==Holiday.NONE?"standard":h.name().toLowerCase(Locale.ROOT));
++        }
+         String id=base+"."+tone;
+         NotificationManager nm=manager(context);
+         if(nm.getNotificationChannel(id)==null) {
+             boolean silent="silent".equals(tone);
+-            String name=silent?"Stil":tone.substring(0,1).toUpperCase(Locale.ROOT)+tone.substring(1);
++            String name=silent?"Stil":label;
+             NotificationChannel channel=new NotificationChannel(id,(mail?"Nieuwe mail":"Afspraakherinneringen")+" · "+name,
+                 silent?NotificationManager.IMPORTANCE_LOW:mail?NotificationManager.IMPORTANCE_DEFAULT:NotificationManager.IMPORTANCE_HIGH);
+             if(silent)channel.setSound(null,null);
+@@ -83,6 +105,7 @@
+         SharedPreferences p=prefs(context);
+         return new JSONObject().put("mail",p.getBoolean("mail",false)).put("calendar",p.getBoolean("calendar",false))
+             .put("mailSound",selection(p,"mailSound")).put("calendarSound",selection(p,"calendarSound"))
++            .put("mailTheme",p.getBoolean("mailTheme",true)).put("calendarTheme",p.getBoolean("calendarTheme",true))
+             .put("lead",p.getInt("lead",15)).put("allowed",allowed(context));
+     }
+     private static void schedule(Context context,long time) {
+@@ -101,6 +124,9 @@
+         for(String key:new String[]{"mailSound","calendarSound"}) {
+             if(input.has(key))edit.putString(key,sound(input.optString(key)));
+         }
++        for(String key:new String[]{"mailTheme","calendarTheme"}) {
++            if(input.has(key))edit.putBoolean(key,input.getBoolean(key));
++        }
+         if(!mail||!p.getBoolean("mail",false)){edit.remove("cursor");manager(context).cancel(71);}
+         if(!calendar||lead!=p.getInt("lead",15)){
+             edit.remove("plan");schedule(context,0);manager(context).cancel(72);
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java
+--- orig97/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java	2026-12-18 22:49:47.951704009 +0000
+@@ -38,6 +38,12 @@
+         return prefs(context).getBoolean("holidays", true);
+     }
+ 
++    static Holiday currentHoliday(Context context) {
++        SharedPreferences store = prefs(context);
++        return holidaysEnabled(context) ? Holiday.forDate(LocalDate.now(),
++            store.getStringSet("disabled", Collections.emptySet()), store.getInt("birthday", 0)) : Holiday.NONE;
++    }
++
+     static JSONObject options(Context context) {
+         SharedPreferences store = prefs(context);
+         JSONObject result = new JSONObject();
+@@ -80,7 +86,7 @@
+         SharedPreferences store = prefs(context);
+         reduceMotion = store.getBoolean("reduceMotion", false);
+         Set<String> disabled = store.getStringSet("disabled", Collections.emptySet());
+-        theme = holidaysEnabled(context) ? Holiday.forDate(LocalDate.now(), disabled, store.getInt("birthday", 0)) : Holiday.NONE;
++        theme = currentHoliday(context);
+         int base = 0, accent = 0;
+         switch (theme) {
+             case SINTERKLAAS:
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- orig97/packaging/windows/BUILD.md	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/BUILD.md	2026-12-18 22:49:47.938416051 +0000
+@@ -39,7 +39,7 @@
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.97-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.98-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- orig97/packaging/windows/LEES-MIJ.txt	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/LEES-MIJ.txt	2026-12-18 22:49:47.938460858 +0000
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.97 voor Windows 10 en 11 x64
++Webshade Mail 0.6.98 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.97-x64.msi
++Webshade-Mail-Setup-0.6.98-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- orig97/packaging/windows/WebshadeMail.cs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/WebshadeMail.cs	2026-12-18 22:49:47.938441309 +0000
+@@ -9,7 +9,7 @@
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.97.0")]
++[assembly: AssemblyVersion("0.6.98.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/test/holiday.test.mjs webshade-mail/test/holiday.test.mjs
+--- orig97/test/holiday.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/holiday.test.mjs	2026-12-18 22:50:14.958619971 +0000
+@@ -146,3 +146,14 @@
+   assert.equal(app('2028-12-25',store).api.options().birthday,0);
+   assert.ok(!JSON.stringify([...store]).includes('1225'));
+ });
++
++test('the notification resolver respects enabled, individual exclusions and birthday priority',async()=>{
++  const h=app('2026-12-24');
++  assert.equal(h.api.current(),'christmas');
++  await h.api.setBirthday(1224);
++  assert.equal(h.api.current(),'birthday');
++  await h.api.setTheme('birthday',false);
++  assert.equal(h.api.current(),'christmas');
++  await h.api.setEnabled(false);
++  assert.ok(!h.api.current());
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' '--exclude=*.mp3' '--exclude=bronnen.txt' prev97/webshade-mail/test/notification-sounds.test.mjs webshade-mail/test/notification-sounds.test.mjs
+--- orig97/test/notification-sounds.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/notification-sounds.test.mjs	2026-12-18 22:50:14.958619971 +0000
+@@ -43,7 +43,7 @@
+   await api.start({api:async()=>snapshot,toast:t=>toasts.push(t)});
+   await wait();
+   await api.mount(node,()=>{},calendarOnly);
+-  return {api,get,save,field,calls,prefs,storage,toasts,snapshot,audio,alerts,
++  return {window,api,get,save,field,calls,prefs,storage,toasts,snapshot,audio,alerts,
+     read:()=>JSON.parse(storage.get(prefix+'settings')),async update(){api.refresh();await tick();await wait();}};
+ }
+ test('soft keys are distinct finite 24 kHz mono WAVs that fade to silence without clipping',()=>{
+@@ -98,3 +98,51 @@
+   assert.equal(f.alerts.length,1);assert.equal(f.toasts.length,0);
+   assert.match(f.get('[data-result]').textContent,/geluid niet afspelen/);
+ });
++
++test('Lentegloed follows the live logo on delivery and has independent switches',async()=>{
++  const f=await setup({saved:{mail:true,calendar:true,mailSound:'lente_zijde',calendarSound:'lente_parel'}});
++  let current='christmas';
++  f.window.MailHoliday={current:()=>current};
++  assert.equal(f.field('mailTheme').checked,true);
++  await f.save('calendarTheme',false);
++  f.snapshot.inboxes=[{key:'a',max:3,unread:[3]}];
++  f.snapshot.alarms=[{key:'apt',start:Date.now()+10000,due:Date.now()-1}];
++  await f.update();
++  assert.deepEqual(f.audio,['/sounds/lente_zijde_christmas.mp3','/sounds/lente_parel_standard.mp3']);
++  current='birthday';
++  await f.get('[data-listen=mail]').onclick();
++  assert.equal(f.audio.at(-1),'/sounds/lente_zijde_birthday.mp3');
++  current=null;
++  await f.get('[data-listen=mail]').onclick();
++  assert.equal(f.audio.at(-1),'/sounds/lente_zijde_standard.mp3');
++  current='fireworks';
++  await f.save('mailTheme',false);
++  await f.get('[data-test-notice=mail]').onclick();
++  assert.equal(f.audio.at(-1),'/sounds/lente_zijde_standard.mp3');
++  await f.api.enableCalendar();
++  assert.equal(f.read().mailTheme,false);
++  assert.equal(f.read().calendarTheme,false);
++});
++test('all 30 previews exist, play locally and leave the selected logo and sounds untouched',async()=>{
++  const f=await setup({saved:{mailSound:'lente_zijde',calendarSound:'lente_parel'}});
++  const before=f.read();
++  for(const kind of ['mail','calendar']){
++    for(const holiday of 'standard valentine carnival easter kingsday liberation summer halloween lantern sinterklaas advent christmas fireworks champagne birthday'.split(' ')){
++      f.get('[data-example='+kind+']').value=holiday;
++      await f.get('[data-demo-tone='+kind+']').onclick();
++      const path='/sounds/'+before[kind+'Sound']+'_'+holiday+'.mp3';
++      assert.equal(f.audio.at(-1),path);
++      assert.ok(readFileSync(new URL('../dist'+path,import.meta.url)).length>15000);
++    }
++  }
++  assert.equal(new Set(f.audio).size,30);
++  assert.deepEqual(f.read(),before);
++});
++test('calendar-only Android settings preserve disabled mail themes and local preview',async()=>{
++  const f=await setup({android:true,calendarOnly:true,saved:{mailSound:'lente_parel',mailTheme:false}});
++  await f.save('calendarSound','lente_zijde');
++  await f.save('calendarTheme',false);
++  assert.equal(f.prefs.mailTheme,false);
++  assert.equal(f.prefs.calendarTheme,false);
++  assert.equal(f.prefs.mailSound,'lente_parel');
++});

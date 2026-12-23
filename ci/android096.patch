@@ -1,0 +1,748 @@
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/README.md webshade-mail/README.md
+--- base/README.md	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/README.md	2026-12-18 19:55:48.055575999 +0000
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.95
++# Webshade Mail 0.6.96
+ 
+ Open **Contacten** tussen Agenda en Notities. Beheer lokale contacten, zoek op naam, telefoon, bedrijf of e-mailadres en filter op groepen, favorieten of Google-account. Kies bovenaan de afzender. Groepen, notities en extra gegevens blijven in het lokale profiel. Met **Google-contact openen** kun je bij schrijftoegang de oorspronkelijke Google-gegevens bewerken. Instellingen vind je bovenaan of op je telefoon bij Meer opties.
+ 
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/app.js webshade-mail/dist/app.js
+--- base/dist/app.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/app.js	2026-12-18 19:59:23.726067547 +0000
+@@ -212,6 +212,7 @@
+     if(!times||!target)return;
+     try{
+       messageBodies.invalidate(id,target);
++      window.MailToDo?.invalidate();
+       let changed=false;
+       for(const row of [...S.messages,S.selected]){
+         if(!row||sourceId(row)!==id)continue;
+@@ -1380,7 +1381,7 @@
+     window.MailToDo?.mount({S,esc,icon,account,colorStyle,listContact,markerValue,fmtTime,sourceId,
+       read:(accountId,filter,options)=>messagePage({accountId,folder:'inbox',serverFolder:false,
+         filter:filter==='flag'?'followUp':filter==='all'?'marked':'all',starred:filter==='star',offline:true},options),
+-      open:openToDo});
++      open:openToDo,responses,openResponseHistory});
+     window.MailSwipe?.bindEdges?.($('#mail-items'),edgeContext,pullMailbox);
+     window.MailAppearance?.syncControls?.();renderSidebar();renderReader();renderOfflineStatus();renderUpdateNotice();setMobileNav(false,{restoreFocus:false});
+   }
+@@ -2063,7 +2064,7 @@
+     const fullDate=validDate?sentAt.toLocaleString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Datum onbekend';
+     const envelope=`<details class="message-envelope"><summary aria-label="${esc(`Berichtgegevens. Van ${from.name||from.address||'Onbekende afzender'}. ${shortDate}`)}"><strong>${esc(from.name||from.address||'Onbekende afzender')}</strong><time${validDate?` datetime="${esc(m.date)}"`:""}>${esc(shortDate)}</time>${icon('chevron')}</summary><dl><dt>Van</dt><dd>${esc(recipients(m.from))}</dd><dt>Aan</dt><dd>${esc(recipients(m.to)||a?.email)}</dd>${cc?`<dt>Cc</dt><dd>${esc(recipients(m.cc))}</dd>`:''}<dt>Datum</dt><dd>${esc(fullDate)}</dd><dt>Account</dt><dd>${esc(a?.label)} · ${esc(a?.email)}</dd></dl></details>`;
+     const remote=m.hasRemoteImages===true||/<img[^>]+src\s*=\s*["']?https?:/i.test(m.html||'');
+-    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}<div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div>`;
++    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
+     paintMarkers();refreshReadingFrames();
+     const accountId=sourceId(m);
+     async function calendarForMessage(options){
+@@ -2451,15 +2452,56 @@
+   function signatureShortcut(a,style){
+     return `<button type="button" class="${style} account-signatures" data-action="signatures" data-signatures-for="${esc(a.id)}" aria-label="Handtekeningen voor ${esc(a.email)}">${icon('edit')}Handtekeningen</button>`;
+   }
++  document.addEventListener('input',event=>{
++    if(!event.target.matches?.('.settings-query'))return;
++    const nav=event.target.closest('.settings-directory');
++    const words=event.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
++    let count=0;
++    for(const group of $$('.settings-group',nav)){
++      let hits=0;
++      for(const button of $$('button',group)){
++        button.hidden=!words.every(word=>button.dataset.terms.toLowerCase().includes(word));
++        if(!button.hidden)hits++;
++      }
++      group.hidden=!hits;
++      group.open=words.length?!!hits:!!$('.selected',group);
++      count+=hits;
++    }
++    $('p[role=status]',nav).hidden=!!count;
++  });
++  const settingsWide=matchMedia('(min-width: 930px)');
++  settingsWide.addEventListener?.('change',()=>{
++    const index=$('.settings-index');if(index)index.open=settingsWide.matches;
++  });
+   function settings(tab='accounts',signatureAccountId){
+     setMobileNav(false);cancelAccountDiscovery();S.accountForm=null;
+     if(updateBusy()||S.signature?.saving||(formatPage&&!formatPage.leave()))return;
+     if(S.signature?.dirty&&!confirm('Niet-opgeslagen handtekeningen verlaten?'))return;S.signature=null;
+-    const parts=[['accounts','Accounts'],...(!DEMO?[[ 'connections','Koppelingen'],['notifications','Meldingen']]:[]),['appearance','Weergave'],['compose','Opstellen'],['signatures','Handtekeningen'],['readability','Leesbaarheid & typen'],['storage','Offline & verhuizen'],['updates','Updates'],['app','De app']];
+-    const tabs=`<nav class="settings-tabs" aria-label="Instellingen">
+-      <select class="settings-picker" aria-label="Onderdeel van instellingen">${parts.map(([key,label])=>`<option value="${key}"${key===tab?' selected':''}>${esc(label)}</option>`).join('')}</select>
+-      ${parts.map(([key,label])=>`<button type="button" data-settings="${key}"${tab===key?' class="selected" aria-current="page"':''}>${esc(label)}</button>`).join('')}
+-    </nav>`;
++    const groups=[
++      ['Accounts & koppelingen',[
++        ['accounts','Accounts','mailaccount synchronisatie imap smtp blokkeren google contacten'],
++        ...DEMO?[]:[['connections','Koppelingen','google agenda meet teams microsoft jitsi']]]],
++      ['E-mail',[
++        ...DEMO?[]:[['rules','Regels en afwezigheid','regel testen filters afwezigheidsmelding automatisch antwoord vakantie sieve']],
++        ['compose','Opstellen','lettertype schrijven opmaak punten'],
++        ['signatures','Handtekeningen','ondertekening'],
++        ['images','Afbeeldingen','extern privacy laden']]],
++      ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do']]],
++      ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties']]],
++      ['Toegankelijkheid',[['readability','Leesbaarheid & typen','voorlezen stem snelheid tekstgrootte contrast spelling typehulp berichtopmaak correctie']]],
++      ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag'],['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
++    ].filter(([,items])=>items.length);
++    const current=groups.flatMap(([,items])=>items).find(([key])=>key===tab)?.[1]||'Instellingen';
++    const tabs=`<nav class="settings-tabs settings-directory" aria-label="Instellingen">
++      <details class="settings-index"${matchMedia('(min-width: 930px)').matches?' open':''}>
++        <summary>Instellingen · ${esc(current)}</summary>
++        <input type="search" class="settings-query" aria-label="Zoek in instellingen" placeholder="Zoek in instellingen">
++        ${groups.map(([group,items])=>`<details class="settings-group"${items.some(([key])=>key===tab)?' open':''}>
++          <summary>${esc(group)}</summary>
++          ${items.map(([key,label,terms])=>`<button type="button" data-settings="${key}" data-terms="${esc(group+' '+label+' '+terms)}"${tab===key?' class="selected" aria-current="page"':''}>${esc(label)}</button>`).join('')}
++        </details>`).join('')}
++        <p hidden role="status">Geen instellingen gevonden.</p>
++      </details></nav>`;
+     let body='';
+     if(tab==='accounts')body=`<div class="modal-body" id="account-settings"><div class="setting-row"><h3>Mailaccounts</h3><span data-setting-help="mailaccounts">Elk account heeft een eigen inbox, mappen, agenda en handtekeningen.</span></div>${S.accounts.length>1?'<button type="button" class="btn" data-action="account-order" style="margin-bottom:18px">Accountvolgorde wijzigen</button>':''}${S.accounts.map(a=>`
+       <section class="account-entry" aria-label="${esc(a.email)}"><div class="setting-card">${accountAvatar(a)}<div class="details"><strong>${esc(a.label)}<span class="provider-tag">${a.provider==='gmail'?'Gmail':'IMAP'}</span></strong><small>${esc(a.email)}</small><div class="account-shortcuts"><button type="button" class="action-link" data-format-account="${esc(a.id)}" aria-label="Opstellen voor ${esc(a.email)}">${icon('edit')}Opstellen</button>${signatureShortcut(a,'action-link')}${DEMO?'':`<button type="button" class="action-link" data-server-account="${esc(a.id)}">Regels en afwezigheid</button><button type="button" class="action-link" data-contacts-account="${esc(a.id)}">Google Contacten</button>`}<button type="button" class="action-link account-blocks" data-manage-blocks="${esc(a.id)}">Blokkades beheren</button></div></div><button class="btn small" data-edit-account="${esc(a.id)}">Bewerken</button><button class="btn-icon danger" data-remove-account="${esc(a.id)}" title="Account verwijderen" aria-label="${esc(a.label)} verwijderen">${icon('trash')}</button></div>
+@@ -2479,11 +2521,17 @@
+       <div class="setting-row"><h3>Afbeeldingen</h3><span data-setting-help="externe afbeeldingen">Je kunt afbeeldingen ook per bericht toestaan. In de lokale modus blijven externe afbeeldingen uitgeschakeld.</span></div>
+       <label><input type="checkbox" data-allow-external-images aria-describedby="image-privacy" ${allowExternalImages?'checked':''}><span>Externe afbeeldingen automatisch tonen</span></label>
+       <p class="help-subtle" id="image-privacy">De afzender kan zien dat je een afbeelding hebt geladen.</p></section></div>`;
++    if(tab==='images')body=`<div class="modal-body"><section class="message-image-settings">
++      <h3>Afbeeldingen</h3><label><input type="checkbox" data-allow-external-images aria-describedby="image-privacy" ${allowExternalImages?'checked':''}> Externe afbeeldingen automatisch tonen</label>
++      <p class="help-subtle" id="image-privacy">De afzender kan zien dat je een afbeelding hebt geladen. In de lokale modus blijven externe afbeeldingen geblokkeerd.</p></section></div>`;
++    if(tab==='rules'&&!DEMO)body=`<div class="modal-body"><h3>Regels en afwezigheid</h3>
++      <p>Kies een account om regels te testen of te beheren en automatische antwoorden in te stellen.</p>
++      ${S.accounts.map(a=>`<p><button class="btn" type="button" data-server-account="${esc(a.id)}">${esc(a.email)}</button></p>`).join('')||'<button class="btn" data-settings="accounts">Account toevoegen</button>'}</div>`;
+     if(tab==='storage')body=`<div class="modal-body">
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.95')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.96')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2512,7 +2560,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.95.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.96.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2537,7 +2585,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.95.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.96.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -2930,7 +2978,7 @@
+     if(btn.dataset.formatAccount){settings('compose',btn.dataset.formatAccount);$('#format-account')?.focus({preventScroll:true});return;}
+     if(btn.dataset.settings){
+       settings(btn.dataset.settings);
+-      $('.settings-tabs .selected')?.focus({preventScroll:true});
++      if(!btn.isConnected)(settingsWide.matches?$('.settings-tabs .selected'):$('.settings-index > summary'))?.focus();
+       return;
+     }
+     if(btn.dataset.manageBlocks)return manageBlocks(btn.dataset.manageBlocks,true);
+@@ -3037,9 +3085,15 @@
+     if(action==='message-colors')return editMarkerColors(S.selected);
+     if(action==='message-follow')return editFollowUp(S.selected);
+     if(action==='message-star')return actionMessage(S.selected?.flagged?'unstar':'star');
++    if(action==='message-test-rule'){
++      const m=S.selected,owner=account(sourceId(m));
++      if(!m||m.loading||m.error||!owner||DEMO)return;
++      return window.MailServices.open({account:owner,api,base,modal,closeModal,toast,esc,icon,offline:offlineRequested,
++        previewMessage:{from:(m.from||[]).map(sender=>sender.address).filter(Boolean),subject:m.subject||''}});
++    }
+     if(action==='message-more'){
+       const m=S.selected;if(!m||m.loading||m.error)return;
+-      return modal('Berichtacties',`<div class="modal-body message-actions" data-message-actions><p class="help-copy">${esc(m.subject)}</p><div class="form-grid"><button class="btn" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all">${icon('reply')}Allen beantwoorden</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button><button class="btn" data-action="message-archive">${icon('archive')}Archiveren</button><button class="btn" data-action="message-trash">${icon('trash')}Naar prullenbak</button><button class="btn" data-action="message-unread">${icon('mail')}Als ongelezen markeren</button><button class="btn" data-action="message-follow">${icon('flag')}Opvolgen</button>${m.folder?.toUpperCase()==='INBOX'&&m.from?.[0]?.address?'<button class="btn" data-action="message-watch">'+icon('senderWatch')+(newsletterLabel(m)?'Nieuwsbrief beheren':'Nieuwsbrief volgen')+'</button>':''}<button class="btn" data-action="message-colors">${icon('palette')}Opvolgkleuren…</button><button class="btn" data-action="message-star">${icon('star')}${m.flagged?'Ster verwijderen':'Ster toevoegen'}</button></div><p class="help-subtle">Afzender: ${esc(recipients(m.from))}<br>Aan: ${esc(recipients(m.to))}${m.cc?.length?'<br>Cc: '+esc(recipients(m.cc)):''}<br>Account: ${esc(account()?.email)}</p></div>`);
++      return modal('Berichtacties',`<div class="modal-body message-actions" data-message-actions><p class="help-copy">${esc(m.subject)}</p><div class="form-grid"><button class="btn" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all">${icon('reply')}Allen beantwoorden</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button><button class="btn" data-action="message-archive">${icon('archive')}Archiveren</button><button class="btn" data-action="message-trash">${icon('trash')}Naar prullenbak</button><button class="btn" data-action="message-unread">${icon('mail')}Als ongelezen markeren</button><button class="btn" data-action="message-follow">${icon('flag')}Opvolgen</button>${m.folder?.toUpperCase()==='INBOX'&&m.from?.[0]?.address?'<button class="btn" data-action="message-watch">'+icon('senderWatch')+(newsletterLabel(m)?'Nieuwsbrief beheren':'Nieuwsbrief volgen')+'</button>':''}<button class="btn" data-action="message-colors">${icon('palette')}Opvolgkleuren…</button><button class="btn" data-action="message-star">${icon('star')}${m.flagged?'Ster verwijderen':'Ster toevoegen'}</button>${!DEMO?'<button type="button" class="btn" data-action="message-test-rule">Regel testen op dit bericht</button>':''}</div><p class="help-subtle">Afzender: ${esc(recipients(m.from))}<br>Aan: ${esc(recipients(m.to))}${m.cc?.length?'<br>Cc: '+esc(recipients(m.cc)):''}<br>Account: ${esc(account(sourceId(m))?.email)}</p></div>`);
+     }
+     if(action==='toggle-cc')return $$('.cc-field').forEach(el=>el.hidden=!el.hidden);
+     if(action==='expand-compose'){
+@@ -3104,14 +3158,6 @@
+       form.elements.dateTo.setCustomValidity('');
+       return;
+     }
+-    if(event.target.matches('.settings-tabs .settings-picker')){
+-      const picker=event.target;
+-      settings(picker.value);
+-      // A cancelled switch (e.g. unsaved signature) keeps the previous selection.
+-      if(picker.isConnected)picker.value=$('.settings-tabs .selected').dataset.settings;
+-      else $('.settings-picker')?.focus({preventScroll:true});
+-      return;
+-    }
+     if(event.target.closest('#account-form'))accountDiscoveryChanged(event.target);
+     if(event.target.matches('.marker-palette input[type="radio"]')){
+       const el=event.target,field=el.dataset.markerDefault;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/appearance-layout.css webshade-mail/dist/appearance-layout.css
+--- base/dist/appearance-layout.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/appearance-layout.css	2026-12-18 19:55:48.088137965 +0000
+@@ -859,3 +859,14 @@
+   #reader .reply-actions {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.2fr);gap:4px}
+   #reader .reply-actions .btn {min-width:0;min-height:48px;padding:5px 1px;flex-direction:column;gap:3px;white-space:normal;overflow-wrap:anywhere;font-size:.81rem}
+ }
++
++#reader:has(> .reply-actions){scroll-padding-bottom:6rem}
++#reader > .reply-actions{
++  position:sticky;bottom:0;z-index:4;flex:none;margin:0;
++  justify-content:center;padding:8px 8px max(8px,env(safe-area-inset-bottom));
++  background:var(--surface,#fff);border-top:1px solid var(--line);box-shadow:0 -4px 14px #102e5610;
++}
++#reader > .message-content:has(#message-frame){flex:none}
++@media(min-width:681px){
++  #reader > .reply-actions .btn{min-height:42px}
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/demo.js webshade-mail/dist/demo.js
+--- base/dist/demo.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/demo.js	2026-12-18 19:55:48.056687366 +0000
+@@ -151,7 +151,7 @@
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.95'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.96'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/index.html webshade-mail/dist/index.html
+--- base/dist/index.html	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/index.html	2026-12-18 19:55:48.057222674 +0000
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.95">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.96">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.95">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.96">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.95">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.96">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.95">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.96">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.95">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.95">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.96">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.96">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.96">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.96">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.96">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.96">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.96">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.96">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.95"></script>
++  <script src="/appearance.js?ui=0.6.96"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.95"></script>
++  <script src="/todo.js?ui=0.6.96"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.95"></script>
++  <script src="/profile-ui.js?ui=0.6.96"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.95"></script>
++  <script src="/reader-html.js?ui=0.6.96"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,19 +145,19 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.95"></script>
++  <script src="/message-menu.js?ui=0.6.96"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.95"></script>
+-  <script src="/rich-format.js?ui=0.6.95"></script>
+-  <script src="/compose-format.js?ui=0.6.95"></script>
+-  <script src="/google-contacts.js?ui=0.6.95"></script>
+-  <script src="/address-book.js?ui=0.6.95"></script>
+-  <script src="/server-forms.js?ui=0.6.95"></script>
+-  <script src="/mail-services.js?ui=0.6.95"></script>
+-  <script src="/app.js?ui=0.6.95"></script>
++  <script src="/local-fonts.js?ui=0.6.96"></script>
++  <script src="/rich-format.js?ui=0.6.96"></script>
++  <script src="/compose-format.js?ui=0.6.96"></script>
++  <script src="/google-contacts.js?ui=0.6.96"></script>
++  <script src="/address-book.js?ui=0.6.96"></script>
++  <script src="/server-forms.js?ui=0.6.96"></script>
++  <script src="/mail-services.js?ui=0.6.96"></script>
++  <script src="/app.js?ui=0.6.96"></script>
+ </body>
+ </html>
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/mail-services.css webshade-mail/dist/mail-services.css
+--- base/dist/mail-services.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/mail-services.css	2026-12-18 19:53:17.309798784 +0000
+@@ -14,3 +14,7 @@
+ @media(max-width:680px){.mail-services .btn,.mail-grant .btn{min-height:44px}.mail-services .ms-tools{gap:.65rem}.mail-services .ms-tools .btn{flex-grow:1}}
+ 
+ .ms-script,[data-script]{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.ms-script{font-size:.93em;line-height:1.55;user-select:text}
++
++.sf-preview{margin-block:1rem 0;padding:.75rem;border:1px solid var(--border);border-radius:.5rem;min-width:0}
++.sf-preview summary{cursor:pointer;font-weight:600;min-height:2rem}
++.sf-preview [data-preview-result]{margin-bottom:0;overflow-wrap:anywhere}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/mail-services.js webshade-mail/dist/mail-services.js
+--- base/dist/mail-services.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/mail-services.js	2026-12-18 19:56:23.816987135 +0000
+@@ -72,7 +72,7 @@
+     function refreshOnReturn(){
+       if(!active()){detach();return;}
+       if(!data||busy||dirty||offline()||document.hidden||Date.now()-lastRead<15000||
+-        view.querySelector('[data-mail-action="updateRule"]')||view.contains(document.activeElement))return;
++        view.querySelector('[data-rule-preview][open]')||view.querySelector('[data-mail-action="updateRule"]')||view.contains(document.activeElement))return;
+       const scroll=pane.scrollTop;
+       void run(async()=>{await load();if(active())pane.scrollTop=scroll;},'Serverinstellingen ophalen…');
+     }
+@@ -102,7 +102,7 @@
+         if(data.external){
+           view.innerHTML=toolbar()+'<h3>Actieve serverregels · alleen lezen</h3>'+
+             '<p class="ms-sub">Script <strong>'+esc(data.name)+'</strong> wordt buiten Webshade beheerd. Wijzig de regels in de oorspronkelijke webmail. Webshade laat dit script actief.</p>'+
+-            '<div class="sf-panels" data-script></div>';
++            '<p class="ms-sub">Regel testen is niet beschikbaar voor een extern script.</p><div class="sf-panels" data-script></div>';
+           const list=view.querySelector('[data-script]');
+           const parts=data.script.split(/(?=^#\s*rule:\s*\[)/gmi);
+           for(const part of parts.slice(0,200)){
+@@ -120,7 +120,12 @@
+           if(!data.script.trim())list.textContent='Het actieve script is leeg.';
+           return;
+         }
+-        view.innerHTML=toolbar()+explanation()+window.MailServerForms.form(k,data,folders,esc);
++        view.innerHTML=toolbar()+explanation()+window.MailServerForms.form(k,data,folders,esc,ctx.previewMessage);
++        const panel=view.querySelector('[data-rule-preview]');
++        window.MailServerForms.fillPreview(panel,ctx.previewMessage);
++        if(ctx.previewMessage&&panel)requestAnimationFrame(()=>{
++          if(panel.isConnected)panel.closest('section').scrollIntoView({block:'start'});
++        });
+         return;
+       }
+       if(k==='sieve'){
+@@ -208,9 +213,19 @@
+       chosen=select.value;void run(init,'Instellingen openen…');
+     };
+     view.oninput=e=>{
+-      const kind=e.target.closest('form')?.dataset.mailAction;
++      const form=e.target.closest('form');
++      const output=(form?.matches('.sf-rule-form')||e.target.closest('[data-rule-preview]'))&&view.querySelector('[data-preview-result]');
++      if(output)output.textContent='';
++      if(e.target.closest('[data-rule-preview]'))return;
++      const kind=form?.dataset.mailAction;
+       if(kind)dirty=!dirty||dirty===kind?kind:'both';
+     };
++    view.addEventListener('keydown',e=>{
++      if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-rule-preview] input')){
++        e.preventDefault();
++        if(data&&!busy)window.MailServerForms.runPreview(provider(),view.querySelector('.sf-rule-form'),e.target.closest('[data-rule-preview]'),data);
++      }
++    });
+     view.addEventListener('submit',e=>{
+       e.preventDefault();if(!data||busy)return;
+       const f=e.target,kind=f.dataset.mailAction,isAway=kind==='vacation';
+@@ -233,6 +248,10 @@
+     view.onclick=e=>{
+       const target=e.target.closest('button');
+       if(!target||busy)return;
++      if(target.matches('[data-preview-rule]')){
++        window.MailServerForms.runPreview(provider(),view.querySelector('.sf-rule-form'),target.closest('[data-rule-preview]'),data);
++        return;
++      }
+       const action=target.dataset.service,id=target.dataset.removeRule;
+       if(target.matches('[data-edit-rule],[data-cancel-rule]')){
+         const form=view.querySelector('.sf-rule-form');
+@@ -241,6 +260,7 @@
+         if(dirty==='both')dirty='vacation';
+         else if(dirty!=='vacation')dirty='';
+         window.MailServerForms.edit(provider(),form,rule);
++        view.querySelector('[data-preview-result]').textContent='';
+         form.scrollIntoView({block:'nearest'});
+         if(rule)form.elements.namedItem('from')?.focus({preventScroll:true});
+         return;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- base/dist/profile-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/profile-ui.js	2026-12-18 19:55:48.056834245 +0000
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.95.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.96.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/server-forms.js webshade-mail/dist/server-forms.js
+--- base/dist/server-forms.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/server-forms.js	2026-12-18 19:56:23.817292651 +0000
+@@ -67,7 +67,59 @@
+     return folder?.path&&!folder.disabled&&!/^\\?(?:Trash|Junk|Spam|Drafts|Sent|Inbox)$/i.test(folder.specialUse||'')&&
+       !/^(?:inbox|trash|junk|spam|prullenbak|verwijderde items|ongewenste e-mail|drafts|sent|verzonden|concepten)$/i.test(folder.name||folder.path);
+   }
+-  function ruleForm(provider,data,choices,esc){
++  // The preview evaluates only the selected rule, never the active server script.
++  // Default Sieve comparison folds ASCII only. Gmail may use search syntax;
++  // a local preview cannot faithfully interpret that syntax.
++  const asciiFold=value=>String(value??'').replace(/[A-Z]/g,c=>c.toLowerCase());
++  function previewRule(provider,rule,sample){
++    const froms=(sample.from||[]).filter(Boolean);
++    const subject=sample.subject??'';
++    const action=[rule.folder?'Verplaatsen naar '+rule.folder:'',rule.archive?'Archiveren':'',
++      rule.markRead?'Als gelezen markeren':'',rule.star?(provider==='microsoft'?'Hoge prioriteit geven':'Ster toevoegen'):''].filter(Boolean).join(' · ');
++    if(!['sieve','gmail','microsoft'].includes(provider)||(!rule.from&&!rule.subject)||!action)return {status:'unsupported',action:''};
++    if(provider==='gmail'&&[rule.from,rule.subject].some(v=>/[{}():"*]|(?:^|\s)(?:(?:OR|AND|NOT)\b|-)/i.test(v||''))){
++      return {status:'unsupported',action};
++    }
++    const fold=provider==='sieve'?asciiFold:v=>String(v??'').toLowerCase();
++    const fromMatch=!rule.from||froms.some(candidate=>provider==='microsoft'?
++      fold(candidate)===fold(rule.from):fold(candidate).includes(fold(rule.from)));
++    const subjectMatch=!rule.subject||fold(subject).includes(fold(rule.subject));
++    return {status:fromMatch&&subjectMatch?'match':'no-match',action};
++  }
++  function previewPanel(sample){
++    return '<details class="sf-preview" data-rule-preview'+(sample?' open':'')+'><summary>Regel testen</summary>'+
++      hint('Deze proef gebeurt lokaal. Er wordt niets opgeslagen, verplaatst of verstuurd.')+
++      (sample?'<p class="sf-hint">De proefvelden zijn ingevuld met het geopende bericht. Kies Bewerken bij een regel of vul hierboven voorwaarden en een actie in.</p>':'')+
++      '<div class="sf-times">'+field('Afzender van proefbericht',blank('previewFrom',320))+
++      field('Onderwerp van proefbericht',blank('previewSubject',998))+'</div>'+
++      '<button type="button" class="btn" data-preview-rule>Proef uitvoeren</button>'+
++      '<p class="sf-hint" data-preview-result role="status" aria-atomic="true"></p></details>';
++  }
++  function fillPreview(panel,sample){
++    if(!sample||!panel)return;
++    const field=name=>panel.querySelector('[name='+name+']');
++    field('previewFrom').value=sample.from.join(', ');
++    field('previewSubject').value=sample.subject;
++  }
++  function runPreview(provider,form,panel,data){
++    const out=panel.querySelector('[data-preview-result]');
++    out.textContent='';
++    try{
++      const payload=collect(provider,form,data);
++      const from=panel.querySelector('[name=previewFrom]').value.trim();
++      const subject=panel.querySelector('[name=previewSubject]').value;
++      if(!from&&!subject.trim())throw new Error('Vul de afzender of het onderwerp van een proefbericht in.');
++      const result=previewRule(provider,payload,{from:from.split(',').map(a=>a.trim()),subject});
++      if(result.status==='unsupported'){
++        out.textContent='Deze zoekopdracht kan Webshade niet lokaal beoordelen. Gebruik eenvoudige voorwaarden voor de lokale proef.';
++        return;
++      }
++      out.textContent=(result.status==='match'?'Verwachte actie: '+result.action+'.':'Deze regel lijkt niet van toepassing.')+
++        ' Dit is een lokale inschatting. De server en andere regels kunnen de uitkomst beïnvloeden.';
++    }catch(error){out.textContent=error.message;}
++  }
++
++  function ruleForm(provider,data,choices,esc,sample){
+     const ms=provider==='microsoft',sieve=provider==='sieve';
+     if(sieve&&!data.canFile)return hint('Deze mailserver kan via Sieve geen berichten verplaatsen.');
+     if(sieve&&!choices.length)return hint('Er is nog geen doelmap beschikbaar. Maak een eigen mailmap aan en vernieuw de lijst.');
+@@ -82,7 +134,7 @@
+         (ms?'':check('archive','Archiveren'))+check('markRead','Als gelezen markeren')+check('star',ms?'Hoge prioriteit geven':'Ster toevoegen')+'</div>')+
+       (provider==='gmail'?'<p class="sf-warning" data-replace-filter hidden>Webshade maakt eerst het nieuwe Gmail-filter aan en verwijdert daarna het oude. Beide filters kunnen kort tegelijk actief zijn.</p>':'')+
+       '<div class="sf-foot"><button type="button" class="btn" data-cancel-rule hidden>Annuleren</button>'+
+-      button('Regel toevoegen')+'</div></form>';
++      button('Regel toevoegen')+'</div></form>'+previewPanel(sample);
+   }
+ 
+   function rulesList(provider,rules,canEdit,esc){
+@@ -99,13 +151,13 @@
+       (help&&rules.some(rule=>!rule.editable)?hint(help):'');
+   }
+ 
+-  function form(provider,data,folders,esc){
++  function form(provider,data,folders,esc,sample){
+     const choices=provider==='sieve'?(folders||[]).filter(destination):[];
+     const canEdit=provider!=='sieve'||(data.canFile&&choices.length>0);
+     return '<div class="sf-panels"><section><h3 id="sf-vac-title">Afwezigheidsmelding</h3>'+
+       vacationForm(provider,data,esc)+'</section><section><h3>Regels voor inkomende mail</h3>'+
+       (provider==='sieve'&&data.canFile?hint('De eerste passende regel bepaalt naar welke map het bericht gaat.'):'')+
+-      rulesList(provider,data.rules,canEdit,esc)+ruleForm(provider,data,choices,esc)+'</section></div>';
++      rulesList(provider,data.rules,canEdit,esc)+ruleForm(provider,data,choices,esc,sample)+'</section></div>';
+   }
+ 
+   // Change only the rule editor. Leave any unsaved vacation text in place.
+@@ -117,6 +169,7 @@
+     form.querySelector('#sf-rule-title').textContent=editing?'Regel bewerken':'Nieuwe regel';
+     form.querySelector('[type="submit"]').textContent=editing?'Wijzigingen opslaan':'Regel toevoegen';
+     form.querySelector('[data-cancel-rule]').hidden=!editing;
++
+     const el=name=>form.elements.namedItem(name);
+     el('from').value=rule?.from||'';
+     el('subject').value=rule?.subject||'';
+@@ -179,5 +232,5 @@
+     if(sieve)return {...result,subject};
+     return {...result,subject,contactsOnly:checked('contactsOnly'),domainOnly:checked('domainOnly')};
+   }
+-  return {form,edit,collect};
++  return {form,edit,collect,fillPreview,runPreview,previewRule};
+ })();
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/settings-help.css webshade-mail/dist/settings-help.css
+--- base/dist/settings-help.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/settings-help.css	2026-12-18 19:55:48.088137965 +0000
+@@ -253,3 +253,29 @@
+ .notice-sound .btn{min-height:44px;padding-inline:.7rem}
+ .calendar-notice-options .integration-tools{display:flex;flex-wrap:wrap;gap:.65rem}
+ @media(max-width:370px){.notice-sound{grid-template-columns:minmax(0,1fr)}.notice-sound .btn{justify-self:start}}
++
++#modal .settings-directory.settings-tabs{
++  display:block;overflow:auto;max-height:48dvh;padding:.5rem .75rem;
++  background:var(--surface,#fff);color:var(--ink);border-bottom:1px solid var(--line)
++}
++#modal .settings-directory summary{padding:.68rem .25rem;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
++#modal .settings-query{width:100%;min-width:0;padding:.65rem;border:1px solid var(--line);border-radius:8px;font:inherit;color:inherit;background:var(--surface,#fff)}
++#modal .settings-group{border-bottom:1px solid var(--line)}
++#modal .settings-directory .settings-group button{
++  display:block;width:100%;text-align:left;padding:.65rem .8rem;white-space:normal;
++  overflow-wrap:anywhere;border:0;border-radius:8px;min-height:42px
++}
++#modal .settings-directory .settings-group button.selected{background:var(--blue);color:white}
++#modal .settings-directory [hidden]{display:none!important}
++#modal .settings-directory :focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
++@media(min-width:930px){
++  #modal[open]:has(> .settings-directory){
++    display:grid;grid-template-columns:clamp(205px,16vw,270px) minmax(0,1fr);
++    grid-template-rows:auto minmax(0,1fr) auto;height:86dvh;min-width:min(825px,90vw)
++  }
++  #modal:has(> .settings-directory) > .modal-head{grid-column:1/-1}
++  #modal > .settings-tabs.settings-directory{grid-column:1;grid-row:2/4;max-height:none;border-right:1px solid var(--line)}
++  #modal .settings-index > summary{display:none}
++  #modal:has(> .settings-directory) > .modal-body{grid-column:2;grid-row:2;min-width:0}
++  #modal:has(> .settings-directory) > .modal-foot{grid-column:2;grid-row:3}
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/sw.js webshade-mail/dist/sw.js
+--- base/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/sw.js	2026-12-18 19:55:48.056644452 +0000
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.95';
++const CACHE = 'webshade-mail-shell-0.6.96';
+ const SHELL = [
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+@@ -44,7 +44,7 @@
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.95' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.96' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/todo.css webshade-mail/dist/todo.css
+--- base/dist/todo.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/todo.css	2026-12-18 19:59:23.728423821 +0000
+@@ -152,3 +152,7 @@
+   html[data-folders-pane="false"] #workspace:has(#todo-pane:not([hidden])) > :is(#mail-list-pane,#reader,#todo-pane,#notes-pane,#calendar-pane){grid-row:1}
+   html[data-folders-pane="false"] #workspace:has(#todo-pane:not([hidden])) > #mail-list-pane:not(.todo-visible){grid-template-rows:minmax(0,1fr) auto}
+ }
++#todo-pane .todo-entry{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
++#todo-pane .todo-entry .todo-row{min-width:0;flex:1;border:0}
++#todo-pane [data-todo-history]{display:flex;align-items:center;flex-wrap:wrap;max-width:84px}
++#todo-pane [data-todo-history] button.response-icon{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:34px}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/dist/todo.js webshade-mail/dist/todo.js
+--- base/dist/todo.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/todo.js	2026-12-18 19:59:23.726449747 +0000
+@@ -148,6 +148,12 @@
+     list.onclick=event=>{
+       const button=event.target.closest('button');
+       if(!button||!active())return;
++      if(button.dataset.history){
++        event.stopPropagation();
++        const item=rows[Number(button.closest('[data-todo-history]').dataset.todoHistory)];
++        if(item)ctx.openResponseHistory(item,button.dataset.history);
++        return;
++      }
+       if(button.hasAttribute('data-todo-more'))return load(true);
+       if(button.hasAttribute('data-todo-retry'))return load();
+       const row=rows[Number(button.dataset.todoRow)];
+@@ -230,10 +236,11 @@
+       const from=listContact(m.from?.[0]?.name,m.from?.[0]?.address,'Onbekende afzender');
+       const subject=m.subject||'(Geen onderwerp)',flag=m.followUp&&m.followUp!=='done';
+       const label=[flag&&'Vlaggetje',m.flagged&&'Ster',!m.seen&&'Ongelezen',from,subject,name].filter(Boolean).join(' · ');
+-      return `<button type="button" data-todo-row="${i}" class="todo-row${m.seen?'':' unread'}" style="${colorStyle(a)}" title="${esc([from,subject,a.email||name].join(' · '))}" aria-label="${esc(label)}">
++      const history=ctx.responses(m,'list');
++      return `<div class="todo-entry"><button type="button" data-todo-row="${i}" class="todo-row${m.seen?'':' unread'}" style="${colorStyle(a)}" title="${esc([from,subject,a.email||name].join(' · '))}" aria-label="${esc(label)}">
+         <span class="todo-marks">${flag?`<span data-marker="${markerValue(m,'flagColor')}">${icon('flag')}</span>`:''}${m.flagged?`<span data-marker="${markerValue(m,'starColor')}">${icon('star')}</span>`:''}</span>
+         <span class="todo-subject">${esc(subject)}</span><time>${esc(fmtTime(m.date))}</time>
+-        <span class="todo-meta"><span class="todo-source">${esc(name)}</span><span class="todo-sender">${esc(from)}</span></span></button>`;
++        <span class="todo-meta"><span class="todo-source">${esc(name)}</span><span class="todo-sender">${esc(from)}</span></span></button>${history?`<span data-todo-history="${i}">${history}</span>`:''}</div>`;
+     }).join('');
+     if(cursor&&!failed.length)html+='<button type="button" class="action-link todo-more" data-todo-more>Meer laden</button>';
+     list.innerHTML=html;list.scrollTop=firstVisible;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/package-lock.json webshade-mail/package-lock.json
+--- base/package-lock.json	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/package-lock.json	2026-12-18 19:55:48.056382912 +0000
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.95",
++  "version": "0.6.96",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.95",
++      "version": "0.6.96",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/package.json webshade-mail/package.json
+--- base/package.json	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/package.json	2026-12-18 19:55:48.056260469 +0000
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.95",
++  "version": "0.6.96",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- base/packaging/windows/BUILD.md	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/BUILD.md	2026-12-18 19:55:48.058015567 +0000
+@@ -39,7 +39,7 @@
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.95-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.96-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- base/packaging/windows/LEES-MIJ.txt	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/LEES-MIJ.txt	2026-12-18 19:55:48.058111540 +0000
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.95 voor Windows 10 en 11 x64
++Webshade Mail 0.6.96 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.95-x64.msi
++Webshade-Mail-Setup-0.6.96-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- base/packaging/windows/WebshadeMail.cs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/WebshadeMail.cs	2026-12-18 19:55:48.058081104 +0000
+@@ -9,7 +9,7 @@
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.95.0")]
++[assembly: AssemblyVersion("0.6.96.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/test/list-navigation.test.mjs webshade-mail/test/list-navigation.test.mjs
+--- base/test/list-navigation.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/list-navigation.test.mjs	2026-12-18 19:56:23.790535722 +0000
+@@ -514,7 +514,7 @@
+   await clickReaderAction(h,'message-more');
+   const modal=h.nodes.get('modal');assert.equal(modal.open,true);
+   const actions=Array.from(modal.innerHTML.matchAll(/data-action="([^"]+)"/g),match=>match[1]);
+-  assert.deepEqual(actions,['close-modal','reply','reply-all','forward','message-archive','message-trash','message-unread','message-follow','message-watch','message-colors','message-star']);
++  assert.deepEqual(actions,['close-modal','reply','reply-all','forward','message-archive','message-trash','message-unread','message-follow','message-watch','message-colors','message-star','message-test-rule']);
+   assert.match(modal.innerHTML,/Berichtacties/);assert.match(modal.innerHTML,/Opvolgen/);assert.match(modal.innerHTML,/Nieuwsbrief volgen/);assert.match(modal.innerHTML,/Ster toevoegen/);
+   assert.match(reader.innerHTML,/<div id="message-read-aloud" class="reader-speech-compact"><\/div><button[^>]+data-action="message-layout"[^>]+aria-label="Leesbare opmaak"[^>]+aria-pressed="true"[^>]*><svg/);
+   assert.ok(!reader.innerHTML.includes('message-layout-controls'),'The extra layout row is removed');
+@@ -1210,7 +1210,7 @@
+   assert.equal(s.signature.accountId,'b');
+   assert.equal(s.accountId,'a');
+   assert.match(h.nodes.get('signature-settings').innerHTML,/value="b" selected/);
+-  assert.match(dialog.innerHTML,/value="signatures" selected/);
++  assert.match(dialog.innerHTML,/data-settings="signatures"[^>]*aria-current="page"/);
+   assert.equal(h.context.document.activeElement.id,'signature-account');
+   assert.equal(h.calls.length,0);
+   await clickAccountSetting(h,{settings:'signatures'});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' base/test/server-rule-preview.test.mjs webshade-mail/test/server-rule-preview.test.mjs
+--- base/test/server-rule-preview.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/test/server-rule-preview.test.mjs	2026-12-18 19:56:23.817292651 +0000
+@@ -0,0 +1,49 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {runInNewContext} from 'node:vm';
++const window={};
++const src=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
++runInNewContext(src('server-forms.js'),{window});
++const {previewRule,form,runPreview,fillPreview}=window.MailServerForms;
++const sieve={from:'@leverancier.example',subject:'factuur',folder:'Boekhouding'};
++const sample={from:['naam@LEVERANCIER.example'],subject:'Nieuwe FACTUUR'};
++test('Sieve vereist beide voorwaarden, zonder Unicode-folding toe te voegen',()=>{
++  assert.equal(previewRule('sieve',sieve,sample).status,'match');
++  assert.equal(previewRule('sieve',sieve,{...sample,subject:'Bevestiging'}).status,'no-match');
++  assert.equal(previewRule('sieve',sieve,{...sample,from:['ander@example.test']}).status,'no-match');
++  assert.equal(previewRule('sieve',{subject:'é',folder:'Map'},{subject:'É'}).status,'no-match');
++  assert.equal(previewRule('sieve',sieve,sample).action,'Verplaatsen naar Boekhouding');
++});
++test('Outlook vergelijkt hele afzender; Gmail-zoekoperatoren worden niet nagebootst',()=>{
++  const rule={from:'a@example.test',markRead:true,star:true};
++  assert.equal(previewRule('microsoft',rule,{from:['A@example.test']}).status,'match');
++  assert.equal(previewRule('microsoft',rule,{from:['ba@example.test']}).status,'no-match');
++  assert.equal(previewRule('gmail',{...rule,subject:'factuur OR rekening'},sample).status,'unsupported');
++  assert.equal(previewRule('gmail',{subject:'factuur',archive:true},sample).action,'Archiveren');
++});
++test('Proefvelden staan buiten het formulier dat regels opslaat',()=>{
++  const html=form('sieve',{canFile:true,rules:[]},[{path:'Boekhouding'}],x=>x,sample);
++  assert.match(html,/<\/form><details class="sf-preview" data-rule-preview open><summary>Regel testen/);
++  assert.match(html,/<button type="button" class="btn" data-preview-rule>/);
++  assert.match(html,/data-preview-result role="status"/);
++  assert.match(src('app.js'),/const m=S\.selected,owner=account\(sourceId\(m\)\)/);
++});
++test('Proef leest de huidige invoer en schrijft alleen naar tekst in het resultaat',()=>{
++  const fields={from:{value:sieve.from},subject:{value:sieve.subject},folder:{value:'<Boekhouding>'}};
++  const editor={dataset:{mailAction:'createRule'},elements:{namedItem:name=>fields[name]}};
++  const output={textContent:''},from={value:''},subject={value:''};
++  const panel={querySelector:s=>({'[name=previewFrom]':from,'[name=previewSubject]':subject,'[data-preview-result]':output})[s]};
++  fillPreview(panel,sample);
++  runPreview('sieve',editor,panel,{version:'v1'});
++  assert.match(output.textContent,/Verwachte actie: Verplaatsen naar <Boekhouding>/);
++  assert.match(output.textContent,/lokale inschatting/);
++  assert.equal(editor.dataset.mailAction,'createRule');
++  subject.value='Andere mail';
++  runPreview('sieve',editor,panel,{version:'v1'});
++  assert.match(output.textContent,/niet van toepassing/);
++});
++
++test('Een gewone naam en het woord order zijn geen Gmail-zoekoperatoren',()=>{
++  assert.equal(previewRule('gmail',{from:'andre@example.org',subject:'order',star:true},{from:['andre@example.org'],subject:'Order ontvangen'}).status,'match');
++});

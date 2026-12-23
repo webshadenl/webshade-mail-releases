@@ -1,0 +1,601 @@
+diff --git a/README.md b/README.md
+index e65bafb..f7a20ed 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.126
++# Webshade Mail 0.6.127
+ 
+ **Mail bewaren op Android** — Kies onder Instellingen → Offline & verhuizen → Mail op dit toestel bewaren hoeveel dagen je lokaal wilt houden voor alle accounts. De accountwizard toont de synchronisatieperiode voor alle accounts op het toestel. Op een Android-telefoon met een nieuw profiel staat deze standaard op 14 dagen. Bestaande profielen met accounts houden hun periode. Op grotere Android-apparaten is de standaard onbeperkt. Begin bij grote mailboxen bijvoorbeeld met 7 dagen. Elke gesynchroniseerde map gebruikt de ontvangstdatum van de mailserver. De termijn schuift dagelijks op om 00.00 UTC. Gepauzeerde accounts worden na hervatten bijgewerkt. Ook eerder geopende berichten en bijlagen buiten de periode verdwijnen uit de lokale opslag. Oudere mail blijft op de server staan. Verleng de periode om de berichten weer te kunnen vinden. Lokale concepten en nog niet verzonden berichten blijven bewaard.
+ 
+diff --git a/dist/app.js b/dist/app.js
+index f821572..537dbde 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2837,7 +2837,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.126')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.127')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2866,7 +2866,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.126.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.127.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2890,7 +2890,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention)S.mailRetention.days=days;},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.126.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention)S.mailRetention.days=days;},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.127.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -2925,6 +2925,8 @@
+     if(DEMO)body+='<div class="note amber" style="margin-top:0">Dit voegt een voorbeeldaccount toe aan de demo. Gebruik een fictief adres zoals naam@voorbeeld.example. Er wordt geen verbinding met een mailserver gemaakt.</div>';
+     else if(provider==='gmail'&&!existing)body+=S.session.gmailOAuthAvailable?'<a class="btn google-btn" href="/api/oauth/gmail/start"><span class="provider-icon">G</span>Veilig verbinden met Google</a><p class="help-subtle">Of gebruik hieronder een Google-appwachtwoord als dat voor jouw account beschikbaar is.</p>':'<div class="note">Google-inloggen is nog niet ingesteld op deze server. Je kunt Gmail verbinden met een <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">appwachtwoord</a>. Daarvoor moet tweestapsverificatie aanstaan. Niet elk Google-account ondersteunt appwachtwoorden.</div>';
+     body+=`<div class="form-grid"><label class="field">Accountnaam<input name="label" value="${esc(a.label)}" placeholder="Bijvoorbeeld Werk of Persoonlijk" required maxlength="80"></label><label class="field">Naam afzender<input name="name" value="${esc(a.name)}" placeholder="Je naam" required maxlength="120"></label><label class="field full">E-mailadres<input name="email" type="email" value="${esc(a.email)}" placeholder="${DEMO?'naam@voorbeeld.example':provider==='gmail'?'naam@gmail.com':'naam@jouwdomein.nl'}" required ${existing?'readonly':''}></label><label class="field">Accountkleur<input name="color" type="color" value="${esc(a.color||'#2762e8')}"></label>${existing?signatureShortcut(existing,'btn soft'):''}</div>`;
++    if(!DEMO)body+=`<label class="field full">Nieuwe mail ophalen<select name="imapIdle" aria-describedby="idle-help"><option value="false">Periodiek</option><option value="true" ${(v.imapIdle??String(existing?.imapIdle))==='true'?'selected':''}>Direct via IMAP IDLE + periodiek</option></select></label>
++      <p class="help-subtle" id="idle-help">IMAP IDLE houdt één verbinding met de inbox open zolang de app actief is. Bij slaapstand of als de server IDLE niet ondersteunt, blijft de periodieke controle ingeschakeld.</p>`;
+     if(!existing&&!DEMO&&S.mailRetention){
+       const {days,periods}=S.mailRetention;
+       const selected=Number(v.retentionDays??days);
+@@ -2956,6 +2958,7 @@
+       const endpoint=key=>gmail?key+'.gmail.com · '+(key==='imap'?993:465)+' · SSL/TLS':
+         v[key+'Host'].trim()+' · '+v[key+'Port']+' · '+(v[key+'Secure']==='true'?'SSL/TLS':'STARTTLS');
+       const rows=[['Account',v.label],['Afzender',v.name+' <'+v.email+'>'],['Inkomend · IMAP',endpoint('imap')],['Uitgaand · SMTP',endpoint('smtp')]];
++      if(form.elements.imapIdle)rows.push(["Nieuwe mail ophalen",form.elements.imapIdle.selectedOptions[0].textContent]);
+       if(form.elements.retentionDays)rows.push(['Synchronisatieperiode',form.elements.retentionDays.selectedOptions[0].textContent+' · alle accounts']);
+       if(!gmail)rows.push(['Gebruikersnaam',v.username.trim()||v.email],['SMTP-gebruiker',v.smtpUsername.trim()||v.username.trim()||v.email]);
+       const info=DEMO?'Dit voorbeeld maakt geen verbinding met een mailserver.':ctx.editId?'Webshade controleert gewijzigde verbindingsgegevens voordat je wijzigingen worden opgeslagen.':'Webshade test het ontvangen en verzenden van mail. Alleen als beide controles slagen, wordt je account opgeslagen. Er wordt geen testmail verzonden.';
+@@ -3054,6 +3057,7 @@
+   async function saveAccount(form){const b=Object.fromEntries(new FormData(form)),ctx=S.accountForm;const payload={label:b.label.trim(),name:b.name.trim(),email:b.email.trim(),provider:ctx.provider,color:b.color};
+     if(DEMO&&!/\.example(?:\.[a-z]+)?$/i.test(payload.email.split('@')[1]||'')){ $('#account-error').textContent='Gebruik in deze demo een fictief adres dat eindigt op .example, bijvoorbeeld naam@gmail.example.';return;}
+     {payload.username=b.username?.trim()||b.email.trim();if(!DEMO&&b.password)payload.password=ctx.provider==='gmail'?b.password.replace(/\s/g,''):b.password;if(ctx.provider==='gmail'){payload.imap={host:'imap.gmail.com',port:993,secure:true};payload.smtp={host:'smtp.gmail.com',port:465,secure:true};}else{payload.imap={host:b.imapHost.trim(),port:Number(b.imapPort),secure:b.imapSecure==='true'};payload.smtp={host:b.smtpHost.trim(),port:Number(b.smtpPort),secure:b.smtpSecure==='true'};payload.smtpUsername=b.smtpUsername?.trim()||'';if(!DEMO&&b.smtpPassword)payload.smtpPassword=b.smtpPassword;}}
++    if(form.elements.imapIdle)payload.imapIdle=b.imapIdle==="true";
+     if(!ctx.editId&&S.mailRetention&&b.retentionDays!==undefined){
+       const days=Number(b.retentionDays),current=S.mailRetention.days;
+       if(S.accounts.length&&days&&(!current||days<current)&&!confirm('De kortere periode geldt voor alle accounts op dit toestel. Oudere mail verdwijnt uit de lokale opslag en blijft op de server. Doorgaan?'))return;
+@@ -3547,8 +3551,8 @@
+     if(btn.dataset.confirmRemove){btn.disabled=true;try{const id=btn.dataset.confirmRemove;await api(base(id),'DELETE');S.accounts=S.accounts.filter(a=>a.id!==id);if(S.selected?.sourceAccountId===id){S.selected=null;S.readToken++;renderReader();}closeModal();if(S.accountId===id){S.accountId=null;await loadAccounts();}else renderSidebar();toast('Account uit de app verwijderd.');}catch(e){toast(e.message,true);btn.disabled=false;}return;}
+     if(btn.dataset.provider){
+       if(btn.dataset.provider===S.accountForm?.provider)return;
+-      const {email,label,name,color,retentionDays}=accountValues();
+-      accountForm(null,btn.dataset.provider,{values:{email,label,name,color,retentionDays}});return;
++      const {email,label,name,color,retentionDays,imapIdle}=accountValues();
++      accountForm(null,btn.dataset.provider,{values:{email,label,name,color,retentionDays,imapIdle}});return;
+     }
+     if(btn.dataset.signature){captureSignature();signatureSettings(S.signature.accountId,btn.dataset.signature);return;}
+     if(btn.dataset.removeAttachment!==undefined){S.compose.attachments.splice(Number(btn.dataset.removeAttachment),1);S.compose.dirty=true;renderComposeAttachments();return;}
+diff --git a/dist/demo.js b/dist/demo.js
+index ddacd24..9fde08d 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.126'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.127'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 4ee0e51..17f9476 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.126">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.127">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.126">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.127">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.126">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.127">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.126">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.127">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.126">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.126">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.127">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.127">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.127">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.127">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.127">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.127">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.127">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.127">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.126"></script>
++  <script src="/appearance.js?ui=0.6.127"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.126"></script>
++  <script src="/todo.js?ui=0.6.127"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.126"></script>
++  <script src="/profile-ui.js?ui=0.6.127"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.126"></script>
++  <script src="/reader-html.js?ui=0.6.127"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,23 +145,23 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.126"></script>
++  <script src="/message-menu.js?ui=0.6.127"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.126"></script>
+-  <script src="/rich-format.js?ui=0.6.126"></script>
+-  <script src="/compose-format.js?ui=0.6.126"></script>
+-  <script src="/google-contacts.js?ui=0.6.126"></script>
+-  <script src="/address-book.js?ui=0.6.126"></script>
+-  <script src="/server-forms.js?ui=0.6.126"></script>
+-  <script src="/mail-services.js?ui=0.6.126"></script>
++  <script src="/local-fonts.js?ui=0.6.127"></script>
++  <script src="/rich-format.js?ui=0.6.127"></script>
++  <script src="/compose-format.js?ui=0.6.127"></script>
++  <script src="/google-contacts.js?ui=0.6.127"></script>
++  <script src="/address-book.js?ui=0.6.127"></script>
++  <script src="/server-forms.js?ui=0.6.127"></script>
++  <script src="/mail-services.js?ui=0.6.127"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.126"></script>
++  <script src="/app.js?ui=0.6.127"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 5733ae5..751bc38 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -148,6 +148,10 @@
+           else if(automatic?.enabled)text='Automatische synchronisatie staat aan.';
+           else if(automatic)text='Automatische synchronisatie is niet actief.';
+         }
++        if(automatic?.imapIdle&&!automatic.paused&&!automatic.blocked&&!localOnly&&navigator.onLine!==false){
++          const state={connecting:'Verbinding maken',active:'Verbonden',retry:'Verbinding verbroken, nieuwe poging volgt',unsupported:'Niet ondersteund door deze server',inactive:'Niet actief'};
++          text+=' IMAP IDLE · '+(state[automatic.imapIdle]||state.inactive)+'.';
++        }
+         const element=$('[data-profile-sync-automatic]');if(element.textContent!==text)element.textContent=text;
+       }
+       function renderSync() {
+@@ -302,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.126.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.127.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index b494885..edee2b0 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.126';
++const CACHE = 'webshade-mail-shell-0.6.127';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.126' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.127' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 05945b6..5c48373 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.126",
++  "version": "0.6.127",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.126",
++      "version": "0.6.127",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index d256095..d2544c2 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.126",
++  "version": "0.6.127",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index 135223c..8570091 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.126-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.127-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 4b140eb..ae076e1 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.126 voor Windows 10 en 11 x64
++Webshade Mail 0.6.127 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.126-x64.msi
++Webshade-Mail-Setup-0.6.127-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index f7b7383..d5ef1ee 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.126.0")]
++[assembly: AssemblyVersion("0.6.127.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index c2a6b2c..03b4a0e 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.126'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.127'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/server/imap-idle.mjs b/server/imap-idle.mjs
+new file mode 100644
+index 0000000..5209f1a
+--- /dev/null
++++ b/server/imap-idle.mjs
+@@ -0,0 +1,83 @@
++// One read-only connection per opted-in inbox. The periodic scheduler is independent.
++export function createIdlePool({connect,account,allowed,refresh,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,random=Math.random}){
++  const slots=new Map();
++  let queue=Promise.resolve();
++  function later(fn,ms){const timer=setTimer(fn,ms);timer?.unref?.();return timer;}
++  function valid(s){return slots.get(s.id)===s&&allowed(s.id)&&account(s.id)?.imapIdle===true;}
++  function close(s){
++    clearTimer(s.retry);clearTimer(s.timer);clearTimer(s.deadline);
++    const client=s.client;s.client=null;
++    try{client?.close();}catch{}
++  }
++  function remove(id){
++    const s=slots.get(id);if(!s)return;
++    slots.delete(id);close(s);
++  }
++  function changed(s){
++    if(!valid(s))return;
++    s.dirty=true;
++    if(s.pending)return;
++    s.pending=true;
++    s.timer=later(()=>{
++      queue=queue.then(async()=>{
++        if(!valid(s))return;
++        s.dirty=false;
++        try{await refresh(account(s.id),()=>valid(s));}catch{/* Periodic sync retries. */}
++        s.next=now()+5000;
++      }).finally(()=>{
++        s.pending=false;
++        if(s.dirty&&valid(s))changed(s);
++      }).catch(()=>{});
++    },Math.max(900,s.next-now()));
++  }
++  async function listen(s){
++    if(!valid(s))return;
++    s.state='connecting';
++    let client,ended=false,opened;
++    function end(unsupported=false){
++      if(ended)return;
++      ended=true;
++      if(opened!==undefined&&now()-opened>60000)s.failures=0;
++      clearTimer(s.deadline);
++      if(s.client===client)s.client=null;
++      try{client?.close();}catch{}
++      if(!valid(s))return;
++      s.state=unsupported?'unsupported':'retry';
++      const delay=unsupported?21600000:Math.min(900000,15000*2**Math.min(6,s.failures++));
++      s.retry=later(()=>void listen(s),delay+Math.floor(random()*5000));
++    }
++    try{
++      client=await connect(s.id);
++      if(!valid(s)){client.close();return;}
++      s.client=client;
++      client.on('close',()=>end());client.on('error',()=>end());
++      s.deadline=later(()=>end(),60000);
++      await client.connect();
++      if(ended||!valid(s)){client.close();return;}
++      if(!client.capabilities.has('IDLE'))return end(true);
++      await client.mailboxOpen('INBOX',{readOnly:true});
++      if(ended||!valid(s))return end();
++      clearTimer(s.deadline);
++      for(const event of ['exists','flags','expunge'])client.on(event,()=>{
++        if(!ended&&s.client===client)changed(s);
++      });
++      opened=now();s.state='active';
++      // Catch up on changes that occurred before EXAMINE or during a disconnect.
++      changed(s);
++      await client.idle();
++      end();
++    }catch{end();}
++  }
++  function reconcile(accounts){
++    for(const s of slots.values())if(!valid(s))remove(s.id);
++    if(!connect)return;
++    let offset=0;
++    for(const a of accounts){
++      if(!a.imapIdle||slots.has(a.id)||!allowed(a.id))continue;
++      const s={id:a.id,state:'connecting',next:0,failures:0};slots.set(a.id,s);
++      s.retry=later(()=>void listen(s),offset);offset+=750;
++    }
++  }
++  function stop(){for(const id of slots.keys())remove(id);return queue;}
++  return {reconcile,remove,stop,status:id=>slots.get(id)?.state};
++}
+diff --git a/server/index.mjs b/server/index.mjs
+index bfd8de1..5c2c64a 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -92,7 +92,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     storageName:(id,path)=>store.data.folderSettings?.[id]?.storage?.find(([key])=>key===path)?.[1]??path,
+     onInboxHeaders:(id,rows)=>blocks.incoming(id,rows),
+     pendingActions:id=>actions.pending(id),canSync:()=>!store.data.preferences?.offlineOnly&&!profileState.busy&&!profileState.installing&&!profileState.pendingProfileDir});
+-  const syncManager=createSyncManager({offline,store,profileState});
++  const syncManager=createSyncManager({offline,store,profileState,connectIdle:mail.inboxListener?async id=>mail.inboxListener(await readyAccount(id)):null});
+   const actions=createMailActions({store,mail,offline,profileState,syncManager,readyAccount});
+   const blocks=mailBlocks({store,offline,actions,profileState});
+   const newsletters=newsletterService({store,offline,profileState,syncManager});
+@@ -302,6 +302,8 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+       signatures,defaultSignatureId:input.defaultSignatureId ?? old?.defaultSignatureId ?? '',replySignatureId:input.replySignatureId ?? old?.replySignatureId ?? '',
+       auth:old?.auth || {user:username},createdAt:old?.createdAt || new Date().toISOString()
+     };
++    if(input.imapIdle!==undefined&&typeof input.imapIdle!=='boolean')throw fail('Ongeldige instelling voor IMAP IDLE.');
++    account.imapIdle=input.imapIdle??old?.imapIdle??false;
+     if (password || !old?.oauth) account.auth={user:username,pass:password || old?.auth?.pass};
+     if (password && old?.oauth) delete account.oauth;
+     if (!account.oauth && !account.auth.pass) throw fail(provider === 'gmail' ? 'Vul een Gmail-appwachtwoord in of kies aanmelden via Google.' : 'Vul het wachtwoord van dit mailaccount in.');
+diff --git a/server/mail.mjs b/server/mail.mjs
+index 2de020f..96c0646 100644
+--- a/server/mail.mjs
++++ b/server/mail.mjs
+@@ -1141,3 +1141,9 @@ export async function ensureNoteFolder(account){
+ export function sendNoteMessage(account,input){
+   return sendMessage(account,input,{noteSync:true});
+ }
++
++// Keep the normal TLS, endpoint validation and authentication policy.
++// Renew IDLE before the 29-minute limit, even on quiet mailboxes.
++export async function inboxListener(account){
++  return imapClient(account,{disableAutoIdle:true,maxIdleTime:24*60*1000,socketTimeout:28*60*1000});
++}
+diff --git a/server/security.mjs b/server/security.mjs
+index 9940eaa..b33994e 100644
+--- a/server/security.mjs
++++ b/server/security.mjs
+@@ -174,7 +174,7 @@ export async function validateMailEndpoint(host, port, { lookupFn = lookup, serv
+ export function publicAccount(a) {
+   const { id,label,name,email,provider,color,imap,smtp,signatures,defaultSignatureId,replySignatureId } = a;
+   const endpoint = value => value ? {host:value.host,port:value.port,secure:value.secure} : undefined;
+-  return { id,label,name,email,provider,color,imap:endpoint(imap),smtp:endpoint(smtp),signatures,defaultSignatureId,replySignatureId, username:a.auth?.user || email, smtpUsername:a.smtpAuth?.user || a.auth?.user || email, authType:a.oauth ? 'oauth' : 'password' };
++  return { ...(a.imapIdle===true?{imapIdle:true}:{}),id,label,name,email,provider,color,imap:endpoint(imap),smtp:endpoint(smtp),signatures,defaultSignatureId,replySignatureId, username:a.auth?.user || email, smtpUsername:a.smtpAuth?.user || a.auth?.user || email, authType:a.oauth ? 'oauth' : 'password' };
+ }
+ 
+ export function normalizeSignatures(input, previous = []) {
+diff --git a/server/sync-manager.mjs b/server/sync-manager.mjs
+index e2d96a3..ed7bfd3 100644
+--- a/server/sync-manager.mjs
++++ b/server/sync-manager.mjs
+@@ -1,3 +1,4 @@
++import {createIdlePool} from './imap-idle.mjs';
+ import { createHash } from 'node:crypto';
+ 
+ const ACTIVE=new Set(['running','cancelling']);
+@@ -13,7 +14,7 @@ function unknownAccount(){return Object.assign(new Error('Dit account bestaat ni
+ 
+ /** Full local copies, scheduled separately for every account. Construction and
+  * status() are read-only; only start() enables automatic provider work. */
+-export function createSyncManager({offline,store,profileState,now=Date.now,maxConcurrent=2,intervalMs=15*60*1000,
++export function createSyncManager({offline,store,profileState,connectIdle,now=Date.now,maxConcurrent=2,intervalMs=15*60*1000,
+   backoffMs=intervalMs,maxBackoffMs=intervalMs,pollMs=1000,setTimer=setTimeout,clearTimer=clearTimeout}={}) {
+   if(!offline?.sync||!offline?.syncStatus||!offline?.cancelSync||!offline?.waitForSync)throw new TypeError('Een complete lokale synchronisatielaag is vereist.');
+   if(!store?.data||!profileState)throw new TypeError('Een profiel en profielstatus zijn vereist.');
+@@ -23,6 +24,9 @@ export function createSyncManager({offline,store,profileState,now=Date.now,maxCo
+   const accounts=()=>new Map((store.data.accounts||[]).map(account=>[idFor(account),account]).filter(([id])=>id));
+   const blocked=()=>store.data.preferences?.offlineOnly===true?'offline':profileState.busy||profileState.installing||profileState.pendingProfileDir?'profile':null;
+   const paused=entry=>entry.paused||(globalPaused&&!entry.manualOverride);
++  const idle=createIdlePool({connect:connectIdle,now,setTimer,clearTimer,
++    account:id=>accounts().get(id),allowed:id=>enabled&&canSendActions(id),
++    refresh:(account,allowed)=>offline.refreshHeaders(account,{folder:'inbox',limit:50,allowed})});
+   function entryFor(id,account) {
+     let entry=entries.get(id);
+     if(!entry){entry={id,fingerprint:account?identity(account):null,paused:account?.syncPaused===true,manualOverride:false,manualWanted:false,force:false,nextAt:0,failures:0,generation:0,initialized:false,running:false,lastStatus:null};entries.set(id,entry);}
+@@ -88,9 +92,10 @@ export function createSyncManager({offline,store,profileState,now=Date.now,maxCo
+   }
+   async function runPass() {
+     const current=accounts(),at=now();
++    idle.reconcile(current.values());
+     for(const [id,account] of current){
+       const entry=entryFor(id,account),fingerprint=identity(account);entry.removed=false;
+-      if(entry.fingerprint!==fingerprint){entry.fingerprint=fingerprint;entry.generation++;entry.force=true;entry.nextAt=0;entry.failures=0;await cancel(entry,'changed');}
++      if(entry.fingerprint!==fingerprint){idle.remove(id);entry.fingerprint=fingerprint;entry.generation++;entry.force=true;entry.nextAt=0;entry.failures=0;await cancel(entry,'changed');}
+     }
+     for(const entry of [...entries.values()]) {
+       if(!current.has(entry.id)){entry.removed=true;entry.manualWanted=false;await cancel(entry,'removed');}
+@@ -126,7 +131,7 @@ export function createSyncManager({offline,store,profileState,now=Date.now,maxCo
+   async function status(value) {
+     const id=idFor(value),account=accounts().get(id);if(!account)throw unknownAccount();
+     const entry=entryFor(id,account),state=await offline.syncStatus(id),reason=blocked(),isPaused=paused(entry);
+-    return {...state,automatic:{enabled,paused:isPaused,queued:!reason&&!isPaused&&!ACTIVE.has(state.state)&&(enabled||entry.manualWanted)&&entry.nextAt<=now(),
++    return {...state,automatic:{...(account.imapIdle?{imapIdle:idle.status(id)||"inactive"}:{}),enabled,paused:isPaused,queued:!reason&&!isPaused&&!ACTIVE.has(state.state)&&(enabled||entry.manualWanted)&&entry.nextAt<=now(),
+       nextCheckAt:!reason&&!isPaused&&!ACTIVE.has(state.state)&&(enabled||entry.manualWanted)?new Date(Math.max(now(),entry.nextAt)).toISOString():null,blocked:reason}};
+   }
+   function setPause(account,value){
+@@ -148,9 +153,10 @@ export function createSyncManager({offline,store,profileState,now=Date.now,maxCo
+   async function pause(value) {
+     const id=idFor(value),account=accounts().get(id);if(!account)throw unknownAccount();
+     setPause(account,true);const entry=entryFor(id,account);entry.paused=true;entry.manualOverride=false;entry.manualWanted=false;entry.generation++;
+-    await cancel(entry,'pause');schedule();return status(id);
++    idle.remove(id);await cancel(entry,'pause');schedule();return status(id);
+   }
+   async function cancelAndWait() {
++    await idle.stop();
+     const ids=new Set([...entries.keys(),...accounts().keys()]);
+     await Promise.all([...ids].map(async id=>{const entry=entryFor(id,accounts().get(id));await cancel(entry,'pause');await offline.waitForSync(id);entry.running=false;}));
+     await waitForPriority();
+@@ -175,6 +181,7 @@ export function createSyncManager({offline,store,profileState,now=Date.now,maxCo
+     actions?.wake();await reconcile();return {ok:true};
+   }
+   async function accountChanged(value) {
++    idle.remove(idFor(value));
+     const id=idFor(value),account=accounts().get(id),entry=entryFor(id,account);
+     entry.generation++;entry.fingerprint=account?identity(account):null;entry.force=true;entry.nextAt=0;entry.failures=0;entry.removed=!account;
+     await cancel(entry,'changed');
+diff --git a/test/imap-idle.test.mjs b/test/imap-idle.test.mjs
+new file mode 100644
+index 0000000..a4eb06f
+--- /dev/null
++++ b/test/imap-idle.test.mjs
+@@ -0,0 +1,60 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {EventEmitter} from 'node:events';
++import {createIdlePool} from '../server/imap-idle.mjs';
++import {createSyncManager} from '../server/sync-manager.mjs';
++const flush=()=>new Promise(r=>setImmediate(r));
++function fixture(supported=true){
++  let time=0,online=true;
++  const accounts=[{id:'one',imapIdle:true},{id:'two'}],clients=[],updates=[],timers=new Map();
++  const options={
++    account:id=>accounts.find(a=>a.id===id),allowed:()=>online,now:()=>time,random:()=>0,
++    setTimer(fn,ms){timers.set(fn,time+ms);return fn;},clearTimer:fn=>timers.delete(fn),
++    async connect(id){
++      let finish;
++      const c=Object.assign(new EventEmitter(),{id,capabilities:new Set(supported?['IDLE']:[]),
++        async connect(){},async mailboxOpen(...args){this.open=args;},
++        idle(){return new Promise(r=>finish=r);},close(){this.closed=true;finish?.();this.emit('close');}});
++      clients.push(c);return c;
++    },
++    refresh:a=>updates.push(a.id)
++  };
++  const pool=createIdlePool(options);
++  async function advance(ms){time+=ms;for(const [fn,t] of [...timers])if(t<=time&&timers.delete(fn))fn();await flush();}
++  return {options,accounts,clients,updates,advance,pool};
++}
++test('opt-in per inbox, read-only, one refresh per burst and no late work after disable',async()=>{
++  const {accounts,clients,updates,advance,pool}=fixture();
++  pool.reconcile(accounts);pool.reconcile(accounts);await advance(0);
++  assert.equal(clients.length,1);const c=clients[0];
++  assert.deepEqual(c.open,['INBOX',{readOnly:true}]);
++  await advance(1000);assert.deepEqual(updates,['one']);
++  for(let i=0;i<100;i++)c.emit('exists');
++  c.emit('flags');c.emit('expunge');await advance(4900);assert.equal(updates.length,1);
++  await advance(100);assert.equal(updates.length,2);
++  c.emit('exists');accounts[0].imapIdle=false;pool.reconcile(accounts);
++  assert.ok(c.closed);await advance(60000);assert.equal(updates.length,2);assert.equal(clients.length,1);
++});
++test('network loss backs off and reconnects, removal closes the socket',async()=>{
++  const {accounts,clients,advance,pool}=fixture();
++  pool.reconcile(accounts);await advance(0);clients[0].emit('error',new Error('lost'));
++  assert.equal(pool.status('one'),'retry');await advance(14999);assert.equal(clients.length,1);
++  await advance(1);assert.equal(clients.length,2);assert.equal(pool.status('one'),'active');
++  accounts.shift();pool.reconcile(accounts);assert.ok(clients[1].closed);
++});
++test('unsupported IDLE leaves periodic sync available, pause, offline and shutdown stop listeners',async()=>{
++  const {options,accounts,clients,advance}=fixture(false);
++  const calls=[],state={state:'complete',complete:true},store={data:{accounts,preferences:{}}};
++  const manager=createSyncManager({...options,store,profileState:{},connectIdle:options.connect,intervalMs:60000,
++    offline:{sync:async a=>{calls.push(a.id);return state;},syncStatus:async()=>state,cancelSync:async()=>state,waitForSync:async()=>{}}});
++  await manager.start();await advance(0);
++  assert.equal((await manager.status('one')).automatic.imapIdle,'unsupported');assert.ok(clients[0].closed);
++  await advance(61000);await manager.reconcile();assert.equal(calls.filter(x=>x==='one').length,2);
++  assert.equal(clients.length,1);await manager.stop();
++  const x=fixture();store.data.accounts=x.accounts;
++  const live=createSyncManager({...x.options,store,profileState:{},connectIdle:x.options.connect,
++    offline:{sync:async()=>state,syncStatus:async()=>state,cancelSync:async()=>state,waitForSync:async()=>{},refreshHeaders:async()=>{}}});
++  await live.start();await x.advance(0);await live.pause('one');assert.ok(x.clients[0].closed);
++  await live.resumeAll();await x.advance(0);store.data.preferences.offlineOnly=true;await live.reconcile();assert.ok(x.clients[1].closed);
++  store.data.preferences.offlineOnly=false;await live.reconcile();await x.advance(0);await live.stop();assert.ok(x.clients[2].closed);
++});

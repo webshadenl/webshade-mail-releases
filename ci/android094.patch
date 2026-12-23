@@ -1,0 +1,2373 @@
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/README.md webshade-mail/README.md
+--- origin86/webshade-mail/README.md	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/README.md	2026-12-18 14:19:30.569263285 +0000
+@@ -1,6 +1,12 @@
+-# Webshade Mail 0.6.86
++# Webshade Mail 0.6.94
+ 
+-[Nieuw in 0.6.86](docs/RELEASE-NOTES-0.6.86.md) · Beheer je regels en afwezigheidsmelding op verschillende apparaten via **Instellingen → Accounts → Regels en afwezigheid**. Webshade Mail haalt de actuele instellingen bij je mailserver op.
++Open **Contacten** tussen Agenda en Notities. Beheer lokale contacten, zoek op naam, telefoon, bedrijf of e-mailadres en filter op groepen, favorieten of Google-account. Kies bovenaan de afzender. Groepen, notities en extra gegevens blijven in het lokale profiel. Met **Google-contact openen** kun je bij schrijftoegang de oorspronkelijke Google-gegevens bewerken. Instellingen vind je bovenaan of op je telefoon bij Meer opties.
++
++Koppel Google Contacten één keer per profiel. Bij elk mailaccount kun je het adresboek openen en in Aan, Cc en Bcc op naam of e-mailadres zoeken. De afzender blijft het gekozen mailaccount. Bij meerdere koppelingen kies je in Google Contacten het gewenste adresboek.
++
++Kies bij **Instellingen → Opstellen** of in de werkbalk een lettergrootte in punten (pt). De maat geldt ook voor verzonden e-mail. Een bestaande instelling van 12 px wordt 9 pt en blijft er even groot uitzien.
++
++[Nieuw in 0.6.87](docs/RELEASE-NOTES-0.6.87.md) · Beheer je regels en afwezigheidsmelding op verschillende apparaten via **Instellingen → Accounts → Regels en afwezigheid**. Webshade Mail haalt de actuele instellingen bij je mailserver op.
+ 
+ [Nieuw in 0.6.85](docs/RELEASE-NOTES-0.6.85.md) · Koppel Google Contacten per mailaccount. Stel op ondersteunde mailservers regels en afwezigheidsmeldingen in die ook werken wanneer je computer uitstaat.
+ 
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/address-book.css webshade-mail/dist/address-book.css
+--- origin86/webshade-mail/dist/address-book.css	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/dist/address-book.css	2026-12-18 11:26:36.912285195 +0000
+@@ -0,0 +1,42 @@
++#modal:has(.ab) {width:min(990px,96vw);max-width:96vw;max-height:94dvh;}
++#modal[open]:has(.ab) {display:flex;flex-direction:column;overflow:hidden}
++.ab {display:flex;flex-direction:column;min-height:0;height:min(74dvh,740px);color:var(--ink);font-size:var(--mail-ui-size,1rem);background:var(--surface,#fff)}
++.ab-tools,.ab-actions,.ab-hero,.ab-pair {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
++.ab-tools {padding:.6rem 1rem .85rem;border-bottom:1px solid var(--line)}
++.ab label {display:grid;gap:.28rem;font-size:.88em;font-weight:600;min-width:0}
++.ab-tools label,.ab-pair label {flex:1 1 10rem}
++.ab :is(input,textarea,select){width:100%;min-width:0;max-width:100%;border:1px solid var(--ui-control-border,var(--line));border-radius:8px;padding:.62rem;background:var(--surface,#fff);color:inherit;font:inherit;box-sizing:border-box}
++.ab-status:not(:empty) {padding:.55rem 1rem;background:var(--soft);overflow-wrap:anywhere}
++.ab-layout {display:grid;grid-template-columns: minmax(17rem,37%) minmax(0,1fr);flex:1;min-height:0}
++.ab-index {display:flex;flex-direction:column;gap:.58rem;padding:1rem .8rem 0;border-right:1px solid var(--line);min-height:0;min-width:0}
++.ab-list,.ab-card {overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0}
++.ab-list button[data-i] {display:flex;align-items:center;text-align:left;width:100%;border:0;background:transparent;color:inherit;padding:.68rem .52rem;gap:.65rem;border-radius:.65rem;font:inherit}
++.ab-list button[data-i]:is(:hover,[aria-pressed=true]) {background:var(--ui-accent-soft,#e9f2ff);color:var(--ui-accent-ink,#164990)}
++.ab-list button[data-i]>span:nth-child(2){min-width:0;flex:1}
++.ab-list :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.ab small,.ab dt,.ab-card p {color:var(--muted);line-height:1.55}
++.ab-avatar {display:grid;place-items:center;flex:none;width:2.55em;aspect-ratio:1;border-radius:50%;font-weight:650;font-size:.86em;background:var(--ui-accent-soft,#e5efff);color:var(--ui-accent-ink,#184b93)}
++.ab-hero .ab-avatar {font-size:1.42rem}
++.ab-hero>div {flex:1;min-width:0}
++.ab-card {padding:clamp(.85rem,2vw,1.6rem);overflow-wrap:anywhere}
++.ab h3,.ab dl,.ab p{margin:0}
++.ab h3 {font-size:1.25rem}
++.ab-card form {display:grid;gap:.85rem;grid-template-columns:minmax(0,1fr)}
++.ab-actions {margin:1rem 0}
++.ab dt {margin-top:.8rem;font-size:.84em;font-weight:600}
++.ab dd {margin:.15rem 0;white-space:pre-wrap}
++.ab dd button {display:inline-flex;align-items:center;gap:.4rem;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
++.ab .icon {flex:none;width:1.1em;height:1.1em}
++.ab-list .icon,.ab-fav .icon {color:#b67700;fill:#ffd87b}
++.ab .ab-back {display:none}
++@media(max-width:720px){
++ #modal:has(.ab){width:100vw;max-width:100vw;max-height:100dvh}
++ .ab {height:84dvh}
++ .ab-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
++ .ab:not(.ab-focus) .ab-card,.ab-focus .ab-index,.ab-edit .ab-tools {display:none}
++ .ab .ab-back {display:inline-flex;margin-bottom:1rem}
++ .ab-tools {padding:.55rem;gap:.38rem}
++ .ab-tools label {flex-basis:100%}
++ .ab-tools button {flex:1;font-size:.85em;padding:.6rem .3rem;white-space:normal}
++ .ab-index {padding-top:.6rem}
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/address-book.js webshade-mail/dist/address-book.js
+--- origin86/webshade-mail/dist/address-book.js	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/dist/address-book.js	2026-12-18 11:27:09.157765807 +0000
+@@ -0,0 +1,135 @@
++window.MailAddressBook=(()=>{
++  'use strict';
++  const fold=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
++  const split=s=>s.split(/[;,\n]/).map(x=>x.trim()).filter(Boolean);
++  function open({api,modal,closeModal,esc,icon,accounts,accountId,compose,google,demo}){
++    modal('Contacten',`<section class="ab">
++      <div class="ab-tools"><label>Verzenden via<select id="ab-sender">${accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===accountId?'selected':''}>${esc(a.email)}</option>`).join('')}</select></label>
++      <button class="btn" data-ab="google">Google Contacten</button><button class="btn primary" data-ab="new">${icon('plus')}Nieuw contact</button></div>
++      <div class="ab-status" role="status">Contacten laden…</div>
++      <div class="ab-layout"><section class="ab-index"><input type="search" aria-label="Contacten zoeken" placeholder="Zoek naam, bedrijf, e-mail of nummer">
++      <select aria-label="Contacten filteren" id="ab-filter"></select><small class="ab-count" role="status"></small><div class="ab-list"></div></section>
++      <article class="ab-card"></article></div></section>`);
++    const dialog=document.querySelector('#modal'),root=dialog.querySelector('.ab'),q=s=>root.querySelector(s);
++    const list=q('.ab-list'),card=q('.ab-card'),filter=q('#ab-filter'),search=q('input'),sender=q('#ab-sender'),status=q('.ab-status');
++    let all=[],current=null,limit=80,busy=false,dirty=false,editing=false;
++    const valid=()=>dialog.open&&root.isConnected;
++    const button=(act,text,css='')=>`<button type="button" class="btn ${css}" data-ab="${act}">${text}</button>`;
++    const initials=p=>p.name.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase();
++    const avatar=p=>`<span class="ab-avatar" aria-hidden="true">${esc(initials(p))}</span>`;
++    function leave(){return !busy&&(!dirty||confirm('Niet-opgeslagen wijzigingen aan dit contact weggooien?'));}
++    const guard=e=>{if(valid()&&!leave()){e.preventDefault();e.stopPropagation();}};
++    const close=dialog.querySelector('[data-action="close-modal"]');
++    close?.addEventListener('click',guard);
++    dialog.addEventListener('cancel',guard);
++    dialog.addEventListener('close',()=>{dialog.removeEventListener('cancel',guard);close?.removeEventListener('click',guard);},{once:true});
++    function index(){
++      const previous=filter.value;
++      const groups=new Set(),books=new Set();
++      all.sort((a,b)=>a.name.localeCompare(b.name,'nl',{sensitivity:'base'}));
++      for(const p of all){
++        p.groups?.forEach(g=>groups.add(g));
++        if(p.source)books.add(p.source);
++        p.terms=fold([p.name,p.company,p.role,p.address,p.source,...(p.groups||[]),...p.emails,...p.phones,...p.phones.map(n=>n.replace(/\D/g,''))].join(' '));
++      }
++      filter.innerHTML='<option value="">Alle contacten</option><option value="fav">Favorieten</option><option value="local">Alleen lokaal</option>';
++      for(const s of books)filter.add(new Option('Google · '+s,'s:'+s));
++      for(const g of [...groups].sort())filter.add(new Option('Groep · '+g,'g:'+g));
++      filter.value=previous;if(filter.selectedIndex<0)filter.value='';
++      showList();
++    }
++    function showList(){
++      const f=filter.value,terms=fold(search.value.trim()).split(/\s+/);
++      const html=[];let total=0;
++      all.forEach((p,i)=>{
++        if(f==='fav'&&!p.favorite||f==='local'&&p.owner||f.startsWith('s:')&&p.source!==f.slice(2)||f.startsWith('g:')&&!p.groups?.includes(f.slice(2))||!terms.every(t=>p.terms.includes(t)))return;
++        if(++total>limit)return;
++        html.push(`<button type="button" data-ab="pick" data-i="${i}" aria-pressed="${current===p}">${avatar(p)}<span><b>${esc(p.name)}</b><small>${esc(p.company||p.emails[0]||p.phones[0]||p.source||'Lokaal')}</small></span>${p.favorite?icon('star'):''}</button>`);
++      });
++      q('.ab-count').textContent=total===1?'1 contact':total+' contacten';
++      list.innerHTML=html.join('')+(total>limit?button('more','Meer tonen'):total?'':'<p>Geen contacten gevonden.</p>');
++    }
++    function reset(){
++      editing=false;dirty=false;root.classList.remove('ab-edit');
++      root.classList.toggle('ab-focus',!!current);
++      for(const node of root.querySelectorAll('.ab-tools button,.ab-index input,.ab-index select'))node.disabled=false;
++      q('.ab-index').inert=false;
++      card.scrollTop=0;status.textContent='';
++    }
++    function detail(p){
++      current=p;reset();showList();
++      if(!p){card.innerHTML='<h3>Je adresboek</h3><p>Kies een contact of voeg een nieuw contact toe. Lokale contacten zijn beschikbaar voor al je mailaccounts in dit profiel.</p>';return;}
++      const pair=(title,value)=>value?`<dt>${title}</dt><dd>${esc(value)}</dd>`:'';
++      card.innerHTML=button('back','‹ Alle contacten','ab-back')+`<div class="ab-hero">${avatar(p)}<div><h3>${esc(p.name)}</h3><small>${esc(p.source?'Google · '+p.source:'Lokaal in Webshade Mail')}</small></div></div>
++        <div class="ab-actions">${button('star',icon('star')+(p.favorite?'Uit favorieten':'Favoriet'),p.favorite?'ab-fav':'')}${button('edit',p.owner?'Extra gegevens':'Bewerken')}${p.owner?button('manage','Google-contact openen'):button('remove','Verwijderen','danger')}</div>
++        <dl>${p.emails.length?'<dt>E-mail</dt>':''}${p.emails.map((email,i)=>`<dd><button class="action-link" data-ab="send" data-i="${i}">${icon('mail')} ${esc(email)}</button></dd>`).join('')}
++        ${pair('Telefoon',p.phones.join('\n'))}${pair('Bedrijf',p.company)}${pair('Functie',p.role)}${pair('Adres',p.address)}${pair('Verjaardag',p.birthday?.split('-').reverse().join('-'))}${pair('Groepen',p.groups?.join(' · '))}${pair('Notities',p.notes)}</dl>`;
++    }
++    function edit(p){
++      reset();editing=true;root.classList.add('ab-edit','ab-focus');
++      q('.ab-index').inert=true;
++      for(const b of root.querySelectorAll('.ab-tools button'))b.disabled=true;
++      const field=(k,title,val=p[k]||'',max=160)=>`<label>${title}<input name="${k}" value="${esc(val)}" maxlength="${max}" type="${k==='birthday'?'date':'text'}"></label>`;
++      card.innerHTML=`<form><h3>${p.owner?'Extra gegevens voor '+esc(p.name):p.id?'Contact bewerken':'Nieuw contact'}</h3>
++        <p>${p.owner?'Deze aanvullingen blijven lokaal. Je Google-contact blijft ongewijzigd.':'Opgeslagen in je lokale profiel. Scheid meerdere adressen, nummers en groepen met een komma.'}</p>
++        ${p.owner?'':field('name','Naam')+field('emails','E-mailadressen',p.emails?.join(', '),4096)+field('phones','Telefoonnummers',p.phones?.join(', '),1600)}
++        <div class="ab-pair">${field('company','Bedrijf')}${field('role','Functie')}</div>${field('address','Adres',p.address,512)}
++        <div class="ab-pair">${field('birthday','Verjaardag')}${field('groups','Groepen',p.groups?.join(', '),1000)}</div>
++        <label>Notities<textarea name="notes" rows="3" maxlength="4000">${esc(p.notes)}</textarea></label>
++        <div class="ab-actions"><button type="submit" class="btn primary">Opslaan</button>${button('cancel','Annuleren')}</div></form>`;
++      card.querySelector('input').focus();
++      const form=card.querySelector('form');
++      form.oninput=()=>{dirty=true;};
++      form.onsubmit=e=>{
++        e.preventDefault();
++        const data=Object.fromEntries(new FormData(form));
++        for(const k of ['emails','phones','groups'])if(k in data)data[k]=split(data[k]);
++        save(p,data);
++      };
++    }
++    async function save(p,changes){
++      if(busy)return;
++      busy=true;root.inert=true;status.textContent='Opslaan…';
++      try{
++        const {id,revision,company,role,address,birthday,notes,groups,favorite,name,emails,phones}=p;
++        const body={id,revision,company,role,address,birthday,notes,groups,favorite,...(!p.owner?{name,emails,phones}:{}),...changes};
++        const {contact}=await api('/api/address-book','POST',body);
++        if(!valid())return;
++        all=all.filter(x=>x.id!==id);
++        if(contact)all.push(contact);
++        if(!id){search.value='';filter.value='';}
++        index();detail(contact||null);
++      }catch(e){status.textContent=e.message;}finally{busy=false;root.inert=false;}
++    }
++    const refresh=()=>{limit=80;list.scrollTop=0;detail(null);};
++    search.oninput=refresh;filter.onchange=refresh;
++    root.addEventListener('click',e=>{
++      const b=e.target.closest('[data-ab]');if(!b||busy)return;
++      const a=b.dataset.ab,i=Number(b.dataset.i);
++      if(a==='pick')detail(all[i]);
++      if(a==='back')detail(null);
++      if(a==='more'){limit+=80;showList();}
++      if(a==='cancel'&&leave())detail(current);
++      if(a==='new')edit({});
++      if(a==='edit')edit(current);
++      if(a==='star')save(current,{favorite:!current.favorite});
++      if(a==='remove'&&confirm('Contact ‘'+current.name+'’ uit je lokale profiel verwijderen?'))save(current,{remove:true});
++      if(a==='send'){
++        if(!sender.value){status.textContent='Voeg eerst een mailaccount toe.';return;}
++        if(closeModal()!==false)compose(sender.value,current.emails[i]);
++      }
++      if(a==='google'||a==='manage'){
++        const id=a==='manage'?current.owner:sender.value;
++        if(!id){status.textContent='Voeg eerst een mailaccount toe.';return;}
++        google(id,sender.value,a==='manage'?current.name:'',a==='manage'?current.id.slice(current.owner.length+1):'');
++      }
++    });
++    if(demo){root.innerHTML='<p>Contactbeheer is beschikbaar in je eigen profiel.</p>';return;}
++    root.inert=true;
++    return api('/api/address-book').then(({contacts})=>{
++      if(!valid())return;
++      all=contacts;index();detail(null);root.inert=false;search.focus();
++    }).catch(e=>{status.textContent=e.message;});
++  }
++  return {open};
++})();
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/app.js webshade-mail/dist/app.js
+--- origin86/webshade-mail/dist/app.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/app.js	2026-12-18 14:20:45.141749728 +0000
+@@ -6,6 +6,7 @@
+   const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   const uid = () => crypto.randomUUID();
+   const icons = {
++    contacts:'<rect x="5" y="3" width="16" height="18" rx="3"/><path d="M3 7h3M3 12h3M3 17h3M9 17c0-4.5 8-4.5 8 0"/><circle cx="13" cy="9" r="2.5"/>',
+     receipt:'<path d="M5 3l2 1.5L9 3l3 1.5L15 3l2 1.5L19 3v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21Z"/><path d="M8 9h8M8 12h8M8 15h4"/>',
+     calculator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 11h.2M12 11h.2M16 11h.2M8 14.5h.2M12 14.5h.2M16 14.5v3.5M8 18h4"/>',
+     briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3"/>',
+@@ -149,6 +150,78 @@
+   const metadataView=(accountId,kind,offline=offlineRequested())=>({accountId,kind,offline});
+   const combined=(view=S)=>!view.serverFolder&&view.folder==='all-inboxes';
+   const sourceId=row=>row?.sourceAccountId??S.accountId;
++  function responseSource(m,kind){
++    if(!m||m.loading||!['reply','reply-all','forward'].includes(kind)||!m.folder||!Number.isInteger(m.uid)||!/^\d+$/.test(m.uidValidity))return;
++    return {folder:m.folder,uid:m.uid,uidValidity:String(m.uidValidity),messageId:m.messageId||'',kind};
++  }
++  function responses(m,view){
++    if(!m.answered&&!m.forwarded&&!m.responseTimes)return '';
++    const times=m.responseTimes||{},items=[];
++    for(const [kind,label] of [['reply','Beantwoord'],['reply-all','Allen beantwoord'],['forward','Doorgestuurd']]){
++      const time=times[kind];
++      if(!time&&!(kind==='reply'&&m.answered&&!times['reply-all'])&&!(kind==='forward'&&m.forwarded))continue;
++      const title=label+(time?' op '+new Date(time).toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'}):'');
++      const count=m.responseCount>1?' · '+m.responseCount+' reacties':'';
++      const action=title+count+' · Bekijk in Verzonden';
++      items.push(view==='label'?', '+title:`<button type="button" class="response-icon response-${kind}" data-history="${kind}" title="${esc(action)}" aria-label="${esc(action)}" aria-haspopup="dialog">${icon(kind)}${view==='detail'?esc(title+count):''}</button>`);
++    }
++    return items.join('');
++  }
++  async function openResponseHistory(m,kind){
++    if(!m)return;
++    const owner=sourceId(m),session=S.session;
++    const params=new URLSearchParams({folder:m.folder,uidValidity:m.uidValidity});
++    const url=base(owner)+'/messages/'+m.uid+'/responses?'+params;
++    modal('Verzonden reacties','<div class="modal-body sent-history" aria-live="polite">Reacties ophalen…</div>','',m.subject||'(Geen onderwerp)');
++    const panel=$('#modal .sent-history'),active=()=>panel.isConnected&&$('#modal').open&&session===S.session;
++    const labels={'reply':'Beantwoord','reply-all':'Allen beantwoord','forward':'Doorgestuurd'};
++    const date=r=>r.date?new Date(r.date).toLocaleString('nl-NL',{dateStyle:'long',timeStyle:'short'}):'Datum onbekend';
++    const addresses=rows=>(rows||[]).map(r=>r.address).filter(Boolean).join(', ');
++    const recipients=r=>[addresses(r.to),r.cc?.length?'Cc '+addresses(r.cc):''].filter(Boolean).join(' · ');
++    try{
++      const {items}=await api(url);
++      if(!active())return;
++      if(!items?.length){
++        panel.textContent='Er is een reactiemarkering, maar er is geen bijbehorende kopie gevonden. Synchroniseer dit account en controleer de map Verzonden. Oudere doorgestuurde mails hebben vaak geen verwijzing naar het origineel.';
++        return;
++      }
++      const first=items.findIndex(r=>r.kind===kind);
++      panel.innerHTML=(items.length>1?`<label class="field">Reactie kiezen (${items.length})<select>${items.map((r,i)=>`<option value="${i}">${esc([date(r),labels[r.kind],recipients(r)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`:'')+'<article></article>';
++      const picker=$('select',panel),article=$('article',panel);
++      let token=0;
++      async function read(i){
++        const request=++token,row=items[i];
++        article.textContent='Verzonden bericht openen…';
++        try{
++          const answer=await api(url+'&'+new URLSearchParams({read:row.uid||0,messageId:row.messageId||''}));
++          if(!active()||request!==token)return;
++          article.innerHTML=`<header><strong>${esc(answer.subject||'(Geen onderwerp)')}</strong><span>${esc(labels[row.kind])} · ${esc(date(answer.date?answer:row))}</span><span>Aan ${esc(recipients(answer)||recipients(row)||'onbekend')}</span></header><div class="sent-text"></div>`;
++          $('.sent-text',article).textContent=(answer.text?.trim()||textFromHtml(answer.html)||'Geen berichttekst.')+(answer.truncated?'\n\nDit bericht is ingekort.':'');
++        }catch(e){if(active()&&request===token)article.textContent=e.message||'Open de map Verzonden om het bericht te controleren.';}
++      }
++      const start=Math.max(0,first);
++      if(picker){picker.value=String(start);picker.onchange=()=>read(Number(picker.value));}
++      await read(start);
++    }catch(e){if(active())panel.textContent=e.message||'Reacties ophalen is niet gelukt.';}
++  }
++  function paintResponses(){
++    const detail=$('#reader .response-detail');
++    if(detail&&S.selected)detail.innerHTML=responses(S.selected,'detail');
++  }
++  function sentResponse(id,target,times){
++    if(!times||!target)return;
++    try{
++      messageBodies.invalidate(id,target);
++      let changed=false;
++      for(const row of [...S.messages,S.selected]){
++        if(!row||sourceId(row)!==id)continue;
++        if(target.messageId?target.messageId!==row.messageId:row.folder!==target.folder||String(row.uidValidity)!==target.uidValidity||row.uid!==target.uid)continue;
++        row.responseTimes={...row.responseTimes,...times};changed=true;
++      }
++      if(changed){paintResponses();if(!appDrafts())renderMessages();}
++    }catch{ /* The message was sent. The next list refresh restores its status. */ }
++  }
++
+   const messageKey=row=>row.sourceAccountId?encodeURIComponent(row.sourceAccountId)+':'+row.uid:String(row.uid);
+   const findRow=key=>S.messages.find(row=>messageKey(row)===key);
+   const sourceActive=id=>S.accountId===id||(combined()||S.selected?.sourceAccountId===id||
+@@ -705,8 +778,9 @@
+       if(!await pending.countdown(attachments.length,current)||signal.aborted||!current())return;
+       pending.close();
+       sending=true;
+-      const result=await api(`${base(accountId)}/send`,'POST',{quickForward:direction,requestId,to:value.to,cc:'',bcc:'',subject,html,text:textFromHtml(html),attachments});
++      const result=await api(`${base(accountId)}/send`,'POST',{quickForward:direction,responseTo:responseSource(source,'forward'),requestId,to:value.to,cc:'',bcc:'',subject,html,text:textFromHtml(html),attachments});
+       if(session===S.session&&boundary===mailBoundary){
++        sentResponse(accountId,responseSource(source,'forward'),result.responseTimes);
+         if(result.alreadyForwarded)toast('Dit bericht was al doorgestuurd naar '+value.to+'.');
+         else toast(result.warning||(DEMO?'Demo opgeslagen in Verzonden.':'Doorgestuurd naar '+value.to+'.'),!!result.warning&&!DEMO);
+       }
+@@ -868,8 +942,7 @@
+       button.dataset.updateKind=ready?'ready':available?'available':checking?'checking':downloading?'downloading':failed?'error':'idle';
+       button.title=text;button.setAttribute('aria-label',text+' Updates openen');
+     }
+-    const settingsButton=$('#app-navigation [data-action="settings"]'),badge=$('[data-app-nav-update]');
+-    if(badge)badge.hidden=!available;
++    const settingsButton=$('.top-actions [data-action="settings"]');
+     if(settingsButton){settingsButton.title=available?'Instellingen · '+text:'Instellingen';settingsButton.setAttribute('aria-label',available?'Instellingen. '+text:'Instellingen');}
+     const live=$('#update-live-status');if(live&&live.textContent!==(available?text:''))live.textContent=available?text:'';
+   }
+@@ -1319,20 +1392,33 @@
+     return S.folders.find(f=>(names[kind]||[]).includes(String(f.name).toLowerCase()));
+   }
+   function unreadCount(folder='inbox'){const f=S.folders.find(x=>x.path===folder||x.specialUse===`\\${folder[0].toUpperCase()+folder.slice(1)}`||folder==='inbox'&&x.path.toUpperCase()==='INBOX');return f?.unread;}
+-  function appNavigation(){
+-    return `<nav class="app-navigation" id="app-navigation" aria-label="Hoofdnavigatie"><button type="button" class="app-nav-button" data-action="mail" title="Mail" aria-label="Mail">${icon('mail')}</button><button type="button" class="app-nav-button" data-action="calendar" title="Agenda" aria-label="Agenda">${icon('calendar')}</button><button type="button" class="app-nav-button" data-action="notes" title="Notities" aria-label="Notities">${icon('notes')}</button><button type="button" class="app-nav-button" data-action="settings" title="Instellingen" aria-label="Instellingen" aria-controls="modal" aria-haspopup="dialog" aria-expanded="false">${icon('settings')}<span class="app-nav-update" data-app-nav-update aria-hidden="true" hidden>${icon('download')}</span></button></nav>`;
++  function appNavigation(phone=false,hasAccount=true){
++    const nav=phone?'<nav class="phone-only phone-shortcuts" aria-label="Snelkoppelingen">':
++      '<nav class="app-navigation" id="app-navigation" aria-label="Hoofdnavigatie">';
++    return nav+[['mail','E-mail'],['calendar','Agenda'],['contacts','Contacten'],['notes','Notities']].map(([key,title])=>
++      '<button type="button" '+(phone?'':'class="app-nav-button" ')+'data-action="'+key+'" title="'+title+'" aria-label="'+title+'"'+
++      (key==='calendar'&&!hasAccount?' disabled':'')+
++      (key==='contacts'?' aria-controls="modal" aria-haspopup="dialog" aria-expanded="false"':'')+'>'+icon(key)+
++      (phone?'<span>'+title+'</span>':'')+'</button>').join('')+'</nav>';
+   }
+   function updateAppNavigation(){
+-    const dialog=$('#modal'),settingsOpen=!!(dialog?.open&&dialog.querySelector('.settings-tabs,#account-form'));
+-    const active=settingsOpen?'settings':S.mode;
++    const dialog=$('#modal'),opened=!!(dialog?.open&&dialog.querySelector('.ab,.gc-book'));
++    const active=opened?'contacts':S.mode;
+     for(const button of $$('#app-navigation [data-action]')){
+       const selected=button.dataset.action===active;
+       button.classList.toggle('selected',selected);
+-      if(selected)button.setAttribute('aria-current',settingsOpen?'true':'page');else button.removeAttribute('aria-current');
+-      if(button.dataset.action==='settings')button.setAttribute('aria-expanded',String(settingsOpen));
++      if(selected)button.setAttribute('aria-current',opened?'true':'page');else button.removeAttribute('aria-current');
++      if(button.dataset.action==='contacts')button.setAttribute('aria-expanded',String(opened));
+       if(button.dataset.action==='calendar')button.disabled=!account();
+     }
+   }
++  function openContacts(){
++    setMobileNav(false);
++    const compose=(accountId,address)=>openCompose('new',null,null,null,{accountId,address});
++    return window.MailAddressBook.open({api,modal,closeModal,esc,icon,accounts:S.accounts,accountId:S.accountId,compose,demo:DEMO,
++      google:(id,from,initialQuery,initialResource)=>window.MailServices.open({account:account(id),api,base,modal,closeModal,toast,esc,icon,
++        offline:offlineRequested,initialQuery,initialResource,senderEmail:account(from)?.email,composeTo:address=>compose(from,address)},true)});
++  }
+   function folderTree(rows,{favorites=false}={}){
+     const paths=new Set(rows.map(f=>f.path)),children=new Map();
+     for(const f of rows){
+@@ -1412,9 +1498,7 @@
+     const extra=S.folders.filter(f=>!represented.has(f.path));
+     if(extra.length)html+=sectionToggle('server','Overige mappen op de server')+'<nav id="folder-server" class="folder-nav" aria-label="Overige mappen op de server"'+(sections.server===false?' hidden':'')+'>'+folderTree(extra)+'</nav>';
+     html+='</div>';
+-    html+='<nav class="phone-only phone-shortcuts" aria-label="Snelkoppelingen">'+
+-      [['calendar','Agenda'],['notes','Notities'],['settings','Instellingen']].map(([key,title])=>
+-        '<button type="button" data-action="'+key+'"'+(key==='calendar'&&!a?' disabled':'')+'>'+icon(key)+'<span>'+title+'</span></button>').join('')+'</nav>';
++    html+=appNavigation(true,!!a);
+     if(el.innerHTML!==html){
+       const active=document.activeElement,focused=el.contains(active)?active:null,identity=focused?['account','folder','serverFolder','folderSection','action'].find(name=>focused.dataset[name]!==undefined):null,value=identity?focused.dataset[identity]:null,scroll=(mobileNavViewport.matches?$('.sidebar-scroll',el):el)?.scrollTop||0;
+       el.innerHTML=html;const scrollElement=mobileNavViewport.matches?$('.sidebar-scroll',el):el;if(scrollElement)scrollElement.scrollTop=scroll;if(identity)$$('button',el).find(button=>button.dataset[identity]===value)?.focus({preventScroll:true});
+@@ -1797,7 +1881,7 @@
+         if(!S.hasMore&&remote?.nextBefore&&remote.uidValidity===String(value.uidValidity)&&!value.cache?.summaryComplete&&value.messages.at(-1)?.sortCursor){S.hasMore=true;S.nextBefore=value.messages.at(-1).sortCursor;}
+         S.windowBefore=value.windowBefore??null;S.windowSize=value.windowSize||Math.max(LIST_PAGE_SIZE,value.messages.length);
+         const selected=S.selected&&S.messages.find(row=>sameMessage(row,S.selected));
+-        if(selected){S.selected.seen=selected.seen;S.selected.flagged=selected.flagged;S.selected.followUp=selected.followUp;S.selected.followUpLocal=selected.followUpLocal;S.selected.flagColor=selected.flagColor;S.selected.starColor=selected.starColor;paintMarkers();
++        if(selected){S.selected.answered=selected.answered;S.selected.forwarded=selected.forwarded;S.selected.responseTimes=selected.responseTimes;S.selected.responseCount=selected.responseCount;paintResponses();S.selected.seen=selected.seen;S.selected.flagged=selected.flagged;S.selected.followUp=selected.followUp;S.selected.followUpLocal=selected.followUpLocal;S.selected.flagColor=selected.flagColor;S.selected.starColor=selected.starColor;paintMarkers();
+           const follow=$('#reader [data-action="message-follow"]');if(follow&&follow.title!==markerFollowLabel(selected))follow.outerHTML=followButton(selected,true);
+           const star=$('#reader [data-action="message-star"]');if(star){star.classList.toggle('active',selected.flagged===true);star.setAttribute('aria-label',selected.flagged?'Ster verwijderen':'Ster toevoegen');star.title=selected.flagged?'Ster verwijderen':'Ster toevoegen';}}
+         renderMessages();
+@@ -1882,7 +1966,7 @@
+         const sent=S.folder==='sent',contact=(sent?m.to:m.from)?.[0];
+         const name=listContact(contact?.name,contact?.address,sent?'Onbekende ontvanger':'Onbekende afzender');
+         const watch=newsletterLabel(m);
+-        return heading+`<div class="mail-item${m.seen?'':' unread'}${selected?' selected':''}" data-message="${messageKey(m)}" aria-haspopup="menu" role="button" tabindex="0" aria-label="${esc((owner?accountName+', ':'')+name+(watch==='sender'?', gevolgde afzender':'')+': '+m.subject)}" aria-pressed="${selected}"><label class="message-selector"><input type="checkbox" data-select-message="${messageKey(m)}" aria-label="Selecteer bericht: ${esc(m.subject||'(Geen onderwerp)')}" ${mailSelection.has(m)?'checked':''} ${bulkOperation?'disabled':''}></label>${!m.seen?'<span class="unread-dot"></span>':''}${senderAvatar(m)}<div class="mail-copy"><div class="mail-row1"><span class="mail-sender">${source}<span class="sender-name">${esc(name)}</span>${watch==='sender'?senderWatchIcon():''}</span><time class="mail-time"${messageDate(m.date)?` datetime="${esc(m.date)}"`:""}>${m.hasAttachments?'<span class="phone-only phone-attachment" role="img" aria-label="Met bijlage">'+icon('paperclip')+'</span>':''}${esc(fmtTime(m.date,today))}</time></div><div class="mail-subject">${watch==='message'?'<span class="nl-label">Nieuwsbrief</span> ':''}${esc(m.subject||'(Geen onderwerp)')}</div>${listPreview(m,owner)}${m.hasAttachments?`<div class="mail-meta"><span class="pill">${icon('paperclip')}${m.attachments?.length||''} bijlage${m.attachments?.length>1?'n':''}</span></div>`:''}${m.followUp?`<div class="follow-status ${m.followUp==='done'?'done':m.followUp<calendarDay()?'late':''}">${esc(followLabel(m.followUp))}</div>`:''}</div>${followButton(m)}${rowStar(m)}</div>`;
++        return heading+`<div class="mail-item${m.seen?'':' unread'}${selected?' selected':''}" data-message="${messageKey(m)}" aria-haspopup="menu" role="button" tabindex="0" aria-label="${esc((owner?accountName+', ':'')+name+responses(m,'label')+(watch==='sender'?', gevolgde afzender':'')+': '+m.subject)}" aria-pressed="${selected}"><label class="message-selector"><input type="checkbox" data-select-message="${messageKey(m)}" aria-label="Selecteer bericht: ${esc(m.subject||'(Geen onderwerp)')}" ${mailSelection.has(m)?'checked':''} ${bulkOperation?'disabled':''}></label>${!m.seen?'<span class="unread-dot"></span>':''}${senderAvatar(m)}<div class="mail-copy"><div class="mail-row1"><span class="mail-sender">${source}${responses(m)}<span class="sender-name">${esc(name)}</span>${watch==='sender'?senderWatchIcon():''}</span><time class="mail-time"${messageDate(m.date)?` datetime="${esc(m.date)}"`:""}>${m.hasAttachments?'<span class="phone-only phone-attachment" role="img" aria-label="Met bijlage">'+icon('paperclip')+'</span>':''}${esc(fmtTime(m.date,today))}</time></div><div class="mail-subject">${watch==='message'?'<span class="nl-label">Nieuwsbrief</span> ':''}${esc(m.subject||'(Geen onderwerp)')}</div>${listPreview(m,owner)}${m.hasAttachments?`<div class="mail-meta"><span class="pill">${icon('paperclip')}${m.attachments?.length||''} bijlage${m.attachments?.length>1?'n':''}</span></div>`:''}${m.followUp?`<div class="follow-status ${m.followUp==='done'?'done':m.followUp<calendarDay()?'late':''}">${esc(followLabel(m.followUp))}</div>`:''}</div>${followButton(m)}${rowStar(m)}</div>`;
+       }).join('')+((S.windowBefore!=null||S.hasMore)?'<div class="phone-only phone-pages">'+
+         (S.windowBefore!=null?'<button class="btn" data-action="latest-messages">Nieuwste berichten</button>':'')+
+         (S.hasMore?'<button class="btn" data-action="load-more">'+(S.messages.length>=MAX_LOADED_MESSAGES?'Verder naar oudere berichten':'Meer laden')+'</button>':'')+'</div>':''));
+@@ -1979,7 +2063,7 @@
+     const fullDate=validDate?sentAt.toLocaleString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Datum onbekend';
+     const envelope=`<details class="message-envelope"><summary aria-label="${esc(`Berichtgegevens. Van ${from.name||from.address||'Onbekende afzender'}. ${shortDate}`)}"><strong>${esc(from.name||from.address||'Onbekende afzender')}</strong><time${validDate?` datetime="${esc(m.date)}"`:""}>${esc(shortDate)}</time>${icon('chevron')}</summary><dl><dt>Van</dt><dd>${esc(recipients(m.from))}</dd><dt>Aan</dt><dd>${esc(recipients(m.to)||a?.email)}</dd>${cc?`<dt>Cc</dt><dd>${esc(recipients(m.cc))}</dd>`:''}<dt>Datum</dt><dd>${esc(fullDate)}</dd><dt>Account</dt><dd>${esc(a?.label)} · ${esc(a?.email)}</dd></dl></details>`;
+     const remote=m.hasRemoteImages===true||/<img[^>]+src\s*=\s*["']?https?:/i.test(m.html||'');
+-    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>`).join('')}</div>`:''}<div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div></div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div>`;
++    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>`).join('')}</div>`:''}<div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div></div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div>`;
+     paintMarkers();refreshReadingFrames();
+     const accountId=sourceId(m);
+     async function calendarForMessage(options){
+@@ -2399,7 +2483,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.86')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.94')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2428,7 +2512,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.86.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.94.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2453,7 +2537,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.86.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.94.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -2573,11 +2657,97 @@
+ 
+   /* Compose belongs to exactly one account. Changing the sidebar never changes a draft. */
+   function recipients(list){return (list||[]).map(x=>x.address).filter(Boolean).join(', ');}
++  // Keep the original in its own sandbox, outside the outgoing form. Moving
++  // a window only changes geometry, so neither the selection nor iframe reloads.
++  function arrangeComposer(d,subject){
++    const win=document.createElement('section'),title=d.querySelector('.modal-head');
++    win.className='compose-window';
++    const original=d.querySelector('#compose-quote-frame');
++    const wide=matchMedia('(min-width: 930px)');
++    d.classList.toggle('has-source',!!original);
++    d.classList.remove('source-folded');
++    const tools=title.querySelector('.compose-heading-actions');
++    const reset=document.createElement('button');
++    reset.className='btn compose-restore';reset.type='button';
++    reset.textContent=original?'Naast elkaar':'Centreren';
++    reset.title='Standaardindeling herstellen';
++    tools.prepend(reset);
++    if(original){
++      const quote=original.closest('details');
++      const aside=document.createElement('aside');
++      aside.className='compose-original';aside.setAttribute('aria-label','Oorspronkelijk bericht');
++      aside.innerHTML='<header><strong>Oorspronkelijk bericht</strong><button type="button" aria-expanded="true" aria-controls="compose-quote-frame">Oorspronkelijk bericht</button><span></span></header>';
++      aside.querySelector('span').textContent=subject;
++      aside.querySelector('button').onclick=event=>{
++        const folded=d.classList.toggle('source-folded');
++        event.currentTarget.setAttribute('aria-expanded',String(!folded));
++      };
++      original.removeAttribute('style');aside.append(original);quote.remove();d.append(aside);
++    }
++    win.append(title,d.querySelector('#compose-form'));d.append(win);
++    const grip=document.createElement('div');
++    grip.className='compose-grip';grip.title='Sleep om de grootte te wijzigen';win.append(grip);
++    const handle=title.firstElementChild;
++    handle.classList.add('compose-handle');
++    handle.title='Sleep het venster of gebruik de pijltjestoetsen. Dubbelklik om de indeling te herstellen.';
++    const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
++    let box,drag;
++    function place(next){
++      const W=d.clientWidth,H=d.clientHeight,edge=10;
++      const w=clamp(next.w,Math.min(460,W-20),W-20),h=clamp(next.h,Math.min(380,H-20),H-20);
++      const x=clamp(next.x,edge,W-w-edge),y=clamp(next.y,edge,H-h-edge);
++      box={x,y,w,h};
++      Object.assign(win.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
++    }
++    function layout(){
++      handle.tabIndex=wide.matches?0:-1;
++      if(!wide.matches&&d.classList.contains('compose-maximized'))tools.querySelector('[data-action="expand-compose"]').click();
++      if(!wide.matches){win.removeAttribute('style');box=null;return;}
++      const W=d.clientWidth,H=d.clientHeight;
++      const w=original?Math.round((W-32)*.54):Math.min(1020,W-60);
++      const h=Math.min(920,Math.max(500,H-80));
++      place({x:original?10:(W-w)/2,y:(H-h)/2,w,h});
++      d.style.setProperty('--source-start',(w+22)+'px');
++    }
++    function restore(){
++      if(d.classList.contains('compose-maximized'))tools.querySelector('[data-action="expand-compose"]').click();
++      layout();
++    }
++    reset.onclick=restore;
++    title.ondblclick=e=>{if(!e.target.closest('button')&&wide.matches)restore();};
++    handle.onkeydown=e=>{
++      if(!wide.matches||!box||d.classList.contains('compose-maximized'))return;
++      const offset={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];
++      if(!offset)return;
++      e.preventDefault();e.stopPropagation();
++      const [dx,dy]=offset;
++      place(e.shiftKey?{...box,w:box.w+dx,h:box.h+dy}:{...box,x:box.x+dx,y:box.y+dy});
++    };
++    for(const node of [title,grip]){
++      node.onpointerdown=e=>{
++        if(!wide.matches||!box||!e.isPrimary||e.button!==0||e.target.closest('button')||d.classList.contains('compose-maximized'))return;
++        e.preventDefault();node.setPointerCapture(e.pointerId);
++        drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:box};
++        d.classList.add('compose-moving');
++      };
++      node.onpointermove=e=>{
++        if(!drag||drag.id!==e.pointerId||!wide.matches)return;
++        const dx=e.clientX-drag.x,dy=e.clientY-drag.y,b=drag.start;
++        place(node===grip?{...b,w:b.w+dx,h:b.h+dy}:{...b,x:b.x+dx,y:b.y+dy});
++      };
++      node.onlostpointercapture=()=>{drag=null;d.classList.remove('compose-moving');};
++    }
++    const resize=()=>{if(d.open)layout();};
++    window.addEventListener('resize',resize);
++    d.addEventListener('close',()=>{window.removeEventListener('resize',resize);d.classList.remove('compose-moving');},{once:true});
++    layout();
++  }
+   function openCompose(mode='new',draft=null,m=S.selected,forward=null,recipient=null){
+     setMobileNav(false);
+     const a=account(recipient?.accountId||(mode==='new'||draft?S.accountId:sourceId(m)));if(!a){accountForm();return;}
+     window.MailWriting?.detach();
+     const c={accountId:a.id,id:draft?.id||uid(),requestId:uid(),to:'',cc:'',bcc:'',subject:'',html:'',signatureId:mode==='new'?a.defaultSignatureId:a.replySignatureId,attachments:[],inReplyTo:null,references:null,quoteHtml:'',mode,dirty:false,sending:false,unknown:false,sent:false};
++    if(!draft)c.responseTo=responseSource(m,mode);
+     if(recipient&&mode==='new')c.to=recipient.address;
+     if(draft){Object.assign(c,draft);c.accountId=a.id;c.requestId=draft.requestId||uid();c.sent=draft.sendState==='sent';c.unknown=!c.sent&&(draft.unknown===true||['sending','uncertain'].includes(draft.sendState));c.signatureId=draft.signatureId||'';c.mode='draft';c.quoteHtml=draft.quoteHtml||draft.sourceMessage||'';}
+     else if(mode==='forward'&&m&&!m.loading){
+@@ -2597,6 +2767,7 @@
+     S.compose=c;
+     const d=$('#compose');d.classList.remove('compose-maximized');d.innerHTML=`<div class="modal-head"><div><h2 id="compose-title">${mode==='reply'||mode==='reply-all'?'Beantwoorden':mode==='forward'?'Doorsturen':draft?'Concept bewerken':'Nieuw bericht'}</h2></div><div class="compose-heading-actions">${iconBtn('expand-compose','expand','Opstelvenster maximaliseren','compose-expand')}${iconBtn('close-compose','close','Sluiten en concept bewaren')}</div></div><form id="compose-form"><div class="compose-scroll">${DEMO?'<div class="compose-info">Demomodus: er wordt geen echte e-mail verstuurd.</div>':''}<div id="compose-busy" class="note" role="status" aria-live="polite" hidden></div><div class="compose-fields"><div class="compose-field"><label>Van</label><span class="from-chip" style="${colorStyle(a)}"><span class="color-dot"></span>${esc(a.name)} &lt;${esc(a.email)}&gt;</span></div><div class="compose-field"><label for="compose-to">Aan</label><input id="compose-to" list="compose-recent-to" name="to" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.to)}" placeholder="naam@voorbeeld.nl" autocomplete="off" required><button type="button" class="cc-toggle" data-action="toggle-cc">Cc / Bcc</button></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-cc">Cc</label><input id="compose-cc" list="compose-recent-cc" name="cc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.cc)}" autocomplete="off"></div><div class="compose-field cc-field" ${c.cc||c.bcc?'':'hidden'}><label for="compose-bcc">Bcc</label><input id="compose-bcc" list="compose-recent-bcc" name="bcc" spellcheck="false" autocapitalize="off" autocorrect="off" value="${esc(c.bcc)}" autocomplete="off"></div><div class="compose-field"><label for="compose-subject">Onderwerp</label><input id="compose-subject" name="subject" lang="nl-NL" spellcheck="false" autocorrect="off" value="${esc(c.subject)}" placeholder="Onderwerp van je bericht"></div></div><section id="writing-assist" class="writing-assist" aria-label="Nederlandse spellinghulp"></section><div class="compose-body"><div id="compose-editor" class="rich-editor" contenteditable="true" lang="nl-NL" spellcheck="false" autocorrect="off" role="textbox" aria-label="Berichttekst" aria-multiline="true" data-placeholder="Schrijf je bericht…">${safeHtml(c.html)}</div><details class="compose-signature"><summary>Handtekening</summary><label class="hidden" for="compose-signature">Handtekening</label><select id="compose-signature"><option value="">Geen handtekening</option>${(a.signatures||[]).map(s=>`<option value="${esc(s.id)}" ${s.id===c.signatureId?'selected':''}>Handtekening: ${esc(s.name)}</option>`).join('')}</select><iframe id="compose-signature-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Geselecteerde handtekening"></iframe></details>${c.quoteHtml?'<details class="quoted-details"><summary class="help-subtle">Oorspronkelijk bericht</summary><iframe id="compose-quote-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Oorspronkelijk bericht" style="width:100%;border:0;height:200px"></iframe></details>':''}${mode==='forward'&&!forward&&m?.attachments?.length?'<div class="note">Bijlagen uit het oorspronkelijke bericht worden niet automatisch meegestuurd. Download de gewenste bijlagen en voeg ze hieronder toe.</div>':''}</div><div class="compose-attachments" id="compose-attachments"></div></div><div id="compose-edit-status" role="status" class="compose-feedback"></div><div id="compose-error" role="alert" class="form-error compose-feedback"></div><div id="compose-send-state" class="compose-feedback"></div><div class="compose-bottom"><div class="compose-controls"><button type="button" class="btn-icon" data-action="add-attachment" title="Bijlage toevoegen" aria-label="Bijlage toevoegen">${icon('paperclip')}</button><input id="attachment-input" class="attachment-upload" type="file" multiple><button type="button" class="btn-icon" data-action="save-draft" title="Concept opslaan" aria-label="Concept opslaan">${icon('save')}</button><button type="button" class="btn-icon danger" data-action="discard-compose" title="Concept verwijderen" aria-label="Concept verwijderen">${icon('trash')}</button></div><div class="compose-submit"><span class="autosave" id="draft-status">${draft?'Concept geopend':'Nieuw bericht'}</span><button class="btn primary" id="send-button" type="submit">${icon('send')}${DEMO?'Verzenden (demo)':'Verzenden'}</button></div></div></form>`;
+     if(!d.open)d.showModal();
++    arrangeComposer(d,draft?c.subject:m?.subject||'');
+     window.MailComposeFormat?.prepare($('#compose-editor'),composeFormat,c.accountId,mode,draft);
+     window.MailRichFormat?.attach($('#compose-editor'),icon,toast,api);
+     void suggestRecentRecipients(c,d);
+@@ -2635,7 +2806,7 @@
+   }
+   function updateComposeSignature(){const c=S.compose;if(!c)return;const a=S.accounts.find(a=>a.id===c.accountId),sig=a?.signatures?.find(s=>s.id===c.signatureId);setFrame('#compose-signature-frame',sig?.html||'',true);$('#compose-signature-frame').hidden=!sig;}
+   function collectCompose(){const c=S.compose;if(!c)return null;c.to=$('#compose-to').value.trim();c.cc=$('#compose-cc').value.trim();c.bcc=$('#compose-bcc').value.trim();c.subject=$('#compose-subject').value.trim();const editor=$('#compose-editor'),html=safeHtml(editor.innerHTML);Object.assign(c,window.MailComposeFormat?.collect(editor,html)||{html});c.signatureId=$('#compose-signature').value;return c;}
+-  function draftPayload(c){return {formatWrapped:c.formatWrapped||undefined,to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html:c.html,signatureId:c.signatureId,attachments:c.attachments,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,quoteHtml:c.quoteHtml||undefined,requestId:c.requestId,unknown:c.unknown===true};}
++  function draftPayload(c){return {formatWrapped:c.formatWrapped||undefined,to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html:c.html,signatureId:c.signatureId,attachments:c.attachments,responseTo:c.responseTo,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,quoteHtml:c.quoteHtml||undefined,requestId:c.requestId,unknown:c.unknown===true};}
+   function lockCompose(message){
+     const dialog=$('#compose'),form=$('#compose-form'),editor=$('#compose-editor'),notice=$('#compose-busy');
+     window.MailWriting?.stop();
+@@ -2691,7 +2862,8 @@
+     const signature=a.signatures?.find(s=>s.id===c.signatureId)?.html||'';
+     const html=c.html+(signature?'<br>'+safeHtml(signature):'')+(c.quoteHtml||'');
+     try{
+-      const r=await api(`${base(c.accountId)}/send`,'POST',{to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html,text:textFromHtml(html),attachments:c.attachments,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,requestId:c.requestId});
++      const r=await api(`${base(c.accountId)}/send`,'POST',{to:c.to,cc:c.cc,bcc:c.bcc,subject:c.subject,html,text:textFromHtml(html),attachments:c.attachments,responseTo:c.responseTo,inReplyTo:c.inReplyTo||undefined,references:c.references||undefined,requestId:c.requestId});
++      sentResponse(c.accountId,c.responseTo,r.responseTimes);
+       // Sending has succeeded even when saving a Sent copy or deleting a draft fails.
+       $('#compose').close();S.compose=null;
+       try{await api(`${base(c.accountId)}/drafts/${encodeURIComponent(c.id)}`,'DELETE');S.drafts=S.drafts.filter(d=>d.id!==c.id);}catch{toast('Verzonden. Het oude concept kon nog niet worden verwijderd.',true);}
+@@ -2721,6 +2893,11 @@
+     if(checkbox){event.stopPropagation();if(bulkOperation)return;const row=findRow(checkbox.dataset.selectMessage);if(row){mailSelection.toggle(row,{shift:event.shiftKey===true});updateSelection();}return;}
+     if(event.target.id==='select-loaded'){if(bulkOperation)return;if(event.target.checked)mailSelection.selectAll();else mailSelection.clear();updateSelection();return;}
+     const btn=event.target.closest('button,a,[data-message],[data-draft]');if(!btn)return;
++    if(btn.dataset.history){
++      event.preventDefault();event.stopPropagation();
++      const item=btn.closest('[data-message]');
++      return openResponseHistory(item?findRow(item.dataset.message):S.selected,btn.dataset.history);
++    }
+     if(btn.dataset.bulkAction){event.preventDefault();return bulkAction(btn.dataset.bulkAction);}
+     if(btn.dataset.format){event.preventDefault();formatEditor(btn);return;}
+     if(btn.dataset.account){if(btn.dataset.account!==S.accountId||combined())await activateAccount(btn.dataset.account);else setMobileNav(false);return;}
+@@ -2779,6 +2956,7 @@
+     if(action==='account-order')return reorderAccounts();
+     if(action==='favorite-order')return reorderFavorites();
+     if(action==='calendar')return openCalendar();
++    if(action==='contacts')return openContacts();
+     if(action==='notes')return openNotes();
+     if(action==='mail'){closeNotes();closeCalendar({refresh:false});setMobileNav(false);$('#workspace')?.classList.remove('reading');return prioritizeMailbox()??loadMessages(false,true);}
+     if(action==='news-scan')return newsletters('file');
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/appearance-layout.css webshade-mail/dist/appearance-layout.css
+--- origin86/webshade-mail/dist/appearance-layout.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/appearance-layout.css	2026-12-18 14:20:45.142304003 +0000
+@@ -797,3 +797,53 @@
+ .account-switch.all-inboxes .icon { width:1.55em; height:1.55em; margin-inline:.23rem; flex:none; }
+ #mail-items [data-message] .mail-sender { display:inline-flex; align-items:center; min-width:0; }
+ #mail-items .inbox-source { flex:none; background:var(--account-color,#2762e8); width:.55em; height:.55em; border-radius:50%; margin-inline-end:.4em; }
++
++/* The native dialog keeps Escape, tab order and draft handling. Only the
++   inner writing surface moves. The reader stays available for selection. */
++html #compose[open] {
++  position:fixed; inset:0; margin:0; padding:0; inline-size:100%; block-size:100dvh;
++  max-inline-size:none; max-block-size:none; border:0; border-radius:0;
++  background:transparent; box-shadow:none; overflow:hidden;
++}
++html #compose::backdrop { background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none }
++#compose .compose-window,#compose .compose-original {
++  box-sizing:border-box; display:flex; flex-direction:column; min-height:0; min-width:0;
++  background:var(--surface,#fff); color:var(--ink,#203454); border:1px solid var(--line,#ced9e7);
++}
++#compose .compose-window { position:relative; flex:1 1 auto; overflow:auto; }
++#compose .compose-window > .modal-head {flex:none; padding-block:.45rem; gap:.3rem}
++#compose .compose-handle {min-width:0;flex:1}
++#compose .compose-handle h2 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
++#compose .compose-original {flex:0 0 min(29dvh,310px);overflow:hidden}
++#compose .compose-original header {display:flex;align-items:center;gap:12px;padding:10px 16px;flex:none;border-bottom:1px solid var(--line)}
++#compose .compose-original header span {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.86em;color:var(--muted)}
++#compose .compose-original header button {font:inherit;font-weight:650;flex:none;color:inherit;background:none;border:none;padding:0}
++#compose #compose-quote-frame {flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff}
++#compose .compose-restore,#compose .compose-grip {display:none}
++@media(max-width:929px){
++  #compose .compose-expand {display:none}
++  #compose .compose-original header strong {display:none}
++  #compose .compose-original header button::before {content:'▾';margin-right:.5em}
++  #compose.source-folded .compose-original header button::before {content:'▸'}
++  #compose.source-folded .compose-original {flex-basis:auto}
++  #compose.source-folded #compose-quote-frame {display:none}
++  #compose .compose-original header {padding:8px 10px;font-size:.85rem}
++}
++@media(min-width:930px){
++  #compose .compose-window,#compose .compose-original {position:absolute;border-radius:15px;box-shadow:0 15px 48px #13284930,0 2px 6px #13284918}
++  #compose .compose-original {inset:10px 10px 10px var(--source-start)}
++  #compose .compose-original header {min-height:56px}
++  #compose .compose-original header button {display:none}
++  #compose .compose-original header strong {flex:none;font-size:.95rem}
++  #compose .compose-restore {display:inline-flex;font-size:.82rem;padding:.4rem .65rem}
++  #compose .compose-window > .modal-head {user-select:none;touch-action:none;cursor:grab}
++  #compose .compose-handle {display:flex;align-items:center;gap:10px}
++  #compose .compose-handle::before {content:'';flex:none;width:12px;height:20px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.6px) 0 0/6px 6px;opacity:.55}
++  #compose .compose-handle:focus-visible {outline:2px solid var(--blue,#1562b4)}
++  #compose.compose-moving iframe {pointer-events:none}
++  #compose.compose-moving .modal-head {cursor:grabbing}
++  #compose .compose-grip {display:block;position:absolute;bottom:0;right:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:6;background:repeating-linear-gradient(135deg,transparent 0 3px,currentColor 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%);opacity:.5}
++  #compose.compose-maximized .compose-window {inset:10px!important;width:auto!important;height:auto!important}
++  #compose.compose-maximized :is(.compose-grip,.compose-original,.compose-restore,.compose-handle::before){display:none}
++  #compose.compose-maximized .modal-head {cursor:default}
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/compose-format.js webshade-mail/dist/compose-format.js
+--- origin86/webshade-mail/dist/compose-format.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/compose-format.js	2026-12-18 09:57:28.648593846 +0000
+@@ -5,9 +5,12 @@
+   const kinds=['new','reply'];
+   const has=(obj,key)=>Object.prototype.hasOwnProperty.call(obj||{},key);
+   function clean(input){
++    // Unmarked preferences from older profiles are CSS pixels.
++    const pt=input?.unit==='pt'?input.size:
++      [10,12,14,16,18,20,22,24,28,32,36,40,48].includes(input?.size)?input.size*0.75:0;
+     return {
+       font:window.MailLocalFonts.clean(input?.font),
+-      size:window.MailRichFormat.sizes.includes(input?.size)?input.size:0,
++      unit:'pt',size:window.MailRichFormat.sizes.includes(pt)?pt:0,
+       color:/^#[0-9a-f]{6}$/i.test(input?.color||'')?input.color.toLowerCase():''
+     };
+   }
+@@ -28,7 +31,7 @@
+   }
+   function paint(node,format){
+     node.style.fontFamily=format.font?'"'+format.font+'"':'';
+-    node.style.fontSize=format.size?format.size+'px':'';
++    node.style.fontSize=format.size?format.size+'pt':'';
+     node.style.color=format.color;
+   }
+   function prepare(editor,value,id,mode,draft){
+@@ -63,8 +66,8 @@
+       '<label class="format-switch" hidden><input type="checkbox" data-format-own>Eigen opmaak voor dit account</label>'+
+       '<div class="format-controls">'+
+       '<div class="format-family"><span>Lettertype</span><button type="button" data-format-font aria-expanded="false" aria-controls="format-font-panel"><span>Standaard</span></button></div>'+
+-      '<label>Grootte<select data-format-size aria-label="Lettergrootte"><option value="0">Standaard</option>'+
+-      window.MailRichFormat.sizes.map(n=>'<option value="'+n+'">'+n+' px</option>').join('')+'</select></label>'+
++      '<label>Grootte<select data-format-size aria-label="Lettergrootte in punten"><option value="0">Standaard</option>'+
++      window.MailRichFormat.sizes.map(n=>'<option value="'+n+'">'+String(n).replace('.',',')+' pt</option>').join('')+'</select></label>'+
+       '<div class="format-ink"><span>Tekstkleur</span><div><input type="color" data-format-color aria-label="Tekstkleur kiezen">'+
+       '<button type="button" data-format-auto aria-label="Automatische tekstkleur herstellen">Automatisch</button></div></div></div>'+
+       '<div class="format-sample"><span>Voorbeeld</span><div data-format-preview>Bedankt voor je bericht.</div></div></fieldset>';
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/demo.js webshade-mail/dist/demo.js
+--- origin86/webshade-mail/dist/demo.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/demo.js	2026-12-18 14:19:30.555687676 +0000
+@@ -151,7 +151,7 @@
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.86'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.94'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/google-contacts.js webshade-mail/dist/google-contacts.js
+--- origin86/webshade-mail/dist/google-contacts.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/google-contacts.js	2026-12-18 11:27:09.163094221 +0000
+@@ -1,4 +1,4 @@
+-/* One address book per sending account. Search and paging use the local copy. */
++/* Shared books, with a separate sender and Google source. Search and paging use the local copy. */
+ window.MailGoogleContacts=(()=>{
+   'use strict';
+   const pageSize=50,collator=new Intl.Collator('nl',{sensitivity:'base',numeric:true});
+@@ -8,10 +8,11 @@
+     const d=new Date(stamp);
+     return stamp&&Number.isFinite(d.getTime())?'Bijgewerkt op '+d.toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'}):'Nog niet gesynchroniseerd';
+   };
+-  function open({account,api,base,modal,closeModal,esc,icon,authorize,composeTo,offline}){
+-    const path=base(account.id)+'/google-tools/contacts';
++  function open({account,api,base,modal,closeModal,esc,icon,authorize,composeTo,offline,initialQuery="",initialResource="",senderEmail=account.email}){
++    const path=id=>base(id)+'/google-tools/contacts';
++    let sourceId=account.id,books=[];
+     const isOffline=()=>typeof offline==='function'?offline():!!offline;
+-    modal('Google Contacten','<div class="modal-body gc-book"><div class="gc-status" role="status" hidden></div><div class="gc-view"></div></div>','',account.email);
++    modal('Google Contacten','<div class="modal-body gc-book"><div class="gc-status" role="status" hidden></div><div class="gc-view"></div></div>','',senderEmail);
+     const dialog=document.querySelector('#modal'),root=dialog.querySelector('.gc-book');
+     const view=root.querySelector('.gc-view'),notice=root.querySelector('.gc-status');
+     const active=()=>dialog.open&&root.isConnected;
+@@ -25,6 +26,7 @@
+     function adopt(result){
+       if(!active())return;
+       state=result;
++      if(result.books)books=result.books;
+       rows=(state.connected?state.contacts||[]:[]).map(person=>({
+         person,title:label(person),
+         terms:fold([label(person),person.givenName,person.familyName,...person.emails,...person.phones,...person.phones.map(s=>s.replace(/\D/g,''))].join(' '))
+@@ -50,15 +52,34 @@
+         if(editing&&['GOOGLE_CONTACTS_UNCONFIRMED','GOOGLE_CONTACTS_CONFLICT','GOOGLE_CONTACTS_CHANGED'].includes(error.code)){
+           view.querySelector('button[type=submit]').disabled=true;
+         }
+-        status(error.message||'De actie is niet gelukt. Probeer het opnieuw.',true);
++        const message=error.message||'De actie is niet gelukt. Probeer het opnieuw.';
++        status(message+(/^GOOGLE_CONTACTS_[A-Z_]+$/.test(error.code||'')?' ('+error.code+')':''),true);
+         if(!state)view.innerHTML='<button class="btn" type="button" data-gc="load">Opnieuw proberen</button>';
+       }finally{
+         busy=false;
+         view.inert=false;
+       }
+     }
+-    const load=()=>run('Contacten laden…',()=>api(path));
+-    const post=(type,body={})=>api(path+'/'+type,'POST',body);
++    // Android can suspend the view between Google consent and the first sync.
++    // A successful empty book has a timestamp and does not need another fetch.
++    async function loadBook(force=false,id=sourceId,preferShared=false){
++      let linked=await api(path(id));
++      if(!active())return;
++      if(preferShared&&!linked.connected&&linked.books?.length){
++        id=linked.books[0].id;
++        linked=await api(path(id));
++      }
++      if(!active())return;
++      sourceId=id;
++      query=initialQuery;initialQuery='';limit=pageSize;
++      if(!linked.connected||!linked.configured||linked.needsAuthorization||isOffline()||
++        (!force&&linked.lastSyncedAt))return linked;
++      adopt(linked);
++      status('Contacten ophalen bij Google…');
++      return post('sync');
++    }
++    const load=()=>run('Contacten laden…',()=>loadBook(false,account.id,true));
++    const post=(type,body={})=>api(path(sourceId)+'/'+type,'POST',body);
+     function setup(){
+       return '<p>Schakel de <strong>People API</strong> in voor het Google Cloud-project van deze app.</p>'+
+         (state.platform==='android'?'<p>Geef toestemming via Google Play-services op dit apparaat.</p>':
+@@ -68,8 +89,12 @@
+       editing=null;
+       const disabled=isOffline()?' disabled':'',ready=state.configured&&!state.needsAuthorization;
+       const offlineNote=isOffline()?'<p class="gc-hint">Je bent offline. Ga online om contacten op te halen of te wijzigen.</p>':'';
++      const choices=books.map(b=>({id:b.id,label:b.identity+(b.email!==b.identity?' · '+b.email:'')}));
++      if(books.length&&!books.some(b=>b.id===account.id))choices.push({id:account.id,label:'Extra Google-account koppelen…'});
++      const picker=choices.length>1?'<label class="field">Adresboek<select data-gc-source>'+
++        choices.map(b=>'<option value="'+esc(b.id)+'"'+(sourceId===b.id?' selected':'')+'>'+esc(b.label)+'</option>').join('')+'</select></label>':'';
+       if(!state.connected){
+-        view.innerHTML='<h3>Je adresboek gebruiken</h3>'+
++        view.innerHTML=picker+'<h3>Je adresboek gebruiken</h3>'+
+           '<p>Zoek op naam, e-mailadres of telefoonnummer. Na het ophalen zijn je contacten ook offline beschikbaar en krijg je adressuggesties bij het opstellen.</p>'+
+           (state.configured?'<p>Met beheer kun je ook contacten toevoegen en wijzigen in je Google-account.</p>'+offlineNote+
+             '<div class="gc-actions"><button type="button" class="btn primary" data-gc="read"'+disabled+'>Alleen lezen</button>'+
+@@ -81,13 +106,13 @@
+       const action=!ready?'<button type="button" class="btn primary" data-gc="reconnect"'+disabled+'>Opnieuw koppelen</button>':
+         state.write?'<button type="button" class="btn primary" data-gc="add"'+disabled+'>'+icon('plus')+'Nieuw contact</button>':
+         '<button type="button" class="btn" data-gc="manage"'+disabled+'>Beheer inschakelen</button>';
+-      view.innerHTML='<div class="gc-account"><div><strong>'+esc(state.identity||'Google-account')+'</strong>'+
++      view.innerHTML=picker+'<p class="gc-hint">Beschikbaar voor alle accounts in dit profiel. Je verstuurt e-mail via '+esc(senderEmail)+'.</p><div class="gc-account"><div><strong>'+esc(state.identity||'Google-account')+'</strong>'+
+         '<div class="gc-hint">'+access+' · '+esc(when(state.lastSyncedAt))+'</div></div>'+
+-        '<button class="action-link" type="button" data-gc="disconnect">Ontkoppelen</button></div>'+
++        (sourceId===account.id?'<button class="action-link" type="button" data-gc="disconnect">Ontkoppelen</button>':'')+'</div>'+
+         offlineNote+(!state.configured?setup():state.needsAuthorization?'<p>Geef opnieuw toestemming om je contacten bij te werken.</p>':'')+
+         '<div class="gc-tools"><label class="field gc-search">'+icon('search')+
+         '<input type="search" aria-label="Contacten zoeken" placeholder="Zoek in contacten" autocomplete="off"></label>'+
+-        (ready?'<button type="button" class="btn-icon" data-gc="sync" aria-label="Contacten synchroniseren"'+disabled+'>'+icon('refresh')+'</button>':'')+
++        (ready?'<button type="button" class="btn" data-gc="sync" aria-label="Contacten synchroniseren"'+disabled+'>'+icon('refresh')+(state.lastSyncedAt?'Vernieuwen':'Nu ophalen')+'</button>':'')+
+         (state.configured?action:'')+'</div>'+
+         '<div class="gc-hint gc-count" role="status"></div><ul class="gc-list" aria-label="Contacten"></ul>'+
+         '<button type="button" class="btn gc-more" data-gc="more">Meer tonen</button>';
+@@ -115,7 +140,7 @@
+         if(++total<=limit)shown.push(row({...value,index}));
+       });
+       const count=total===1?'1 contact':total+' contacten';
+-      view.querySelector('.gc-count').textContent=total?count:query?'Geen contacten gevonden.':state.lastSyncedAt?'Je adresboek is nog leeg.':'Haal eerst je contacten op bij Google.';
++      view.querySelector('.gc-count').textContent=total?count:query?'Geen contacten gevonden.':state.lastSyncedAt?'Geen opgeslagen contacten gevonden. Controleer het Google-account hierboven.':state.configured&&!state.needsAuthorization&&!isOffline()?'Nog geen lokale contacten.':'Geen lokale contacten beschikbaar.';
+       view.querySelector('.gc-list').innerHTML=shown.join('');
+       view.querySelector('.gc-more').hidden=total<=limit;
+     }
+@@ -168,6 +193,13 @@
+         return result;
+       },'Contact opgeslagen bij Google.');
+     });
++    view.addEventListener('change',event=>{
++      if(busy||editing||!event.target.matches('[data-gc-source]'))return;
++      const id=event.target.value;
++      event.target.value=sourceId;
++      if(id===account.id||books.some(b=>b.id===id))
++        void run('Adresboek laden…',()=>loadBook(false,id));
++    });
+     view.addEventListener('click',event=>{
+       const button=event.target.closest('button[data-gc]');
+       if(!button||busy||!active()||button.disabled)return;
+@@ -184,8 +216,8 @@
+         return;
+       }
+       if(action==='disconnect'){
+-        if(!confirm('Google Contacten voor '+account.email+' ontkoppelen? De lokale kopie van dit adresboek wordt gewist. Je contacten blijven bij Google staan.'))return;
+-        void run('Ontkoppelen…',async()=>{const result=await post('disconnect');query='';limit=pageSize;return result;});
++        if(sourceId!==account.id||!confirm('Google Contacten van '+state.identity+' voor alle mailaccounts in dit profiel ontkoppelen? Je contacten blijven bij Google staan.'))return;
++        void run('Ontkoppelen…',async()=>{const result=await post('disconnect');query='';limit=pageSize;return result.books?.length&&active()?loadBook(false,result.books[0].id):result;});
+         return;
+       }
+       if(isOffline())return status('Ga online om je contacten bij te werken.',true);
+@@ -193,19 +225,18 @@
+       if(action==='sync')return void run('Contacten bijwerken…',()=>post('sync'),'Contacten bijgewerkt.');
+       if(['read','manage','reconnect'].includes(action)){
+         void run('Rond de aanmelding bij Google af…',async()=>{
+-          await authorize('contacts',action==='manage'||action==='reconnect'&&!!state.write);
+-          if(!active())return;
+-          const linked=await api(path);
++          await authorize('contacts',action==='manage'||(action==='reconnect'&&!!state.write),sourceId);
+           if(!active())return;
+           query='';limit=pageSize;
+-          adopt(linked);
+-          if(!linked.connected||linked.needsAuthorization)return;
+-          status('Contacten bijwerken…');
+-          return post('sync');
++          return loadBook(true);
+         });
+       }
+     });
+-    return load();
++    return load().then(()=>{
++      if(!active()||!initialResource||!state?.write||!state.configured||state.needsAuthorization||isOffline())return;
++      const person=rows.find(row=>row.person.resourceName===initialResource)?.person;
++      if(person?.etag)editor(person);
++    });
+   }
+   return {open};
+ })();
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/index.html webshade-mail/dist/index.html
+--- origin86/webshade-mail/dist/index.html	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/index.html	2026-12-18 14:19:30.408193075 +0000
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.86">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.94">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.86">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.94">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,22 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.86">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.94">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.86">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.94">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.86">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.86">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.86">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.86">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.86">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.86">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.86">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.94">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.94">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.94">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.94">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.94">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.94">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.94">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.94">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -118,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.86"></script>
++  <script src="/appearance.js?ui=0.6.94"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.86"></script>
++  <script src="/todo.js?ui=0.6.94"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.86"></script>
++  <script src="/profile-ui.js?ui=0.6.94"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.86"></script>
++  <script src="/reader-html.js?ui=0.6.94"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -144,18 +145,19 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.86"></script>
++  <script src="/message-menu.js?ui=0.6.94"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.86"></script>
+-  <script src="/rich-format.js?ui=0.6.86"></script>
+-  <script src="/compose-format.js?ui=0.6.86"></script>
+-  <script src="/google-contacts.js?ui=0.6.86"></script>
+-  <script src="/server-forms.js?ui=0.6.86"></script>
+-  <script src="/mail-services.js?ui=0.6.86"></script>
+-  <script src="/app.js?ui=0.6.86"></script>
++  <script src="/local-fonts.js?ui=0.6.94"></script>
++  <script src="/rich-format.js?ui=0.6.94"></script>
++  <script src="/compose-format.js?ui=0.6.94"></script>
++  <script src="/google-contacts.js?ui=0.6.94"></script>
++  <script src="/address-book.js?ui=0.6.94"></script>
++  <script src="/server-forms.js?ui=0.6.94"></script>
++  <script src="/mail-services.js?ui=0.6.94"></script>
++  <script src="/app.js?ui=0.6.94"></script>
+ </body>
+ </html>
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/list-cache.js webshade-mail/dist/list-cache.js
+--- origin86/webshade-mail/dist/list-cache.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/list-cache.js	2026-12-18 12:46:13.651030682 +0000
+@@ -184,6 +184,9 @@
+       if(!valid(message))return null;const key=id(account,message,images),entry=entries.get(key);if(!entry)return null;
+       entries.delete(key);entries.set(key,entry);const value=copy(entry.value);
+       for(const field of ['seen','flagged'])if(typeof message[field]==='boolean')value[field]=message[field];
++      for(const field of ['answered','forwarded','responseTimes','responseCount']){
++        if(message[field])value[field]=message[field];else delete value[field];
++      }
+       value.starColor=message.starColor;value.flagColor=message.flagColor;value.followUp=message.followUp;value.followUpLocal=message.followUpLocal;
+       value.imagesAllowed=images===true&&value.imagesAllowed===true;return value;
+     }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/mail-services.css webshade-mail/dist/mail-services.css
+--- origin86/webshade-mail/dist/mail-services.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/mail-services.css	2026-12-18 08:17:55.408117320 +0000
+@@ -12,3 +12,5 @@
+ .mail-grant a{color:inherit;text-decoration:underline;text-underline-offset:.18em}
+ .ms-notice.ms-err{background:color-mix(in srgb,#da4a34 12%,transparent);border-inline-start:3px solid #d6614c}
+ @media(max-width:680px){.mail-services .btn,.mail-grant .btn{min-height:44px}.mail-services .ms-tools{gap:.65rem}.mail-services .ms-tools .btn{flex-grow:1}}
++
++.ms-script,[data-script]{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.ms-script{font-size:.93em;line-height:1.55;user-select:text}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/mail-services.js webshade-mail/dist/mail-services.js
+--- origin86/webshade-mail/dist/mail-services.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/mail-services.js	2026-12-18 10:18:23.413686302 +0000
+@@ -6,8 +6,8 @@
+     const {account,api,base,modal,esc,offline}=ctx,accountPath=base(account.id),root=document.querySelector('#modal');
+     const googlePath=accountPath+'/google-tools/';
+     const post=(path,body={})=>api(path,'POST',body);
+-    async function authorize(key,write){
+-      const path=googlePath+key;
++    async function authorize(key,write,sourceId=account.id){
++      const path=key==='contacts'?base(sourceId)+'/google-tools/contacts':googlePath+key;
+       const pane=root.querySelector('.modal-body'),active=()=>pane?.isConnected&&root.open;
+       const flow=await post(path+'/connect',{write});
+       const {flowId}=flow;
+@@ -99,6 +99,27 @@
+       const k=provider(),linked=connection?.connected,ms=k==='microsoft';
+       const offlineNote=offline()?'<p class="ms-sub">Maak eerst verbinding en schakel de offlinemodus uit.</p>':'';
+       if(data){
++        if(data.external){
++          view.innerHTML=toolbar()+'<h3>Actieve serverregels · alleen lezen</h3>'+
++            '<p class="ms-sub">Script <strong>'+esc(data.name)+'</strong> wordt buiten Webshade beheerd. Wijzig de regels in de oorspronkelijke webmail. Webshade laat dit script actief.</p>'+
++            '<div class="sf-panels" data-script></div>';
++          const list=view.querySelector('[data-script]');
++          const parts=data.script.split(/(?=^#\s*rule:\s*\[)/gmi);
++          for(const part of parts.slice(0,200)){
++            if(!part.trim())continue;
++            const title=part.match(/^#\s*rule:\s*\[([^\r\n]*)\]/i)?.[1];
++            const section=document.createElement('section');
++            const heading=document.createElement('h4');
++            heading.textContent=title||'Sieve-script';
++            const pre=document.createElement('pre');
++            pre.className='ms-script';
++            pre.textContent=part.trim();
++            section.append(heading,pre);list.append(section);
++          }
++          if(parts.length>200)list.textContent=data.script;
++          if(!data.script.trim())list.textContent='Het actieve script is leeg.';
++          return;
++        }
+         view.innerHTML=toolbar()+explanation()+window.MailServerForms.form(k,data,folders,esc);
+         return;
+       }
+@@ -123,7 +144,12 @@
+         (linked?button('unlink','Ontkoppelen'):'')+'</div>'+explanation();
+     }
+     async function load(){
+-      const result=await post(path()+'/load');
++      let result;
++      try{result=await post(path()+'/load');}
++      catch(e){
++        if(!active()||provider()!=='sieve'||e.code!=='SIEVE_EXTERNAL')throw e;
++        result=await post(path()+'/inspect');
++      }
+       if(!active())return;
+       let note='';
+       if(provider()==='sieve'&&result.canFile){
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/mobile-mail.css webshade-mail/dist/mobile-mail.css
+--- origin86/webshade-mail/dist/mobile-mail.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/mobile-mail.css	2026-12-18 12:10:46.299165343 +0000
+@@ -57,11 +57,11 @@
+   }
+   #mail-list-pane .list-subtitle { grid-row:2; align-self:start; height:auto; min-width:0; line-height:1.4; }
+   #phone-description { display:block !important; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:var(--mail-secondary-size); }
+-  #sidebar .phone-shortcuts { display:grid !important; grid-template-columns:1fr 1fr 1.2fr; border-top:1px solid var(--line); padding-top:.35rem; }
++  #sidebar .phone-shortcuts { display:grid !important; grid-template-columns:minmax(0,.84fr) minmax(0,1fr) minmax(0,1.27fr) minmax(0,1fr); border-top:1px solid var(--line); padding-top:.35rem; }
+   .phone-shortcuts button {
+     min-height:48px; color:var(--ink); background:transparent; display:grid;
+     justify-items:center; align-items:center; padding:.3rem .1rem; gap:.25rem; border:0;
+-    font:inherit; font-size:.8rem; overflow-wrap:anywhere; min-width:0;
++    font:inherit; font-size:clamp(.70rem,3.2vw,.8rem); overflow-wrap:anywhere; min-width:0;
+   }
+   .phone-shortcuts .icon { width:21px; height:21px; }
+   #mail-list-pane .phone-new {
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/profile-ui.js webshade-mail/dist/profile-ui.js
+--- origin86/webshade-mail/dist/profile-ui.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/profile-ui.js	2026-12-18 14:19:30.552910544 +0000
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.86.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.94.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/rich-format.js webshade-mail/dist/rich-format.js
+--- origin86/webshade-mail/dist/rich-format.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/rich-format.js	2026-12-18 09:57:28.648130305 +0000
+@@ -3,7 +3,7 @@
+ window.MailRichFormat=(()=>{
+   'use strict';
+   const fonts=['Arial','Calibri','Courier New','Georgia','Helvetica','Tahoma','Times New Roman','Trebuchet MS','Verdana'];
+-  const sizes=[10,12,14,16,18,20,22,24,28,32,36,40,48];
++  const sizes=[7.5,8,9,10,10.5,11,12,13,13.5,14,15,16,16.5,18,20,21,22,24,26,27,28,30,32,36,40,48,72];
+   const colors=['#172b4d','#000000','#606c80','#ffffff','#b91c1c','#c2410c','#a16207','#15803d','#0e7490','#1d4ed8','#6d28d9','#be185d','#fecdd3','#ffed99','#bbf7d0','#bfdbfe'];
+   const names=['Marineblauw','Zwart','Grijs','Wit','Rood','Oranje','Oker','Groen','Petrol','Blauw','Paars','Roze','Lichtroze','Geel','Lichtgroen','Lichtblauw'];
+   const draw=d=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="'+d+'"/></svg>';
+@@ -18,7 +18,7 @@
+     ['createLink','Link invoegen'],['removeFormat','Tekstopmaak wissen','M3 5h14m-7 0L6 19m8-6 7 7m0-7-7 7']
+   ];
+   const toggles=new Set(commands.slice(0,9).map(([name])=>name));
+-  const options=(values,unit='')=>values.map(v=>'<option value="'+v+'">'+v+unit+'</option>').join('');
++  const options=(values,unit='')=>values.map(v=>'<option value="'+v+'">'+String(v).replace('.',',')+unit+'</option>').join('');
+   function toolbar(icon){
+     const button=([name,label,path])=>'<button type="button" class="btn-icon" data-rich-command="'+name+'" title="'+label+'" aria-label="'+label+'"'+(toggles.has(name)?' aria-pressed="false"':'')+'>'+(path?draw(path):icon(name==='createLink'?'link':name))+'</button>';
+     const picker=(id,label,value,path)=>'<button type="button" class="rich-color" title="'+label+'" aria-label="'+label+'" aria-controls="compose-palette" aria-expanded="false" data-palette="'+id+'">'+draw(path)+'<span aria-hidden="true" style="background-color:'+value+'"></span></button>';
+@@ -27,7 +27,7 @@
+       '<label>Andere kleur <input type="color" id="compose-color" value="#172b4d" aria-label="Andere tekstkleur"><input type="color" id="compose-highlight" value="#ffed99" aria-label="Andere markeerkleur"></label></div>';
+     return '<div class="rich-format" role="group" aria-label="Tekstopmaak">'+
+       '<div class="rich-main"><button type="button" id="compose-font" aria-label="Lettertype" title="Lettertype" aria-expanded="false" aria-controls="compose-font-panel"><span>Lettertype</span></button>'+
+-      '<select id="compose-size" aria-label="Lettergrootte in pixels" title="Lettergrootte in pixels"><option value="" disabled selected>Grootte</option>'+options(sizes,' px')+'</select>'+
++      '<select id="compose-size" aria-label="Lettergrootte in punten" title="Lettergrootte in punten"><option value="" disabled selected>Grootte</option>'+options(sizes,' pt')+'</select>'+
+       picker('color','Tekstkleur','#172b4d','M5 20 12 3l7 17M8 14h8')+
+       picker('highlight','Markeerkleur','#ffed99','M16 3 5 14l5 5L21 8ZM6 15l-4 5h6l1-2')+
+       '<button class="btn-icon" type="button" data-more-format aria-controls="compose-formats" aria-expanded="false" aria-label="Meer opmaak" title="Meer opmaak">'+icon('more')+'</button></div>'+
+@@ -36,15 +36,15 @@
+   }
+ 
+   // Native fontSize understands only seven legacy steps. Use a distinct step
+-  // as a temporary marker, then persist an explicit pixel size for mail clients.
+-  function applySize(root,px){
++  // as a temporary marker, then persist an explicit point size for mail clients.
++  function applySize(root,pt){
+     const selection=window.getSelection();
+-    if(!sizes.includes(px)||!selection?.rangeCount)return;
++    if(!sizes.includes(pt)||!selection?.rangeCount)return;
+     const range=selection.getRangeAt(0);
+     for(const node of root.querySelectorAll('[style],font[size]')){
+       if(!range.intersectsNode(node))continue;
+       if(['xxx-large','-webkit-xxx-large','xx-large'].includes(node.style.fontSize)||/^[67]$/.test(node.getAttribute('size')||'')){
+-        node.style.fontSize=px+'px';
++        node.style.fontSize=pt+'pt';
+         node.removeAttribute('size');
+       }
+     }
+@@ -141,6 +141,11 @@
+       if(value)control.value=value;
+       bar.querySelector('[data-palette="'+(control===color?'color':'highlight')+'"] span').style.backgroundColor=control.value;
+     }
++    // Computed font sizes are CSS pixels, even for an inline pt declaration.
++    function selectedSize(style){
++      const pt=parseFloat(style.fontSize)*72/96;
++      return sizes.find(n=>Math.abs(n-pt)<0.01)??'';
++    }
+     function display(){
+       if(!selected())return;
+       const start=selected().startContainer;
+@@ -148,8 +153,7 @@
+       const style=getComputedStyle(element.nodeType===1?element:element.parentElement);
+       const family=(pending.fontName||style.fontFamily).split(',')[0].trim().replace(/^(["'])(.*)\1$/,'$2');
+       chooser.display(family);
+-      const px=pending.fontSize||parseFloat(style.fontSize);
+-      size.value=sizes.includes(px)?String(px):'';
++      size.value=String(pending.fontSize??selectedSize(style));
+       swatch(color,pending.foreColor||hex(style.color));
+       swatch(highlight,pending.hiliteColor||hex(style.backgroundColor));
+       for(const b of bar.querySelectorAll('[data-rich-command][aria-pressed]')){
+@@ -220,7 +224,7 @@
+       beforeOpen:()=>openPalette(null),pick:name=>format('fontName',name)
+     });
+     if(editor.style.fontFamily)chooser.display(editor.style.fontFamily.replace(/^(["'])(.*)\1$/,'$2'));
+-    if(editor.style.fontSize)size.value=String(parseFloat(editor.style.fontSize));
++    if(editor.style.fontSize)size.value=String(selectedSize(getComputedStyle(editor)));
+     if(editor.style.color)swatch(color,hex(editor.style.color));
+     on(size,'change',()=>{if(sizes.includes(+size.value))format('fontSize',+size.value);});
+     for(const [control,name] of [[color,'foreColor'],[highlight,'hiliteColor']]){
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/styles.css webshade-mail/dist/styles.css
+--- origin86/webshade-mail/dist/styles.css	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/styles.css	2026-12-18 12:46:13.654515227 +0000
+@@ -86,3 +86,20 @@
+ html[data-high-contrast="true"] .mail-status-indicator[data-kind="paused"],html[data-high-contrast="true"] .mail-status-indicator[data-kind="waiting"]{color:#263b55}
+ @media(prefers-reduced-motion:reduce){.mail-status-indicator[data-kind="busy"] .icon{animation:none}}
+ @media(forced-colors:active){html[data-high-contrast] .mail-status-indicator[data-kind]{color:CanvasText}}
++
++.response-icon{display:inline-flex;align-items:center;vertical-align:middle;flex:none;gap:5px;color:#7541b6}
++.response-icon.response-forward{color:#1063ae}
++.response-icon svg.icon{width:17px;height:17px;stroke-width:2.3;flex:none}
++.mail-sender .response-icon{margin-right:3px}
++.response-detail:not(:empty){display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:550;margin:0 0 12px}
++html[data-ui-theme="dark"] .response-icon{color:#d1afff}
++html[data-ui-theme="dark"] .response-forward{color:#8acbff}
++button.response-icon{background:transparent;font:inherit;border:0;padding:2px;cursor:pointer;border-radius:5px}
++button.response-icon:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 11%,transparent);outline:1px solid currentColor}
++.response-detail button.response-icon{padding:5px 8px;background:color-mix(in srgb,currentColor 7%,transparent);text-align:left;text-decoration:underline;text-underline-offset:3px}
++.sent-history{overflow:auto;max-height:70vh;overflow-wrap:anywhere}
++.sent-history select{display:block;width:100%;max-width:100%;margin:6px 0 16px}
++.sent-history article header{display:grid;gap:6px;font-size:.92em;padding-bottom:14px;border-bottom:1px solid var(--line)}
++.sent-history article strong{font-size:1.15em}
++.sent-history .sent-text{white-space:pre-wrap;line-height:1.55;padding:14px 0}
++@media(max-width:680px){.mail-sender button.response-icon{padding:4px}}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/dist/sw.js webshade-mail/dist/sw.js
+--- origin86/webshade-mail/dist/sw.js	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/dist/sw.js	2026-12-18 14:19:30.530846875 +0000
+@@ -1,6 +1,6 @@
+-const CACHE = 'webshade-mail-shell-0.6.86';
++const CACHE = 'webshade-mail-shell-0.6.94';
+ const SHELL = [
+-  '/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
++  '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+   '/sounds/dauw.wav', '/sounds/zijde.wav', '/sounds/luwte.wav', '/sounds/linnen.wav',
+   '/icons/line-silk.svg',
+@@ -44,7 +44,7 @@
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.86' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.94' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/package-lock.json webshade-mail/package-lock.json
+--- origin86/webshade-mail/package-lock.json	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/package-lock.json	2026-12-18 14:19:30.398848814 +0000
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.86",
++  "version": "0.6.94",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.86",
++      "version": "0.6.94",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/package.json webshade-mail/package.json
+--- origin86/webshade-mail/package.json	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/package.json	2026-12-18 14:19:30.396988141 +0000
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.86",
++  "version": "0.6.94",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/packaging/windows/BUILD.md webshade-mail/packaging/windows/BUILD.md
+--- origin86/webshade-mail/packaging/windows/BUILD.md	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/BUILD.md	2026-12-18 14:19:30.560610044 +0000
+@@ -39,7 +39,7 @@
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.86-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.94-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/packaging/windows/LEES-MIJ.txt webshade-mail/packaging/windows/LEES-MIJ.txt
+--- origin86/webshade-mail/packaging/windows/LEES-MIJ.txt	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/LEES-MIJ.txt	2026-12-18 14:19:30.564425758 +0000
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.86 voor Windows 10 en 11 x64
++Webshade Mail 0.6.94 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.86-x64.msi
++Webshade-Mail-Setup-0.6.94-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/packaging/windows/WebshadeMail.cs webshade-mail/packaging/windows/WebshadeMail.cs
+--- origin86/webshade-mail/packaging/windows/WebshadeMail.cs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/packaging/windows/WebshadeMail.cs	2026-12-18 14:19:30.558289421 +0000
+@@ -9,7 +9,7 @@
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.86.0")]
++[assembly: AssemblyVersion("0.6.94.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+@@ -22,6 +22,29 @@
+     readonly ToolStripItem open, quit;
+     volatile bool ready, busy, openFailed;
+     bool stopping;
++    // The local session event carries no arguments, paths or profile data.
++    System.Threading.EventWaitHandle reopen;
++    static string EventName()
++    {
++        string user = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
++        return @"Local\WebshadeMail.Reopen." + user;
++    }
++
++    static bool NotifyTray()
++    {
++        try {
++            using (var signal = System.Threading.EventWaitHandle.OpenExisting(EventName())) {
++                return signal.Set();
++            }
++        } catch (System.Threading.WaitHandleCannotBeOpenedException) { return false; }
++          catch (UnauthorizedAccessException) { return false; }
++          catch (IOException) { return false; }
++    }
++
++    void ReleaseSignal()
++    {
++        if (reopen != null) { reopen.Dispose(); reopen = null; }
++    }
+ 
+     internal MailTray(string folder)
+     {
+@@ -80,6 +103,7 @@
+     {
+         if (stopping) return;
+         stopping = true;
++        ReleaseSignal();
+         open.Enabled = quit.Enabled = false;
+         tray.Text = Title + " wordt afgesloten";
+         Command("stop");
+@@ -97,6 +121,15 @@
+         }
+         // A second shortcut only reopens the existing session and never gets READY.
+         if (ready && !tray.Visible) tray.Visible = true;
++        if (ready && !stopping && reopen == null) {
++            try {
++                reopen = new System.Threading.EventWaitHandle(false,
++                    System.Threading.EventResetMode.AutoReset, EventName());
++            } catch (UnauthorizedAccessException) { }
++              catch (IOException) { }
++              catch (System.Threading.WaitHandleCannotBeOpenedException) { }
++        }
++        if (reopen != null && reopen.WaitOne(0)) OpenMail();
+         if (busy) {
+             busy = false;
+             stopping = false;
+@@ -112,6 +145,7 @@
+     protected override void Dispose(bool disposing)
+     {
+         if (disposing) {
++            ReleaseSignal();
+             timer.Dispose();
+             tray.Visible = false;
+             tray.Dispose();
+@@ -126,6 +160,7 @@
+     {
+         Application.EnableVisualStyles();
+         try {
++            if (NotifyTray()) return;
+             using (var app = new MailTray(AppDomain.CurrentDomain.BaseDirectory)) {
+                 Application.Run(app);
+             }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/address-book.mjs webshade-mail/server/address-book.mjs
+--- origin86/webshade-mail/server/address-book.mjs	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/server/address-book.mjs	2026-12-18 11:24:13.373802826 +0000
+@@ -0,0 +1,68 @@
++import {randomUUID} from 'node:crypto';
++import {emailAddress,fail} from './security.mjs';
++
++const invalid=()=>fail('Controleer de contactgegevens.',400,'CONTACT_INVALID');
++const conflict=()=>fail('Dit contact is gewijzigd of verwijderd. Open Contacten opnieuw.',409,'CONTACT_CHANGED');
++function field(value='',max=160){
++  if(typeof value!=='string'||value.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value))throw invalid();
++  return value.trim();
++}
++function values(items,clean){
++  if(!Array.isArray(items)||items.length>16)throw invalid();
++  return [...new Set(items.map(clean).filter(Boolean))];
++}
++function details(input){
++  const birthday=field(input.birthday,10);
++  if(birthday&&(!/^\d{4}-\d{2}-\d{2}$/.test(birthday)||!Number.isFinite(Date.parse(birthday))||new Date(birthday).toISOString().slice(0,10)!==birthday))throw invalid();
++  return {company:field(input.company),role:field(input.role),address:field(input.address,512),birthday,
++    notes:field(input.notes,4000),groups:values(input.groups||[],x=>field(x,60)),favorite:input.favorite===true,revision:randomUUID()};
++}
++export function localRecipients(data){
++  return Object.values(data.addressBook||{}).flatMap(p=>p.emails.map(address=>({name:p.name,address})));
++}
++export function registerAddressBook(app,store){
++  function googleRows(){
++    const rows=[];
++    for(const {id} of store.data.accounts){
++      const link=store.data.googleTools?.[id]?.contacts,book=store.data.googleContacts?.[id];
++      if(!link||link.id!==book?.linkId)continue;
++      for(const p of book.contacts){
++        const extra=store.data.contactDetails?.[id]?.[p.resourceName];
++        rows.push({id:id+'/'+p.resourceName,owner:id,source:link.identity,name:p.name,emails:p.emails,phones:p.phones,
++          ...(extra?.linkId===link.id?extra.fields:{})});
++      }
++    }
++    return rows;
++  }
++  app.get('/api/address-book',(_req,res)=>res.json({contacts:[...Object.values(store.data.addressBook||{}),...googleRows()]}));
++  app.post('/api/address-book',(req,res)=>{
++    const input=req.body||{};
++    const id=input.id===undefined?randomUUID():field(input.id,500);
++    const google=id.includes('/');
++    const current=google?googleRows().find(p=>p.id===id):Object.hasOwn(store.data.addressBook||{},id)?store.data.addressBook[id]:null;
++    if(input.id!==undefined&&(!current||current.revision!==input.revision))throw conflict();
++    if(input.remove===true){
++      if(!current||google)throw invalid();
++      store.update(data=>{delete data.addressBook[id];});
++      return res.json({removed:id});
++    }
++    const fields=details(input);
++    let contact;
++    if(google){
++      const owner=current.owner,key=id.slice(owner.length+1);
++      contact={...current,...fields};
++      store.update(data=>{
++        data.contactDetails??={};
++        (data.contactDetails[owner]??={})[key]={linkId:data.googleTools[owner].contacts.id,fields};
++      });
++    }else{
++      const emails=values(input.emails||[],x=>emailAddress(field(x,254)));
++      const phones=values(input.phones||[],x=>field(x,100));
++      const name=field(input.name)||fields.company||emails[0]||phones[0];
++      if(!name)throw invalid();
++      contact={id,name,emails,phones,...fields};
++      store.update(data=>{data.addressBook??={};data.addressBook[id]=contact;});
++    }
++    res.json({contact});
++  });
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/google-contacts.mjs webshade-mail/server/google-contacts.mjs
+--- origin86/webshade-mail/server/google-contacts.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/google-contacts.mjs	2026-12-18 11:24:13.466307766 +0000
+@@ -131,6 +131,11 @@
+       if(data.googleTools?.[ctx.id]?.contacts?.id!==ctx.linkId)throw conflict();
+       data.googleContacts||={};
+       data.googleContacts[ctx.id]=value;
++      const details=data.contactDetails?.[ctx.id];
++      if(details){
++        const keep=new Set(contacts.map(p=>p.resourceName));
++        for(const key of Object.keys(details))if(!keep.has(key))delete details[key];
++      }
+     });
+     return {contacts,lastSyncedAt};
+   }
+@@ -170,6 +175,15 @@
+     if(response.ok)return data;
+     const status=response.status;
+     if(status===401)throw failure('Meld je opnieuw aan bij Google Contacten.',409,'GOOGLE_CONTACTS_RECONNECT');
++    if(status===403){
++      const reasons=[data?.error?.details,data?.error?.errors].flatMap(items=>Array.isArray(items)?items.map(item=>item?.reason):[]);
++      if(reasons.includes('SERVICE_DISABLED')||reasons.includes('accessNotConfigured'))
++        throw failure('De Google People API staat uit. Schakel deze in het Google Cloud-project van de app in en kies daarna Nu ophalen.',403,'GOOGLE_CONTACTS_API_DISABLED');
++      if(reasons.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT')||reasons.includes('insufficientPermissions'))
++        throw failure('Geef Webshade Mail opnieuw toestemming om Google Contacten te lezen.',409,'GOOGLE_CONTACTS_RECONNECT');
++      if(reasons.some(reason=>['RATE_LIMIT_EXCEEDED','rateLimitExceeded','userRateLimitExceeded'].includes(reason)))
++        throw failure('Google ontvangt te veel verzoeken. Probeer het later opnieuw.',429,'GOOGLE_CONTACTS_QUOTA');
++    }
+     if(status===403)throw failure('Controleer de toegang tot Google Contacten en of de People API is ingeschakeld.',403,'GOOGLE_CONTACTS_PERMISSION');
+     if(status===429)throw failure('Google ontvangt te veel verzoeken. Probeer het later opnieuw.',429,'GOOGLE_CONTACTS_QUOTA');
+     const precondition=data?.error?.status==='FAILED_PRECONDITION'||(Array.isArray(data?.error?.errors)&&data.error.errors.some(e=>e?.reason==='failedPrecondition'));
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/google-tools.mjs webshade-mail/server/google-tools.mjs
+--- origin86/webshade-mail/server/google-tools.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/google-tools.mjs	2026-12-18 11:24:13.466204855 +0000
+@@ -170,7 +170,7 @@
+   }
+   function disconnect(id,key){
+     link(id,key); cancelFor(id,key);
+-    store.update(d=>{if(d.googleTools?.[id])delete d.googleTools[id][key];if(key==='contacts'&&d.googleContacts)delete d.googleContacts[id];});
++    store.update(d=>{if(d.googleTools?.[id])delete d.googleTools[id][key];if(key==='contacts'){delete d.googleContacts?.[id];delete d.contactDetails?.[id];}});
+   }
+   return {status,begin,poll,cancel,finish,reject,callbackInfo,callback,mark,access,disconnect,cancelFor};
+ }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/index.mjs webshade-mail/server/index.mjs
+--- origin86/webshade-mail/server/index.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/index.mjs	2026-12-18 12:45:16.905432561 +0000
+@@ -1,3 +1,5 @@
++import {rememberSent,historyFor,parentKey,responseTarget,recordResponse,showResponses,showPage} from './response-status.mjs';
++import {registerAddressBook,localRecipients} from './address-book.mjs';
+ import {markerColors} from './profile-runtime.mjs';
+ import {mailBlocks} from './mail-blocks.mjs';
+ import {newsletterService} from './newsletters.mjs';
+@@ -73,7 +75,7 @@
+   app.locals.googleCalendar=googleCalendar;
+   const oauthRefresh = new Map();
+   let setupInProgress = false;
+-  const offline=createOfflineMail({mail,profileDir:config.profileDir || dirname(config.dataFile),key:config.key,resolveAccount:readyAccount,
++  const offline=createOfflineMail({mail,knownSent:id=>store.data.sentLinks?.[id],profileDir:config.profileDir || dirname(config.dataFile),key:config.key,resolveAccount:readyAccount,
+     storageName:(id,path)=>store.data.folderSettings?.[id]?.storage?.find(([key])=>key===path)?.[1]??path,
+     onInboxHeaders:(id,rows)=>blocks.incoming(id,rows),
+     pendingActions:id=>actions.pending(id),canSync:()=>!store.data.preferences?.offlineOnly&&!profileState.busy&&!profileState.installing&&!profileState.pendingProfileDir});
+@@ -217,6 +219,7 @@
+   registerCalendarRoutes(app,{store,accountFor});
+   registerGoogleCalendarRoutes(app,googleCalendar);
+   services.routes(app);
++  registerAddressBook(app,store);
+   app.post('/api/accounts/:id/calendar/invitations/preview',async(req,res)=>{
+     accountFor(req.params.id);
+     const result=await previewCalendarInvitation({ics:req.body?.ics,records:calendarRecords(store,req.params.id),timeZone:req.body?.timeZone,
+@@ -420,11 +423,11 @@
+   app.post('/api/accounts/:id/mailbox-focus',async(req,res)=>{
+     const account=accountFor(req.params.id),folder=cleanText(req.body?.folder||'inbox',1024,true),before=req.body?.before;
+     if(/[\r\n]/.test(folder)||before!=null&&(!Number.isSafeInteger(before)||before<1))throw fail('Ongeldige mailmap of paginering.');
+-    res.json({page:offlineOnly(req)?null:await syncManager.focus(account,folder,before??undefined)});
++    res.json({page:offlineOnly(req)?null:showPage(store.data,account.id,await syncManager.focus(account,folder,before??undefined),await offline.history(account.id))});
+   });
+   app.get('/api/accounts/:id/message-preview',async(req,res)=>{
+     const folder=cleanText(req.query.folder||'inbox',1024,true);
+-    res.json({page:await offline.previewMessages(accountFor(req.params.id),{folder,offlineOnly:offlineOnly(req)})});
++    res.json({page:showPage(store.data,req.params.id,await offline.previewMessages(accountFor(req.params.id),{folder,offlineOnly:offlineOnly(req)}),await offline.history(req.params.id))});
+   });
+   app.get('/api/accounts/:id/messages',async(req,res) => {
+     const folder=cleanText(req.query.folder || 'inbox',1024,true),search=cleanText(req.query.q || '',500);
+@@ -442,14 +445,34 @@
+     const request=new AbortController();
+     res.once('close',()=>{if(!res.writableEnded)request.abort();});
+     const result=await offline.listMessages(accountFor(req.params.id),{signal:request.signal,folder,search,from,to,subject,dateFrom,dateUntil,attachments:req.query.attachments==='1',unread:req.query.unread==='1',starred:req.query.starred==='1',marked:req.query.marked==='1',watchedSenders:req.query.watched==='1'?new Set(newsletters.settings(req.params.id).senders):null,followUp:req.query.followUp==='1',before,limit,offlineOnly:offlineOnly(req)});
+-    res.json(result);
++    res.json(showPage(store.data,req.params.id,result,await offline.history(req.params.id)));
++  });
++  app.get('/api/accounts/:id/messages/:uid/responses',async(req,res)=>{
++    const id=req.params.id,account=accountFor(id),target=messageTarget(req);
++    const [original]=await offline.localTargets(id,{...target,uids:[target.uid]},true);
++    const index=await offline.history(id),rows=historyFor(index,original);
++    const parent=parentKey(original),seen=new Set(rows.map(r=>r.messageId));
++    const pending=Object.values(store.data.sentLinks?.[id]||{}).filter(r=>r.parent===parent&&!seen.has(r.messageId)&&r.at>Date.now()-86400000);
++    const items=[...rows,...pending.map(r=>({...r,date:new Date(r.at).toISOString()}))];
++    items.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
++    if(req.query.read===undefined)return res.json({items:items.map(r=>({uid:r.uid,messageId:r.messageId,date:r.date,to:r.to,cc:r.cc,kind:r.kind}))});
++    const row=items.find(r=>String(r.uid||0)===req.query.read&&r.messageId===req.query.messageId);
++    if(!row)throw fail('De koppeling is gewijzigd. Open de reactielijst opnieuw.',409);
++    let message;
++    if(row.uid){
++      message=await offline.getMessage(account,{folder:index.folder,uidValidity:index.uidValidity,uid:row.uid,offlineOnly:offlineOnly(req)});
++    }else if(!offlineOnly(req)&&mail.recentSent){
++      message=await mail.recentSent(await readyAccount(id),row.messageId);
++    }
++    if(!message||message.messageId!==row.messageId)throw fail('De verzonden kopie is nog niet beschikbaar. Synchroniseer Verzonden en probeer het opnieuw.',404);
++    res.json({subject:message.subject,to:message.to,cc:message.cc,date:message.date,text:message.text,html:cleanHtml(message.html),truncated:message.truncated});
+   });
+   app.get('/api/accounts/:id/messages/:uid',async(req,res) => {
+     const message=await offline.getMessage(accountFor(req.params.id),{...messageTarget(req),offlineOnly:offlineOnly(req)});
+     const withImages=cleanHtml(message.html,{allowRemoteImages:true,newsletter:true});
+     const hasRemoteImages=/<img\b[^>]*\bsrc="https?:\/\//i.test(withImages);
+     const imagesAllowed=!offlineOnly(req)&&(req.query.images==='1'||store.data.preferences?.allowExternalImages===true);
+-    res.json({...message,html:imagesAllowed?withImages:cleanHtml(message.html,{newsletter:true}),hasRemoteImages,imagesAllowed});
++    res.json({...showResponses(store.data,req.params.id,message,await offline.history(req.params.id)),html:imagesAllowed?withImages:cleanHtml(message.html,{newsletter:true}),hasRemoteImages,imagesAllowed});
+   });
+   app.post('/api/accounts/:id/messages/:uid/colors',async(req,res)=>{
+     const original=accountFor(req.params.id),colors=markerColors(req.body?.colors,true);
+@@ -530,13 +553,13 @@
+       const page=await offline.listMessages(account,{folder:'sent',limit:50,offlineOnly:true}).catch(()=>null);
+       older=(page?.messages||[]).flatMap(message=>(message.to||[]).map(recipient=>recipient.address));
+     }
+-    res.json({addresses:recentAddresses([...saved,...older],account.email),contacts:services.recipients(account.id)});
++    res.json({addresses:recentAddresses([...saved,...older],account.email),contacts:[...services.recipients(account.id),...localRecipients(store.data)]});
+   });
+   app.post('/api/accounts/:id/send',sendLimiter,async(req,res) => {
+     profileState.activeSends++;
+     try {
+       const account=await readyAccount(req.params.id);
+-      let requestId,payload,job;
++      let requestId,payload,job,responseTo;
+       if(req.body.quickForward!==undefined){
+         const direction=req.body.quickForward,settings=store.data.preferences?.mailSwipe;
+         const config=settings?.custom?.[direction];
+@@ -561,6 +584,7 @@
+         payload=calendarInvitation(record,account.email);
+         requestId='invite-'+createHash('sha256').update(eventId+'|'+revision).digest('hex');
+       }else{
++        responseTo=responseTarget(req.body.responseTo);
+         requestId=cleanText(req.body.requestId,80,true);
+         if (!/^[a-zA-Z0-9_-]+$/.test(requestId)) throw fail('De verzendcontrole is ongeldig.');
+         const subject=cleanText(req.body.subject,1000);
+@@ -568,7 +592,7 @@
+         payload={to:validateRecipients(req.body.to),cc:validateRecipients(req.body.cc),bcc:validateRecipients(req.body.bcc),subject,html:cleanHtml(req.body.html,{outgoing:true}),text:typeof req.body.text === 'string' ? req.body.text.slice(0,2*1024*1024) : undefined,attachments:validateAttachments(req.body.attachments),inReplyTo:headerId(req.body.inReplyTo),references:headerId(req.body.references)};
+         if (!(payload.to || payload.cc || payload.bcc)) throw fail('Vul minimaal één ontvanger in.');
+       }
+-      const digest=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
++      const digest=createHash('sha256').update(JSON.stringify(responseTo?{payload,responseTo}:payload)).digest('hex');
+       const key=account.id+':'+requestId, previous=store.data.receipts[key];
+       if (previous) {
+         if (previous.digest!==digest) throw fail('Dit verzendkenmerk hoort bij een ander bericht. Sla het concept op en open het opnieuw.',409);
+@@ -600,6 +624,10 @@
+             const record=data.calendarEvents?.[account.id]?.[req.body.calendarInvite.eventId];
+             if(record?.revision===req.body.calendarInvite.revision)record.invitedGuests=record.guests.slice();
+           }
++          if(responseTo){
++            output.responseTimes=recordResponse(data,account.id,responseTo);
++            rememberSent(data,account.id,responseTo,output.messageId);
++          }
+           data.recentRecipients||={};
+           const addresses=[payload.to,payload.cc,payload.bcc].flatMap(value=>addressparser(value,{flatten:true}).map(entry=>entry.address));
+           data.recentRecipients[account.id]=recentAddresses([...addresses,...(data.recentRecipients[account.id]||[])],account.email);
+@@ -609,6 +637,12 @@
+         output.warning=[output.warning,'Het bericht is verzonden, maar de lokale verzendregistratie kon niet worden opgeslagen. Controleer Verzonden voordat je opnieuw verstuurt.'].filter(Boolean).join(' ');
+         store.data.receipts[key]={digest,status:'sent',at:Date.now(),result:output};
+       }
++      // Status writes are best effort. A failed IMAP update must never turn
++      // confirmed SMTP delivery into a resend or hold the composer open.
++      if(responseTo&&output.responseTimes&&mail.markResponse&&!offlineOnly(req)){
++        profileState.activeMailActions++;
++        Promise.resolve().then(()=>mail.markResponse(account,responseTo)).catch(()=>{}).finally(()=>{profileState.activeMailActions--;});
++      }
+       syncManager.mailChanged(account.id);
+       res.json(output);
+     } finally { profileState.activeSends--; }
+@@ -630,7 +664,7 @@
+     const requestId=cleanText(req.body.requestId || drafts[id]?.requestId || randomUUID(),80,true);
+     if (!/^[a-zA-Z0-9_-]+$/.test(requestId)) throw fail('Het verzendkenmerk van dit concept is ongeldig.');
+     // Incomplete recipient addresses are valid while editing a draft.
+-    const draft={id,accountId:req.params.id,requestId,unknown:req.body.unknown===true,to:cleanText(req.body.to,10000),cc:cleanText(req.body.cc,10000),bcc:cleanText(req.body.bcc,10000),subject:cleanText(req.body.subject,1000),html:cleanHtml(req.body.html,{outgoing:true}),signatureId:cleanText(req.body.signatureId,80),attachments:validateAttachments(req.body.attachments),inReplyTo:headerId(req.body.inReplyTo),references:headerId(req.body.references),quoteHtml:cleanHtml(req.body.quoteHtml ?? req.body.sourceMessage),updatedAt:new Date().toISOString()};
++    const draft={id,accountId:req.params.id,requestId,responseTo:responseTarget(req.body.responseTo),unknown:req.body.unknown===true,to:cleanText(req.body.to,10000),cc:cleanText(req.body.cc,10000),bcc:cleanText(req.body.bcc,10000),subject:cleanText(req.body.subject,1000),html:cleanHtml(req.body.html,{outgoing:true}),signatureId:cleanText(req.body.signatureId,80),attachments:validateAttachments(req.body.attachments),inReplyTo:headerId(req.body.inReplyTo),references:headerId(req.body.references),quoteHtml:cleanHtml(req.body.quoteHtml ?? req.body.sourceMessage),updatedAt:new Date().toISOString()};
+     if(req.body.formatWrapped===true)draft.formatWrapped=true;
+     enforceDraftBudget(store.data.drafts,req.params.id,draft);
+     store.update(data => {data.drafts[req.params.id]||={};data.drafts[req.params.id][id]=draft;});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/mail-order-index.mjs webshade-mail/server/mail-order-index.mjs
+--- origin86/webshade-mail/server/mail-order-index.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/mail-order-index.mjs	2026-12-18 11:37:44.964537503 +0000
+@@ -2,9 +2,9 @@
+ import {timestamp} from './message-order.mjs';
+ 
+ // Encrypted inventory with searchable headers and no message bodies.
+-export const SEEN=1, STAR=2, ATTACHMENT=4, BODY=8, COMPLETE=16, FOLLOW=32, DONE=64;
++export const SEEN=1, STAR=2, ATTACHMENT=4, BODY=8, COMPLETE=16, FOLLOW=32, DONE=64, ANSWERED=128, FORWARDED=256;
+ export function compact({data:r,savedAt}) {
+-  const bits=(r.seen?SEEN:0)|(r.flagged?STAR:0)|(r.hasAttachments?ATTACHMENT:0)|
++  const bits=(r.answered?ANSWERED:0)|(r.forwarded?FORWARDED:0)|(r.seen?SEEN:0)|(r.flagged?STAR:0)|(r.hasAttachments?ATTACHMENT:0)|
+     (r.bodyAvailable?BODY:0)|(r.attachmentsAvailable?COMPLETE:0)|(r.followUp==='done'?DONE:r.followUp?FOLLOW:0);
+   return [r.uid,timestamp(r.date),bits,Date.parse(savedAt),r.availableAttachments||0,compactFields(searchFields(r))];
+ }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/mail-services.mjs webshade-mail/server/mail-services.mjs
+--- origin86/webshade-mail/server/mail-services.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/mail-services.mjs	2026-12-18 12:44:49.850157726 +0000
+@@ -33,7 +33,7 @@
+   }
+   function forget(d,id){
+     requireIdle(id);google.cancelFor(id);microsoft.cancelFor?.(id);
+-    for(const name of ['googleContacts','googleTools','sieveSettings','microsoftMail'])if(d[name])delete d[name][id];
++    for(const name of ['responseLog','sentLinks','contactDetails','googleContacts','googleTools','sieveSettings','microsoftMail'])if(d[name])delete d[name][id];
+   }
+   function callback(app){
+     app.get('/api/oauth/calendar/callback',async(req,res,next)=>{
+@@ -47,6 +47,14 @@
+         title+(ok?' gekoppeld':' niet gekoppeld')+'</h1><p>Je kunt dit venster sluiten en teruggaan naar Webshade Mail.</p></html>');
+     });
+   }
++  // Only expose source labels to other senders in this profile. Grants,
++  // edit permissions and the cached book remain attached to their owner.
++  function books(){
++    return store.data.accounts.flatMap(({id,email})=>{
++      const link=store.data.googleTools?.[id]?.contacts;
++      return link?.id?[{id,email,identity:link.identity}]:[];
++    });
++  }
+   function routes(app){
+     const base='/api/accounts/:id/';
+     function post(path,key,action,local=false){
+@@ -58,7 +66,7 @@
+     }
+     for(const key of ['contacts','gmailSettings']){
+       const prefix='google-tools/'+key;
+-      const status=id=>({...google.status(id,key),...(key==='contacts'?contacts.list(id):{})});
++      const status=id=>({...google.status(id,key),...(key==='contacts'?{...contacts.list(id),books:books()}:{})});
+       app.get(base+prefix,(req,res)=>res.json(status(req.params.id)));
+       post(prefix+'/connect',key,(id,body,s)=>google.begin(id,key,s,body.write===true));
+       post(prefix+'/complete',key,(id,body,s)=>google.finish(id,key,s,body));
+@@ -74,6 +82,7 @@
+     app.post(base+mp+'/cancel',(req,res)=>res.json(microsoft.cancel(req.params.id,req.sessionToken,req.body||{})));
+     for(const name of ['begin','poll'])post(mp+'/'+name,'microsoft',(id,body,s)=>microsoft[name](id,s,body));
+     post(mp+'/disconnect','microsoft',id=>microsoft.disconnect(id),true);
++    post('server-settings/sieve/inspect','sieve',id=>sieve.inspect(id));
+     for(const [provider,service] of Object.entries({gmail,sieve,microsoft})){
+       for(const name of ['load','saveVacation','createRule','updateRule','removeRule']){
+         post('server-settings/'+provider+'/'+name,provider==='gmail'?'gmailSettings':provider,(id,input)=>service[name](id,input));
+@@ -81,9 +90,14 @@
+     }
+   }
+   function recipients(id){
+-    const list=[];
+-    for(const p of contacts.list(id).contacts)for(const address of p.emails){
++    accountFor(id);
++    const list=[],seen=new Set();
++    const sources=books().sort((a,b)=>Number(b.id===id)-Number(a.id===id));
++    for(const source of sources)for(const p of contacts.list(source.id).contacts)for(const address of p.emails){
+       if(!/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(address))continue;
++      const key=address.toLowerCase();
++      if(seen.has(key))continue;
++      seen.add(key);
+       list.push({name:p.name||[p.givenName,p.familyName].filter(Boolean).join(' '),address});
+     }
+     return list;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/mail.mjs webshade-mail/server/mail.mjs
+--- origin86/webshade-mail/server/mail.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/mail.mjs	2026-12-18 12:44:49.769056432 +0000
+@@ -1,3 +1,4 @@
++import {responseFlags} from './response-status.mjs';
+ import {NEWSLETTERS} from '../dist/newsletter-rules.js';
+ import {followUpFields, writeFollowUp} from './follow-up.mjs';
+ import { randomUUID } from 'node:crypto';
+@@ -170,7 +171,7 @@
+     remember(id, row) {
+       if (!id || !client.capabilities.has('X-GM-EXT-1') || gmail.has(String(id)) ||
+           gmail.size >= 35000 || bytes >= 32 * 1024 * 1024) return;
+-      const { uid, uidValidity, folder, seen, flagged, followUp, ...envelope } = row;
++      const { uid, uidValidity, folder, seen, flagged, answered, forwarded, followUp, ...envelope } = row;
+       const cost = 192 + JSON.stringify(envelope).length * 2;
+       if (bytes + cost <= 32 * 1024 * 1024) {
+         gmail.set(String(id), envelope);
+@@ -250,7 +251,7 @@
+   return {
+     uid: item.uid, uidValidity: String(uidValidity), folder, subject: envelope.subject || '(geen onderwerp)',
+     from: addresses(envelope.from), to: addresses(envelope.to), date: safeDate(envelope.date) ?? safeDate(item.internalDate),
+-    ...followUpFields(item.flags), seen: Boolean(item.flags?.has('\\Seen')), flagged: Boolean(item.flags?.has('\\Flagged')),
++    ...followUpFields(item.flags), ...responseFlags(item.flags), seen: Boolean(item.flags?.has('\\Seen')), flagged: Boolean(item.flags?.has('\\Flagged')),
+     hasAttachments: hasAttachments(item.bodyStructure), size: Number(item.size || 0), messageId: envelope.messageId || '',
+   };
+ }
+@@ -593,7 +594,7 @@
+         if (item.flags?.has('\\Deleted')) { removed.add(uid); needSummary.delete(uid); continue; }
+         // A delta can include an UID restored from \\Deleted, or an arrival
+         // after the inventory. Treat it as new when no local summary exists.
+-        const flags = { uid, ...followUpFields(item.flags), seen: item.flags.has('\\Seen'), flagged: item.flags.has('\\Flagged') };
++        const flags = { uid, ...followUpFields(item.flags), ...responseFlags(item.flags), seen: item.flags.has('\\Seen'), flagged: item.flags.has('\\Flagged') };
+         if (known.has(uid)) result.flags.push(flags);
+         else {
+           needSummary.add(uid);
+@@ -706,6 +707,18 @@
+   });
+ }
+ 
++// Only add a status flag to the original. Never replace the flag set.
++export function markResponse(account,target){
++  return withMessage(account,target,async(client,item)=>{
++    if(item.flags?.has('\\Deleted')||String(item.envelope?.messageId||'')!==target.messageId)return false;
++    const forward=target.kind==='forward',flag=forward?'$Forwarded':'\\Answered';
++    const allowed=client.mailbox.permanentFlags;
++    if(forward&&!allowed?.has('\\*')&&!allowed?.has(flag))return false;
++    if(item.flags?.has(flag))return true;
++    return client.messageFlagsAdd(target.uid,[flag],{uid:true});
++  });
++}
++
+ export async function mutateMessage(account, options, onMove) {
+   const flagActions = { read: ['add', '\\Seen'], unread: ['remove', '\\Seen'], star: ['add', '\\Flagged'], unstar: ['remove', '\\Flagged'] };
+   const follow = options.action === 'followUp';
+@@ -1054,3 +1067,42 @@
+   }
+   return { ok: true, messageId: result.messageId || message.messageId, ...(message.icalEvent&&result.rejected?.length?{rejectedGuests:result.rejected.map(email=>String(email).toLowerCase())}:{}), ...(warnings.length ? { warning: warnings.join(' ') } : {}) };
+ }
++
++// Only inspect the envelopes of locally synced Sent UIDs. No bodies or
++// attachments, and no STORE operations, even for an unread sent copy.
++export async function sentEnvelopes(account,{folder,uidValidity,uids,session}){
++  return (session?.run||withImap)(account,async client=>{
++    const command=session?.command||(fn=>fn());
++    const lock=await command(()=>client.getMailboxLock(folder,{readOnly:true}));
++    try{
++      assertMailboxVersion(client,uidValidity);
++      const items=await command(()=>client.fetchAll(uids,{uid:true,envelope:true,internalDate:true,flags:true},{uid:true}));
++      assertMailboxVersion(client,uidValidity);
++      const expected=new Set(uids);
++      return items.filter(item=>expected.has(item.uid)&&!item.flags?.has('\\Deleted')).map(item=>{
++        const e=item.envelope||{};
++        return {uid:item.uid,messageId:e.messageId||'',inReplyTo:e.inReplyTo||'',
++          date:safeDate(e.date)??safeDate(item.internalDate),to:addresses(e.to),cc:addresses(e.cc)};
++      });
++    }finally{lock.release();}
++  });
++}
++
++// During the interval between sending and the next sync, open the exact
++// outgoing ID. IMAP HEADER uses substring matching, so verify it again.
++export async function recentSent(account,messageId){
++  if(!/^<[^<>\s]{1,998}>$/.test(messageId))return null;
++  return withImap(account,async client=>{
++    const folder=await resolveFolder(client,account,'sent');
++    const lock=await client.getMailboxLock(folder,{readOnly:true});
++    try{
++      const ids=await client.search({header:{'message-id':messageId},deleted:false},{uid:true});
++      for(const uid of (ids||[]).slice(-5)){
++        const item=await client.fetchOne(uid,FETCH_SUMMARY,{uid:true});
++        if(item?.envelope?.messageId!==messageId||item.flags?.has('\\Deleted'))continue;
++        return parsedMessage(await parseMessage(client,item),item,folder,String(client.mailbox.uidValidity));
++      }
++      return null;
++    }finally{lock.release();}
++  });
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/offline.mjs webshade-mail/server/offline.mjs
+--- origin86/webshade-mail/server/offline.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/offline.mjs	2026-12-18 12:44:49.852750089 +0000
+@@ -1,15 +1,16 @@
++import {prepareHistory,sentLink} from './response-status.mjs';
+ import {lower,addresses,searchPlan,searchFields,compactFields,bodyText,bodyMatches,searchCache} from './mail-search.mjs';
+ import {eligible,candidate,watchFor} from '../dist/newsletter-rules.js';
+ import {applyCatalog} from './folder-ops.mjs';
+ import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from 'node:crypto';
+ import { mkdir, readFile, writeFile, rename, rm, readdir, open, chmod, stat } from 'node:fs/promises';
+ import { join, dirname, resolve } from 'node:path';
+-import {createOrderIndex,compact,SEEN,STAR,ATTACHMENT,BODY,COMPLETE,FOLLOW,DONE} from './mail-order-index.mjs';
++import {createOrderIndex,compact,SEEN,STAR,ATTACHMENT,BODY,COMPLETE,FOLLOW,DONE,ANSWERED,FORWARDED} from './mail-order-index.mjs';
+ import { ORDER, compareMessages, cursorFor, parseCursor } from './message-order.mjs';
+ 
+ const MAGIC = Buffer.from('WMO1');
+ const PAGE_SIZE = 100;
+-const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','followUp','hasAttachments','size','messageId'];
++const SUMMARY_KEYS = ['uid','uidValidity','folder','subject','from','to','date','seen','flagged','answered','forwarded','followUp','hasAttachments','size','messageId'];
+ const MESSAGE_KEYS = [...SUMMARY_KEYS,'cc','replyTo','html','text','attachments','inReplyTo','references'];
+ const NETWORK_ERRORS = new Set(['MAIL_CONNECTION','MAIL_CONNECT','MAIL_TIMEOUT','ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ETIMEDOUT','ETIMEOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET']);
+ const SPECIAL = {inbox:['\\Inbox'],sent:['\\Sent'],archive:['\\Archive','\\All'],trash:['\\Trash'],junk:['\\Junk'],drafts:['\\Drafts']};
+@@ -66,7 +67,7 @@
+  * cache metadata. options.offlineOnly describes explicit offline mode only.
+  * sync() starts a background job; syncStatus()/cancelSync() report its progress.
+  */
+-export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,headersFirst=true,onInboxHeaders,pendingActions=()=>[],storageName=(_id,path)=>path}={}) {
++export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,headersFirst=true,knownSent=()=>null,onInboxHeaders,pendingActions=()=>[],storageName=(_id,path)=>path}={}) {
+   if(!mail||typeof mail.listMessages!=='function')throw new TypeError('Een mailgateway is vereist.');
+   if(typeof profileDir!=='string'||!profileDir)throw new TypeError('Een profielmap is vereist.');
+   const secret=Buffer.isBuffer(key)?Buffer.from(key):/^[a-f0-9]{64}$/i.test(key||'')?Buffer.from(key,'hex'):null;
+@@ -702,7 +703,7 @@
+     const availability=await bodyAvailability(id,path,uidValidity,record.data),summary=await readRecord(summaryPath(id,path,uidValidity,uid));
+     const visible=project(summary?.data||record.data,editsFor(id,path,uidValidity));
+     if(!visible)throw failure('MAIL_NOT_FOUND','Het bericht is lokaal verplaatst.',404);
+-    return {...record.data,...pick(visible,['flagColor','starColor']),seen:visible.seen,flagged:visible.flagged,followUp:visible.followUp,followUpLocal:visible.followUpLocal,attachments:availability.attachments,cache:quality(record,{complete:availability.complete,reason,extra:{revision,bodyAvailable:true,attachmentsAvailable:availability.complete,availableAttachments:availability.available}})};
++    return {...record.data,...pick(visible,['flagColor','starColor']),answered:visible.answered,forwarded:visible.forwarded,seen:visible.seen,flagged:visible.flagged,followUp:visible.followUp,followUpLocal:visible.followUpLocal,attachments:availability.attachments,cache:quality(record,{complete:availability.complete,reason,extra:{revision,bodyAvailable:true,attachmentsAvailable:availability.complete,availableAttachments:availability.available}})};
+   }
+   async function getMessage(account,options={}) {
+     const id=accountId(account);
+@@ -776,7 +777,7 @@
+   }
+   async function syncCall(job,method,options) {
+     checkJob(job);await job.waitForPriority?.();checkJob(job);const account=await liveAccount(job.account);checkJob(job);
+-    if(job.connection && (method==='listFolders'||method==='syncFolder')){
++    if(job.connection && (method==='listFolders'||method==='syncFolder'||method==='sentEnvelopes')){
+       // The session has a deadline per network command, so large folders
+       // can keep committing pages for longer than a single request timeout.
+       try{return await mail[method](account,{...options,session:job.connection});}
+@@ -917,6 +918,7 @@
+   function sameIndexedFlags(index,flags){
+     const bits=index?.items.get(flags.uid)?.[2];
+     return bits!==undefined&&!(bits&(FOLLOW|DONE))&&!flags.followUp&&
++      Boolean(bits&ANSWERED)===Boolean(flags.answered)&&Boolean(bits&FORWARDED)===Boolean(flags.forwarded)&&
+       Boolean(bits&SEEN)===Boolean(flags.seen)&&Boolean(bits&STAR)===Boolean(flags.flagged);
+   }
+   async function syncFolderChanges(job,folder,cached) {
+@@ -1025,8 +1027,9 @@
+         const seen=Boolean(flags.seen),flagged=Boolean(flags.flagged);
+         if(!row||Date.parse(row.data.lastMutationAt)>=observedAt)continue;
+         const followUp=(row.data.followUpLocal?row.data.followUp:flags.followUp)||'';
+-        if(row.data.seen!==seen||row.data.flagged!==flagged||(row.data.followUp||'')!==followUp)
+-          await writeRecord(relative,{...row.data,seen,flagged,followUp});
++        const answered=!!flags.answered,forwarded=!!flags.forwarded;
++        if(!!row.data.answered!==answered||!!row.data.forwarded!==forwarded||row.data.seen!==seen||row.data.flagged!==flagged||(row.data.followUp||'')!==followUp)
++          await writeRecord(relative,{...row.data,seen,flagged,followUp,answered,forwarded});
+       }
+       const all=delta.allUids===null?null:new Set(delta.allUids.map(Number));
+       const removed=new Set(delta.deletedUids.map(Number));
+@@ -1070,6 +1073,52 @@
+     });
+     return complete;
+   }
++  const histories=new Map();
++  const historyPath=id=>accountPath(id)+'/sent-history.enc';
++  async function history(id){
++    if(histories.has(id))return histories.get(id);
++    const version=epoch(id);
++    const saved=await readRecord(historyPath(id)).catch(()=>null);
++    if(!canWrite(id,version))return null;
++    if(!histories.has(id))histories.set(id,saved?prepareHistory(saved.data):null);
++    return histories.get(id);
++  }
++  async function refreshHistory(job,folder){
++    const id=job.accountId,path=folder.path;
++    const meta=(await readRecord(folderMetaPath(id,path)))?.data;
++    if(!meta?.uidValidity||!meta.summaryComplete)return;
++    const validity=String(meta.uidValidity),index=await inventory(id,path,validity);
++    const present=new Set();
++    if(index)for(const [uid] of index.items.values())present.add(uid);
++    else for await(const item of indexedSummaries(id,path,validity))present.add(Number(item.row.uid));
++    const previous=await history(id);
++    const same=previous?.folder===path&&previous.uidValidity===validity;
++    const entries=same?previous.entries.filter(r=>present.has(r.uid)):[];
++    const pending=[...present].filter(uid=>!same||uid>previous.through).sort((a,b)=>a-b);
++    if(same&&!pending.length&&entries.length===previous.entries.length)return;
++    let through=same?previous.through:0;
++    async function save(){
++      const data={folder:path,uidValidity:validity,through,entries:entries.slice()};
++      await locked(id,async()=>{
++        checkJob(job);
++        assertVersion((await readRecord(folderMetaPath(id,path)))?.data,validity);
++        await writeRecord(historyPath(id),data);
++        histories.set(id,prepareHistory(data));published(historyPath(id));
++      });
++    }
++    for(let i=0;i<pending.length;i+=400){
++      const uids=pending.slice(i,i+400);
++      const rows=await syncCall(job,'sentEnvelopes',{folder:path,uidValidity:validity,uids});
++      const known=knownSent(id);
++      for(const row of rows){
++        const link=sentLink(row,known);
++        if(link)entries.push({...link,uid:row.uid,messageId:row.messageId,date:row.date,to:row.to,cc:row.cc});
++      }
++      through=uids.at(-1);
++      if((i+400)%4000===0&&i+400<pending.length)await save();
++    }
++    await save();
++  }
+   async function runSync(job) {
+     let complete=true;
+     try {
+@@ -1078,6 +1127,7 @@
+       }
+       const folders=await syncCall(job,'listFolders');await cacheFolders(job.accountId,folders,job.epoch);checkJob(job);
+       folders.sort((a,b)=>Number(b.specialUse==='\\Inbox'||b.path.toUpperCase()==='INBOX')-Number(a.specialUse==='\\Inbox'||a.path.toUpperCase()==='INBOX'));
++      const sent=folders.find(f=>f.specialUse==='\\Sent')||folders.find(f=>NAMES.sent.includes(String(f.name).toLowerCase()));
+       job.status.foldersTotal=folders.length;await persistJob(job,true);
+       for(const folder of folders) {
+         checkJob(job);job.status.currentFolder=folder.path;const scanStartedAt=Date.now(),beforeErrors=job.status.errorCount;let before,validity=null,finished=false;
+@@ -1087,7 +1137,9 @@
+           await job.waitForPriority?.();checkJob(job);
+           const cached=headersFirst?await readRecord(folderMetaPath(job.accountId,folder.path)):null;
+           if(typeof mail.syncFolder==='function'&&(!headersFirst||((job.connection||cached?.data.summaryComplete||cached?.data.deltaEligible)&&!repairWanted.has(folderPath(job.accountId,folder.path))))){
+-            complete=(await syncFolderChanges(job,folder,cached))&&complete;
++            const synced=await syncFolderChanges(job,folder,cached);
++            complete=synced&&complete;
++            if(synced&&folder===sent&&mail.sentEnvelopes)await refreshHistory(job,folder);
+             job.status.foldersDone++;await persistJob(job);continue;
+           }
+           const scanned=headersFirst?new Set():null;
+@@ -1113,6 +1165,7 @@
+             before=next;
+           }while(!finished);
+           complete=(await finishFolder(job,folder.path,validity,scanStartedAt,beforeErrors,scanned))&&complete;
++          if(finished&&folder===sent&&mail.sentEnvelopes)await refreshHistory(job,folder);
+         }catch(error){if(fatalSyncError(error))throw error;complete=false;recordError(job,error,{folder:folder.path});}
+         job.status.foldersDone++;await persistJob(job,true);
+       }
+@@ -1210,7 +1263,7 @@
+     id=accountId(id);await jobs.get(id)?.promise;return syncStatus(id);
+   }
+   async function clearAccountCache(id) {
+-    id=accountId(id);warming=null;headerCache.clear();texts.clear();clearing.add(id);epochs.set(id,epoch(id)+1);const job=jobs.get(id);
++    id=accountId(id);histories.delete(id);warming=null;headerCache.clear();texts.clear();clearing.add(id);epochs.set(id,epoch(id)+1);const job=jobs.get(id);
+     try {
+       if(job){job.cancelled=true;if(job.promise)await job.promise;}
+       await locked(id,async()=>{await rm(absolute(accountPath(id)),{recursive:true,force:true});const prefix=accountPath(id)+'/';orderIndex.forgetTree(prefix);for(const path of [...folderIndexes.keys()])if(path.startsWith(prefix))dropIndex(path);for(const path of [...repairWanted])if(path.startsWith(prefix))repairWanted.delete(path);for(const path of [...unreadableBodies])if(path.startsWith(prefix))unreadableBodies.delete(path);published(accountPath(id)+'/folders.enc');});jobs.delete(id);
+@@ -1380,5 +1433,5 @@
+     }
+   }
+   function actionsChanged(id){published(accountPath(id)+'/actions');}
+-  return {setMarkerColors,newsletterScan,notificationInbox,inboxBoundary,folderCatalog,folderInfo,changeHierarchy,saveIndexes,localTargets,removeConfirmedMessages,removeEmptiedTrash:removeConfirmedMessages,actionsChanged,listFolders,listMessages,previewMessages,getMessage,downloadAttachment,cacheRevision,refreshHeaders,refreshInboxHeaders:account=>refreshHeaders(account),sync,syncStatus,cancelSync,waitForSync,clearAccountCache,invalidate};
++  return {history,setMarkerColors,newsletterScan,notificationInbox,inboxBoundary,folderCatalog,folderInfo,changeHierarchy,saveIndexes,localTargets,removeConfirmedMessages,removeEmptiedTrash:removeConfirmedMessages,actionsChanged,listFolders,listMessages,previewMessages,getMessage,downloadAttachment,cacheRevision,refreshHeaders,refreshInboxHeaders:account=>refreshHeaders(account),sync,syncStatus,cancelSync,waitForSync,clearAccountCache,invalidate};
+ }
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/profile-runtime.mjs webshade-mail/server/profile-runtime.mjs
+--- origin86/webshade-mail/server/profile-runtime.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/profile-runtime.mjs	2026-12-18 09:57:28.649724020 +0000
+@@ -86,9 +86,11 @@
+     const name=font.trim().normalize('NFC');
+     if(font!==''&&(!/^[\p{L}\p{N}\p{M}\p{Zs}.'’+_&()!\-]+$/u.test(name)||
+       !/[\p{L}\p{N}]/u.test(name)||/^\.|(?:url|var|env|expression)\s*\(/i.test(name)))throw invalid();
+-    if(![0,10,12,14,16,18,20,22,24,28,32,36,40,48].includes(size))throw invalid();
++    if(value.unit!==undefined&&value.unit!=='pt')throw invalid();
++    const allowed=value.unit==='pt'?[0,7.5,8,9,10,10.5,11,12,13,13.5,14,15,16,16.5,18,20,21,22,24,26,27,28,30,32,36,40,48,72]:[0,10,12,14,16,18,20,22,24,28,32,36,40,48];
++    if(!allowed.includes(size))throw invalid();
+     if(typeof color!=='string'||(color!==''&&!/^#[a-f0-9]{6}$/i.test(color)))throw invalid();
+-    return {font:name,size,color:color.toLowerCase()};
++    return {font:name,size,...(value.unit==='pt'?{unit:'pt'}:{}),color:color.toLowerCase()};
+   }
+   if(!record(input))throw invalid();
+   const {defaults={},accounts={}}=input;
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/response-status.mjs webshade-mail/server/response-status.mjs
+--- origin86/webshade-mail/server/response-status.mjs	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/server/response-status.mjs	2026-12-18 12:44:49.849738080 +0000
+@@ -0,0 +1,81 @@
++import {createHash} from 'node:crypto';
++import {fail} from './security.mjs';
++
++// A moved message keeps its Message-ID. Without it only the exact IMAP
++// mailbox generation and UID identify the original.
++function key(row){
++  const identity=row.messageId?['id',row.messageId]:['uid',row.folder,String(row.uidValidity),Number(row.uid)];
++  return createHash('sha256').update(JSON.stringify(identity)).digest('base64url');
++}
++export function responseTarget(raw){
++  if(raw==null)return undefined;
++  const {kind,folder,uid,uidValidity,messageId=''}=raw;
++  if(!['reply','reply-all','forward'].includes(kind)||typeof folder!=='string'||!folder||folder.length>1024||
++     !Number.isSafeInteger(uid)||uid<1||uid>4294967295||!/^\d{1,30}$/.test(String(uidValidity))||
++     typeof messageId!=='string'||messageId.length>10000||/[\x00\r\n]/.test(folder+messageId))
++    throw fail('De verwijzing naar het oorspronkelijke bericht is ongeldig.');
++  return {kind,folder,uid,uidValidity:String(uidValidity),messageId};
++}
++export function recordResponse(data,id,target){
++  const table=((data.responseLog??={})[id]??={}),k=key(target);
++  const updated={...table[k],[target.kind]:Date.now()};
++  delete table[k];table[k]=updated;
++  const keys=Object.keys(table);
++  if(keys.length>10000)for(const old of keys.slice(0,500))delete table[old];
++  return updated;
++}
++export function showResponses(data,id,row,index){
++  const table=data.responseLog?.[id];
++  const responseTimes=table&&row&&table[key(row)];
++  const history=row&&historyFor(index,row);
++  if(history?.length){
++    const times={...responseTimes};
++    for(const entry of history){
++      if(entry.kind==='reply'&&times['reply-all']&&!times.reply&&Math.abs(times['reply-all']-Date.parse(entry.date))<60000)continue;
++      times[entry.kind]=Math.max(times[entry.kind]||0,Date.parse(entry.date)||0);
++    }
++    return {...row,responseTimes:times,answered:row.answered||history.some(h=>h.kind!=='forward'),forwarded:row.forwarded||history.some(h=>h.kind==='forward'),responseCount:history.length};
++  }
++  return responseTimes?{...row,responseTimes}:row;
++}
++export function showPage(data,id,page,index){
++  return page?.messages&&(index||data.responseLog?.[id])?{...page,messages:page.messages.map(m=>showResponses(data,id,m,index))}:page;
++}
++export function responseFlags(flags){
++  const result={};
++  for(const flag of flags||[]){
++    if(flag.toLowerCase()==='\\answered')result.answered=true;
++    if(flag.toLowerCase()==='$forwarded')result.forwarded=true;
++  }
++  return result;
++}
++
++// Sent links live in the encrypted offline cache. Store identifiers and
++// display metadata only. An outgoing Message-ID also covers local forwards.
++export function rememberSent(data,id,target,messageId){
++  if(!messageId)return;
++  const links=((data.sentLinks??={})[id]??={});
++  links[key({messageId})]={parent:key(target),kind:target.kind,messageId,at:Date.now()};
++  const ids=Object.keys(links);
++  if(ids.length>10000)for(const k of ids.slice(0,500))delete links[k];
++}
++export function parentKey(row){return key(row);}
++export function sentLink(row,known){
++  const local=row.messageId&&known?.[key(row)];
++  if(local)return {parent:local.parent,kind:local.kind};
++  const ids=String(row.inReplyTo||'').match(/<[^<>\s]{1,998}>/g);
++  if(ids?.length!==1||ids[0]===row.messageId)return null;
++  return {parent:key({messageId:ids[0]}),kind:'reply'};
++}
++export function historyFor(index,row){
++  return index?.byParent?.get(key(row))||[];
++}
++export function prepareHistory(data){
++  const byParent=new Map();
++  for(const entry of data.entries){
++    if(!byParent.has(entry.parent))byParent.set(entry.parent,[]);
++    byParent.get(entry.parent).push(entry);
++  }
++  for(const list of byParent.values())list.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||b.uid-a.uid);
++  return {...data,byParent};
++}
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/server/sieve-settings.mjs webshade-mail/server/sieve-settings.mjs
+--- origin86/webshade-mail/server/sieve-settings.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/server/sieve-settings.mjs	2026-12-18 08:17:55.407502497 +0000
+@@ -412,7 +412,7 @@
+       if (accountFor(id) !== account) throw changed();
+     }
+     check();
+-    if (action !== 'load' && (typeof input?.version !== 'string' || !/^[a-f0-9]{64}$/.test(input.version))) throw changed();
++    if (action !== 'inspect' && action !== 'load' && (typeof input?.version !== 'string' || !/^[a-f0-9]{64}$/.test(input.version))) throw changed();
+     const rule = ['add','edit'].includes(action) ? ruleFields(input) : null;
+     pending.add(id);
+     profileState.activeMailActions = (profileState.activeMailActions || 0) + 1;
+@@ -426,6 +426,16 @@
+         check();
+       }
+       return await session(account,check,async (send,caps) => {
++        if (action === 'inspect') {
++          const {active}=await listScripts(send);
++          if(!active)throw changed();
++          if(/[\x00-\x1f\x7f]/.test(active)||Buffer.byteLength(active)>512)throw protocol();
++          const rows=await send('GETSCRIPT '+quoted(active),changed());
++          if(rows.length!==1||rows[0].length!==1||typeof rows[0][0]!=='string')throw protocol();
++          if((await listScripts(send)).active!==active)throw changed();
++          check();
++          return {external:true,name:active,script:rows[0][0],rules:[]};
++        }
+         const previous = await current(send);
+         if (action === 'load') return status(previous,caps);
+         if (versionOf(previous) !== input.version) throw changed();
+@@ -512,6 +522,7 @@
+   }
+   return {
+     busy:id => pending.has(id),
++    inspect:id => run(id,'inspect'),
+     load:id => run(id,'load'),
+     saveVacation:(id,input) => run(id,'vacation',input),
+     createRule:(id,input) => run(id,'add',input),
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/api.test.mjs webshade-mail/test/api.test.mjs
+--- origin86/webshade-mail/test/api.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/api.test.mjs	2026-12-18 12:45:38.167523942 +0000
+@@ -768,3 +768,68 @@
+   assert.equal(parsed.html.trim(),html+'<br />'+signature);
+   assert.match(parsed.text,/Café\s+Één\s+Twee\s+Drie\s+Groeten/);
+ });
++
++test('shared address book keeps local records, protects edits and separates Google notes',async t=>{
++  const f=await fixture(t),url='/api/address-book',save=body=>f.request(url,{method:'POST',body});
++  assert.equal((await f.request(url)).status,401);
++  await f.setup(); const a=await f.add(),b=await f.add('other@example.org');
++  const p=(await save({name:'Anna',emails:['a@example.org'],groups:['Werk','Werk'],favorite:true})).data.contact;
++  assert.deepEqual(p.groups,['Werk']);
++  assert.equal((await f.request('/api/accounts/'+b.id+'/recent-recipients')).data.contacts[0].name,'Anna');
++  const edited=(await save({...p,name:'Anne'})).data.contact;
++  assert.equal((await save({...p,remove:true})).status,409);
++  assert.equal((await save({...edited,remove:true})).status,200);
++  assert.equal((await save({name:'X',birthday:'2025-02-29'})).status,400);
++  assert.equal((await save({name:'X',emails:['bad']})).status,400);
++  const original={name:'Anna',emails:[],phones:[],resourceName:'people/c1'};
++  f.store.data.googleTools={[a.id]:{contacts:{identity:'me@example.org',id:'book',token:'SECRET'}}};
++  f.store.data.googleContacts={[a.id]:{linkId:'book',contacts:[original]}};
++  const get=async()=> (await f.request(url)).data.contacts;
++  const [g]=await get();
++  assert.ok(!JSON.stringify(g).includes('SECRET'));
++  assert.equal((await save({...g,name:'Different',notes:'Persoonlijk'})).status,200);
++  const [anno]=await get();assert.equal(anno.notes,'Persoonlijk');assert.equal(anno.name,'Anna');
++  assert.equal((await save({...anno,remove:true})).status,400);
++  assert.equal(original.notes,undefined);
++  await f.request('/api/accounts/'+a.id+'/google-tools/contacts/disconnect',{method:'POST',body:{}});
++  assert.deepEqual(await get(),[]);assert.ok(!f.store.data.contactDetails[a.id]);
++});
++
++test('only confirmed sends mark the original, even when IMAP flags fail',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add();await f.synchronize(a);
++  const path='/api/accounts/'+a.id, target={uid:1,uidValidity:'1',folder:'INBOX',messageId:'<saved-'+a.id+'@example.com>',kind:'reply-all'};
++  const body={requestId:'response-123',to:'receiver@example.com',subject:'Reactie',text:'Hi',responseTo:target};
++  const get=async()=>(await f.request(path+'/messages?folder=INBOX')).data.messages[0].responseTimes;
++  const send=()=>f.request(path+'/send',{method:'POST',body});
++  f.mail.markResponse=async()=>{throw new Error('read only');};
++  assert.equal((await f.request(path+'/drafts/saved-response',{method:'PUT',body})).status,200);
++  assert.equal(await get(),undefined);
++  const first=await send();assert.equal(first.status,200);assert.ok(first.data.responseTimes['reply-all']);
++  await send();assert.deepEqual(await get(),first.data.responseTimes);
++  target.kind='forward';body.requestId='response-124';await send();assert.ok((await get()).forward);
++  target.kind='reply';body.requestId='response-125';f.mail.sendMessage=async()=>{throw Error('offline');};
++  assert.notEqual((await send()).status,200);assert.equal((await get()).reply,undefined);
++});
++
++test('historical replies resolve exact parents across syncs, lazily and only within one account',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add(),b=await f.add('other@example.com');
++  const sent=[2,3,4],scans=[],reads=[];
++  const parent='<saved-'+a.id+'@example.com>';
++  f.mail.listFolders=async()=>[{path:'INBOX',name:'Inbox'},{path:'Verzonden',name:'Verzonden',specialUse:'\\Sent'}];
++  const row=(folder,uid)=>({folder,uid,uidValidity:'1',subject:'Dezelfde titel',messageId:uid===1?parent:'<answer-'+uid+'@example.com>',date:'2026-10-0'+uid+'T10:00:00Z',from:[{address:'sender@example.com'}],to:[{address:'customer@example.com'}],seen:true});
++  f.mail.listMessages=async(account,{folder})=>({messages:(folder==='INBOX'?[1]:account.id===a.id?sent:[]).map(uid=>row(folder,uid)),folder,uidValidity:'1',hasMore:false});
++  f.mail.sentEnvelopes=async(account,{folder,uids})=>{scans.push(uids);return uids.map(uid=>({...row(folder,uid),inReplyTo:uid===3?'<other@example.com>':parent}));};
++  f.mail.getMessage=async(account,{folder,uid})=>{reads.push(uid);return {...row(folder,uid),text:'Mijn antwoord '+uid,html:'<p>Antwoord</p>',attachments:[]};};
++  const page=async acc=>(await f.request('/api/accounts/'+acc.id+'/messages?folder=INBOX')).data.messages[0];
++  const url='/api/accounts/'+a.id+'/messages/1/responses?folder=INBOX&uidValidity=1';
++  await f.synchronize(a);await f.synchronize(b);
++  assert.equal((await page(a)).responseCount,2);assert.equal((await page(b)).responseCount,undefined);
++  assert.deepEqual((await f.request(url)).data.items.map(r=>r.uid),[4,2]);
++  assert.deepEqual(reads,[]);
++  assert.equal((await f.request(url+'&read=3&messageId=%3Canswer-3%40example.com%3E')).status,409);
++  assert.equal((await f.request(url+'&read=2&messageId=%3Canswer-2%40example.com%3E')).data.text,'Mijn antwoord 2');
++  assert.deepEqual(reads,[2]);
++  await f.synchronize(a);sent.shift();sent.push(5);await f.synchronize(a);
++  assert.deepEqual(scans,[[2,3,4],[5]]);
++  assert.deepEqual((await f.request(url)).data.items.map(r=>r.uid),[5,4]);
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/compose-points.test.mjs webshade-mail/test/compose-points.test.mjs
+--- origin86/webshade-mail/test/compose-points.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/test/compose-points.test.mjs	2026-12-18 09:58:29.744425206 +0000
+@@ -0,0 +1,36 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {runInNewContext} from 'node:vm';
++import {cleanHtml} from '../server/security.mjs';
++
++const window={};
++for(const name of ['local-fonts','rich-format','compose-format']){
++  runInNewContext(readFileSync(new URL('../dist/'+name+'.js',import.meta.url),'utf8'),{window});
++}
++const format=window.MailComposeFormat;
++
++test('legacy sizes keep their dimensions when saved again',()=>{
++  const accounts=[{id:'a'}];
++  for(const size of [10,12,14,16,18,20,22,24,28,32,36,40,48]){
++    const prefs=format.normalize({defaults:{new:{size}},accounts:{a:{reply:{size}}}},accounts);
++    assert.deepEqual(format.normalize(prefs,accounts),prefs);
++    for(const mode of ['new','reply','forward']){
++      const editor={style:{}};
++      format.prepare(editor,prefs,'a',mode);
++      assert.equal(editor.style.fontSize,size*0.75+'pt');
++    }
++  }
++});
++
++test('11 pt can be selected and is retained in outgoing HTML',()=>{
++  const toolbar=window.MailRichFormat.toolbar(()=>'');
++  assert.match(toolbar,/<option value="11">11 pt<\/option>/);
++  assert.match(toolbar,/>10,5 pt</);
++  assert.doesNotMatch(toolbar,/ pixels| px</);
++  const editor={style:{}};
++  format.prepare(editor,{defaults:{new:{size:11,unit:'pt'}}},'a','new');
++  assert.equal(editor.style.fontSize,'11pt');
++  const html='<div style="font-size:'+editor.style.fontSize+'">Test</div>';
++  assert.equal(cleanHtml(html,{outgoing:true}),html);
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/google-contacts-open.test.mjs webshade-mail/test/google-contacts-open.test.mjs
+--- origin86/webshade-mail/test/google-contacts-open.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ webshade-mail/test/google-contacts-open.test.mjs	2026-12-18 10:18:43.384865228 +0000
+@@ -0,0 +1,57 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {runInNewContext} from 'node:vm';
++
++const source=readFileSync(new URL('../dist/google-contacts.js',import.meta.url),'utf8');
++async function open({shared=false,offline=false,fail=false,closed=false,...settings}={}){
++  const window={},nodes=new Map(),calls=[],sent=[];
++  function querySelector(key){
++    if(!nodes.has(key))nodes.set(key,{open:true,isConnected:true,addEventListener(name,fn){this[name]=fn;},classList:{toggle(){}},querySelector});
++    return nodes.get(key);
++  }
++  runInNewContext(source,{window,document:{querySelector}});
++  const account={id:'a',email:'a@example.org'};
++  const state={configured:true,connected:true,platform:'android',contacts:[],lastSyncedAt:null,...settings};
++  await window.MailGoogleContacts.open({account,closeModal:()=>true,composeTo:address=>sent.push([account.id,address]),base:id=>'/'+id,modal(){},offline,esc:String,icon:()=>'',api:async(path,method='GET')=>{
++    calls.push(method+' '+path);
++    if(closed)querySelector('#modal').open=false;
++    if(shared&&method==='GET'&&path.startsWith('/a/'))return {connected:false,books:[{id:'b',identity:'book@example.org',email:'book@example.org'}]};
++    if(method==='GET')return state;
++    if(fail)throw Object.assign(Error('Geen toegang'),{code:'GOOGLE_CONTACTS_API_DISABLED'});
++    return {...state,lastSyncedAt:new Date().toISOString(),contacts:[{name:'Ada',emails:['ada@example.org'],phones:[]}]};
++  }});
++  return {calls,nodes,sent};
++}
++test('reopening Android contacts after interrupted consent sync fetches the first list',async()=>{
++  const {calls,nodes}=await open();
++  assert.deepEqual(calls,['GET /a/google-tools/contacts','POST /a/google-tools/contacts/sync']);
++  assert.match(nodes.get('.gc-list').innerHTML,/ada@example.org/);
++  assert.match(nodes.get('.gc-view').innerHTML,/Vernieuwen/);
++});
++test('no automatic sync when closed, offline, disconnected, expired or previously synced even if empty',async()=>{
++  for(const params of [{closed:true},{offline:true},{connected:false},{configured:false},{needsAuthorization:true},{lastSyncedAt:'2026-12-17T14:00:00Z'}]){
++    assert.equal((await open(params)).calls.length,1);
++  }
++});
++test('failed first sync leaves the local list visible and allows retry',async()=>{
++  const {nodes}=await open({fail:true,contacts:[{name:'Ada',emails:[],phones:[]}]});
++  assert.match(nodes.get('.gc-status').textContent,/GOOGLE_CONTACTS_API_DISABLED/);
++  assert.match(nodes.get('.gc-list').innerHTML,/Ada/);
++  assert.match(nodes.get('.gc-view').innerHTML,/Nu ophalen/);
++  assert.equal(nodes.get('.gc-view').inert,false);
++});
++test('an IMAP sender opens the shared book, syncs its source and keeps the original sender',async()=>{
++  const books=[{id:'b',identity:'book@example.org',email:'book@example.org'}];
++  const {calls,nodes,sent}=await open({shared:true,identity:'book@example.org',books});
++  assert.deepEqual(calls,['GET /a/google-tools/contacts','GET /b/google-tools/contacts','POST /b/google-tools/contacts/sync']);
++  const view=nodes.get('.gc-view');
++  assert.doesNotMatch(view.innerHTML,/data-gc="disconnect"/);
++  assert.match(view.innerHTML,/book@example.org/);
++  const button={dataset:{gc:'write',email:'0'},closest:()=>({dataset:{row:'0'}})};
++  view.click({target:{closest:()=>button}});
++  assert.deepEqual(sent,[['a','ada@example.org']]);
++  const cached=await open({shared:true,books,offline:true,contacts:[{name:'Ada',emails:[],phones:[]}]});
++  assert.match(cached.nodes.get('.gc-list').innerHTML,/Ada/);
++  assert.equal(cached.calls.length,2);
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/google-contacts.test.mjs webshade-mail/test/google-contacts.test.mjs
+--- origin86/webshade-mail/test/google-contacts.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/google-contacts.test.mjs	2026-12-18 10:03:37.638743582 +0000
+@@ -247,3 +247,14 @@
+   assert.equal(f.requests.length,3);
+   assert.equal(f.profileState.activeMailActions,0);
+ });
++
++test('Google permission and quota errors give distinct recovery actions without losing the cache',async()=>{
++  const f=fixture();
++  f.queue.push(firstPage);
++  const cached=await f.service.sync('a');
++  for(const [reason,code] of [['SERVICE_DISABLED','GOOGLE_CONTACTS_API_DISABLED'],['ACCESS_TOKEN_SCOPE_INSUFFICIENT','GOOGLE_CONTACTS_RECONNECT'],['RATE_LIMIT_EXCEEDED','GOOGLE_CONTACTS_QUOTA']]){
++    f.queue.push(Response.json({error:{details:[{reason}]}},{status:403}));
++    await assert.rejects(f.service.sync('a'),{code});
++    assert.deepEqual(f.service.list('a'),cached);
++  }
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/google-tools.test.mjs webshade-mail/test/google-tools.test.mjs
+--- origin86/webshade-mail/test/google-tools.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/google-tools.test.mjs	2026-12-18 10:18:43.316868343 +0000
+@@ -344,7 +344,7 @@
+   assert.equal(profileState.activeMailActions,0);
+ });
+ 
+-test('native routes protect the local cache, filter recipient addresses per account, and support offline disconnect',async()=>{
++test('native routes protect the local cache, share recipient addresses within a profile, and support offline disconnect',async()=>{
+   const {invoke,queue,service,requests,profileState}=routes({native:true});
+   const flow=await invoke(prefix+'/connect',{write:false});
+   queue.push(who(),{connections:[{
+@@ -358,7 +358,11 @@
+   assert.deepEqual(service.recipients('a'),[
+     {name:'Anna',address:'anna@example.test'},{name:'Anna',address:'home@example.test'}
+   ]);
+-  assert.deepEqual(service.recipients('b'),[]);
++  assert.deepEqual(service.recipients('b'),service.recipients('a'));
++  const other=await invoke(prefix,undefined,{params:{id:'b'}});
++  assert.equal(other.connected,false);
++  assert.deepEqual(other.books,[{id:'a',email:mailbox,identity:directory}]);
++  assert.deepEqual(other.contacts,[]);
+   await assert.rejects(invoke(prefix+'/sync',{},{offline:true}),{code:'OFFLINE_ACTION'});
+   assert.equal(requests.length,2);
+   queue.push(new Response('',{status:401}));
+@@ -370,6 +374,7 @@
+   assert.equal(gone.connected,false);
+   assert.deepEqual(gone.contacts,[]);
+   assert.deepEqual(service.recipients('a'),[]);
++  assert.deepEqual(service.recipients('b'),[]);
+   assert.equal(profileState.activeMailActions,0);
+ });
+ 
+@@ -421,3 +426,18 @@
+     assert.equal(profileState.activeMailActions,0);
+   }
+ });
++
++test('all profile books supply suggestions with own names first, no stale links or duplicates',()=>{
++  const {data,service}=routes({native:true});
++  data.googleTools={a:{contacts:{id:'one'}},b:{contacts:{id:'two'}}};
++  data.googleContacts={
++    a:{linkId:'one',contacts:[{name:'Ada',emails:['Ada@example.org']}]},
++    b:{linkId:'two',contacts:[{name:'Other',emails:['ada@example.org','other@example.org']}]}
++  };
++  assert.deepEqual(service.recipients('a').map(x=>x.address),['Ada@example.org','other@example.org']);
++  assert.deepEqual(service.recipients('b').map(x=>x.name),['Other','Other']);
++  data.googleTools.b.contacts.id='replacement';
++  assert.deepEqual(service.recipients('b'),[{name:'Ada',address:'Ada@example.org'}]);
++  service.forget(data,'a');
++  assert.deepEqual(service.recipients('b'),[]);
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/list-navigation.test.mjs webshade-mail/test/list-navigation.test.mjs
+--- origin86/webshade-mail/test/list-navigation.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/list-navigation.test.mjs	2026-12-18 14:23:23.537843044 +0000
+@@ -1272,7 +1272,14 @@
+   assert.equal(h.app.S.selected.flagged,true);assert.equal(h.app.S.messages[0].flagged,false);
+   assert.equal(h.app.S.messages[0].subject,'Ander account');
+   assert.ok(h.calls.some(c=>c.path==='/api/accounts/b/messages/1/action'&&c.body.action==='star'));
++  // This DOM stub doesn't parse innerHTML. Model the composer title and controls.
++  const doc=h.context.document,dialog=doc.querySelector('#compose'),head=doc.createElement('div'),tools=doc.createElement('div');
++  head.firstElementChild=doc.createElement('div');
++  tools.prepend=button=>{tools.restore=button;};
++  head.querySelector=selector=>selector==='.compose-heading-actions'?tools:null;
++  dialog.querySelector=selector=>selector==='.modal-head'?head:selector==='#compose-form'?doc.querySelector(selector):null;
+   h.app.openCompose('reply');
++  assert.ok(head.firstElementChild.classList.contains('compose-handle'));
+   assert.equal(h.app.S.compose.accountId,'b');
+ });
+ 
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/mail.test.mjs webshade-mail/test/mail.test.mjs
+--- origin86/webshade-mail/test/mail.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/mail.test.mjs	2026-12-18 12:45:38.171523810 +0000
+@@ -461,3 +461,15 @@
+   assert.equal(daily.allUids.length,3000);assert.equal(daily.flags.length,1600);
+ });
+ 
++
++test('Sent history fetches only envelopes from the requested mailbox generation',async t=>{
++  const {sentEnvelopes}=await import('../server/mail.mjs');
++  allowTestEndpoint(t);stubImap(t);
++  t.mock.method(ImapFlow.prototype,'fetchAll',async function(uids,q,options){
++    assert.equal(this.mailbox.path,'Sent');assert.deepEqual(uids,[4,5]);assert.ok(options.uid&&q.envelope&&!q.source);
++    return [{uid:4,envelope:{messageId:'<a@host>',inReplyTo:'<b@host>',cc:[{address:'cc@example.com'}]}},{uid:5,flags:new Set(['\\Deleted'])}];
++  });
++  const result=await sentEnvelopes(account,{folder:'Sent',uidValidity:'77',uids:[4,5]});
++  assert.equal(result.length,1);assert.equal(result[0].inReplyTo,'<b@host>');assert.equal(result[0].cc[0].address,'cc@example.com');
++  await assert.rejects(sentEnvelopes(account,{folder:'Sent',uidValidity:'78',uids:[4,5]}),{code:'MAIL_MAILBOX_CHANGED'});
++});
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/profile-api.test.mjs webshade-mail/test/profile-api.test.mjs
+--- origin86/webshade-mail/test/profile-api.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/profile-api.test.mjs	2026-12-18 09:57:28.650320079 +0000
+@@ -219,6 +219,15 @@
+   assert.deepEqual((await save({composeFormat:{}})).data.preferences.composeFormat,{defaults:{new:blank,reply:blank},accounts:{}});
+ });
+ 
++test('point sizes survive profile storage alongside legacy pixel sizes',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add();
++  const point=size=>({font:'',color:'',unit:'pt',size});
++  const composeFormat={defaults:{new:point(11),reply:{font:'',color:'',size:12}},accounts:{[a.id]:{reply:point(10.5)}}};
++  const saved=await f.request('/api/preferences',{method:'PUT',body:{composeFormat}});
++  assert.equal(saved.status,200);
++  assert.deepEqual((await f.request('/api/preferences')).data.preferences.composeFormat,composeFormat);
++});
++
+ test('invalid composer options cannot inject CSS or replace a stored choice',async t=>{
+   const f=await fixture(t);await f.setup();const a=await f.add();
+   const save=composeFormat=>f.request('/api/preferences',{method:'PUT',body:{composeFormat}});
+@@ -226,7 +235,7 @@
+   const invalidStyles=[null,[],1,'Arial',{font:null},{font:[]},{font:'A'.repeat(161)},{font:'.hidden'},
+     {font:'Arial, serif'},{font:'"A"'},{font:'var(--danger)'},{font:'url(x)'},{font:'A; color:red'},
+     {font:'A\nB'},{font:'<img>'},{font:' '},{font:'&!'},{color:[]},{color:null},{color:'#fff'},{color:'red'},{color:'#ffaa00;color:red'},
+-    {size:null},{size:'14'},{size:-10},{size:11},{size:50},{size:10.1}];
++    {size:null},{size:'14'},{size:-10},{size:11},{size:50},{size:10.1},{size:11,unit:'em'},{size:10.1,unit:'pt'}];
+   for(const value of [null,[],false,{defaults:null},{defaults:[]},{accounts:[]},{accounts:null},
+     {accounts:{missing:null}},{accounts:{'invalid id':{}}},{accounts:JSON.parse('{"__proto__":{}}')},
+     {accounts:{constructor:{}}},{accounts:Object.fromEntries(Array.from({length:501},(_,i)=>['a'+i,{}]))},
+diff -ruN '--exclude=node_modules' '--exclude=downloads' ../origin86/webshade-mail/test/sieve-settings.test.mjs webshade-mail/test/sieve-settings.test.mjs
+--- origin86/webshade-mail/test/sieve-settings.test.mjs	2026-12-08 00:00:00.000000000 +0000
++++ webshade-mail/test/sieve-settings.test.mjs	2026-12-18 08:17:55.408117320 +0000
+@@ -371,3 +371,21 @@
+   assert.ok(state.checked.includes(':value "lt"'));
+   assert.ok(!state.checked.includes(':value "ge"'));
+ });
++
++test('Read the active third-party script without changing the mailbox',async()=>{
++  const {state,service}=fixture();
++  const script='# rule:[Facturen]\r\nif header :contains "Subject" "test" { fileinto "Facturen"; }\r\n';
++  state.scripts.set('roundcube',script);
++  state.active='roundcube';
++  await assert.rejects(service.load('a'),{code:'SIEVE_EXTERNAL'});
++  assert.deepEqual(await service.inspect('a'),{external:true,name:'roundcube',script,rules:[]});
++  assert.equal(state.active,'roundcube');
++  assert.ok(!state.commands.some(c=>['PUTSCRIPT','SETACTIVE','DELETESCRIPT'].includes(c)));
++});
++test('Reject an inspection when another client activates a new script',async()=>{
++  const {state,service}=fixture({hook(verb,s){if(verb==='GETSCRIPT')s.active='other'}});
++  state.scripts.set('roundcube','keep;');
++  state.scripts.set('other','keep;');
++  state.active='roundcube';
++  await assert.rejects(service.inspect('a'),{code:'SIEVE_CHANGED'});
++});

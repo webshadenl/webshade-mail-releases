@@ -1,0 +1,393 @@
+diff --git a/README.md b/README.md
+index 595662d..7ff1b26 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.116
++# Webshade Mail 0.6.117
+ 
+ **Samen aan een notitie werken** — Via bestaande mailboxen, met afvinklijsten, persoonlijke uitnodigingen en automatische verwerking van updates. Zie [Installatie en gebruik](docs/NOTITIES-SAMEN.md).
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 20e4985..a1e8270 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2072,7 +2072,7 @@
+     // Keep an open reader until an explicit action or UIDVALIDITY change.
+     if(!S.selected&&S.messages.length&&!quiet&&!fromPull&&!separateReader()&&!view.query&&!view.searchFields&&view.filter==='all'&&!view.starred)openMessage(S.messages[0],false);
+   }
+-  const checkLabels={unknown:'Onbekend',aligned:'Domein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
++  const checkLabels={unknown:'Geen uitslag',aligned:'Afzenderdomein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
+   const checkReasons={
+     nameMismatch:'Bekende naam, ander e-mailadres. Controleer het adres voordat je reageert.',
+     newReply:'Een antwoord gaat naar een onbekend adres. Controleer dit bij de afzender.',
+@@ -2086,7 +2086,7 @@
+     sender:'Geen eenduidig afzenderadres gevonden.',
+     display:'De afzendernaam bevat een ander e-mailadres dan het werkelijke afzenderadres.',
+     hidden:'De afzendernaam bevat verborgen tekens die de weergave kunnen veranderen.',
+-    reply:'Het antwoord gaat naar een ander domein of een andere mailbox bij een gedeelde maildienst. Controleer het adres voordat je reageert.',
++    reply:'Je antwoord gaat naar een ander adres dan dat van de afzender. Controleer hieronder bij ‘Antwoorden’ of je dat adres herkent.',
+     dmarc:'De mailserver kon het zichtbare afzenderdomein niet bevestigen via DMARC.',
+     both:'Zowel SPF als DKIM is mislukt. Controleer de afzender via een bekend kanaal.',
+     junk:'Het bericht is in de mailbox als spam gemarkeerd.',
+@@ -2106,18 +2106,15 @@
+   }
+   function shield(m,inList=false){
+     const level=checkLevel(m),label=checkLabels[level];
++    const visible=!inList&&['notice','warning','high'].includes(level);
++    const description='E-mailcontrole · '+label+' · Bekijk details';
+     if(inList&&(senderShields==='hidden'||(senderShields==='warnings'&&!['high','warning','notice'].includes(level))))return '';
+     const path={aligned:'m8 12 3 3 5-6',unknown:'M10 10a2 2 0 1 1 3 1.7L12 13m0 3v.1'}[level]||'M12 8v5m0 3v.1';
+-    return `<button type="button" class="auth-shield auth-${level}" data-action="sender-check" aria-haspopup="dialog" title="Afzendercontrole · ${label}" aria-label="Afzendercontrole · ${label}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.8 5v6c0 5 3.7 8.8 8.2 11 4.5-2.2 8.2-6 8.2-11V5Z"/><path d="${path}"/></svg>${inList?'':label}</button>`;
++    return `<button type="button" class="auth-shield auth-${level}" data-action="sender-check" aria-haspopup="dialog" title="${description}" aria-label="${description}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.8 5v6c0 5 3.7 8.8 8.2 11 4.5-2.2 8.2-6 8.2-11V5Z"/><path d="${path}"/></svg>${visible?label:''}</button>`;
+   }
+   function checkReasonsFor(m){
+     return [...(m.correspondence?.issues||[]),...(m.contentCheck?.issues||[]),...(m.senderCheck?.issues||[])].filter(key=>Object.hasOwn(checkReasons,key)).map(key=>checkReasons[key]);
+   }
+-  function senderWarning(m){
+-    const reasons=checkReasonsFor(m);
+-    if(!reasons.length||checkLevel(m)==='aligned')return '';
+-    return `<div class="auth-warning auth-${checkLevel(m)}">${esc(reasons[0])} <button type="button" data-action="sender-check">Bekijk controle</button></div>`;
+-  }
+   function senderDetails(m){
+     if(!m)return;
+     const c=m.senderCheck||{},reasons=checkReasonsFor(m);
+@@ -2272,7 +2269,7 @@
+     const fullDate=validDate?sentAt.toLocaleString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Datum onbekend';
+     const envelope=`<details class="message-envelope"><summary aria-label="${esc(`Berichtgegevens. Van ${from.name||from.address||'Onbekende afzender'}. ${shortDate}`)}"><strong>${esc(from.name||from.address||'Onbekende afzender')}</strong><time${validDate?` datetime="${esc(m.date)}"`:""}>${esc(shortDate)}</time>${icon('chevron')}</summary><dl><dt>Van</dt><dd>${esc(recipients(m.from))}</dd><dt>Aan</dt><dd>${esc(recipients(m.to)||a?.email)}</dd>${cc?`<dt>Cc</dt><dd>${esc(recipients(m.cc))}</dd>`:''}<dt>Datum</dt><dd>${esc(fullDate)}</dd><dt>Account</dt><dd>${esc(a?.label)} · ${esc(a?.email)}</dd></dl></details>`;
+     const remote=m.hasRemoteImages===true||/<img[^>]+src\s*=\s*["']?https?:/i.test(m.html||'');
+-    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}${S.folder==="sent"&&!m.fromToDo?"":shield(m)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${S.folder==="sent"&&!m.fromToDo?"":senderWarning(m)}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>${/^Webshade-Notitie\.json$/i.test(at.filename)?`<button class="btn" data-import-note="${esc(at.id)}">Opslaan in Notities</button>`:''}`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
++    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}${S.folder==="sent"&&!m.fromToDo?"":shield(m)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${prettySize(at.size||0)}</small></span>${icon('download')}</button>${/^Webshade-Notitie\.json$/i.test(at.filename)?`<button class="btn" data-import-note="${esc(at.id)}">Opslaan in Notities</button>`:''}`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
+     paintMarkers();refreshReadingFrames();
+     const accountId=sourceId(m);
+     async function calendarForMessage(options){
+@@ -2797,7 +2794,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.116')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.117')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2826,7 +2823,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.116.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.117.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2850,7 +2847,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.116.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.117.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index 41b5f0e..0b38bdb 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.116'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.117'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 8948079..00f7941 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.116">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.117">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.116">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.117">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.116">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.117">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.116">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.117">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.116">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.116">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.117">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.117">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.117">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.117">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.117">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.117">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.117">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.117">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.116"></script>
++  <script src="/appearance.js?ui=0.6.117"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.116"></script>
++  <script src="/todo.js?ui=0.6.117"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.116"></script>
++  <script src="/profile-ui.js?ui=0.6.117"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.116"></script>
++  <script src="/reader-html.js?ui=0.6.117"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,23 +145,23 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.116"></script>
++  <script src="/message-menu.js?ui=0.6.117"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.116"></script>
+-  <script src="/rich-format.js?ui=0.6.116"></script>
+-  <script src="/compose-format.js?ui=0.6.116"></script>
+-  <script src="/google-contacts.js?ui=0.6.116"></script>
+-  <script src="/address-book.js?ui=0.6.116"></script>
+-  <script src="/server-forms.js?ui=0.6.116"></script>
+-  <script src="/mail-services.js?ui=0.6.116"></script>
++  <script src="/local-fonts.js?ui=0.6.117"></script>
++  <script src="/rich-format.js?ui=0.6.117"></script>
++  <script src="/compose-format.js?ui=0.6.117"></script>
++  <script src="/google-contacts.js?ui=0.6.117"></script>
++  <script src="/address-book.js?ui=0.6.117"></script>
++  <script src="/server-forms.js?ui=0.6.117"></script>
++  <script src="/mail-services.js?ui=0.6.117"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.116"></script>
++  <script src="/app.js?ui=0.6.117"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 5f6ff42..60ff1a8 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.116.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.117.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+diff --git a/dist/reader-tools.css b/dist/reader-tools.css
+index 8a9bee2..c9d3555 100644
+--- a/dist/reader-tools.css
++++ b/dist/reader-tools.css
+@@ -135,6 +135,7 @@ html :is(.reader-speech-compact,.compose-read-aloud).read-aloud {
+ .auth-shield{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 8px;flex:none;border:none;background:transparent;border-radius:12px;font:inherit;font-weight:600;font-size:.88rem;color:var(--muted)}
+ .auth-shield:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+ .auth-shield svg{flex:none}
++.follow-heading .auth-shield{min-width:44px;min-height:44px}
+ .mail-sender .auth-shield{width:26px;height:26px;min-height:26px;padding:2px;margin-right:3px}
+ .auth-aligned{color:#08724b}
+ .auth-notice,.auth-warning{color:#904600}
+@@ -142,8 +143,6 @@ html :is(.reader-speech-compact,.compose-read-aloud).read-aloud {
+ [data-ui-theme=dark] .auth-aligned{color:#70e1ae}
+ [data-ui-theme=dark] :is(.auth-notice,.auth-warning){color:#ffd084}
+ [data-ui-theme=dark] .auth-high{color:#ff9ea9}
+-div.auth-warning{padding:10px 12px;border:1px solid currentColor;background:color-mix(in srgb,currentColor 6%,var(--surface));border-radius:12px;line-height:1.45;margin:8px 0 12px;overflow-wrap:anywhere}
+-.auth-warning button{font:inherit;background:transparent;color:inherit;text-decoration:underline;border:0;padding:4px}
+ .auth-details{line-height:1.5;overflow-wrap:anywhere}
+ .auth-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
+ .auth-details dt{font-weight:600}
+diff --git a/dist/sw.js b/dist/sw.js
+index 62ee36a..18382e6 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.116';
++const CACHE = 'webshade-mail-shell-0.6.117';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.116' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.117' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 7646abc..d19aa9b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.116",
++  "version": "0.6.117",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.116",
++      "version": "0.6.117",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 235c935..e0796c9 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.116",
++  "version": "0.6.117",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index 9138af6..182744a 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.116-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.117-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 97f890b..b61c05d 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.116 voor Windows 10 en 11 x64
++Webshade Mail 0.6.117 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.116-x64.msi
++Webshade-Mail-Setup-0.6.117-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index d1547f5..0c37cad 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.116.0")]
++[assembly: AssemblyVersion("0.6.117.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-reply-sender.py b/scripts/test-reply-sender.py
+index 17f4d42..b6aa171 100644
+--- a/scripts/test-reply-sender.py
++++ b/scripts/test-reply-sender.py
+@@ -18,19 +18,33 @@ with sync_playwright() as pw:
+             if r.request.url.endswith('/send'): saves.append((r.request.url,r.request.post_data_json))
+             r.fulfill(json=dict(ok=True,addresses=[]))
+         p.route('**/api/**',api)
+-        js=Path('dist/app.js').read_text().replace('  start();\n})();','  window.testMail={S,openCompose,checkLevel,senderWarning};\n})();')
++        js=Path('dist/app.js').read_text().replace('  start();\n})();','  window.testMail={S,openCompose,checkLevel,shield};\n})();')
+         p.route('**/app.js?*',lambda r:r.fulfill(content_type='application/javascript',body=js))
+         p.goto('http://127.0.0.1:'+str(server.server_port))
+         p.evaluate("""()=>{
+-          const {S,checkLevel,senderWarning}=testMail;
++          const {S,checkLevel,shield}=testMail;
+           S.session={user:{name:'Test'},csrfToken:'test'};
+           S.accounts=Array.from({length:8},(_,i)=>({id:'a'+i,email:'a'+i+'@example.com',name:'A'+i,label:'A'+i,
+             signatures:[{id:'r'+i,name:'Answer',html:'Signature'+i}],replySignatureId:'r'+i}));
+           S.accountId='a0';
+           const m={senderCheck:{level:'notice',issues:['reply'],replyAddress:'reply@other.example',spf:'pass',dkim:'pass',dmarc:'pass'}};
+-          if(checkLevel(m)!=='aligned'||senderWarning(m))throw Error('cached result');
++          function button(message){
++            const host=document.createElement('div');
++            host.innerHTML=shield(message);
++            return host.querySelector('button[data-action="sender-check"]');
++          }
++          if(checkLevel(m)!=='aligned'||button(m).textContent.trim()||!button(m).getAttribute('aria-label').includes('bevestigd'))throw Error('cached result');
++          if(button({senderCheck:{level:'aligned'}}).textContent.trim())throw Error('green label');
++          if(!button({senderCheck:{level:'notice'}}).textContent.includes('antwoordadres'))throw Error('reply label');
++          if(!button({senderCheck:{level:'warning'}}).textContent.includes('Let op'))throw Error('warning label');
++          S.selected=m;
++          const green=button(m);
++          document.body.append(green);green.click();
++          const details=document.querySelector('#modal');
++          if(!details.open||!details.textContent.includes('reply@other.example')||!details.textContent.includes('DMARC'))throw Error('details');
++          details.close();green.remove();S.selected=null;
+           m.contentCheck={issues:['misleading']};
+-          if(checkLevel(m)!=='high'||!senderWarning(m))throw Error('misleading link');
++          if(checkLevel(m)!=='high'||button(m).textContent.trim()!=='Hoog risico')throw Error('misleading link');
+         }""")
+         for mode in ['reply','reply-all','forward']:
+             p.evaluate("""mode=>testMail.openCompose(mode,null,{folder:'INBOX',uid:3,uidValidity:'1',sourceAccountId:'a1',messageId:'<original@example.com>',subject:'Vraag',text:'Original',from:[{address:'sender@example.org'}],replyTo:[{address:'answer@example.org'}],to:[{address:'a1@example.com'}],cc:[{address:'cc@example.org'}],date:new Date().toISOString()})""",mode)
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index eeec7ca..e7cd2ff 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.116'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.117'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))

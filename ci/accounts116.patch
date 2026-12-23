@@ -1,0 +1,628 @@
+diff --git a/README.md b/README.md
+index 8878cc6..595662d 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.115
++# Webshade Mail 0.6.116
+ 
+ **Samen aan een notitie werken** — Via bestaande mailboxen, met afvinklijsten, persoonlijke uitnodigingen en automatische verwerking van updates. Zie [Installatie en gebruik](docs/NOTITIES-SAMEN.md).
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 8baaca0..20e4985 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -437,6 +437,7 @@
+   }
+   function selectionStatus(text='') {const el=$('#selection-status');if(el){if(el.textContent!==text)el.textContent=text;el.hidden=!text;}}
+   function applyVisibleAction(rows,action){
++    if(action==='read')for(const row of rows)window.MailNotifications?.opened?.(sourceId(row),row);
+     const matches=message=>rows.some(row=>sameMessage(row,message));
+     for(const message of S.messages)if(matches(message)){if(action==='read'||action==='unread')message.seen=action==='read';if(action==='star'||action==='unstar')message.flagged=action==='star';}
+     S.messages=S.messages.filter(message=>!matches(message)||(!['archive','trash'].includes(action)&&!(S.filter==='unread'&&message.seen)&&!(S.starred&&!message.flagged)));
+@@ -2252,6 +2253,7 @@
+           if(row){row.correspondence=r.correspondence;row.contentCheck=r.contentCheck;if(r.senderCheck)row.senderCheck=r.senderCheck;if(!appDrafts())renderMessages();}
+         }
+         renderReader();}
++      window.MailNotifications?.opened?.(accountId,summary);
+       if(!summary.seen){try{await api(`${base(accountId)}/messages/${summary.uid}/action`,'POST',{folder:summary.folder,uidValidity:summary.uidValidity,action:'read',localFirst:true});if(token===S.readToken&&sourceActive(accountId)){summary.seen=true;const visible=S.messages.find(m=>sameMessage(m,summary));if(visible)visible.seen=true;S.selected.seen=true;if(S.filter==='unread')S.messages=S.messages.filter(m=>!sameMessage(m,summary));if(!appDrafts())renderMessages();refreshFolders(accountId);}}catch(e){toast(e.message,true);}}
+     }catch(e){if(token!==S.readToken||!sourceActive(accountId))return;S.selected={...summary,loading:false,imagesAllowed:false,imagesExplicit,...readerLayout(S.selected),...(e.code==='OFFLINE_BODY_NOT_CACHED'?{localPending:true}:{error:e.message})};renderReader();}
+   }
+@@ -2516,6 +2518,7 @@
+     try{
+       const result=await api(`${base(accountId)}/messages/${m.uid}/action`,'POST',{folder:m.folder,uidValidity:m.uidValidity,action,localFirst:true,...(allowUndo?{allowUndo:true}:{}),...(action==='move'?{targetFolder}:{}),...(action==='followUp'?{followUp}:{})});
+       if(session!==S.session||boundary!==mailBoundary)return;
++      if(action==='read')window.MailNotifications?.opened?.(accountId,m);
+       if(!sourceActive(accountId)||context!==selectionContext()){refreshFolders(accountId);return;}
+       if(result.undoId)offerUndo(accountId,m,action,result.undoId);
+       if(moving){
+@@ -2794,7 +2797,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.115')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.116')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2823,7 +2826,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.115.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.116.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2847,7 +2850,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.115.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.116.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index 348bfdd..41b5f0e 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.115'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.116'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 230b908..8948079 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.115">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.116">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.115">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.116">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.115">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.116">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.115">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.116">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.115">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.115">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.116">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.116">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.116">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.116">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.116">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.116">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.116">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.116">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.115"></script>
++  <script src="/appearance.js?ui=0.6.116"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.115"></script>
++  <script src="/todo.js?ui=0.6.116"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.115"></script>
++  <script src="/profile-ui.js?ui=0.6.116"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.115"></script>
++  <script src="/reader-html.js?ui=0.6.116"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,23 +145,23 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.115"></script>
++  <script src="/message-menu.js?ui=0.6.116"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.115"></script>
+-  <script src="/rich-format.js?ui=0.6.115"></script>
+-  <script src="/compose-format.js?ui=0.6.115"></script>
+-  <script src="/google-contacts.js?ui=0.6.115"></script>
+-  <script src="/address-book.js?ui=0.6.115"></script>
+-  <script src="/server-forms.js?ui=0.6.115"></script>
+-  <script src="/mail-services.js?ui=0.6.115"></script>
++  <script src="/local-fonts.js?ui=0.6.116"></script>
++  <script src="/rich-format.js?ui=0.6.116"></script>
++  <script src="/compose-format.js?ui=0.6.116"></script>
++  <script src="/google-contacts.js?ui=0.6.116"></script>
++  <script src="/address-book.js?ui=0.6.116"></script>
++  <script src="/server-forms.js?ui=0.6.116"></script>
++  <script src="/mail-services.js?ui=0.6.116"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.115"></script>
++  <script src="/app.js?ui=0.6.116"></script>
+ </body>
+ </html>
+diff --git a/dist/notifications.js b/dist/notifications.js
+index a48d234..ac7215f 100644
+--- a/dist/notifications.js
++++ b/dist/notifications.js
+@@ -38,38 +38,85 @@
+     const clip=playing=new Audio('/sounds/'+file);
+     try{await clip.play();}catch(e){if(clip===playing)throw e;}
+   }
+-  async function notify(body,tag,kind=tag){
++  // The reader can open a message while a snapshot, browser lock or service
++  // worker registration is pending. Never advance past other unread UIDs.
++  const openedIds=new Map();
++  let channel,activeMail;
++  const identity=(row,uid)=>JSON.stringify([row.accountId,String(row.uidValidity),Number(uid)]);
++  function remember(id){
++    openedIds.delete(id);openedIds.set(id,true);
++    if(openedIds.size>2000)openedIds.delete(openedIds.keys().next().value);
++    const batch=activeMail;
++    if(batch?.ids.delete(id)&&!batch.ids.size){
++      activeMail=null;
++      batch.close?.();
++    }
++  }
++  function opened(accountId,row){
++    if(!runtime||!accountId||!row?.uidValidity||!row.uid||row.folder?.toLowerCase()!=='inbox')return;
++    const id=identity({accountId,uidValidity:row.uidValidity},row.uid);
++    remember(id);
++    channel?.postMessage(id);
++  }
++  function pending(ids){return ids.filter(id=>!openedIds.has(id));}
++  async function notify(body,tag,kind=tag,ids=null,mine=epoch){
++    let sw;
++    if(window.Notification?.permission==='granted'){
++      try{sw=await navigator.serviceWorker?.getRegistration();}catch{}
++    }
++    if(!runtime||epoch!==mine)return true;
++    let batch;
++    if(ids){
++      const left=pending(ids);
++      if(!left.length)return true;
++      body=left.length===1?'Je hebt een nieuw bericht.':left.length+' nieuwe berichten.';
++      batch=activeMail={ids:new Set(left)};
++    }
++    const tone=sound(settings[kind+'Sound']);
++    let shown=false;
+     if(window.Notification?.permission==='granted'){
+-      const tone=sound(settings[kind+'Sound']);
+       const options={body,tag,icon:'/icons/icon-192.png',renotify:true};
+       if(tone!=='system')options.silent=true;
+       try{
+-        const sw=await navigator.serviceWorker?.getRegistration();
+-        if(sw?.active)await sw.showNotification('Webshade Mail',options);
+-        else{
++        if(sw?.active){
++          if(batch&&sw.getNotifications){
++            const token=options.data=window.crypto.randomUUID();
++            batch.close=()=>sw.getNotifications({tag}).then(list=>{
++              for(const n of list)if(n.data===token)n.close();
++            }).catch(()=>{});
++          }
++          await sw.showNotification('Webshade Mail',options);
++        }else{
+           const n=new Notification('Webshade Mail',options);
++          if(batch)batch.close=()=>n.close?.();
+           n.onclick=()=>{window.focus();n.close();};
+         }
+-        // Keep the visual alert even when the browser blocks media autoplay.
+-        try{await play(tone,activeTheme(kind));}catch{return false;}
+-        return true;
++        shown=true;
+       }catch{}
+     }
+-    runtime?.toast(body);
++    if(batch&&!batch.ids.size){batch.close?.();return true;}
++    if(!runtime||epoch!==mine)return true;
++    if(!shown)runtime.toast(body);
++    // In-app alerts can play a selected melody without system permission.
++    if(shown||settings[kind]||lentegloed(tone)){
++      try{await play(tone,activeTheme(kind));}catch{return false;}
++    }
+     return true;
+   }
+   async function deliver(snapshot,mine){
+     if(!runtime||mine!==epoch)return;
+     const now=Date.now(),messages=[];
+     if(snapshot.inboxes&&settings.mail){
+-      const cursors=read('cursors',{});let total=0;
++      const cursors=read('cursors',{}),ids=[];
+       for(const row of snapshot.inboxes){
+         const previous=cursors[row.key];
+-        if(Number.isFinite(previous))total+=row.unread.filter(uid=>uid>previous&&uid<=row.max).length;
++        if(Number.isFinite(previous))for(const uid of row.unread){
++          if(uid>previous&&uid<=row.max)ids.push(identity(row,uid));
++        }
+         cursors[row.key]=Math.max(previous||0,row.max);
+       }
+       write('cursors',cursors);
+-      if(total)messages.push([total===1?'Je hebt een nieuw bericht.':total+' nieuwe berichten.','mail']);
++      if(ids.length)messages.push(['','mail','mail',ids,mine]);
+     }
+     if(settings.calendar){
+       if(snapshot.alarms)plan=snapshot.alarms;
+@@ -103,6 +150,9 @@
+         if(calendar)calendarNext=now+300000;
+       }
+       if(android){
++        if(data.inboxes)data.inboxes=data.inboxes.map(row=>({
++          key:row.key,max:row.max,unread:row.unread.filter(uid=>!openedIds.has(identity(row,uid)))
++        }));
+         if(mail||calendar)await native('plan',{...data,lead:settings.lead});
+         else if(settings.calendar)await native('tick');
+       }else if(navigator.locks)await navigator.locks.request(namespace,()=>deliver(data,mine));
+@@ -121,6 +171,10 @@
+     }
+   }
+   async function start(options){
++    if(!android&&!channel&&window.BroadcastChannel)try{
++      channel=new window.BroadcastChannel(namespace+'opened');
++      channel.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<256)remember(e.data);};
++    }catch{}
+     runtime=options;const mine=++epoch;
+     try{const saved=await status();if(mine===epoch){settings=saved;run();}}catch{}
+   }
+@@ -128,6 +182,7 @@
+     epoch++;clearInterval(timer);clearTimeout(scheduled);plan=[];
+     if(runtime&&android)native('configure',initial).catch(()=>{});
+     playing?.pause();playing=null;
++    channel?.close();channel=null;openedIds.clear();activeMail=null;
+     runtime=null;settings={...initial};
+   }
+     const permission=async()=>{
+@@ -157,9 +212,9 @@
+       </select></label>
+       <button class="btn" type="button" data-listen="${kind}" disabled aria-label="${label} beluisteren">Luister</button>
+     </div>
++    <label class="notice-check"><input type="checkbox" name="${kind}Theme" disabled>Themageluiden laten meewisselen met het logo</label>
+     <div data-season="${kind}" hidden>
+-      <label class="notice-check"><input type="checkbox" name="${kind}Theme" disabled>Geluid laten meewisselen met het logo</label>
+-      <p>Bij een feestdagenlogo hoor je de bijbehorende variant. Anders hoor je de gewone toon.</p>
++      <p>Met de schakelaar aan volgt Lentegloed het feestdagenlogo. Zet je hem uit, dan hoor je de gewone toon.</p>
+       <details><summary>Alle thema’s beluisteren</summary>
+         <div class="notice-sound">
+           <label class="field">Voorbeeld voor ${label.toLowerCase()}<select data-example="${kind}">
+@@ -202,8 +257,8 @@
+         listen(kind).disabled=locked||!tones.has(tone);
+         const themed=lentegloed(tone);
+         get(`[data-season=${kind}]`).hidden=!themed;
+-        if(!locked)follow(kind).checked=settings[kind+'Theme'];
+-        follow(kind).disabled=demo(kind).disabled=locked||!themed;
++        if(!locked)follow(kind).checked=themed&&settings[kind+'Theme'];
++        follow(kind).disabled=locked;demo(kind).disabled=locked||!themed;
+       }
+     }
+     if(android){if(!calendarOnly)void background();get('[data-notice-os]').onclick=()=>native('settings').catch(e=>say(e.message));}
+@@ -213,7 +268,12 @@
+       const isSound=kinds.some(kind=>e.target===field(kind)||e.target===follow(kind));
+       const next={mail:mail.checked,calendar:calendar.checked,lead:Number(lead.value),...sounds(settings)};
+       for(const kind of kinds)next[kind+'Sound']=sound(field(kind).value);
+-      for(const kind of kinds)next[kind+'Theme']=follow(kind).checked;
++      for(const kind of kinds){
++        if(e.target===follow(kind)){
++          next[kind+'Theme']=follow(kind).checked;
++          if(follow(kind).checked&&!lentegloed(next[kind+'Sound']))next[kind+'Sound']='lente_zijde';
++        }
++      }
+       if(isSound){playing?.pause();playing=null;}
+       display(true);
+       try{
+@@ -223,7 +283,10 @@
+         if(!granted&&android&&enable){say('Sta meldingen toe in Android en zet de optie daarna aan.');return;}
+         if(android)await native('configure',next);
+         else{if(!next.mail||!settings.mail)write('cursors',{});write('settings',next);}
+-        settings={...next,allowed:granted};if(!isSound)run();say(!granted&&(next.mail||next.calendar)?'Meldingen buiten de app zijn geblokkeerd.':'Instellingen opgeslagen.');
++        settings={...next,allowed:granted};if(!isSound)run();
++        const enabled=kinds.find(kind=>e.target===follow(kind)&&next[kind+'Theme']);
++        if(enabled&&!next[enabled])say('Themageluid opgeslagen. Zet ook '+(enabled==='mail'?'Nieuwe mail':'Afspraakherinneringen')+' aan om het te horen.');
++        else say(!granted&&(next.mail||next.calendar)?'Meldingen verschijnen alleen in de app.':'Instellingen opgeslagen.');
+       }catch(e){say('Opslaan is niet gelukt. Controleer de meldingsrechten.');}
+       finally{display();}
+     }
+@@ -252,5 +315,5 @@
+   }
+   window.addEventListener('storage',e=>{if(runtime&&!android&&e.key===namespace+'settings')void start(runtime);});
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+-  window.MailNotifications={mount,start,stop,refresh,enableCalendar,calendarStatus:()=>({enabled:settings.calendar,allowed:settings.allowed,lead:settings.lead})};
++  window.MailNotifications={mount,start,stop,refresh,opened,enableCalendar,calendarStatus:()=>({enabled:settings.calendar,allowed:settings.allowed,lead:settings.lead})};
+ })();
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index b4951b2..5f6ff42 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -302,7 +302,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.115.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.116.zip';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+     const alive=()=>!disposed&&root.isConnected;
+diff --git a/dist/sw.js b/dist/sw.js
+index 1e6acd2..62ee36a 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.115';
++const CACHE = 'webshade-mail-shell-0.6.116';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.115' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.116' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index ae47c1c..7646abc 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.115",
++  "version": "0.6.116",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.115",
++      "version": "0.6.116",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 18b9ee0..235c935 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.115",
++  "version": "0.6.116",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index 1838421..9138af6 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.115-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.116-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index fb50b3b..97f890b 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.115 voor Windows 10 en 11 x64
++Webshade Mail 0.6.116 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.115-x64.msi
++Webshade-Mail-Setup-0.6.116-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 78a6a70..d1547f5 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.115.0")]
++[assembly: AssemblyVersion("0.6.116.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index b8ac8b4..eeec7ca 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.115'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.116'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/server/index.mjs b/server/index.mjs
+index fb431ca..0ece302 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -210,7 +210,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     drainForUpdate:()=>syncManager.drainForUpdate(),resumeAfterUpdateFailure:()=>syncManager.reconcile()});
+   app.get('/api/notifications',async(req,res)=>{
+     const source=app.locals.notifications,result={};
+-    if(req.query.mail==='1')result.inboxes=await source.inboxes();
++    if(req.query.mail==='1')result.inboxes=await source.inboxes({identify:true});
+     if(req.query.calendar==='1')result.alarms=source.alarms(req.query.timeZone,req.query.lead);
+     res.json(result);
+   });
+diff --git a/server/notifications.mjs b/server/notifications.mjs
+index 27dac11..1fd1821 100644
+--- a/server/notifications.mjs
++++ b/server/notifications.mjs
+@@ -10,7 +10,7 @@ const DAY=86400000;
+ // conference links are needed in the OS alarm queue or in the Android worker.
+ export function notificationSource({store,offline,googleCalendar,now=Date.now}){
+   const cache=new Map();
+-  async function inboxes(){
++  async function inboxes({identify=false}={}){
+     const result=[];
+     const accounts=store.data.accounts||[];
+     for(const id of cache.keys())if(!accounts.some(a=>a.id===id))cache.delete(id);
+@@ -21,10 +21,12 @@ export function notificationSource({store,offline,googleCalendar,now=Date.now}){
+         if(!entry||entry.revision!==revision){
+           const value=await offline.notificationInbox(account);
+           if(!value)continue;
+-          entry={revision,row:{key:key(id,value.validity),max:value.max,unread:value.unread}};
++          entry={revision,validity:String(value.validity),row:{key:key(id,value.validity),max:value.max,unread:value.unread}};
+           cache.set(id,entry);
+         }
+-        result.push(entry.row);
++        // The Android worker file keeps only the opaque cursor. The signed-in
++        // UI needs the account and mailbox generation to drop stale alerts.
++        result.push(identify?{...entry.row,accountId:id,uidValidity:entry.validity}:entry.row);
+       }catch{/* An unavailable cache must not advance this mailbox's cursor. */}
+     }
+     return result;
+diff --git a/test/integrations.test.mjs b/test/integrations.test.mjs
+index 97b4295..040af0b 100644
+--- a/test/integrations.test.mjs
++++ b/test/integrations.test.mjs
+@@ -64,7 +64,9 @@ test('notifications use only new header metadata and visible, non-declined occur
+   assert.doesNotMatch(JSON.stringify(plan),/Overleg|jit.si|example.test/);
+   store.data.preferences.calendarVisibility.one.hidden.push('google:g','local');
+   assert.deepEqual(source.alarms('Europe/Amsterdam',15),[]);
+-  assert.deepEqual((await source.inboxes())[0].unread,[10,12]);await source.inboxes();assert.equal(reads,1);
++  assert.deepEqual((await source.inboxes())[0].unread,[10,12]);const [identified]=await source.inboxes({identify:true});
++  assert.equal(identified.accountId,'one');assert.equal(identified.uidValidity,'55');
++  assert.equal('accountId' in (await source.inboxes())[0],false);assert.equal(reads,1);
+ });
+ test('Microsoft sign-in is session-bound, refreshes privately, reuses meeting ids and drops tokens on disconnect',async()=>{
+   const store={data:{},update(fn){fn(this.data);}},calls=[];
+diff --git a/test/notification-sounds.test.mjs b/test/notification-sounds.test.mjs
+index 5cd9723..f2176dc 100644
+--- a/test/notification-sounds.test.mjs
++++ b/test/notification-sounds.test.mjs
+@@ -43,7 +43,7 @@ async function setup({android=false,calendarOnly=false,permission='granted',sw=f
+   await api.start({api:async()=>snapshot,toast:t=>toasts.push(t)});
+   await wait();
+   await api.mount(node,()=>{},calendarOnly);
+-  return {window,api,get,save,field,calls,prefs,storage,toasts,snapshot,audio,alerts,
++  return {navigator,window,api,get,save,field,calls,prefs,storage,toasts,snapshot,audio,alerts,
+     read:()=>JSON.parse(storage.get(prefix+'settings')),async update(){api.refresh();await tick();await wait();}};
+ }
+ test('soft keys are distinct finite 24 kHz mono WAVs that fade to silence without clipping',()=>{
+@@ -146,3 +146,66 @@ test('calendar-only Android settings preserve disabled mail themes and local pre
+   assert.equal(f.prefs.calendarTheme,false);
+   assert.equal(f.prefs.mailSound,'lente_parel');
+ });
++
++test('desktop theme switch works directly from system or silent, including in-app alerts',async()=>{
++  const f=await setup({permission:'denied',saved:{mail:true,calendarSound:'silent'}});
++  f.window.MailHoliday={current:()=>'christmas'};
++  for(const kind of ['mail','calendar']){
++    assert.equal(f.field(kind+'Theme').disabled,false);
++    assert.equal(f.field(kind+'Theme').checked,false);
++    await f.save(kind+'Theme',true);
++    assert.equal(f.read()[kind+'Sound'],'lente_zijde');
++    assert.equal(f.field(kind+'Theme').checked,true);
++  }
++  f.snapshot.inboxes=[{key:'a',max:3,unread:[3]}];
++  await f.update();
++  assert.equal(f.toasts.length,1);
++  assert.deepEqual(f.audio,['/sounds/lente_zijde_christmas.mp3']);
++  await f.save('mailTheme',false);
++  assert.equal(f.read().calendarTheme,true);
++});
++
++const inbox={key:'a',accountId:'one',uidValidity:'10',max:3,unread:[3]};
++const viewed={uid:3,uidValidity:'10',folder:'INBOX'};
++test('opening during browser registration suppresses the delayed alert and sound',async()=>{
++  const f=await setup({sw:true,saved:{mail:true,mailSound:'dauw'}});
++  f.snapshot.inboxes=[inbox];
++  const get=f.navigator.serviceWorker.getRegistration;
++  f.navigator.serviceWorker.getRegistration=()=>{f.api.opened('one',viewed);return get();};
++  await f.update();await f.update();
++  assert.equal(f.alerts.length+f.audio.length+f.toasts.length,0);
++  assert.equal(JSON.parse(f.storage.get(prefix+'cursors')).a,3);
++});
++test('other unread UIDs, accounts and mailbox generations still notify',async()=>{
++  const f=await setup({saved:{mail:true}});
++  f.api.opened('one',viewed);
++  f.api.opened('one',{...viewed,uid:4,folder:'Sent'});
++  f.snapshot.inboxes=[{...inbox,unread:[3,4],max:4},{...inbox,key:'b',accountId:'two'},{...inbox,key:'c',uidValidity:'11'}];
++  f.storage.set(prefix+'cursors',JSON.stringify({a:2,b:2,c:2}));
++  await f.update();
++  assert.match(f.alerts[0].body,/3 nieuwe/);
++});
++test('native notification plan omits opened mail without sending account metadata',async()=>{
++  const f=await setup({android:true,saved:{mail:true}});
++  f.api.opened('one',viewed);
++  f.snapshot.inboxes=[{...inbox,unread:[3,4],max:4}];
++  await f.update();
++  assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1)[1].inboxes)),[{key:'a',max:4,unread:[4]}]);
++});
++test('opening while an OS alert is still being posted closes only that alert and skips audio',async()=>{
++  const f=await setup({sw:true,saved:{mail:true,mailSound:'dauw'}});
++  f.window.crypto={randomUUID:()=> 'mail-token'};
++  const closed=[];
++  let notices=[];
++  f.navigator.serviceWorker.getRegistration=async()=>({
++    active:true,getNotifications:async()=>notices,
++    showNotification:async(title,options)=>{
++      f.api.opened('one',viewed);
++      notices=[options.data,'other'].map(data=>({data,close:()=>closed.push(data)}));
++    }
++  });
++  f.snapshot.inboxes=[inbox];
++  await f.update();
++  assert.deepEqual(closed,['mail-token']);
++  assert.equal(f.audio.length,0);
++});
