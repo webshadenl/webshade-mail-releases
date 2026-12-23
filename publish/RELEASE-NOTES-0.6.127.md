@@ -15,7 +15,6 @@ Open **Instellingen → Accounts**, bewerk een account en kies bij **Nieuwe mail
 | Android en Chromebook met Android | [APK](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/Webshade-Mail-0.6.127-Android.apk) |
 | Chromebook met Linux | [ChromeOS-pakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/Webshade-Mail-ChromeOS-0.6.127.zip) |
 | Linux en eigen server | [Bronpakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/webshade-mail-0.6.127.zip) |
-| macOS Intel en Apple Silicon | [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/Webshade-Mail-0.6.127-macOS-universal-preview.1.dmg) · [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/Webshade-Mail-0.6.127-macOS-universal-preview.1.zip) |
 
 ## Installatie
 
@@ -23,8 +22,8 @@ Sluit Webshade Mail bij een handmatige Windows-upgrade eerst via het systeemvak.
 
 De Android-APK is ondertekend met hetzelfde certificaat als 0.6.126. Op een Chromebook met de Android-app kies je de APK. Het aparte ChromeOS-pakket is voor de Linux-omgeving.
 
-De universele macOS-app is een testuitgave. De app is lokaal ondertekend en niet door Apple genotariseerd.
+De macOS-downloads volgen zodra de universele app voor Intel en Apple Silicon de bouw- en installatiecontroles op een Mac heeft doorstaan.
 
 ## Bouw- en installatiecontroles
 
-[SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/SHA256SUMS-0.6.127.txt) · [Windows, ChromeOS en Linux](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451275) · [Afspraak- en mailmeldingen op Android 35](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451244) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451206) · [Android-upgrade](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51307277368) · [Opstarttest met acht accounts](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451252) · [Schermtests op mobiel en desktop](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451246) · [Agendanavigatie](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451274) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451458) · [SHA-256 macOS](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/SHA256SUMS-macOS-0.6.127.txt) · [IMAP-testserver en accountinstellingen](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306682417)
+[SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/SHA256SUMS-0.6.127.txt) · [Windows, ChromeOS en Linux](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451275) · [Afspraak- en mailmeldingen op Android 35](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451244) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451206) · [Android-upgrade](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51307277368) · [Opstarttest met acht accounts](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451252) · [Schermtests op mobiel en desktop](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451246) · [Agendanavigatie](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306451274) · [IMAP-testserver en accountinstellingen](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51306682417)
