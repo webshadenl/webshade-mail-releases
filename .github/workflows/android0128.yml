@@ -1,0 +1,138 @@
+name: Webshade Mail 0.6.128 Android
+on:
+  push:
+    branches: ['build/webshade-0.6.128']
+    paths: ['ci/paste128.patch', '.github/workflows/android0128.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Pas wijzigingen toe en test de app en Android-koppeling
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/webshade-mail-0.6.127.zip -o source.zip
+          echo '63a8651597fbdea1b23997f544644f42246088964cedad42d480694c9cd2ebbf  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          cd webshade-mail
+          patch -p1 --fuzz=0 < ../ci/paste128.patch
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          WEBSHADE_TEST_JAVA_HOME="$JAVA_HOME_17_X64" npm test
+      - name: Test Android-systeemfamilies, aliassen en fabrikantspecifieke namen
+        working-directory: webshade-mail/packaging/android
+        run: |
+          set -euo pipefail
+          out="$(mktemp -d)"
+          "$JAVA_HOME_17_X64/bin/javac" -encoding UTF-8 -d "$out" app/src/main/java/nl/webshade/mail/NativeFonts.java tests/NativeFontsChecks.java
+          "$JAVA_HOME_17_X64/bin/java" -cp "$out" nl.webshade.mail.NativeFontsChecks
+      - name: Controleer Android 0.6.127, het certificaat en de bouwgereedschappen
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.127/Webshade-Mail-0.6.127-Android.apk -o previous.apk
+          echo '4a66e3d60d4f04fb6ae681119baf394fd053973a0fd290f2503cc6cfcb021658  previous.apk' | sha256sum -c -
+          curl -fsSL --retry 5 --retry-all-errors https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          digest=$(curl -fsSL --retry 5 --retry-all-errors https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "$digest  gradle.zip" | sha256sum -c -
+          unzip -q gradle.zip
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --print-certs previous.apk > certificate.txt
+          awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($NF)}' certificate.txt > previous-cert.sha256
+          test "$(wc -l < previous-cert.sha256)" -eq 1
+          grep -Fx '553d109112d03a12545664f4268d7f1c5d9a4396afe8981efd1fe4a28b912ad4' previous-cert.sha256
+      - name: Hergebruik alleen de gecontroleerde native runtime en bouw de nieuwe app
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, runpy, zipfile, re
+          root = Path('webshade-mail')
+          android = root/'packaging/android'
+          lock = json.loads((android/'runtime-lock.json').read_text())
+          version = json.loads((root/'package.json').read_text())['version']
+          assert version == '0.6.128'
+          assert set(lock['architectures']) == {'arm64-v8a','x86_64'}
+          with zipfile.ZipFile('previous.apk') as apk:
+              for abi, definition in lock['architectures'].items():
+                  files = {f['target'] for p in definition['packages'] for f in p['files']}
+                  assert 'libnode.so' in files
+                  stage = android/'app/src/main/jniLibs'/abi
+                  stage.mkdir(parents=True, exist_ok=True)
+                  for name in sorted(files):
+                      assert re.fullmatch(r'lib[A-Za-z0-9_+.-]+\.so',name)
+                      data = apk.read(f'lib/{abi}/{name}')
+                      assert data.startswith(b'\x7fELF') and int.from_bytes(data[18:20],'little') == definition['elfMachine']
+                      (stage/name).write_bytes(data)
+          # prepare_program voert npm ci met alleen productiepakketten uit.
+          runpy.run_path(str(root/'scripts/build-android.py'))['prepare_program'](version, None)
+          PY
+          # A transient Maven lookup can be cached as a missing dependency.
+          # Retry with a fresh resolution against the project's own repositories.
+          sed -i "s@mavenCentral()@maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }; mavenCentral()@g" webshade-mail/packaging/android/settings.gradle
+          if ! ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.128 :app:assembleRelease; then
+            sleep 15
+            ./gradle-8.13/bin/gradle --no-daemon --refresh-dependencies -p webshade-mail/packaging/android -PwebshadeVersionName=0.6.128 :app:assembleRelease
+          fi
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/zipalign" -P 16 -f 4 webshade-mail/packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          "$tools/zipalign" -P 16 -c 4 unsigned.apk
+          "$tools/aapt2" dump resources unsigned.apk > resources.txt
+          "$tools/aapt" dump badging unsigned.apk > badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6131' versionName='0.6.128'" badging.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import io, zipfile
+          root = Path('webshade-mail/packaging/android/app/src/main')
+          with zipfile.ZipFile('unsigned.apk') as apk:
+              assert apk.testzip() is None
+              for path in (root/'jniLibs').glob('*/*.so'):
+                  assert apk.read(f'lib/{path.parent.name}/{path.name}') == path.read_bytes()
+              for name in ('program.zip','program-manifest.json'):
+                  assert apk.read(f'assets/{name}') == (root/'assets'/name).read_bytes()
+              with zipfile.ZipFile(io.BytesIO(apk.read('assets/program.zip'))) as program:
+                  source = Path('webshade-mail')
+                  resources=Path('resources.txt').read_text()
+                  audio={apk.read(n) for n in apk.namelist() if n.startswith('res/') and n.endswith('.mp3')}
+                  for path in source.glob('dist/sounds/lente_*.mp3'):
+                      assert 'raw/'+path.stem in resources, path
+                      assert program.read('dist/sounds/'+path.name) == path.read_bytes() in audio, path
+                  print('30 Lentegloed resources and audio files checked')
+                  for mask in ['dist/*.js', 'dist/*.css', 'dist/index.html', 'server/*.mjs']:
+                      for path in source.glob(mask):
+                          name = path.relative_to(source).as_posix()
+                          assert program.read(name) == path.read_bytes(), name
+          PY
+          sha256sum unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: |
+            unsigned.apk
+            previous-cert.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+      - run: cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk
+          path: apksigner.jar
+          if-no-files-found: warn
