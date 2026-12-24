@@ -468,10 +468,10 @@ index 2f8df5d..34ecd46 100644
    app.use('/api',(_req,_res,next)=>next(fail('Deze functie bestaat niet.',404)));
    app.use(express.static(resolve(root,'dist'),{index:'index.html',maxAge:0, dotfiles:'deny',setHeaders:(res,path)=>{if(path.endsWith('sw.js')||path.endsWith('index.html'))res.set('Cache-Control','no-store');}}));
 diff --git a/test/api.test.mjs b/test/api.test.mjs
-index b4c5749..04f9003 100644
+index b4c5749..b1b934d 100644
 --- a/test/api.test.mjs
 +++ b/test/api.test.mjs
-@@ -1030,3 +1030,10 @@ test('temporary server mail uses read-only requests, respects offline mode and p
+@@ -1030,3 +1030,23 @@ test('temporary server mail uses read-only requests, respects offline mode and p
    assert.notEqual((await f.request(detail,{headers:{'X-Mail-Offline':'1'}})).status,200);
    assert.equal((await f.request('/api/mail-retention')).data.days,14);
  });
@@ -482,10 +482,71 @@ index b4c5749..04f9003 100644
 +  assert.equal((await f.request('/api/accounts')).status,200);
 +  await f.add('second@example.com');
 +});
++
++test('only locally throttled GETs retry once, unless cancelled',async()=>{
++  const source=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
++  const fn=source.slice(source.indexOf('async function requestApi('),source.indexOf('// The server holds only confirmed notices'));
++  for(const [method,code,cancel,count] of [['GET','READ_RATE_LIMIT',false,2],['GET','READ_RATE_LIMIT',true,1],['GET','OTHER',false,1],['POST','READ_RATE_LIMIT',false,1],['DELETE','READ_RATE_LIMIT',false,1]]){
++    const controller=new AbortController();let requests=0;
++    const fetch=async()=>{requests++;return {status:429,ok:false,headers:new Headers({'Retry-After':'4'}),json:async()=>({code})};};
++    const schedule=(done,delay)=>{assert.equal(delay,4100);queueMicrotask(()=>cancel?controller.abort():done());};
++    const request=new Function('fetch','setTimeout','S','DEMO',fn+';return requestApi')(fetch,schedule,{session:{}},false);
++    await assert.rejects(request('/api/accounts/one/send',method,undefined,{signal:controller.signal,offline:false}),{status:429});
++    assert.equal(requests,count);
++  }
++});
 diff --git a/test/calendar-ui.test.mjs b/test/calendar-ui.test.mjs
-index b7c8d3a..d0f02f8 100644
+index b7c8d3a..67236ab 100644
 --- a/test/calendar-ui.test.mjs
 +++ b/test/calendar-ui.test.mjs
+@@ -446,11 +446,11 @@ test('empty periods keep the week grid as default with five view choices',async(
+ });
+ 
+ test('workweek covers Monday through Friday and navigation advances a whole week',async()=>{
+-  const changes=[],h=harness({options:{date:'2026-12-08',onViewChange:view=>changes.push(view)}});
++  const timers=controlledTimers(),changes=[],h=harness({timers,options:{date:'2026-12-08',onViewChange:view=>changes.push(view)}});
+   try{
+     await flush();const range=h.dates.calendarRange('workweek','2026-12-08');assert.deepEqual(Array.from(range.days),['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11']);assert.equal(range.end,'2026-12-12');
+     clickCalendar(h,{calendarView:'workweek'});await flush();assert.equal((h.root.innerHTML.match(/data-calendar-time-day=/g)||[]).length,5);assert.doesNotMatch(h.root.innerHTML,/data-calendar-time-day="2026-12-12"/);assert.match(h.root.innerHTML,/aria-label="Volgende week"/);
+-    clickCalendar(h,{calendarAction:'next'});await flush();assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-14"/);assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-18"/);
++    clickCalendar(h,{calendarAction:'next'});await timers.runTimeouts();assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-14"/);assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-18"/);
+     const request=h.calls.filter(call=>call.path.includes('/calendar/events?')).at(-1),query=new URL(request.path,'https://mail.test').searchParams;assert.equal(query.get('from'),new Date(2026,11,14).toISOString());assert.equal(query.get('to'),new Date(2026,11,19).toISOString());
+     clickCalendar(h,{calendarAction:'previous'});await flush();assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-07"/);assert.deepEqual(changes,['workweek']);
+   }finally{h.controller.dispose();}
+@@ -557,16 +557,16 @@ test('mobile month handles midnight, all-day exclusive ends, leap days and adjac
+   const local=[localEvent({start:'2024-02-28',end:'2024-03-01'}),
+     localEvent({id:'night',allDay:false,start:new Date(2024,1,28,21).toISOString(),end:new Date(2024,1,29,0).toISOString()}),
+     localEvent({id:'zero',allDay:false,start:new Date(2024,1,29,0).toISOString(),end:new Date(2024,1,29,0).toISOString()})];
+-  const h=harness({viewport:phone(),options:{date:'2024-01-31'},response:calendarResponse({local})});
++  const timers=controlledTimers(),h=harness({timers,viewport:phone(),options:{date:'2024-01-31'},response:calendarResponse({local})});
+   try{
+     await flush();clickCalendar(h,{calendarView:'month'});await flush();
+-    clickCalendar(h,{calendarAction:'next'});await flush();
++    clickCalendar(h,{calendarAction:'next'});await timers.runTimeouts();
+     assert.equal(pickedDate(h),'2024-02-29');assert.equal(eventButtons(h).length,2);
+     assert.ok(eventButton(h,local[2]));assert.ok(!eventButton(h,local[1]));
+     const count=h.calls.length;
+     clickCalendar(h,{calendarPick:'2024-02-28'});
+     assert.equal(eventButtons(h).length,2);assert.ok(eventButton(h,local[1]));assert.equal(h.calls.length,count);
+-    clickCalendar(h,{calendarPick:'2024-03-01'});await flush();
++    clickCalendar(h,{calendarPick:'2024-03-01'});await timers.runTimeouts();
+     assert.equal(pickedDate(h),'2024-03-01');assert.equal(eventButtons(h).length,0);
+     assert.ok(h.calls.length>count);
+     assert.match(h.root.innerHTML,/data-calendar-view="month"[^>]+aria-pressed="true"/);
+@@ -635,11 +635,11 @@ test('the 30-day list pages from the selected date and shows each occurrence onc
+   const next=entry('Volgende','2027-01-07','2027-01-08');
+   const local=[next,end,spanning,entry('Vorige','2026-12-07','2026-12-08')];
+   const meeting={...entry('Meeting','2026-12-08','2026-12-09'),source:'google',calendarId:'work'};
+-  const h=harness({online:false,options:{date:'2026-12-08',onViewChange:view=>changes.push(view)},
++  const timers=controlledTimers(),h=harness({timers,online:false,options:{date:'2026-12-08',onViewChange:view=>changes.push(view)},
+     response:calendarResponse({local,google:[meeting],calendars:[{id:'work',name:'Werk',selected:true}]})});
+   const keys=()=>eventButtons(h).map(node=>node.attribs['data-calendar-event']);
+   try{
+-    await flush();clickCalendar(h,{calendarView:'list'});await flush();
++    await flush();clickCalendar(h,{calendarView:'list'});await timers.runTimeouts();
+     assert.deepEqual(changes,['list']);assert.deepEqual(keys(),[spanning,meeting,end].map(eventKey));
+     assert.match(h.root.innerHTML,/data-calendar-scroll-key="list:2026-12-08"/);
+     const request=h.calls.filter(call=>call.path.includes('/calendar/events?')).at(-1);
 @@ -815,3 +815,17 @@ test('background sync handles each account while a local calendar is unavailable
      assert.deepEqual(h.calls.filter(c=>c.path.endsWith('/sync')).map(c=>c.path.split('/')[3]),['a','b']);
    }finally{h.controller.dispose();}
