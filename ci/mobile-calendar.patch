@@ -1,0 +1,219 @@
+diff --git a/dist/app.js b/dist/app.js
+index 105e112..22659b9 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -124,7 +124,7 @@
+   const mailStates=new Map(),syncStartPending=new Set();let mailStateRequest=null;
+   let senderShields='warnings';
+   let bulkOperation=null,mailBoundary=0,allowExternalImages=false,messageLayout='readable',calendarViews={},calendarWeekNumbers=false,calendarVisibility={},folderSections={};
+-  const validCalendarView=view=>['day','week','workweek','month','list'].includes(view);
++  const validCalendarView=view=>['day','three','week','workweek','month','list'].includes(view);
+   function normalizedCalendarVisibility(value){
+     if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.hidden)||value.hidden.length>250)return null;
+     if(value.hidden.some(key=>typeof key!=='string'||key!=='local'&&(!key.startsWith('google:')||key.length<=7||key.length>1031||['__proto__','constructor','prototype'].includes(key.slice(7))||/[\x00-\x1f\x7f]/.test(key))))return null;
+diff --git a/dist/calendar-ui.js b/dist/calendar-ui.js
+index 441da6e..8c1130c 100644
+--- a/dist/calendar-ui.js
++++ b/dist/calendar-ui.js
+@@ -21,7 +21,7 @@
+     const year=thursday.getUTCFullYear();
+     return {year,number:1+Math.floor((thursday.getTime()-Date.UTC(year,0,1))/604800000)};
+   }
+-  const views=new Set(['day','week','workweek','month','list']);
++  const views=new Set(['day','three','week','workweek','month','list']);
+   const listDays=30;
+   const clockLabel=now=>pad(now.getHours())+':'+pad(now.getMinutes());
+   const clockMinute=now=>now.getHours()*60+now.getMinutes();
+@@ -33,7 +33,7 @@
+     const first=view==='month'?new Date(selected.getFullYear(),selected.getMonth(),1):isWeek(view)?monday(selected):midnight(selected);
+     const start=view==='month'?monday(first):first;
+     const last=view==='month'?new Date(selected.getFullYear(),selected.getMonth()+1,0):null;
+-    const end=view==='month'?moveDays(monday(last),7):moveDays(start,view==='list'?listDays:view==='week'?7:view==='workweek'?5:1);
++    const end=view==='month'?moveDays(monday(last),7):moveDays(start,view==='list'?listDays:view==='week'?7:view==='workweek'?5:view==='three'?3:1);
+     const days=[];for(let day=new Date(start);day<end;day=moveDays(day,1))days.push(dateKey(day));
+     return {from:start.toISOString(),to:end.toISOString(),days,first:dateKey(first),end:dateKey(end)};
+   }
+@@ -123,6 +123,7 @@
+     const syncAttempts=new Map(),scrollMemory=new Map();
+     let hiddenCalendars=new Set(owners.flatMap(o=>[...o.hidden].map(key=>o.prefix+key))),sourceCatalog=new Map();
+     const narrow=window.matchMedia?.('(max-width: 980px)'),phoneWidth=options.sectionSettings&&window.matchMedia?.('(max-width: 680px)');
++    if(!narrow?.matches&&state.view==='three')state.view='day';
+     let weekNumbers=options.weekNumbers===true;
+     function weekLabel(day,column=false){
+       if(!weekNumbers)return '';
+@@ -369,7 +370,7 @@
+       </div>`;
+     }
+     function mobileToggle(){
+-      if(!narrow?.matches||state.view==='month'||state.view==='list')return '';
++      if(!narrow?.matches||state.view==='three'||state.view==='month'||state.view==='list')return '';
+       const label=showGrid?'Afsprakenlijst tonen':'Tijdrooster tonen';
+       return `<button type="button" class="btn-icon calendar-layout-switch" data-calendar-action="layout" data-calendar-focus="layout" aria-label="${label}" title="${label}">${icon(showGrid?'list':'grid')}</button>`;
+     }
+@@ -391,7 +392,7 @@
+         const number=date.getDate();
+         date.setDate(1);date.setMonth(date.getMonth()+direction);
+         if(narrow?.matches)date.setDate(Math.min(number,new Date(date.getFullYear(),date.getMonth()+1,0).getDate()));
+-      }else date.setDate(date.getDate()+direction*(state.view==='list'?listDays:isWeek(state.view)?7:1));
++      }else date.setDate(date.getDate()+direction*(state.view==='list'?listDays:isWeek(state.view)?7:state.view==='three'?3:1));
+       state.anchor=dateKey(date);saveView();refresh();
+     }
+     // Page the period on date strips and in List. In the compact day
+@@ -465,7 +466,12 @@
+       do{day=moveDays(day,direction);}while(state.view==='workweek'&&(day.getDay()===0||day.getDay()===6));
+       pickDate(dateKey(day));
+     }
+-    function viewportChange(){gesture=null;if(alive())render();}
++    function viewportChange(){
++      gesture=null;
++      if(!alive())return;
++      if(!narrow?.matches&&state.view==='three')changeView('day');
++      else render();
++    }
+     function monthGrid(range,anchor,today,events,heading) {
+       return `<div class="calendar-month-scroll" tabindex="0" role="region" aria-label="Maandkalender"><div class="calendar-month${weekNumbers?' calendar-with-weeks':''}" role="table" aria-label="${escape(heading)}"><div class="calendar-weekdays" role="row">${weekNumbers?'<div role="columnheader" aria-label="Weeknummer" class="calendar-week-heading">Wk</div>':''}${['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'].map(day=>`<div role="columnheader" aria-label="${day}"><span class="calendar-weekday-long">${day}</span><span class="calendar-weekday-short" aria-hidden="true">${day.slice(0,2)}</span></div>`).join('')}</div><div class="calendar-days" role="rowgroup">${Array.from({length:range.days.length/7},(_,week)=>`<div class="calendar-week-row" role="row">${weekLabel(range.days[week*7],true)}${range.days.slice(week*7,week*7+7).map(day=>{
+         const dayEvents=events.filter(event=>occursOn(event,day)),outside=dateOnly(day).getMonth()!==anchor.getMonth(),shown=dayEvents.slice(0,3);
+@@ -475,14 +481,15 @@
+     function slotExists(day,minute) {const date=dateOnly(day);if(!date)return false;date.setHours(Math.floor(minute/60),minute%60,0,0);return dateKey(date)===day&&date.getHours()*60+date.getMinutes()===minute;}
+     function timeGrid(range,today,events,heading) {
+       const now=new Date(),top=clockTop(now);
++      const compact=narrow?.matches&&range.days.length>1;
+       const layouts=range.days.map(day=>window.MailCalendarLayout.dayLayout(events,day,{minMinutes:36}));
+       // Only a busy day needs extra width; its neighbours keep their own scale.
+       const widths=layouts.map(items=>`max(var(--calendar-column-min,11rem), calc(${Math.max(1,...items.map(item=>item.columns))} * var(--calendar-overlap-width,4rem)))`);
+       const hasAllDay=events.some(event=>event.allDay&&range.days.some(day=>occursOn(event,day)));
+       if(!slotFocus||!range.days.includes(slotFocus.day)||!slotExists(slotFocus.day,slotFocus.minute))slotFocus={day:range.days.includes(today)?today:range.days[0],minute:9*60};
+       const hours=Array.from({length:24},(_,hour)=>hour);
+-      return `<p class="calendar-grid-help" id="calendar-grid-help-${id}"><span class="calendar-help-desktop">Kies een tijdvak voor een nieuwe afspraak.</span><span class="calendar-help-mobile">Tik op een tijdvak. Knijp om te zoomen.</span><span class="calendar-sr-only"> Gebruik de pijltjestoetsen om tussen tijdvakken te bewegen.</span>${isWeek(state.view)?'<span class="calendar-scroll-hint"> Veeg voor meer dagen.</span>':''}</p><div class="calendar-time-scroll calendar-${state.view}" data-calendar-scroll-key="${state.view}:${range.days[0]}" role="region" aria-label="${escape(heading)}, tijdrooster" aria-describedby="calendar-grid-help-${id}"><div class="calendar-time-grid" data-calendar-has-allday="${hasAllDay}" style="--calendar-columns:${range.days.length};--calendar-day-columns:${widths.map(width=>`minmax(${width},1fr)`).join(' ')};--calendar-min-width:calc(var(--calendar-gutter) + ${widths.join(' + ')})">
+-        <div class="calendar-time-head calendar-time-corner"><span>Tijd</span>${range.days.includes(today)?`<span class="calendar-sr-only">Huidige tijd ${clockText()}</span>`:''}</div>${range.days.map(day=>`<div class="calendar-time-head${today===day?' calendar-today':''}"><button type="button" data-calendar-day="${day}" data-calendar-focus="day-${day}" aria-label="${escape(longDay(day))}. Dag openen"${today===day?' aria-current="date"':''}><span>${escape(dateOnly(day).toLocaleDateString('nl-NL',{weekday:'short'}))}</span><strong>${escape(dateOnly(day).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}))}</strong>${today===day?'<span class="calendar-head-today">Vandaag</span>':''}</button></div>`).join('')}
++      return `<p class="calendar-grid-help" id="calendar-grid-help-${id}"><span class="calendar-help-desktop">Kies een tijdvak voor een nieuwe afspraak.</span><span class="calendar-help-mobile">Tik op een tijdvak. Knijp om te zoomen.</span><span class="calendar-sr-only"> Gebruik de pijltjestoetsen om tussen tijdvakken te bewegen.</span>${!narrow?.matches&&isWeek(state.view)?'<span class="calendar-scroll-hint"> Veeg voor meer dagen.</span>':''}</p><div class="calendar-time-scroll calendar-${state.view}" data-calendar-scroll-key="${state.view}:${range.days[0]}" role="region" aria-label="${escape(heading)}, tijdrooster" aria-describedby="calendar-grid-help-${id}"><div class="calendar-time-grid" data-calendar-has-allday="${hasAllDay}" style="--calendar-columns:${range.days.length};--calendar-day-columns:${widths.map(width=>`minmax(${width},1fr)`).join(' ')};--calendar-min-width:calc(var(--calendar-gutter) + ${widths.join(' + ')})">
++        <div class="calendar-time-head calendar-time-corner"><span>Tijd</span>${range.days.includes(today)?`<span class="calendar-sr-only">Huidige tijd ${clockText()}</span>`:''}</div>${range.days.map(day=>`<div class="calendar-time-head${today===day?' calendar-today':''}"><button type="button" data-calendar-day="${day}" data-calendar-focus="day-${day}" aria-label="${escape(longDay(day))}. Dag openen"${today===day?' aria-current="date"':''}><span>${escape(dateOnly(day).toLocaleDateString('nl-NL',{weekday:'short'}))}</span><strong>${compact?Number(day.slice(-2)):escape(dateOnly(day).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}))}</strong>${today===day?'<span class="calendar-head-today">Vandaag</span>':''}</button></div>`).join('')}
+         <div class="calendar-allday-label">Hele dag</div>${range.days.map(day=>`<div class="calendar-allday-cell" aria-label="Hele dag, ${escape(longDay(day))}">${events.filter(event=>event.allDay&&occursOn(event,day)).map(event=>eventButton(event,day,true)).join('')||'<span class="calendar-allday-empty" aria-label="Geen afspraken voor de hele dag">—</span>'}</div>`).join('')}
+         <div class="calendar-time-gutter" aria-hidden="true">${hours.map(hour=>`<span class="calendar-hour-label" style="top:${hour/24*100}%">${pad(hour)}:00</span>`).join('')}<span class="calendar-hour-end">24:00</span>${range.days.includes(today)?`<span class="calendar-now-time" data-calendar-now style="--now:${top}">${clockText()}</span>`:''}</div>${range.days.map((day,index)=>`<div class="calendar-time-column${today===day?' calendar-today':''}" data-calendar-time-day="${day}" role="group" aria-label="${escape(longDay(day))}"><div class="calendar-time-slots">${hours.map(hour=>{const minute=hour*60,exists=slotExists(day,minute);return `<button type="button" class="calendar-time-slot" data-calendar-slot="${minute}" data-calendar-slot-day="${day}" data-calendar-focus="slot-${day}-${minute}" tabindex="${exists&&slotFocus.day===day&&slotFocus.minute===minute?'0':'-1'}" aria-label="${escape(longDay(day))}, ${pad(hour)}:00. ${exists?'Nieuwe afspraak':'Dit uur vervalt door de zomertijd'}"${exists?'':' disabled'}><span class="calendar-slot-plus" aria-hidden="true">+</span></button>`;}).join('')}</div><div class="calendar-time-events">${layouts[index].map(placement=>eventButton(placement.event,day,true,placement)).join('')}</div>${day===today?`<span aria-hidden="true" class="calendar-now-line" data-calendar-now style="--now:${top}"></span>`:''}</div>`).join('')}
+       </div></div>`;
+@@ -497,15 +504,15 @@
+       const sources=calendarSources();sourceCatalog=new Map(sources.map(source=>[source.key,source]));
+       const range=calendarRange(state.view,state.anchor),anchor=dateOnly(state.anchor),today=dateKey(new Date()),events=allEvents();
+       renderedDay=today;
+-      const mobile=narrow?.matches===true,list=state.view==='list'||mobile&&(state.view==='month'||!showGrid);
+-      const period=state.view==='list'?'30 dagen':state.view==='month'?'maand':isWeek(state.view)?'week':'dag';
++      const mobile=narrow?.matches===true,list=state.view==='list'||mobile&&state.view!=='three'&&(state.view==='month'||!showGrid);
++      const period=state.view==='list'?'30 dagen':state.view==='month'?'maand':isWeek(state.view)?'week':state.view==='three'?'3 dagen':'dag';
+       const heading=state.view==='month'?anchor.toLocaleDateString('nl-NL',{month:'long',year:'numeric'}):state.view==='day'?longDay(state.anchor):`${dateOnly(range.days[0]).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})} – ${dateOnly(range.days.at(-1)).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}`;
+       const firstDay=dateOnly(range.days[0]),lastDay=dateOnly(range.days.at(-1));
+       const shortHeading=state.view==='month'?heading:state.view==='day'?anchor.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):`${firstDay.toLocaleDateString('nl-NL',firstDay.getMonth()===lastDay.getMonth()&&firstDay.getFullYear()===lastDay.getFullYear()?{day:'numeric'}:{day:'numeric',month:'short',...(firstDay.getFullYear()!==lastDay.getFullYear()?{year:'numeric'}:{})})}–${lastDay.toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}`;
+       const sourceText=options.demo?'Voorbeeldagenda’s op dit apparaat':`Alle gekoppelde agenda’s`;
+       root.classList.add('mail-calendar');root.setAttribute('aria-label','Agenda');
+       root.innerHTML=`<header class="calendar-header"><div class="calendar-heading"><button type="button" class="btn-icon calendar-menu" data-calendar-action="menu" data-calendar-focus="menu" aria-label="Accounts en mappen">${icon('menu')}</button><span class="calendar-heading-icon">${icon('calendar')}</span><div><h1 data-calendar-heading data-calendar-focus="heading" tabindex="-1">Agenda<span data-calendar-spinner role="status" aria-label="Agenda wordt bijgewerkt" ${state.loading||googleSync?'':'hidden'}></span></h1><p title="${escape(sourceText)}"><span class="calendar-source-long">${escape(sourceText)}</span><span class="calendar-source-short">${escape(multiple?'Alle accounts':account.label||account.email||'Dit account')}</span></p></div></div><div class="calendar-header-actions"><button type="button" class="btn primary" data-calendar-action="new" data-calendar-focus="new" aria-label="Nieuwe afspraak" title="Nieuwe afspraak" ${accountId?'':'disabled'}>${icon('plus')}<span class="calendar-new-label">Nieuwe afspraak</span></button><div class="calendar-pickers">${accountId?visibilityMenu(sources,sourcesOpen):''}<details class="calendar-options" data-calendar-options${optionsOpen?' open':''}><summary data-calendar-focus="options" aria-label="Meer agenda-opties" title="Meer agenda-opties">${icon('more')}<span class="calendar-options-label">Meer opties</span></summary><div class="calendar-options-menu"><button type="button" class="btn" data-calendar-action="import" data-calendar-focus="import" ${accountId?'':'disabled'}>${icon('import')}ICS importeren</button><button type="button" class="btn" data-calendar-action="google" data-calendar-focus="google" ${accountId?'':'disabled'}><span class="calendar-google-mark" aria-hidden="true">G</span>Google Agenda</button><button type="button" class="btn" data-calendar-action="refresh" data-calendar-focus="refresh" ${state.loading?'disabled':''}>${icon('refresh')}Vernieuwen</button>${options.demo?'':'<button type="button" class="btn" data-calendar-action="reminders" data-calendar-focus="reminders">Herinneringen</button>'}<label class="calendar-week-toggle"><input type="checkbox" data-calendar-week-numbers data-calendar-focus="week-numbers"${weekNumbers?' checked':''}>Weeknummers tonen</label><button type="button" class="btn" data-calendar-action="export"  data-calendar-focus="export" ${accountId?'':'disabled'}>Lokale agenda exporteren</button><button type="button" class="btn" data-calendar-action="mail" data-calendar-focus="mail">${icon('mail')}Terug naar mail</button><p class="calendar-options-info">${isOffline()?'Offline · lokale afspraken blijven beschikbaar. Google toont de laatst bewaarde kopie.':`Tijden op dit apparaat · ${escape(timeZone)}`}</p></div></details>${options.sectionSettings?.()||''}</div></div></header>
+-        <div class="calendar-toolbar"><div class="calendar-period"><div class="calendar-nav"><button type="button" class="btn-icon" data-calendar-action="previous" data-calendar-focus="previous" aria-label="Vorige ${period}">${icon('previous')}</button><button type="button" class="btn" data-calendar-action="today" data-calendar-focus="today" aria-label="Vandaag" title="Vandaag"><span class="calendar-today-text">Vandaag</span><span class="calendar-today-icon" aria-hidden="true">${Number(today.slice(-2))}</span></button><button type="button" class="btn-icon" data-calendar-action="next" data-calendar-focus="next" aria-label="Volgende ${period}">${icon('next')}</button></div><h2 id="calendar-period-${id}" tabindex="-1"><span class="calendar-period-long">${escape(heading)}</span><span class="calendar-period-short">${escape(shortHeading)}</span>${isWeek(state.view)||state.view==='day'?weekLabel(range.days[0]):''}</h2></div><div class="calendar-view-buttons" role="group" aria-label="Agendaweergave">${[['day','Dag'],['week','Week'],['workweek','Werkweek'],['month','Maand'],['list','Lijst']].map(([value,label])=>`<button type="button" data-calendar-view="${value}" data-calendar-focus="view-${value}" aria-pressed="${state.view===value}">${label}</button>`).join('')}${mobileToggle()}</div></div>
++        <div class="calendar-toolbar"><div class="calendar-period"><div class="calendar-nav"><button type="button" class="btn-icon" data-calendar-action="previous" data-calendar-focus="previous" aria-label="Vorige ${period}">${icon('previous')}</button><button type="button" class="btn" data-calendar-action="today" data-calendar-focus="today" aria-label="Vandaag" title="Vandaag"><span class="calendar-today-text">Vandaag</span><span class="calendar-today-icon" aria-hidden="true">${Number(today.slice(-2))}</span></button><button type="button" class="btn-icon" data-calendar-action="next" data-calendar-focus="next" aria-label="Volgende ${period}">${icon('next')}</button></div><h2 id="calendar-period-${id}" tabindex="-1"><span class="calendar-period-long">${escape(heading)}</span><span class="calendar-period-short">${escape(shortHeading)}</span>${isWeek(state.view)||state.view==='day'?weekLabel(range.days[0]):''}</h2></div><div class="calendar-view-buttons" role="group" aria-label="Agendaweergave">${[['day','Dag'],...(mobile?[['three','3 dagen']]:[]),['week','Week'],['workweek','Werkweek'],['month','Maand'],['list','Lijst']].map(([value,label])=>`<button type="button" data-calendar-view="${value}" data-calendar-focus="view-${value}" aria-pressed="${state.view===value}">${label}</button>`).join('')}${mobileToggle()}</div></div>
+         ${isOffline()?'<p class="calendar-offline-label">Offline · afspraken lokaal beschikbaar</p>':''}
+         <p class="calendar-status" role="status" aria-live="polite" aria-atomic="true" data-calendar-status>${escape(state.error)}</p>
+         <p class="calendar-sr-only" role="status" aria-live="polite" aria-atomic="true" data-calendar-visibility-status></p>
+@@ -534,7 +541,7 @@
+           const selectedDay=mobile?mobileSelection(range):nowVisible?today:null;
+           const selected=selectedDay?$(`[data-calendar-time-day="${selectedDay}"]`):null;
+           const gutter=$('.calendar-time-gutter')?.offsetWidth||0;
+-          scroller.scrollLeft=saved?.left??(selected?Math.max(0,selected.offsetLeft-gutter-(mobile?0:((scroller.clientWidth||0)-gutter-selected.offsetWidth)/2)):0);
++          scroller.scrollLeft=mobile?0:saved?.left??(selected?Math.max(0,selected.offsetLeft-gutter-(mobile?0:((scroller.clientWidth||0)-gutter-selected.offsetWidth)/2)):0);
+         }
+       }
+       resetScroll=false;tick();
+@@ -1238,7 +1245,7 @@
+         case 'today':{
+           const now=dateKey(new Date());
+           if(narrow?.matches&&state.view==='workweek'&&!calendarRange('workweek',now).days.includes(now))changeView('day',now);
+-          else if(narrow?.matches&&!showGrid&&state.view!=='list')pickDate(now);
++          else if(narrow?.matches&&!showGrid&&state.view!=='list'&&state.view!=='three')pickDate(now);
+           else{state.anchor=now;saveView();resetScroll=true;refresh();}
+           break;
+         }
+diff --git a/dist/calendar.css b/dist/calendar.css
+index 9124b4f..d0ea3c0 100644
+--- a/dist/calendar.css
++++ b/dist/calendar.css
+@@ -385,7 +385,25 @@ html[data-high-contrast=true] .calendar-options>summary,html[data-high-contrast=
+   .mail-calendar .calendar-time-scroll{--calendar-hour-height:max(74px,calc(var(--mail-ui-size,16px)*4.6));--calendar-gutter:max(50px,calc(var(--mail-ui-size,16px)*2.9))}
+   .mail-calendar .calendar-timed-event .calendar-event-source-badge,.mail-calendar .calendar-allday-cell .calendar-event-source-badge{display:none}
+   .mail-calendar .calendar-timed-event strong{order:-1;overflow-wrap:anywhere;-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;flex:0 0 auto}
+-  .mail-calendar .calendar-time-scroll:is(.calendar-week,.calendar-workweek){--calendar-column-min:max(118px,7em);--calendar-overlap-width:max(110px,6.875em)}
++  /* Keep the time axis fixed and share the remaining space between all visible days. */
++  .mail-calendar .calendar-time-scroll{min-width:0;scrollbar-gutter:auto;--calendar-gutter:clamp(44px,2.9em,58px)}
++  .mail-calendar .calendar-time-grid{
++    width:100%;min-width:0;grid-template-columns:var(--calendar-gutter) repeat(var(--calendar-columns),minmax(0,1fr))
++  }
++  .mail-calendar .calendar-time-head,.mail-calendar .calendar-time-head>button{min-width:0;padding-inline:0}
++  .mail-calendar .calendar-time-scroll:not(.calendar-day) .calendar-head-today{display:none}
++  .mail-calendar .calendar-time-head>button>span:first-child{font-size:clamp(12px,.85em,16px)}
++  .mail-calendar .calendar-time-head strong{font-size:clamp(14px,1em,18px)}
++  .mail-calendar .calendar-time-gutter{font-size:clamp(12px,.8em,15px)}
++  .mail-calendar .calendar-time-slot{padding-inline:0}
++  .mail-calendar .calendar-slot-plus{min-width:0;max-width:100%}
++  .mail-calendar .calendar-time-column,.mail-calendar .calendar-allday-cell{overflow-x:clip}
++  .mail-calendar .calendar-time-scroll:is(.calendar-week,.calendar-workweek) .calendar-event{
++    padding-inline:1px;border-left-width:2px;font-size:clamp(11px,.8em,14px);overflow:hidden
++  }
++  .mail-calendar .calendar-time-scroll:is(.calendar-week,.calendar-workweek) .calendar-event strong{
++    max-width:100%;overflow:hidden;overflow-wrap:anywhere
++  }
+   .mail-calendar .calendar-timed-event .calendar-event-time{max-width:100%;flex:1;font-size:var(--cal-note)}
+   .mail-calendar .calendar-allday-cell .calendar-event{justify-content:center}
+   .mail-calendar .calendar-strip-month+.calendar-agenda-day{padding-block:0}
+@@ -603,3 +621,19 @@ html[data-high-contrast=true] :is(.calendar-week-index,.calendar-week-heading,.c
+ }
+ @keyframes calendar-sync-spin{to{transform:rotate(360deg)}}
+ @media(prefers-reduced-motion:reduce){.calendar-heading [data-calendar-spinner]:not([hidden]){animation:none}}
++
++@media(max-width:680px){
++  html[data-ui-density] .mail-calendar .calendar-view-buttons,
++  html[data-ui-density] .mail-calendar .calendar-view-buttons:has(.calendar-layout-switch){
++    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px
++  }
++  html[data-ui-density] .mail-calendar .calendar-view-buttons:has(.calendar-layout-switch){
++    grid-template-columns:repeat(3,minmax(0,1fr)) 44px
++  }
++  html[data-ui-density] .mail-calendar .calendar-view-buttons .calendar-layout-switch{
++    grid-column:4;grid-row:1 / 3;align-self:stretch
++  }
++  html[data-ui-density] .mail-calendar .calendar-view-buttons button{
++    white-space:normal;overflow-wrap:anywhere;min-width:0;padding-inline:1px
++  }
++}
+diff --git a/dist/demo.js b/dist/demo.js
+index 2babeb8..8317d6f 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -93,9 +93,9 @@ window.MailDemo = (() => {
+     const old=state.calendarWeekNumbers;state.calendarWeekNumbers=value===true;
+     try{localStorage.setItem(KEY,JSON.stringify(state));}catch{state.calendarWeekNumbers=old;throw Error('De instelling voor weeknummers kon niet worden bewaard.');}
+   }
+-  function getCalendarView(accountId){const view=state.calendarViews?.[accountId];return ['day','week','workweek','month','list'].includes(view)?view:undefined;}
++  function getCalendarView(accountId){const view=state.calendarViews?.[accountId];return ['day','three','week','workweek','month','list'].includes(view)?view:undefined;}
+   function setCalendarView(accountId,view){
+-    findAccount(accountId);if(!['day','week','workweek','month','list'].includes(view))return;
++    findAccount(accountId);if(!['day','three','week','workweek','month','list'].includes(view))return;
+     const previous=state.calendarViews;state.calendarViews={...previous,[accountId]:view};
+     try{localStorage.setItem(KEY,JSON.stringify(state));}catch{state.calendarViews=previous;throw Error('De agendaweergave kon niet lokaal worden opgeslagen.');}
+   }
+diff --git a/server/profile-runtime.mjs b/server/profile-runtime.mjs
+index 68c7637..03fdfc9 100644
+--- a/server/profile-runtime.mjs
++++ b/server/profile-runtime.mjs
+@@ -67,7 +67,7 @@ export function portablePreferences(input) {
+     const views=input.calendarViews;
+     if(!views||typeof views!=='object'||Array.isArray(views)||Object.keys(views).length>500)throw fail('De agendaweergaven zijn ongeldig.');
+     const entries=Object.entries(views);
+-    if(entries.some(([id,view])=>!/^[A-Za-z0-9_-]{1,100}$/.test(id)||['__proto__','constructor','prototype'].includes(id)||!['day','week','workweek','month','list'].includes(view)))throw fail('Kies dag, week, werkweek, maand of lijst als agendaweergave.');
++    if(entries.some(([id,view])=>!/^[A-Za-z0-9_-]{1,100}$/.test(id)||['__proto__','constructor','prototype'].includes(id)||!['day','three','week','workweek','month','list'].includes(view)))throw fail('Kies dag, drie dagen, week, werkweek, maand of lijst als agendaweergave.');
+     result.calendarViews=Object.fromEntries(entries);
+   }
+   if(input.folderSections!==undefined)result.folderSections=portableFolderSections(input.folderSections);
+@@ -254,7 +254,7 @@ export function registerProfileRoutes(app,{config,store,offline,profileState,onR
+     const weekNumbers=preferences.calendarWeekNumbers??store.data.preferences?.calendarWeekNumbers;
+     if(typeof weekNumbers==='boolean')preferences.calendarWeekNumbers=weekNumbers;
+     const views=preferences.calendarViews??store.data.preferences?.calendarViews;
+-    if(views)preferences.calendarViews=Object.fromEntries(Object.entries(views).filter(([id,view])=>store.data.accounts.some(a=>a.id===id)&&['day','week','workweek','month','list'].includes(view)));
++    if(views)preferences.calendarViews=Object.fromEntries(Object.entries(views).filter(([id,view])=>store.data.accounts.some(a=>a.id===id)&&['day','three','week','workweek','month','list'].includes(view)));
+     const sections=preferences.folderSections??store.data.preferences?.folderSections;
+     if(sections)preferences.folderSections=Object.fromEntries(Object.entries(portableFolderSections(sections)).filter(([id])=>store.data.accounts.some(a=>a.id===id)));
+     const visibility=preferences.calendarVisibility??store.data.preferences?.calendarVisibility;
