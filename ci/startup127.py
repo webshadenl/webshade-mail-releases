@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         def api(r):
             path=r.request.url.split('/api/')[1].split('?')[0]
             events.append((path,time.monotonic()))
-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',version='0.6.129'))
+            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',version='0.6.130'))
             if path=='accounts':return r.fulfill(json=dict(accounts=accounts,recovered=recovered))
             if path=='preferences':return r.fulfill(json=dict(preferences=dict(activeAccountId='a5',offlineOnly=recovered)))
             r.fulfill(json=dict(ok=True,notifications=[],items=[],events=[],notes=[],folders=[],drafts=[],messages=[],hasMore=False,cache={},page=dict(unchanged=True)))
