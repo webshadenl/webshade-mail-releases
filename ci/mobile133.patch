@@ -593,7 +593,7 @@ index f9283e9..3e4c2b6 100644
                          long value=pendingCalendar;
                          pendingCalendar=0;
 diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
-index b41cd7c..c244f43 100644
+index b41cd7c..59e1078 100644
 --- a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
 +++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
 @@ -117,9 +117,15 @@ public final class NativeNotifications extends BroadcastReceiver {
@@ -651,7 +651,7 @@ index b41cd7c..c244f43 100644
          if(!calendar||lead!=p.getInt("lead",15)){
              edit.remove("plan");schedule(context,0);manager(context).cancel(72);
          }
-@@ -230,46 +240,64 @@ public final class NativeNotifications extends BroadcastReceiver {
+@@ -230,46 +240,67 @@ public final class NativeNotifications extends BroadcastReceiver {
              }
              cursor.put(key,Math.max(previous,max));
          }
@@ -697,32 +697,37 @@ index b41cd7c..c244f43 100644
 +        Set<String> suppressed=new HashSet<>(p.getStringSet("openedMail",Collections.emptySet()));
 +        fresh.keySet().removeAll(suppressed);
 +        List<StatusBarNotification> kept=new ArrayList<>();
++        Set<String> removed=new HashSet<>();
 +        for(StatusBarNotification item:nm.getActiveNotifications()){
 +            String tag=item.getTag();
 +            if(item.getId()!=CHILD||!validMailTarget(tag)||!GROUP.equals(item.getNotification().getGroup()))continue;
-+            if(suppressed.contains(tag)||checked.contains(tag.substring(0,32))&&!unread.contains(tag))nm.cancel(tag,CHILD);
++            if(suppressed.contains(tag)||checked.contains(tag.substring(0,32))&&!unread.contains(tag)){nm.cancel(tag,CHILD);removed.add(tag);}
 +            else if(!fresh.containsKey(tag))kept.add(item);
          }
 -        if(count>0&&!post(context,MAIL,71,count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.",null,null,show))return;
 +        kept.sort(Comparator.comparingLong(StatusBarNotification::getPostTime));
 +        int excess=Math.max(0,kept.size()+Math.min(fresh.size(),20)-20);
-+        for(int i=0;i<excess;i++)nm.cancel(kept.get(i).getTag(),CHILD);
++        for(int i=0;i<excess;i++){String tag=kept.get(i).getTag();nm.cancel(tag,CHILD);removed.add(tag);}
 +        int published=0;
++        String latest=null;
 +        for(Map.Entry<String,JSONObject> item:fresh.entrySet()){
 +            if(published==20)break;
 +            if(!post(context,MAIL,CHILD,"Je hebt een nieuw bericht.",item.getValue(),item.getKey(),false))return;
-+            published++;
++            published++;latest=item.getKey();
 +        }
-+        updateIncomingSummary(context,published>0);
++        if(published>0){
++            int count=published+kept.size()-excess;
++            post(context,MAIL,71,count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.",null,null,true,0L,latest);
++        }else updateIncomingSummary(context,removed);
          p.edit().putString("cursor",cursor.toString()).apply();
      }
-+    private static void updateIncomingSummary(Context context,boolean fresh){
++    private static void updateIncomingSummary(Context context,Set<String> removed){
 +        NotificationManager nm=manager(context);
 +        List<StatusBarNotification> children=new ArrayList<>();
 +        StatusBarNotification summary=null;
 +        for(StatusBarNotification item:nm.getActiveNotifications()){
 +            if(!GROUP.equals(item.getNotification().getGroup()))continue;
-+            if(item.getId()==CHILD&&validMailTarget(item.getTag()))children.add(item);
++            if(item.getId()==CHILD&&validMailTarget(item.getTag())&&!removed.contains(item.getTag()))children.add(item);
 +            else if(item.getId()==71)summary=item;
 +        }
 +        if(children.isEmpty()){nm.cancel(71);return;}
@@ -730,9 +735,7 @@ index b41cd7c..c244f43 100644
 +        int count=children.size();
 +        String body=count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.";
 +        String target=children.get(0).getTag();
-+        if(fresh||summary==null){
-+            post(context,MAIL,71,body,null,null,true,0L,target);
-+        }else{
++        if(summary!=null){
 +            Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
 +                .setAction("nl.webshade.mail.OPEN_MAIL").setData(Uri.parse("webshade-mail://notification/"+target)).putExtra("mailTarget",target);
 +            PendingIntent launch=PendingIntent.getActivity(context,71,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
@@ -748,12 +751,12 @@ index b41cd7c..c244f43 100644
 +        tags.add(tag);
 +        p.edit().putStringSet("openedMail",tags).apply();
 +        manager(context).cancel(tag,CHILD);
-+        updateIncomingSummary(context,false);
++        updateIncomingSummary(context,Collections.singleton(tag));
 +    }
      static synchronized void readWorker(Context context,File file) {
          try {
              if(file.isFile()&&file.length()<512*1024&&watchMail(context)){
-@@ -307,6 +335,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+@@ -307,6 +338,7 @@ public final class NativeNotifications extends BroadcastReceiver {
      }
      static synchronized JSONObject handle(Context context,String action,JSONObject args) throws JSONException {
          if(action.equals("notifications.status"))return status(context);
