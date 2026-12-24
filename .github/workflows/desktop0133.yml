@@ -24,10 +24,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) {throw 'Bron downloaden mislukt'}
           if ((Get-FileHash source.zip).Hash -ne 'e87baaea785024e72cf9c5c4b3e3fd1fb1717cb20c9ca01e010e4de67bc8a98c') {throw 'Onbekend bronbestand'}
           Expand-Archive -Path source.zip -DestinationPath .
-          Push-Location webshade-mail
-          git -c core.autocrlf=false apply --whitespace=nowarn ..\ci\mobile133.patch
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/mobile133.patch
           if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
-          Pop-Location
           $dir='webshade-mail\packaging\windows'
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /platform:x64 /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /win32icon:$dir\Webshade-Mail.ico /out:WebshadeMail.exe $dir\WebshadeMail.cs
           if ($LASTEXITCODE -ne 0) {throw 'Bouwen mislukt'}
