@@ -1,0 +1,892 @@
+diff --git a/README.md b/README.md
+index 38f28f0..665516e 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,11 @@
+-# Webshade Mail 0.6.132
++# Webshade Mail 0.6.133
++
++## Verbeteringen
++- Mobiele selectiebalk en snelfilterbalk hebben een vaste gemeenschappelijke hoogte.
++- De selectie gebruikt dezelfde ruimte als het afzenderpictogram.
++- Nieuwe contactgroep krijgt een pictogram met plus; tekst blijft zichtbaar op desktop.
++- Nieuwe mailmeldingen openen het bijbehorende bericht; Android verwijdert de afzonderlijke melding na openen.
++
+ 
+ Nieuw: op mobiel opent het agendamenu links de weergaven en agenda’s per account. Het tijdrooster past standaard 08:00–18:00 in beeld; de begin- en eindtijd zijn instelbaar bij Instellingen → Agenda. Andere uren blijven bereikbaar en zijn donkerder.
+ 
+diff --git a/dist/address-book.css b/dist/address-book.css
+index 0915a0e..d4d02c8 100644
+--- a/dist/address-book.css
++++ b/dist/address-book.css
+@@ -45,3 +45,9 @@
+ .ab .ab-members label{display:flex;align-items:center;gap:.7rem;min-height:44px;padding:.35rem;overflow-wrap:anywhere;border-bottom:1px solid var(--line);cursor:pointer}
+ .ab .ab-members input{width:20px;height:20px;flex:none;accent-color:var(--blue)}
+ .ab-members small{display:block;color:var(--muted);font-weight:400}
++
++@media(max-width:720px){
++  .ab .ab-tools [data-ab="new-group"]{flex:0 0 44px;width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
++  .ab .ab-tools [data-ab="new-group"] .icon{width:24px;height:24px}
++  .ab .ab-tools [data-ab="new-group"] > span{display:none}
++}
+diff --git a/dist/address-book.js b/dist/address-book.js
+index 596aba2..78c6447 100644
+--- a/dist/address-book.js
++++ b/dist/address-book.js
+@@ -5,7 +5,7 @@ window.MailAddressBook=(()=>{
+   function open({sectionHeader,api,modal,closeModal,esc,icon,accounts,accountId,compose,google,demo}){
+     modal('Contacten',`<section class="ab">${sectionHeader?.('Contacten','Adresboek')||''}
+       <div class="ab-tools"><label><span>Verzenden via</span><select aria-label="Verzenden via" id="ab-sender">${accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===accountId?'selected':''}>${esc(a.email)}</option>`).join('')}</select></label>
+-      <button class="btn" data-ab="new-group">Nieuwe groep</button><button class="btn" data-ab="google">Google Contacten</button><button class="btn primary" data-ab="new" aria-label="Nieuw contact" title="Nieuw contact">${icon('plus')}<span>Nieuw contact</span></button></div>
++      <button type="button" class="btn" data-ab="new-group" aria-label="Nieuwe groep" title="Nieuwe groep">${icon('groupPlus')}<span>Nieuwe groep</span></button><button class="btn" data-ab="google">Google Contacten</button><button class="btn primary" data-ab="new" aria-label="Nieuw contact" title="Nieuw contact">${icon('plus')}<span>Nieuw contact</span></button></div>
+       <div class="ab-status" role="status">Contacten laden…</div>
+       <div class="ab-layout"><section class="ab-index"><input type="search" aria-label="Contacten zoeken" placeholder="Zoek naam, bedrijf, e-mail of nummer">
+       <select aria-label="Contacten filteren" id="ab-filter"></select><div class="ab-group-actions" hidden></div><small class="ab-count" role="status"></small><div class="ab-list"></div></section>
+diff --git a/dist/app.js b/dist/app.js
+index 4eefd2e..0ae4470 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -6,6 +6,7 @@
+   const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   const uid = () => crypto.randomUUID();
+   const icons = {
++    groupPlus:'<circle cx="8" cy="7" r="3"/><path d="M2 19v-2a6 6 0 0 1 12 0v2M14 4a3 3 0 0 1 0 6M16 13h6m-3-3v6"/>',
+     contacts:'<rect x="5" y="3" width="16" height="18" rx="3"/><path d="M3 7h3M3 12h3M3 17h3M9 17c0-4.5 8-4.5 8 0"/><circle cx="13" cy="9" r="2.5"/>',
+     receipt:'<path d="M5 3l2 1.5L9 3l3 1.5L15 3l2 1.5L19 3v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21Z"/><path d="M8 9h8M8 12h8M8 15h4"/>',
+     calculator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 11h.2M12 11h.2M16 11h.2M8 14.5h.2M12 14.5h.2M16 14.5v3.5M8 18h4"/>',
+@@ -346,7 +347,7 @@
+   function endPhoneSelection(){
+     if(bulkOperation)return;
+     phoneSelection=null;mailSelection.clear();updateSelection();selectionStatus();
+-    $('[data-action="phone-options"]')?.focus();
++    $('[data-action="phone-options"]')?.focus({preventScroll:true});
+   }
+   function updatePhoneHeader(){
+     const filters=[({unread:'Ongelezen',followUp:'Opvolging',watched:'Gevolgd'})[S.filter],S.starred?'Met ster':''].filter(Boolean);
+@@ -422,13 +423,15 @@
+     if(watchButton){
+       watchButton.hidden=!combined()&&(S.serverFolder||S.folder!=='inbox');
+       const n=count?watchTargets().size:0;
+-      $('span',watchButton).textContent=n===1?'Afzender volgen':'Afzenders volgen';
++      const text=n===1?'Afzender volgen':'Afzenders volgen';
++      $('span',watchButton).textContent=text;watchButton.title=text;watchButton.setAttribute('aria-label',text);
+     }
+     if(moveToTrash){
+       moveToTrash.hidden=inTrash();
+-      moveToTrash.textContent=drafts?'Definitief verwijderen':'Prullenbak';
++      const text=drafts?'Definitief verwijderen':'Prullenbak';
++      $('span',moveToTrash).textContent=text;moveToTrash.title=text;moveToTrash.setAttribute('aria-label',text);
+     }
+-    if(label){const text=count?`${count} geselecteerd`:'Geen berichten geselecteerd';if(label.textContent!==text)label.textContent=text;}
++    if(label){label.dataset.count=String(count);const text=count?`${count} geselecteerd`:'Geen berichten geselecteerd';if(label.textContent!==text)label.textContent=text;}
+     if(all){all.checked=!!rows.length&&count===rows.length;all.indeterminate=count>0&&count<rows.length;all.disabled=!!bulkOperation||!settled||!rows.length;all.setAttribute('aria-label',`Alle ${rows.length} ${drafts?'zichtbare concepten':'geladen berichten'} selecteren`);}
+     if(actions)actions.hidden=!count;
+     $$('[data-bulk-action],[data-action="clear-selection"]',container).forEach(button=>button.disabled=!!bulkOperation||!count);
+@@ -1475,8 +1478,9 @@
+     if(r.recovered)toast('Veilig gestart na twee onderbroken starts. Hervat mail ophalen via Instellingen → Offline & verhuizen. Zet daar ‘Alleen lokaal werken’ uit.',true);
+     ensureUpdates();
+     void checkReminder();
+-    if(!DEMO){void checkNotes();window.MailNotifications?.start({api,toast,showReminder});retryNotices(1500);}
++    if(!DEMO){void checkNotes();window.MailNotifications?.start({api,toast,showReminder,showMailNotice});retryNotices(1500);}
+     if(loading)await loading;
++    if(!DEMO)void checkMailNotice();
+     if(staged&&session===S.session)void api('/api/android/local-ready','POST',{}).catch(()=>{});
+     clearInterval(refreshTimer);if(!DEMO)refreshTimer=setInterval(()=>{
+       void pollMailState();
+@@ -1493,7 +1497,7 @@
+       <button type="button" data-action="filter-unread" data-quick="unread">Ongelezen</button>
+       <button type="button" data-action="filter-follow" data-quick="followUp">${icon('flag')}Vlag</button>
+       <button type="button" data-action="filter-star" data-quick="star">${icon('star')}Ster</button>
+-      ${iconBtn('phone-options','more','Meer opties','phone-options')}</div><div class="list-filters"><div class="segmented" aria-label="Berichtenfilter"><button data-action="filter-all" class="selected" aria-pressed="true" aria-label="Alle berichten">Alle<span class="filter-long"> berichten</span></button><button data-action="filter-unread" aria-pressed="false">Ongelezen</button></div><div class="filter-actions">${iconBtn('filter-follow','flag','Alleen openstaande opvolging')}${iconBtn('filter-star','star','Alleen berichten met ster')}${iconBtn('filter-watched','senderWatch','Alleen gevolgde afzenders')}${iconBtn('compose','compose','Nieuw bericht')}</div></div><div id="mail-search-period" role="group" aria-label="Zoekperiode" hidden><span id="mail-period-label" aria-live="polite"></span><button type="button" class="action-link" id="mail-period-switch" data-action="switch-mail-period">Alle datums</button>${iconBtn('clear-mail-search','close','Zoekopdracht wissen')}</div><section id="mail-selection" class="mail-selection" aria-label="Meerdere berichten selecteren"><div class="selection-summary"><label><input id="select-loaded" type="checkbox"><span>Alles selecteren</span></label><button type="button" class="phone-only phone-done" data-action="phone-select-end">Klaar</button><span id="selected-count">Geen berichten geselecteerd</span><button type="button" class="btn danger small" data-action="news-trash" hidden>Alles naar prullenbak</button><button type="button" class="btn danger small" data-action="empty-trash"  hidden>${icon('trash')}<span>Prullenbak legen</span></button></div><div id="selection-actions" class="selection-actions" hidden><button type="button" class="btn" data-action="news-restore" hidden>Terug naar inbox</button><button type="button" class="btn" data-bulk-action="watch">${icon('senderWatch')}<span>Afzenders volgen</span></button><button type="button" class="btn" data-bulk-action="archive">Archiveren</button><button type="button" class="btn" data-bulk-action="trash">Prullenbak</button><button type="button" class="btn" data-bulk-action="read">Gelezen</button><button type="button" class="btn" data-bulk-action="unread">Ongelezen</button><button type="button" class="btn" data-bulk-action="star">Ster toevoegen</button><button type="button" class="btn" data-bulk-action="unstar">Ster verwijderen</button><button type="button" class="btn" data-action="clear-selection">Selectie opheffen</button></div><p id="selection-status" class="selection-status" role="status" aria-live="polite" hidden></p></section><div class="mail-items" id="mail-items" tabindex="-1"></div></div><div class="list-bottom" id="list-bottom"></div>${iconBtn('compose','compose','Nieuw bericht','phone-only phone-new')}</section>${paneDivider('listWidth','mail-list-pane','Breedte van de berichtenlijst',250,620,360)}<article class="reader" id="reader" aria-label="Geopend bericht"></article><section id="calendar-pane" class="calendar-pane" aria-label="Alle gekoppelde agenda’s" hidden></section><section id="notes-pane" class="notes-pane" aria-label="Lokale notities" hidden></section></section></main>`;
++      ${iconBtn('phone-options','more','Meer opties','phone-options')}</div><div class="list-filters"><div class="segmented" aria-label="Berichtenfilter"><button data-action="filter-all" class="selected" aria-pressed="true" aria-label="Alle berichten">Alle<span class="filter-long"> berichten</span></button><button data-action="filter-unread" aria-pressed="false">Ongelezen</button></div><div class="filter-actions">${iconBtn('filter-follow','flag','Alleen openstaande opvolging')}${iconBtn('filter-star','star','Alleen berichten met ster')}${iconBtn('filter-watched','senderWatch','Alleen gevolgde afzenders')}${iconBtn('compose','compose','Nieuw bericht')}</div></div><div id="mail-search-period" role="group" aria-label="Zoekperiode" hidden><span id="mail-period-label" aria-live="polite"></span><button type="button" class="action-link" id="mail-period-switch" data-action="switch-mail-period">Alle datums</button>${iconBtn('clear-mail-search','close','Zoekopdracht wissen')}</div><section id="mail-selection" class="mail-selection" aria-label="Meerdere berichten selecteren"><div class="selection-summary"><label><input id="select-loaded" type="checkbox"><span>Alles selecteren</span></label><button type="button" class="phone-only phone-done" data-action="phone-select-end">Klaar</button><span id="selected-count">Geen berichten geselecteerd</span><button type="button" class="btn danger small" data-action="news-trash" hidden>Alles naar prullenbak</button><button type="button" class="btn danger small" data-action="empty-trash"  hidden>${icon('trash')}<span>Prullenbak legen</span></button></div><div id="selection-actions" class="selection-actions" hidden><button type="button" class="btn" data-action="news-restore" aria-label="Terug naar inbox" title="Terug naar inbox" hidden>${icon('inbox')}<span>Terug naar inbox</span></button><button type="button" class="btn" data-bulk-action="watch">${icon('senderWatch')}<span>Afzenders volgen</span></button><button type="button" class="btn" data-bulk-action="archive" aria-label="Archiveren" title="Archiveren">${icon('archive')}<span>Archiveren</span></button><button type="button" class="btn" data-bulk-action="trash" aria-label="Prullenbak" title="Prullenbak">${icon('trash')}<span>Prullenbak</span></button><button type="button" class="btn" data-bulk-action="read" aria-label="Gelezen" title="Gelezen">${icon('read')}<span>Gelezen</span></button><button type="button" class="btn" data-bulk-action="unread" aria-label="Ongelezen" title="Ongelezen">${icon('mail')}<span>Ongelezen</span></button><button type="button" class="btn" data-bulk-action="star" aria-label="Ster toevoegen" title="Ster toevoegen">${icon('star')}<span>Ster toevoegen</span></button><button type="button" class="btn" data-bulk-action="unstar" aria-label="Ster verwijderen" title="Ster verwijderen">${icon('unstar')}<span>Ster verwijderen</span></button><button type="button" class="btn" data-action="clear-selection">Selectie opheffen</button></div><p id="selection-status" class="selection-status" role="status" aria-live="polite" hidden></p></section><div class="mail-items" id="mail-items" tabindex="-1"></div></div><div class="list-bottom" id="list-bottom"></div>${iconBtn('compose','compose','Nieuw bericht','phone-only phone-new')}</section>${paneDivider('listWidth','mail-list-pane','Breedte van de berichtenlijst',250,620,360)}<article class="reader" id="reader" aria-label="Geopend bericht"></article><section id="calendar-pane" class="calendar-pane" aria-label="Alle gekoppelde agenda’s" hidden></section><section id="notes-pane" class="notes-pane" aria-label="Lokale notities" hidden></section></section></main>`;
+     window.MailToDo?.mount({S,esc,icon,account,colorStyle,listContact,markerValue,fmtTime,sourceId,
+       read:(accountId,filter,options)=>messagePage({accountId,folder:'inbox',serverFolder:false,
+         filter:filter==='flag'?'followUp':filter==='all'?'marked':'all',starred:filter==='star',offline:true},options),
+@@ -1725,6 +1729,40 @@
+       S.accounts=result.accounts;renderSidebar();return result;
+     }});
+   }
++  let pendingMailTag='',mailNoticeRunning=false;
++  const validMailTag=tag=>typeof tag==='string'&&/^[0-9a-f]{32}\.[1-9][0-9]{0,9}$/.test(tag);
++  async function showMailNotice(tag){
++    if(validMailTag(tag))pendingMailTag=tag;
++    if(!pendingMailTag||mailNoticeRunning||!S.session?.authenticated||!S.accounts.length||!S.viewKey)return;
++    if(document.querySelector('dialog[open]')||calendarController?.hasUnsavedChanges?.()||notesController?.hasUnsavedChanges?.()||bulkOperation){
++      toast('Sluit of bewaar eerst je huidige bewerking om het bericht te openen.');return;
++    }
++    const target=pendingMailTag;pendingMailTag='';mailNoticeRunning=true;
++    const session=S.session;
++    try{
++      const [key,uidText]=target.split('.'),uid=Number(uidText);
++      const data=await api('/api/notifications?mail=1&calendar=0');
++      if(session!==S.session)return;
++      const row=data.inboxes?.find(item=>item.key===key&&S.accounts.some(a=>a.id===item.accountId));
++      if(!row){toast('Dit bericht is niet meer beschikbaar in dit postvak.',true);return;}
++      if(document.querySelector('dialog[open]')||calendarController?.hasUnsavedChanges?.()||notesController?.hasUnsavedChanges?.()||bulkOperation){pendingMailTag=target;return;}
++      closeNotes();closeCalendar({refresh:false});
++      if(S.accountId!==row.accountId||combined())await activateAccount(row.accountId,true);
++      else if(S.folder!=='inbox'||S.serverFolder||S.query||S.searchFields||S.filter!=='all'||S.starred)await openFolder('inbox');
++      if(session!==S.session||S.accountId!==row.accountId||S.mode!=='mail'||S.folder!=='inbox'||S.serverFolder)return;
++      phoneSelection=null;mailSelection.clear();updateSelection();
++      const summary=S.messages.find(m=>m.uid===uid&&String(m.uidValidity)===String(row.uidValidity))||
++        {uid,uidValidity:String(row.uidValidity),folder:standardFolder('inbox')?.path||'INBOX'};
++      await openMessage(summary,true);
++    }catch{toast('Het gekoppelde bericht kon niet worden geopend. Open het postvak en probeer het opnieuw.',true);}
++    finally{mailNoticeRunning=false;if(pendingMailTag&&pendingMailTag!==target)void showMailNotice();}
++  }
++  async function checkMailNotice(){
++    if(DEMO||!S.session?.authenticated||!S.accounts.length||!S.viewKey)return;
++    if(window.WebshadeNative?.platform==='android'){
++      try{const result=await window.WebshadeNative.request('app.takeMail');await showMailNotice(result.tag);}catch{}
++    }else await showMailNotice();
++  }
+   let pendingReminder=0;
+   function showReminder(start){
+     if(Number.isSafeInteger(start)&&start>0&&start<253402300800000)pendingReminder=start;
+@@ -1745,10 +1783,14 @@
+   }
+   if(!DEMO){
+     window.WebshadeNative?.subscribe?.('calendar.pending',checkReminder);
+-    document.addEventListener('close',()=>{if(pendingReminder)setTimeout(()=>showReminder(),0);},true);
++    window.WebshadeNative?.subscribe?.('mail.pending',checkMailNotice);
++    document.addEventListener('close',()=>{if(pendingReminder)setTimeout(()=>showReminder(),0);if(pendingMailTag)setTimeout(()=>showMailNotice(),0);},true);
+     navigator.serviceWorker?.addEventListener?.('message',e=>{
+       if(e.data?.type==='webshade-calendar')showReminder(e.data.start);
++      if(e.data?.type==='webshade-mail')void showMailNotice(e.data.tag);
+     });
++    const mailTarget=location.hash.match(/^#mail-notice=([0-9a-f]{32}\.[1-9][0-9]{0,9})$/);
++    if(mailTarget){pendingMailTag=mailTarget[1];history.replaceState(null,'',location.pathname+location.search);}
+     const target=/^#calendar-reminder=(\d{10,15})$/.exec(location.hash);
+     if(target){pendingReminder=Number(target[1]);history.replaceState(null,'',location.pathname+location.search);}
+   }
+@@ -2978,7 +3020,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.132')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.133')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3007,7 +3049,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.132.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.133.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3032,7 +3074,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.132.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.133.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index b33753c..4a275ef 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.132'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.133'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 930b5a4..41b5450 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,36 +11,36 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.132">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.133">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.132">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.133">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+   <link rel="stylesheet" href="/reader-tools.css">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.132">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.133">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.132">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.133">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.132">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.133">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.132">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.132">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.133">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.133">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.133">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.133">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.133">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.133">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.133">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.133">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,49 +119,49 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.132"></script>
++  <script src="/appearance.js?ui=0.6.133"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.132"></script>
++  <script src="/todo.js?ui=0.6.133"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.132"></script>
++  <script src="/profile-ui.js?ui=0.6.133"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.132"></script>
++  <script src="/reader-html.js?ui=0.6.133"></script>
+   <script src="/calendar-layout.js"></script>
+-  <script src="/calendar-ui.js?ui=0.6.132"></script>
++  <script src="/calendar-ui.js?ui=0.6.133"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/notes-ui.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.132"></script>
++  <script src="/message-menu.js?ui=0.6.133"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.132"></script>
+-  <script src="/rich-format.js?ui=0.6.132"></script>
+-  <script src="/compose-format.js?ui=0.6.132"></script>
+-  <script src="/google-contacts.js?ui=0.6.132"></script>
+-  <script src="/address-book.js?ui=0.6.132"></script>
+-  <script src="/server-forms.js?ui=0.6.132"></script>
+-  <script src="/mail-services.js?ui=0.6.132"></script>
++  <script src="/local-fonts.js?ui=0.6.133"></script>
++  <script src="/rich-format.js?ui=0.6.133"></script>
++  <script src="/compose-format.js?ui=0.6.133"></script>
++  <script src="/google-contacts.js?ui=0.6.133"></script>
++  <script src="/address-book.js?ui=0.6.133"></script>
++  <script src="/server-forms.js?ui=0.6.133"></script>
++  <script src="/mail-services.js?ui=0.6.133"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.132"></script>
++  <script src="/app.js?ui=0.6.133"></script>
+ </body>
+ </html>
+diff --git a/dist/mobile-mail.css b/dist/mobile-mail.css
+index 98ac2d9..46fe287 100644
+--- a/dist/mobile-mail.css
++++ b/dist/mobile-mail.css
+@@ -167,10 +167,10 @@
+   #app #workspace #mail-list-pane #mail-items{padding-inline:12px;background:transparent}
+   #app #workspace #mail-items .day-label{background:transparent;position:static;color:var(--muted);padding:11px 5px 7px}
+   #app #workspace #mail-items .day-label:first-child{padding-top:2px}
+-  #mail-list-pane:not(.phone-selecting) #mail-items .mail-item[data-message]{
++  #mail-list-pane #mail-items .mail-item:is([data-message],[data-draft]){
+     padding:clamp(10px,var(--ui-row-padding),16px) 12px;gap:11px;align-items:flex-start;--edge:17px
+   }
+-  #mail-list-pane:not(.phone-selecting) #mail-items .mail-item[data-message] .sender-avatar{
++  #mail-list-pane:not(.phone-selecting) #mail-items .mail-item:is([data-message],[data-draft]) .sender-avatar{
+     display:inline-flex;flex:0 0 39px;width:39px;height:39px;align-items:center;justify-content:center;
+     border-radius:50%;font-weight:700;font-size:13px;border:0;margin:0;
+     background:var(--phone-tint)!important;color:var(--phone-link)!important
+@@ -234,7 +234,7 @@
+   #mail-list-pane .phone-filters{gap:3px;padding-inline:7px}
+   #mail-list-pane .phone-filters button{padding-inline:7px;font-size:12px}
+   #mail-list-pane .phone-filters .phone-options{min-width:31px}
+-  #mail-list-pane:not(.phone-selecting) #mail-items .mail-item[data-message]{gap:7px;padding-inline:9px}
++  #mail-list-pane #mail-items .mail-item:is([data-message],[data-draft]){gap:7px;padding-inline:9px}
+ }
+ 
+ /* Keep both actions in their own pane, above the shared bottom navigation. */
+@@ -381,3 +381,40 @@
+     #app #workspace #calendar-pane .calendar-view-buttons button{font-size:12px;padding-inline:5px}
+   }
+ }
++
++/* One reserved toolbar row and one avatar/checkbox slot: no layout jump on selection. */
++@media(max-width:680px){
++  #mail-list-pane{--phone-mail-toolbar-height:48px}
++  #mail-list-pane .phone-filters,
++  #mail-list-pane.phone-selecting #mail-selection{
++    box-sizing:border-box;height:var(--phone-mail-toolbar-height);min-height:var(--phone-mail-toolbar-height);max-height:var(--phone-mail-toolbar-height);
++    flex:0 0 var(--phone-mail-toolbar-height)
++  }
++  #workspace.phone-searching #mail-list-pane:not(.phone-selecting) .phone-filters{display:flex!important;visibility:hidden}
++  #mail-list-pane.phone-selecting #mail-selection{
++    position:relative;display:flex;align-items:center;gap:4px;padding:0 8px;overflow:visible
++  }
++  #mail-list-pane.phone-selecting .selection-summary{display:contents}
++  #mail-list-pane.phone-selecting .selection-summary label{order:0;flex:0 0 44px;min-height:44px;justify-content:center}
++  #mail-list-pane.phone-selecting .selection-summary label > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
++  #mail-list-pane.phone-selecting #selected-count{order:1;flex:none;width:30px;font-size:0;text-align:center;white-space:nowrap}
++  #mail-list-pane.phone-selecting #selected-count::after{content:attr(data-count);font-size:clamp(12px,var(--mail-secondary-size),16px);font-weight:650}
++  #mail-list-pane.phone-selecting #selection-actions:not([hidden]){
++    order:2;flex:1 1 0;min-width:0;margin:0;padding:0 2px;gap:4px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x
++  }
++  #mail-list-pane.phone-selecting #selection-actions .btn{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
++  #mail-list-pane.phone-selecting #selection-actions .btn[hidden]{display:none}
++  #mail-list-pane.phone-selecting #selection-actions .btn > span{display:none}
++  #mail-list-pane.phone-selecting #selection-actions .btn .icon{width:21px;height:21px}
++  #mail-list-pane.phone-selecting #selection-actions [data-action=clear-selection]{display:none}
++  #mail-list-pane.phone-selecting .phone-done{order:3;flex:none;font-size:clamp(12px,var(--mail-secondary-size),16px);padding:0 5px}
++  #mail-list-pane #selection-status:not([hidden]){position:absolute;z-index:4;top:100%;left:8px;right:8px;margin:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);box-shadow:0 2px 6px #0002}
++  #mail-list-pane:not(.phone-selecting) #mail-selection:has(.selection-status:not([hidden])){position:relative;height:0;min-height:0;padding:0;border:0;overflow:visible}
++  #mail-list-pane.phone-selecting #mail-items .mail-item:is([data-message],[data-draft]) .message-selector{
++    display:flex;flex:0 0 39px;width:39px;height:39px;min-width:39px;min-height:39px;margin:0;align-items:center;justify-content:center
++  }
++}
++
++@media(min-width:681px){
++  #selection-actions :is([data-bulk-action]:not([data-bulk-action=watch]),[data-action=news-restore]) > .icon{display:none}
++}
+diff --git a/dist/notes-ui.js b/dist/notes-ui.js
+index 49550d1..d04b447 100644
+--- a/dist/notes-ui.js
++++ b/dist/notes-ui.js
+@@ -353,7 +353,7 @@ ${files.length?`<fieldset><legend>Bijlagen bij de e-mail</legend>${files.map((fi
+     const interval=setInterval(()=>{if(editing?.sharing)void poll();},2000);
+     const listInterval=setInterval(()=>{if(!editing)void poll();},6000);
+     document.addEventListener('visibilitychange',poll);
+-    draw();void refresh();return {back,dispose(){if(dirty&&editing?.sharing&&!stale&&!busy)void persist(false);disposed=true;clearInterval(interval);clearInterval(listInterval);document.removeEventListener('visibilitychange',poll);clearTimeout(timer);pane.removeEventListener('click',onClick);pane.removeEventListener('change',onChange);pane.removeEventListener('input',onInput);pane.replaceChildren();},refresh};
++    draw();void refresh();return {back,hasUnsavedChanges:()=>dirty||busy,dispose(){if(dirty&&editing?.sharing&&!stale&&!busy)void persist(false);disposed=true;clearInterval(interval);clearInterval(listInterval);document.removeEventListener('visibilitychange',poll);clearTimeout(timer);pane.removeEventListener('click',onClick);pane.removeEventListener('change',onChange);pane.removeEventListener('input',onInput);pane.replaceChildren();},refresh};
+   }
+   return {mount,ring,shareContent,mailFiles,noteFile,readCopy};
+ })();
+diff --git a/dist/notifications.js b/dist/notifications.js
+index b06f059..b9518b9 100644
+--- a/dist/notifications.js
++++ b/dist/notifications.js
+@@ -40,7 +40,7 @@
+   }
+   // The reader can open a message while a snapshot, browser lock or service
+   // worker registration is pending. Never advance past other unread UIDs.
+-  const openedIds=new Map();
++  const openedIds=new Map(),mailTags=new Map();
+   let channel,activeMail;
+   const identity=(row,uid)=>JSON.stringify([row.accountId,String(row.uidValidity),Number(uid)]);
+   function remember(id){
+@@ -57,6 +57,18 @@
+     const id=identity({accountId,uidValidity:row.uidValidity},row.uid);
+     remember(id);
+     channel?.postMessage(id);
++    if(android){
++      // Use the same hash as notificationSource on the local server.
++      const direct=mailTags.get(id);
++      if(direct)void native('opened',{tag:direct}).catch(()=>{});
++      else if(window.crypto?.subtle){
++        const encoded=new TextEncoder().encode(JSON.stringify([accountId,String(row.uidValidity)]));
++        void window.crypto.subtle.digest('SHA-256',encoded).then(hash=>{
++          const key=Array.from(new Uint8Array(hash).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
++          return native('opened',{tag:key+'.'+Number(row.uid)});
++        }).catch(()=>{});
++      }
++    }
+   }
+   function pending(ids){return ids.filter(id=>!openedIds.has(id));}
+   async function notify(body,tag,kind=tag,ids=null,mine=epoch,appointment=0){
+@@ -77,20 +89,21 @@
+     if(window.Notification?.permission==='granted'){
+       const options={body,tag,icon:'/icons/icon-192.png',renotify:true};
+       if(kind==='calendar')options.data={start:appointment||Date.now()};
++      if(batch)options.data={mailTarget:mailTags.get([...batch.ids][0])||''};
+       if(tone!=='system')options.silent=true;
+       try{
+         if(sw?.active){
+           if(batch&&sw.getNotifications){
+-            const token=options.data=window.crypto.randomUUID();
++            const token=window.crypto.randomUUID();options.data={...options.data,token};
+             batch.close=()=>sw.getNotifications({tag}).then(list=>{
+-              for(const n of list)if(n.data===token)n.close();
++              for(const n of list)if(n.data?.token===token)n.close();
+             }).catch(()=>{});
+           }
+           await sw.showNotification('Webshade Mail',options);
+         }else{
+           const n=new Notification('Webshade Mail',options);
+           if(batch)batch.close=()=>n.close?.();
+-          n.onclick=()=>{window.focus();n.close();if(kind==='calendar')runtime?.showReminder?.(options.data.start);};
++          n.onclick=()=>{window.focus();n.close();if(kind==='calendar')runtime?.showReminder?.(options.data.start);else if(batch)runtime?.showMailNotice?.(mailTags.get([...batch.ids][0]));};
+         }
+         shown=true;
+       }catch{}
+@@ -148,6 +161,10 @@
+         if(android&&mail&&settings.mailPreview)query.set('preview','1');
+         Object.assign(data,await runtime.api('/api/notifications?'+query));
+         if(mine!==epoch)return;
++        if(data.inboxes)for(const row of data.inboxes)if(/^[0-9a-f]{32}$/.test(row.key)){
++          for(const uid of row.unread){mailTags.set(identity(row,uid),row.key+'.'+uid);}
++          while(mailTags.size>2000)mailTags.delete(mailTags.keys().next().value);
++        }
+         if(mail)mailNext=now+20000;
+         if(calendar)calendarNext=now+300000;
+       }
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 724b88a..4924399 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.132.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.133.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 9b1e5a7..60631f3 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.132';
++const CACHE = 'webshade-mail-shell-0.6.133';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.132' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.133' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+@@ -59,6 +59,11 @@ self.addEventListener('notificationclick',event=>{
+   event.notification.close();
+   event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+     const app=list.find(client=>new URL(client.url).pathname==='/');
++    const tag=event.notification.data?.mailTarget;
++    if(event.notification.tag==='mail'&&typeof tag==='string'&&/^[0-9a-f]{32}\.[1-9][0-9]{0,9}$/.test(tag)){
++      if(!app)return self.clients.openWindow('/#mail-notice='+tag);
++      app.postMessage({type:'webshade-mail',tag});
++    }
+     const start=event.notification.data?.start;
+     if(event.notification.tag==='calendar'&&Number.isSafeInteger(start)&&start>0){
+       if(!app)return self.clients.openWindow('/#calendar-reminder='+start);
+diff --git a/package-lock.json b/package-lock.json
+index 26100f1..5a1ce38 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.132",
++  "version": "0.6.133",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.132",
++      "version": "0.6.133",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 79a39d7..1b819b4 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.132",
++  "version": "0.6.133",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+index f9283e9..3e4c2b6 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+@@ -59,6 +59,13 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+         @Override public void event(String event, JSONObject detail) { send(object("event", event, "detail", detail), pageGeneration); }
+     };
+ 
++    private String pendingMail="";
++    private void mailIntent(Intent intent){
++        if(intent==null||!"nl.webshade.mail.OPEN_MAIL".equals(intent.getAction()))return;
++        String tag=intent.getStringExtra("mailTarget");
++        if(NativeNotifications.validMailTarget(tag))pendingMail=tag;
++        intent.removeExtra("mailTarget");
++    }
+     private long pendingCalendar;
+     private void calendarIntent(Intent intent){
+         if(intent==null||!"nl.webshade.mail.OPEN_CALENDAR".equals(intent.getAction()))return;
+@@ -68,18 +75,19 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+     }
+     @Override protected void onNewIntent(Intent intent){
+         super.onNewIntent(intent);
+-        calendarIntent(intent);
++        calendarIntent(intent);mailIntent(intent);
++        if(!pendingMail.isEmpty())send(object("event","mail.pending","detail",new JSONObject()),pageGeneration);
+         if(pendingCalendar>0)send(object("event","calendar.pending","detail",new JSONObject()),pageGeneration);
+     }
+     @Override protected void onSaveInstanceState(Bundle out){
+-        out.putLong("pendingCalendar",pendingCalendar);
++        out.putLong("pendingCalendar",pendingCalendar);out.putString("pendingMail",pendingMail);
+         super.onSaveInstanceState(out);
+     }
+     @Override public void onCreate(Bundle saved) {
+         super.onCreate(saved);
+         if(saved==null){
+-            if(getIntent()!=null&&(getIntent().getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)==0)calendarIntent(getIntent());
+-        }else pendingCalendar=saved.getLong("pendingCalendar",0L);
++            if(getIntent()!=null&&(getIntent().getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)==0){calendarIntent(getIntent());mailIntent(getIntent());}
++        }else {pendingCalendar=saved.getLong("pendingCalendar",0L);pendingMail=saved.getString("pendingMail","");}
+         if (Build.VERSION.SDK_INT >= 33) unregisterBack = BackApi33.register(this);
+         diagnostics = StartupDiagnostics.get(this); diagnostics.event("UI_CREATE");
+         root = new FrameLayout(this); root.setBackgroundColor(Color.rgb(244,246,251));
+@@ -343,6 +351,9 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+                         }
+                         page.success(id, new JSONObject());
+                     }
++                    else if (method.equals("app.takeMail")){
++                        String value=pendingMail;pendingMail="";page.success(id,object("tag",value));
++                    }
+                     else if (method.equals("app.takeCalendar")){
+                         long value=pendingCalendar;
+                         pendingCalendar=0;
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+index b41cd7c..c244f43 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/NativeNotifications.java
+@@ -117,9 +117,15 @@ public final class NativeNotifications extends BroadcastReceiver {
+         return post(context,channel,id,body,preview,null,false);
+     }
+     private static boolean post(Context context,String channel,int id,String body,JSONObject preview,String tag,boolean summary){
+-        return post(context,channel,id,body,preview,tag,summary,0L);
++        return post(context,channel,id,body,preview,tag,summary,0L,tag);
+     }
+     private static boolean post(Context context,String channel,int id,String body,JSONObject preview,String tag,boolean summary,long appointment){
++        return post(context,channel,id,body,preview,tag,summary,appointment,tag);
++    }
++    static boolean validMailTarget(String tag){
++        return tag!=null&&tag.matches("[0-9a-f]{32}\\.[1-9][0-9]{0,9}");
++    }
++    private static boolean post(Context context,String channel,int id,String body,JSONObject preview,String tag,boolean summary,long appointment,String mailTarget){
+         if(!allowed(context))return false;
+         try {
+             channels(context);
+@@ -130,6 +136,10 @@ public final class NativeNotifications extends BroadcastReceiver {
+             if(CALENDAR.equals(channel)){
+                 open.setAction("nl.webshade.mail.OPEN_CALENDAR");
+                 open.putExtra("calendarStart",appointment>0?appointment:System.currentTimeMillis());
++            }else if(MAIL.equals(channel)&&validMailTarget(mailTarget)){
++                open.setAction("nl.webshade.mail.OPEN_MAIL");
++                open.setData(Uri.parse("webshade-mail://notification/"+mailTarget));
++                open.putExtra("mailTarget",mailTarget);
+             }
+             PendingIntent launch=PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+             // A builder may reuse its underlying Notification. Never point it at its own result.
+@@ -137,7 +147,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+                 .setSmallIcon(R.drawable.ic_webshade_notification).setContentTitle("Webshade Mail")
+                 .setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(body)
+                 .setCategory(MAIL.equals(channel)?Notification.CATEGORY_EMAIL:Notification.CATEGORY_REMINDER)
+-                .setContentIntent(launch).setAutoCancel(true);
++                .setContentIntent(launch).setAutoCancel(!validMailTarget(mailTarget));
+             if(summary||tag!=null)base.setGroup(GROUP).setGroupSummary(summary)
+                 .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+             Notification generic=base.build();
+@@ -151,7 +161,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+                         .setSmallIcon(R.drawable.ic_webshade_notification)
+                         .setCategory(Notification.CATEGORY_EMAIL).setVisibility(Notification.VISIBILITY_PRIVATE)
+                         .setGroup(GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+-                        .setContentIntent(launch).setAutoCancel(true).setPublicVersion(generic)
++                        .setContentIntent(launch).setAutoCancel(false).setPublicVersion(generic)
+                         .setContentTitle(sender.isEmpty()?"Webshade Mail":sender)
+                         .setContentText(detail).setStyle(new Notification.BigTextStyle()
+                         .bigText(detail+(text.isEmpty()?"":"\n"+text)).setSummaryText(body)).build();
+@@ -193,7 +203,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+             if(input.has(key))edit.putBoolean(key,input.getBoolean(key));
+         }
+         if(previewEnabled(context)&&!input.optBoolean("mailPreview",true))clearIncoming(context);
+-        if(!mail||!p.getBoolean("mail",false)){edit.remove("cursor");clearIncoming(context);}
++        if(!mail||!p.getBoolean("mail",false)){edit.remove("cursor").remove("openedMail");clearIncoming(context);}
+         if(!calendar||lead!=p.getInt("lead",15)){
+             edit.remove("plan");schedule(context,0);manager(context).cancel(72);
+         }
+@@ -230,46 +240,64 @@ public final class NativeNotifications extends BroadcastReceiver {
+             }
+             cursor.put(key,Math.max(previous,max));
+         }
+-        int count=fresh.size();
+-        if(show){
+-            NotificationManager nm=manager(context);
+-            List<StatusBarNotification> kept=new ArrayList<>();
+-            StatusBarNotification[] active=nm.getActiveNotifications();
+-            for(StatusBarNotification item:active){
+-                String tag=item.getTag();
+-                if(item.getId()!=CHILD||tag==null||tag.length()<33||!GROUP.equals(item.getNotification().getGroup()))continue;
+-                if(checked.contains(tag.substring(0,32))&&!unread.contains(tag))nm.cancel(tag,CHILD);
+-                else if(!fresh.containsKey(tag))kept.add(item);
+-            }
+-            if(count==0){
+-                for(StatusBarNotification item:active){
+-                    if(item.getId()!=71||!GROUP.equals(item.getNotification().getGroup()))continue;
+-                    int remaining=kept.size();
+-                    if(remaining==0){nm.cancel(71);break;}
+-                    String body=remaining==1?"Je hebt een nieuw bericht.":remaining+" nieuwe berichten.";
+-                    if(!body.equals(item.getNotification().extras.getString(Notification.EXTRA_TEXT))){
+-                        Notification.Builder update=Notification.Builder.recoverBuilder(context,item.getNotification());
+-                        nm.notify(71,update.setContentText(body).setOnlyAlertOnce(true).build());
+-                    }
+-                    break;
+-                }
+-            }
+-            if(count>0){
+-                kept.sort(Comparator.comparingLong(StatusBarNotification::getPostTime));
+-                int excess=Math.max(0,kept.size()+Math.min(count,20)-20);
+-                for(int i=0;i<excess;i++)nm.cancel(kept.get(i).getTag(),CHILD);
+-                int published=0;
+-                for(Map.Entry<String,JSONObject> item:fresh.entrySet()){
+-                    if(published==20)break;
+-                    if(!post(context,MAIL,CHILD,"Je hebt een nieuw bericht.",item.getValue(),item.getKey(),false))return;
+-                    published++;
+-                }
+-                count+=kept.size()-excess;
+-            }
++        // A child exists for each message even without private preview text.
++        // The opaque tag identifies inbox generation and UID, never mail content.
++        NotificationManager nm=manager(context);
++        Set<String> suppressed=new HashSet<>(p.getStringSet("openedMail",Collections.emptySet()));
++        fresh.keySet().removeAll(suppressed);
++        List<StatusBarNotification> kept=new ArrayList<>();
++        for(StatusBarNotification item:nm.getActiveNotifications()){
++            String tag=item.getTag();
++            if(item.getId()!=CHILD||!validMailTarget(tag)||!GROUP.equals(item.getNotification().getGroup()))continue;
++            if(suppressed.contains(tag)||checked.contains(tag.substring(0,32))&&!unread.contains(tag))nm.cancel(tag,CHILD);
++            else if(!fresh.containsKey(tag))kept.add(item);
+         }
+-        if(count>0&&!post(context,MAIL,71,count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.",null,null,show))return;
++        kept.sort(Comparator.comparingLong(StatusBarNotification::getPostTime));
++        int excess=Math.max(0,kept.size()+Math.min(fresh.size(),20)-20);
++        for(int i=0;i<excess;i++)nm.cancel(kept.get(i).getTag(),CHILD);
++        int published=0;
++        for(Map.Entry<String,JSONObject> item:fresh.entrySet()){
++            if(published==20)break;
++            if(!post(context,MAIL,CHILD,"Je hebt een nieuw bericht.",item.getValue(),item.getKey(),false))return;
++            published++;
++        }
++        updateIncomingSummary(context,published>0);
+         p.edit().putString("cursor",cursor.toString()).apply();
+     }
++    private static void updateIncomingSummary(Context context,boolean fresh){
++        NotificationManager nm=manager(context);
++        List<StatusBarNotification> children=new ArrayList<>();
++        StatusBarNotification summary=null;
++        for(StatusBarNotification item:nm.getActiveNotifications()){
++            if(!GROUP.equals(item.getNotification().getGroup()))continue;
++            if(item.getId()==CHILD&&validMailTarget(item.getTag()))children.add(item);
++            else if(item.getId()==71)summary=item;
++        }
++        if(children.isEmpty()){nm.cancel(71);return;}
++        children.sort(Comparator.comparingLong(StatusBarNotification::getPostTime).reversed());
++        int count=children.size();
++        String body=count==1?"Je hebt een nieuw bericht.":count+" nieuwe berichten.";
++        String target=children.get(0).getTag();
++        if(fresh||summary==null){
++            post(context,MAIL,71,body,null,null,true,0L,target);
++        }else{
++            Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
++                .setAction("nl.webshade.mail.OPEN_MAIL").setData(Uri.parse("webshade-mail://notification/"+target)).putExtra("mailTarget",target);
++            PendingIntent launch=PendingIntent.getActivity(context,71,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
++            Notification.Builder update=Notification.Builder.recoverBuilder(context,summary.getNotification());
++            nm.notify(71,update.setContentText(body).setContentIntent(launch).setAutoCancel(false).setOnlyAlertOnce(true).build());
++        }
++    }
++    private static void opened(Context context,String tag){
++        if(!validMailTarget(tag))return;
++        SharedPreferences p=prefs(context);
++        Set<String> tags=new HashSet<>(p.getStringSet("openedMail",Collections.emptySet()));
++        if(tags.size()>=2000)tags.clear();
++        tags.add(tag);
++        p.edit().putStringSet("openedMail",tags).apply();
++        manager(context).cancel(tag,CHILD);
++        updateIncomingSummary(context,false);
++    }
+     static synchronized void readWorker(Context context,File file) {
+         try {
+             if(file.isFile()&&file.length()<512*1024&&watchMail(context)){
+@@ -307,6 +335,7 @@ public final class NativeNotifications extends BroadcastReceiver {
+     }
+     static synchronized JSONObject handle(Context context,String action,JSONObject args) throws JSONException {
+         if(action.equals("notifications.status"))return status(context);
++        if(action.equals("notifications.opened")){opened(context,args.optString("tag"));return status(context);}
+         if(action.equals("notifications.configure"))return configure(context,args);
+         if(action.equals("notifications.test"))return new JSONObject().put("ok",post(context,args.optBoolean("calendar")?CALENDAR:MAIL,73,"Je meldingen werken."));
+         if(action.equals("notifications.plan")){
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index dbd5768..0de32e6 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.132 voor Windows 10 en 11 x64
++Webshade Mail 0.6.133 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.132-x64.msi
++Webshade-Mail-Setup-0.6.133-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 23a028b..3af3ca5 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.132.0")]
++[assembly: AssemblyVersion("0.6.133.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-mobile-selection.py b/scripts/test-mobile-selection.py
+new file mode 100644
+index 0000000..307fcf3
+--- /dev/null
++++ b/scripts/test-mobile-selection.py
+@@ -0,0 +1,47 @@
++"""Regression: selection preserves list and row geometry; contact group remains actionable."""
++from functools import partial
++from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
++from pathlib import Path
++from threading import Thread
++import os
++from playwright.sync_api import sync_playwright
++
++class Quiet(SimpleHTTPRequestHandler):
++    def log_message(self, *_): pass
++
++http = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(Path(__file__).resolve().parents[1] / 'dist')))
++Thread(target=http.serve_forever, daemon=True).start()
++try:
++    with sync_playwright() as p:
++        browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/google-chrome'), args=['--no-sandbox'])
++        for width in (320, 390, 680):
++            page = browser.new_page(viewport={'width': width, 'height': 820}, is_mobile=True, has_touch=True)
++            page.goto(f'http://127.0.0.1:{http.server_port}')
++            row = page.locator('#mail-items [data-message]').first
++            row.wait_for(timeout=20000)
++            page.wait_for_function("document.documentElement.dataset.mailReady==='true'", timeout=20000)
++            def geometry():
++                return page.evaluate("""() => ({
++                  list:document.querySelector('#mail-items').getBoundingClientRect().top,
++                  rows:[...document.querySelectorAll('#mail-items [data-message]')].slice(0,5).map(x=>[x.getBoundingClientRect().top,x.getBoundingClientRect().height,x.querySelector('.mail-copy').getBoundingClientRect().left]),
++                  scroll:document.querySelector('#mail-items').scrollTop})""")
++            before = geometry()
++            page.locator('[data-action=phone-options]').click()
++            page.locator('[data-phone-item=phone-select]').click()
++            assert geometry() == before, (width, 'enter', before, geometry())
++            row.locator('input').click()
++            assert geometry() == before, (width, 'select', before, geometry())
++            page.locator('[data-action=phone-select-end]').click()
++            assert geometry() == before, (width, 'exit', before, geometry())
++            page.locator('#app-navigation [data-action=contacts]').click()
++            group = page.locator('[data-ab=new-group]')
++            group.wait_for()
++            assert group.locator('span').is_hidden()
++            assert group.get_attribute('aria-label') == 'Nieuwe groep'
++            group.click()
++            page.locator('.ab-card form').wait_for()
++            page.close()
++            print(f'{width}px: stable rows and group action')
++        browser.close()
++finally:
++    http.shutdown()
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 4266e52..8212c08 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.132'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.133'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/test/notification-sounds.test.mjs b/test/notification-sounds.test.mjs
+index c770844..05037e1 100644
+--- a/test/notification-sounds.test.mjs
++++ b/test/notification-sounds.test.mjs
+@@ -207,7 +207,7 @@ test('opening while an OS alert is still being posted closes only that alert and
+   });
+   f.snapshot.inboxes=[inbox];
+   await f.update();
+-  assert.deepEqual(closed,['mail-token']);
++  assert.deepEqual(closed.map(data=>data.token),['mail-token']);
+   assert.equal(f.audio.length,0);
+ });
+ 
+@@ -264,3 +264,23 @@ test('Android groups seven unread messages and excludes opened previews',async()
+   await f.update();
+   assert.equal(last().previews,undefined);
+ });
++
++test('Android immediately dismisses the exact opened message using its opaque tag',async()=>{
++  const f=await setup({android:true,saved:{mail:true}});
++  const key='a'.repeat(32);
++  f.snapshot.inboxes=[{...inbox,key,unread:[3,4],max:4}];
++  await f.update();
++  f.api.opened('one',viewed);
++  await wait();
++  assert.equal(f.calls.filter(([op])=>op==='notifications.opened').at(-1)[1].tag,key+'.3');
++  await f.update();
++  assert.deepEqual(Array.from(f.calls.filter(([op])=>op==='notifications.plan').at(-1)[1].inboxes[0].unread),[4]);
++});
++test('desktop mail notification contains the opaque target, without account information',async()=>{
++  const f=await setup({saved:{mail:true}});
++  const key='b'.repeat(32);
++  f.storage.set(prefix+'cursors',JSON.stringify({[key]:2}));
++  f.snapshot.inboxes=[{...inbox,key}];
++  await f.update();
++  assert.equal(f.alerts.at(-1).data.mailTarget,key+'.3');
++});
