@@ -1,0 +1,567 @@
+diff --git a/README.md b/README.md
+index 3ec7a29..5e97726 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Webshade Mail 0.6.130
++# Webshade Mail 0.6.131
+ 
+ **Mail bewaren op Android** — Kies onder Instellingen → Offline & verhuizen → Mail op dit toestel bewaren hoeveel dagen je lokaal wilt houden voor alle accounts. De accountwizard toont de synchronisatieperiode voor alle accounts op het toestel. Op een Android-telefoon met een nieuw profiel staat deze standaard op 14 dagen. Bestaande profielen met accounts houden hun periode. Op grotere Android-apparaten is de standaard onbeperkt. Begin bij grote mailboxen bijvoorbeeld met 7 dagen. Elke gesynchroniseerde map gebruikt de ontvangstdatum van de mailserver. De termijn schuift dagelijks op om 00.00 UTC. Gepauzeerde accounts worden na hervatten bijgewerkt. Ook eerder geopende berichten en bijlagen buiten de periode verdwijnen uit de lokale opslag. Oudere mail blijft op de server staan. Verleng de periode om de berichten weer te kunnen vinden. Lokale concepten en nog niet verzonden berichten blijven bewaard.
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 41f90f4..25cc0d6 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -1343,7 +1343,7 @@
+     }
+     catch(error){if(session===S.session)finish?.(false);throw error;}
+   }
+-  async function requestApi(path,method='GET',body,{offline=offlineRequested(),signal}={}){
++  async function requestApi(path,method='GET',body,{offline=offlineRequested(),signal,retried=false}={}){
+     const session=S.session;
+     if(DEMO){
+       if(method==='POST'&&path.endsWith('/messages/actions')){
+@@ -1357,6 +1357,15 @@
+     let response;
+     try {response=await fetch(path,{method,headers,credentials:'same-origin',cache:'no-store',signal,body:body===undefined?undefined:JSON.stringify(body)});}catch{const e=Error('De lokale app is niet bereikbaar. Start Webshade Mail opnieuw en probeer het nog eens. Je bewaarde gegevens blijven in je profiel staan.');e.code=method==='POST'&&path.endsWith('/send')?'SEND_STATUS_UNKNOWN':'NETWORK_ERROR';throw e;}
+     let result;try{result=await response.json();}catch{throw Error('De mailserver gaf geen geldig antwoord. Controleer de installatie.');}
++    if(method==='GET'&&!retried&&response.status===429&&result?.code==='READ_RATE_LIMIT'&&session===S.session&&!signal?.aborted){
++      const seconds=Number(response.headers.get('Retry-After'))||60;
++      await new Promise(resolve=>{
++        function done(){clearTimeout(timer);signal?.removeEventListener('abort',done);resolve();}
++        const timer=setTimeout(done,Math.min(60,Math.max(1,seconds))*1000+100);
++        signal?.addEventListener('abort',done,{once:true});
++      });
++      if(session===S.session&&!signal?.aborted)return requestApi(path,method,body,{offline,signal,retried:true});
++    }
+     if(!response.ok){const e=Error(result.error||'Deze actie is niet gelukt.');e.code=result.code;e.status=response.status;if(response.status===401&&session===S.session&&e.code!=='GOOGLE_RECONNECT'&&!path.match(/\/(login|setup|session)$/)){S.session={authenticated:false};prefsReady=false;clearInterval(refreshTimer);showAuth();}throw e;}
+     if(method!=='GET'&&(path.includes('/calendar/')||path.includes('/preferences')||method==='DELETE'&&path.startsWith('/api/accounts/')))window.MailNotifications?.refresh();
+     return result;
+@@ -2941,7 +2950,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.130')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.131')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -2970,7 +2979,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.130.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.131.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -2994,7 +3003,7 @@
+     }});
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.130.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.131.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/calendar-ui.js b/dist/calendar-ui.js
+index 8c1130c..26c557e 100644
+--- a/dist/calendar-ui.js
++++ b/dist/calendar-ui.js
+@@ -147,7 +147,7 @@
+       if(dateOnly(day))state.anchor=day;
+       saveView();
+       if(changed)options.onViewChange?.(view);
+-      refresh();
++      navigate();
+     }
+     const success=text=>{if(alive()){announce(text);options.toast?.(text);}};
+     function updateSpinner(){
+@@ -384,7 +384,7 @@
+         // On very short phones expose at least one row after selecting a date.
+         const list=$('.calendar-agenda'),label=$('.calendar-agenda-day');
+         if(list&&label&&list.clientHeight>0)list.scrollTop=Math.max(0,label.offsetTop+label.offsetHeight+80-list.clientHeight);
+-      }else refresh();
++      }else navigate();
+     }
+     function movePeriod(direction){
+       const date=dateOnly(state.anchor);
+@@ -393,7 +393,7 @@
+         date.setDate(1);date.setMonth(date.getMonth()+direction);
+         if(narrow?.matches)date.setDate(Math.min(number,new Date(date.getFullYear(),date.getMonth()+1,0).getDate()));
+       }else date.setDate(date.getDate()+direction*(state.view==='list'?listDays:isWeek(state.view)?7:state.view==='three'?3:1));
+-      state.anchor=dateKey(date);saveView();refresh();
++      state.anchor=dateKey(date);saveView();navigate();
+     }
+     // Page the period on date strips and in List. In the compact day
+     // overview advance just one day. Preserve grid panning and zoom.
+@@ -548,26 +548,51 @@
+       if(scrollMemory.size>64)scrollMemory.delete(scrollMemory.keys().next().value);
+       if(focusKey)([...root.querySelectorAll('[data-calendar-focus]')].find(element=>element.dataset.calendarFocus===focusKey)||$('[data-calendar-heading]'))?.focus({preventScroll:true});
+     }
+-    async function refresh({silent=false}={}) {
++    const recent=new Map();
++    let navigationTimer,activeQuery;
++    function navigate(){
++      clearTimeout(navigationTimer);
++      const {from,to}=calendarRange(state.view,state.anchor);
++      if(state.loading&&activeQuery===String(new URLSearchParams({from,to,timeZone}))&&!controller?.signal.aborted){render();return;}
++      requestNumber++;controller?.abort();
++      state.loading=true;state.error='';render();
++      navigationTimer=setTimeout(()=>refresh({reuse:true}),180);
++    }
++    async function refresh({silent=false,reuse=false}={}) {
+       if(!alive()||!accountId)return;
+-      const number=++requestNumber;controller?.abort();controller=new AbortController();const signal=controller.signal;
++      clearTimeout(navigationTimer);
+       const range=calendarRange(state.view,state.anchor),query=new URLSearchParams({from:range.from,to:range.to,timeZone});
++      if(reuse&&state.loading&&activeQuery===String(query)&&!controller?.signal.aborted)return loadPromise;
++      if(!reuse)recent.clear();
++      activeQuery=String(query);
++      const number=++requestNumber;controller?.abort();controller=new AbortController();const signal=controller.signal;
++      async function read(url){
++        const hit=recent.get(url);
++        if(hit&&Date.now()<hit.until)return hit.value;
++        const value=await api(url,'GET',undefined,{signal});
++        if(current()){
++          recent.delete(url);
++          recent.set(url,{value,until:Date.now()+20000});
++          if(recent.size>96)recent.delete(recent.keys().next().value);
++        }
++        return value;
++      }
+       state.loading=true;state.error='';if(!silent)render();else updateSpinner();
+       const current=()=>alive()&&number===requestNumber&&!signal.aborted;
+       loadPromise=(async()=>{
+         const results=await Promise.all(owners.map(async owner=>{
+           const {path,googlePath}=owner;
+-          const [localResult,googleResult]=await Promise.allSettled([api(`${path}/events?${query}`,'GET',undefined,{signal}),api(googlePath,'GET',undefined,{signal})]);
++          const [localResult,googleResult]=await Promise.allSettled([read(`${path}/events?${query}`),read(googlePath)]);
+           if(!current())return;
+           const warnings=[];let events=[];
+           if(localResult.status==='fulfilled'){events=[...(localResult.value.events||[])];warnings.push(...(localResult.value.warnings||[]));}else {
+             const error=message(localResult.reason,'De lokale agenda kon niet worden geladen.');
+             if(multiple)warnings.push(error);else state.error=error;
+           }
+-          if(googleResult.status==='fulfilled')owner.google=googleResult.value;
++          if(googleResult.status==='fulfilled')owner.google={...googleResult.value};
+           else if(!options.demo)warnings.push(message(googleResult.reason,'De Google-koppeling kon niet worden gelezen.'));
+           if(owner.google?.connected){
+-            try{const google=await api(`${googlePath}/events?${query}`,'GET',undefined,{signal});if(!current())return;events.push(...(google.events||[]));warnings.push(...(google.warnings||[]));if(google.cache){owner.google.cache=google.cache;if(google.cache.needsAuthorization)owner.google.needsAuthorization=true;}}
++            try{const google=await read(`${googlePath}/events?${query}`);if(!current())return;events.push(...(google.events||[]));warnings.push(...(google.warnings||[]));if(google.cache){owner.google.cache=google.cache;if(google.cache.needsAuthorization)owner.google.needsAuthorization=true;}}
+             catch(error){if(!current())return;warnings.push(message(error,'De lokale kopie van Google Agenda kon niet worden gelezen.'));}
+           }
+           if(!current())return;
+@@ -1102,7 +1127,7 @@
+         announce(error.code==='GOOGLE_CALENDAR_RECONNECT'?'Bevestig de Google-koppeling via Google Agenda. Je ziet de bewaarde afspraken.':message(error,'Google Agenda kon niet worden bijgewerkt. Je ziet de bewaarde afspraken.'));
+       }
+     }
+-    function refreshVisible(){tick();if(alive()&&visible()&&!state.loading&&!state.busy&&!dialog.open&&owners.some(o=>o.google?.connected))refresh({silent:true});}
++    function refreshVisible(){tick();if(alive()&&visible()&&!state.loading&&!state.busy&&!dialog.open&&owners.some(o=>o.google?.connected))refresh({silent:true,reuse:true});}
+     function googleHelp(status) {
+       const setup=status?.setup||{},clientType=status?.platform==='android'?'web':setup.clientType||'desktop';
+       if(status?.platform==='android')return `<details class="calendar-google-setup"><summary>Google-koppeling op Android</summary><p>De app gebruikt de Google-aanmelding van dit apparaat. Je hoeft hier geen Google-clientsecret of appwachtwoord in te vullen.</p><p class="calendar-help">Google moet deze app herkennen. Bij de eerste inrichting hoort de Android-app in Google Cloud geregistreerd te zijn met onderstaande gegevens en ingeschakelde Calendar API.</p><div data-calendar-native-info><p class="calendar-help">Appgegevens worden opgehaald…</p></div></details>`;
+@@ -1246,7 +1271,7 @@
+           const now=dateKey(new Date());
+           if(narrow?.matches&&state.view==='workweek'&&!calendarRange('workweek',now).days.includes(now))changeView('day',now);
+           else if(narrow?.matches&&!showGrid&&state.view!=='list'&&state.view!=='three')pickDate(now);
+-          else{state.anchor=now;saveView();resetScroll=true;refresh();}
++          else{state.anchor=now;saveView();resetScroll=true;navigate();}
+           break;
+         }
+         case 'previous':case 'next':movePeriod(target.dataset.calendarAction==='next'?1:-1);break;
+@@ -1338,13 +1363,13 @@
+         case 'confirm-disconnect-google':await disconnectGoogle();break;
+       }
+     }
+-    function onlineChange(){if(!alive())return;render();if(dialogState?.kind==='google')showGoogle();else if(!isOffline())refreshVisible();}
++    function onlineChange(){recent.clear();if(!alive())return;render();if(dialogState?.kind==='google')showGoogle();else if(!isOffline())refreshVisible();}
+     function cancel(event){if(dialogState?.busy){event.preventDefault();return;}event.preventDefault();closeDialog();}
+     function dispose(){if(disposed)return;disposed=true;dialogState?.disposeMeet?.();
+       narrow?.removeEventListener?.('change',viewportChange);phoneWidth?.removeEventListener?.('change',viewportChange);
+       root.removeEventListener('touchstart',touchStart);root.removeEventListener('touchmove',touchMove);
+       root.removeEventListener('touchcancel',touchCancel);root.removeEventListener('touchend',touchEnd);gesture=null;
+-      clearTimeout(clockTimer);requestNumber++;dialogNumber++;controller?.abort();googleSyncController?.abort();stopPolling();if(autoTimer)clearTimeout(autoTimer);if(autoPoll)clearInterval(autoPoll);syncAttempts.clear();window.removeEventListener('focus',refreshVisible);document.removeEventListener?.('visibilitychange',refreshVisible);root.removeEventListener('click',click);root.removeEventListener('keydown',slotKeydown);root.removeEventListener('change',visibilityChange);root.removeEventListener('toggle',menuToggle,true);document.removeEventListener?.('pointerdown',outsideMenus);dialog.removeEventListener('click',dialogClick);dialog.removeEventListener('change',change);dialog.removeEventListener('submit',submit);dialog.removeEventListener('cancel',cancel);window.removeEventListener('online',onlineChange);window.removeEventListener('offline',onlineChange);window.removeEventListener('mail-offline-mode-change',onlineChange);if(dialog.open)dialog.close();dialog.remove();state.events=[];owner.google=null;dialogState=null;mounted.delete(root);}
++      clearTimeout(navigationTimer);recent.clear();clearTimeout(clockTimer);requestNumber++;dialogNumber++;controller?.abort();googleSyncController?.abort();stopPolling();if(autoTimer)clearTimeout(autoTimer);if(autoPoll)clearInterval(autoPoll);syncAttempts.clear();window.removeEventListener('focus',refreshVisible);document.removeEventListener?.('visibilitychange',refreshVisible);root.removeEventListener('click',click);root.removeEventListener('keydown',slotKeydown);root.removeEventListener('change',visibilityChange);root.removeEventListener('toggle',menuToggle,true);document.removeEventListener?.('pointerdown',outsideMenus);dialog.removeEventListener('click',dialogClick);dialog.removeEventListener('change',change);dialog.removeEventListener('submit',submit);dialog.removeEventListener('cancel',cancel);window.removeEventListener('online',onlineChange);window.removeEventListener('offline',onlineChange);window.removeEventListener('mail-offline-mode-change',onlineChange);if(dialog.open)dialog.close();dialog.remove();state.events=[];owner.google=null;dialogState=null;mounted.delete(root);}
+     narrow?.addEventListener?.('change',viewportChange);phoneWidth?.addEventListener?.('change',viewportChange);
+     dialog.addEventListener('input',e=>{if(dialogState?.kind==='editor'&&['meetingUrl','interval','repeatCount'].includes(e.target.name))showEditorOptions(e.target.form,e.target.name);});
+     root.addEventListener('touchstart',touchStart,{passive:false});
+diff --git a/dist/demo.js b/dist/demo.js
+index 98bfb4d..6f37b6f 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -151,7 +151,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.130'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.131'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 5ae8234..41bf37f 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,9 +11,9 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.130">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.131">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.130">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.131">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+@@ -24,23 +24,23 @@
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.130">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.131">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.130">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.131">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.130">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.130">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.131">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.131">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.131">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.131">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.131">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.131">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.131">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.131">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,24 +119,24 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.130"></script>
++  <script src="/appearance.js?ui=0.6.131"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.130"></script>
++  <script src="/todo.js?ui=0.6.131"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.130"></script>
++  <script src="/profile-ui.js?ui=0.6.131"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.130"></script>
++  <script src="/reader-html.js?ui=0.6.131"></script>
+   <script src="/calendar-layout.js"></script>
+   <script src="/calendar-ui.js"></script>
+   <script src="/calendar-invitations.js"></script>
+@@ -145,23 +145,23 @@
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.130"></script>
++  <script src="/message-menu.js?ui=0.6.131"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.130"></script>
+-  <script src="/rich-format.js?ui=0.6.130"></script>
+-  <script src="/compose-format.js?ui=0.6.130"></script>
+-  <script src="/google-contacts.js?ui=0.6.130"></script>
+-  <script src="/address-book.js?ui=0.6.130"></script>
+-  <script src="/server-forms.js?ui=0.6.130"></script>
+-  <script src="/mail-services.js?ui=0.6.130"></script>
++  <script src="/local-fonts.js?ui=0.6.131"></script>
++  <script src="/rich-format.js?ui=0.6.131"></script>
++  <script src="/compose-format.js?ui=0.6.131"></script>
++  <script src="/google-contacts.js?ui=0.6.131"></script>
++  <script src="/address-book.js?ui=0.6.131"></script>
++  <script src="/server-forms.js?ui=0.6.131"></script>
++  <script src="/mail-services.js?ui=0.6.131"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.130"></script>
++  <script src="/app.js?ui=0.6.131"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 8fb365b..ccbdd78 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.130.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.131.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 34b8b88..2268ccc 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.130';
++const CACHE = 'webshade-mail-shell-0.6.131';
+ const SHELL = [
+   '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.130' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.131' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 1d9c990..36ff83a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.130",
++  "version": "0.6.131",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.130",
++      "version": "0.6.131",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index fd500c8..aa1739e 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.130",
++  "version": "0.6.131",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/BUILD.md b/packaging/windows/BUILD.md
+index ffb9fc3..724ea9c 100644
+--- a/packaging/windows/BUILD.md
++++ b/packaging/windows/BUILD.md
+@@ -39,7 +39,7 @@ installatie. Gebruik actuele Defender-definities en actieve realtimebeveiliging.
+ De test stopt bij detecties, ontbrekende controles of een bestaand profiel.
+ 
+ ```powershell
+-$msi = 'release\windows\Webshade-Mail-Setup-0.6.130-x64.msi'
++$msi = 'release\windows\Webshade-Mail-Setup-0.6.131-x64.msi'
+ $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+ .\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $hash -Report windows-test.json
+ ```
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index f6cb733..796cae0 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.130 voor Windows 10 en 11 x64
++Webshade Mail 0.6.131 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.130-x64.msi
++Webshade-Mail-Setup-0.6.131-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 766918d..f6ba271 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.130.0")]
++[assembly: AssemblyVersion("0.6.131.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 1a10468..50fff36 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.130'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.131'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/server/index.mjs b/server/index.mjs
+index 2f8df5d..34ecd46 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -206,7 +206,14 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     sessionValid:token=>!!sessions.read(token),listFolders:mail.listFolders});
+   services.callback(app);
+   registerGoogleCalendarCallback(app,googleCalendar);
+-  app.use('/api',authenticated,writeLimiter);
++  const reads=limit=>rateLimit({windowMs:60000,limit,standardHeaders:'draft-8',legacyHeaders:false,
++    message:{code:'READ_RATE_LIMIT',error:'Te veel verzoeken. Probeer het zo opnieuw.'}});
++  const readLimiter=reads(600),calendarLimiter=reads(900);
++  app.use('/api',authenticated,(req,res,next)=>{
++    if(!['GET','HEAD'].includes(req.method))return writeLimiter(req,res,next);
++    const calendar=/^\/accounts\/[^/]+\/calendar\/(events|google(?:\/events)?)\/?$/i.test(req.path);
++    return (calendar?calendarLimiter:readLimiter)(req,res,next);
++  });
+   app.use('/api',(req,_res,next)=>{
+     if(profileState.installing && !['GET','HEAD'].includes(req.method))return next(fail('De app wordt bijgewerkt. Wacht tot Webshade Mail opnieuw is geopend.',409,'UPDATE_INSTALLING'));
+     if(profileState.busy && !['GET','HEAD'].includes(req.method))return next(fail('Het profiel wordt overgezet. Wacht tot de export of import is afgerond.',409,'PROFILE_BUSY'));
+@@ -802,13 +809,13 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+     const notes=shared.list();
+     res.json({notes:req.body?.id?notes.filter(n=>n.id===req.body.id):notes});
+   });
+-  app.post('/api/notes',writeLimiter,(req,res)=>res.status(201).json({note:createNote(store,req.body)}));
+-  app.patch('/api/notes/:noteId',writeLimiter,(req,res)=>res.json({note:shared.save(req.params.noteId,req.body)}));
+-  app.delete('/api/notes/:noteId',writeLimiter,(req,res)=>{if(shared.linked(req.params.noteId))throw fail('Stop eerst het delen.',409);deleteNote(store,req.params.noteId);res.json({ok:true});});
+-  app.post('/api/notes/import/preview',writeLimiter,(req,res)=>res.json(importKeep(store,req.body?.data,{preview:true})));
+-  app.post('/api/notes/import',writeLimiter,(req,res)=>res.json(importKeep(store,req.body?.data)));
+-  app.post('/api/notes/import-backup/preview',writeLimiter,(req,res)=>res.json(importNotesBackup(store,req.body?.data,{preview:true})));
+-  app.post('/api/notes/import-backup',writeLimiter,(req,res)=>res.json(importNotesBackup(store,req.body?.data)));
++  app.post('/api/notes',(req,res)=>res.status(201).json({note:createNote(store,req.body)}));
++  app.patch('/api/notes/:noteId',(req,res)=>res.json({note:shared.save(req.params.noteId,req.body)}));
++  app.delete('/api/notes/:noteId',(req,res)=>{if(shared.linked(req.params.noteId))throw fail('Stop eerst het delen.',409);deleteNote(store,req.params.noteId);res.json({ok:true});});
++  app.post('/api/notes/import/preview',(req,res)=>res.json(importKeep(store,req.body?.data,{preview:true})));
++  app.post('/api/notes/import',(req,res)=>res.json(importKeep(store,req.body?.data)));
++  app.post('/api/notes/import-backup/preview',(req,res)=>res.json(importNotesBackup(store,req.body?.data,{preview:true})));
++  app.post('/api/notes/import-backup',(req,res)=>res.json(importNotesBackup(store,req.body?.data)));
+   app.get('/api/notes/export',(_req,res)=>res.json({filename:'Webshade-Notities.json',data:notesExport(store)}));
+   app.use('/api',(_req,_res,next)=>next(fail('Deze functie bestaat niet.',404)));
+   app.use(express.static(resolve(root,'dist'),{index:'index.html',maxAge:0, dotfiles:'deny',setHeaders:(res,path)=>{if(path.endsWith('sw.js')||path.endsWith('index.html'))res.set('Cache-Control','no-store');}}));
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index b4c5749..b1b934d 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -1030,3 +1030,23 @@ test('temporary server mail uses read-only requests, respects offline mode and p
+   assert.notEqual((await f.request(detail,{headers:{'X-Mail-Offline':'1'}})).status,200);
+   assert.equal((await f.request('/api/mail-retention')).data.days,14);
+ });
++
++test('calendar reads have a separate budget from other reads and writes',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add();
++  for(let i=0;i<130;i++)assert.equal((await f.request('/api/accounts/'+a.id+'/calendar/google')).status,200);
++  assert.equal((await f.request('/api/accounts')).status,200);
++  await f.add('second@example.com');
++});
++
++test('only locally throttled GETs retry once, unless cancelled',async()=>{
++  const source=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
++  const fn=source.slice(source.indexOf('async function requestApi('),source.indexOf('// The server holds only confirmed notices'));
++  for(const [method,code,cancel,count] of [['GET','READ_RATE_LIMIT',false,2],['GET','READ_RATE_LIMIT',true,1],['GET','OTHER',false,1],['POST','READ_RATE_LIMIT',false,1],['DELETE','READ_RATE_LIMIT',false,1]]){
++    const controller=new AbortController();let requests=0;
++    const fetch=async()=>{requests++;return {status:429,ok:false,headers:new Headers({'Retry-After':'4'}),json:async()=>({code})};};
++    const schedule=(done,delay)=>{assert.equal(delay,4100);queueMicrotask(()=>cancel?controller.abort():done());};
++    const request=new Function('fetch','setTimeout','S','DEMO',fn+';return requestApi')(fetch,schedule,{session:{}},false);
++    await assert.rejects(request('/api/accounts/one/send',method,undefined,{signal:controller.signal,offline:false}),{status:429});
++    assert.equal(requests,count);
++  }
++});
+diff --git a/test/calendar-ui.test.mjs b/test/calendar-ui.test.mjs
+index b7c8d3a..67236ab 100644
+--- a/test/calendar-ui.test.mjs
++++ b/test/calendar-ui.test.mjs
+@@ -446,11 +446,11 @@ test('empty periods keep the week grid as default with five view choices',async(
+ });
+ 
+ test('workweek covers Monday through Friday and navigation advances a whole week',async()=>{
+-  const changes=[],h=harness({options:{date:'2026-12-08',onViewChange:view=>changes.push(view)}});
++  const timers=controlledTimers(),changes=[],h=harness({timers,options:{date:'2026-12-08',onViewChange:view=>changes.push(view)}});
+   try{
+     await flush();const range=h.dates.calendarRange('workweek','2026-12-08');assert.deepEqual(Array.from(range.days),['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11']);assert.equal(range.end,'2026-12-12');
+     clickCalendar(h,{calendarView:'workweek'});await flush();assert.equal((h.root.innerHTML.match(/data-calendar-time-day=/g)||[]).length,5);assert.doesNotMatch(h.root.innerHTML,/data-calendar-time-day="2026-12-12"/);assert.match(h.root.innerHTML,/aria-label="Volgende week"/);
+-    clickCalendar(h,{calendarAction:'next'});await flush();assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-14"/);assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-18"/);
++    clickCalendar(h,{calendarAction:'next'});await timers.runTimeouts();assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-14"/);assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-18"/);
+     const request=h.calls.filter(call=>call.path.includes('/calendar/events?')).at(-1),query=new URL(request.path,'https://mail.test').searchParams;assert.equal(query.get('from'),new Date(2026,11,14).toISOString());assert.equal(query.get('to'),new Date(2026,11,19).toISOString());
+     clickCalendar(h,{calendarAction:'previous'});await flush();assert.match(h.root.innerHTML,/data-calendar-time-day="2026-12-07"/);assert.deepEqual(changes,['workweek']);
+   }finally{h.controller.dispose();}
+@@ -557,16 +557,16 @@ test('mobile month handles midnight, all-day exclusive ends, leap days and adjac
+   const local=[localEvent({start:'2024-02-28',end:'2024-03-01'}),
+     localEvent({id:'night',allDay:false,start:new Date(2024,1,28,21).toISOString(),end:new Date(2024,1,29,0).toISOString()}),
+     localEvent({id:'zero',allDay:false,start:new Date(2024,1,29,0).toISOString(),end:new Date(2024,1,29,0).toISOString()})];
+-  const h=harness({viewport:phone(),options:{date:'2024-01-31'},response:calendarResponse({local})});
++  const timers=controlledTimers(),h=harness({timers,viewport:phone(),options:{date:'2024-01-31'},response:calendarResponse({local})});
+   try{
+     await flush();clickCalendar(h,{calendarView:'month'});await flush();
+-    clickCalendar(h,{calendarAction:'next'});await flush();
++    clickCalendar(h,{calendarAction:'next'});await timers.runTimeouts();
+     assert.equal(pickedDate(h),'2024-02-29');assert.equal(eventButtons(h).length,2);
+     assert.ok(eventButton(h,local[2]));assert.ok(!eventButton(h,local[1]));
+     const count=h.calls.length;
+     clickCalendar(h,{calendarPick:'2024-02-28'});
+     assert.equal(eventButtons(h).length,2);assert.ok(eventButton(h,local[1]));assert.equal(h.calls.length,count);
+-    clickCalendar(h,{calendarPick:'2024-03-01'});await flush();
++    clickCalendar(h,{calendarPick:'2024-03-01'});await timers.runTimeouts();
+     assert.equal(pickedDate(h),'2024-03-01');assert.equal(eventButtons(h).length,0);
+     assert.ok(h.calls.length>count);
+     assert.match(h.root.innerHTML,/data-calendar-view="month"[^>]+aria-pressed="true"/);
+@@ -635,11 +635,11 @@ test('the 30-day list pages from the selected date and shows each occurrence onc
+   const next=entry('Volgende','2027-01-07','2027-01-08');
+   const local=[next,end,spanning,entry('Vorige','2026-12-07','2026-12-08')];
+   const meeting={...entry('Meeting','2026-12-08','2026-12-09'),source:'google',calendarId:'work'};
+-  const h=harness({online:false,options:{date:'2026-12-08',onViewChange:view=>changes.push(view)},
++  const timers=controlledTimers(),h=harness({timers,online:false,options:{date:'2026-12-08',onViewChange:view=>changes.push(view)},
+     response:calendarResponse({local,google:[meeting],calendars:[{id:'work',name:'Werk',selected:true}]})});
+   const keys=()=>eventButtons(h).map(node=>node.attribs['data-calendar-event']);
+   try{
+-    await flush();clickCalendar(h,{calendarView:'list'});await flush();
++    await flush();clickCalendar(h,{calendarView:'list'});await timers.runTimeouts();
+     assert.deepEqual(changes,['list']);assert.deepEqual(keys(),[spanning,meeting,end].map(eventKey));
+     assert.match(h.root.innerHTML,/data-calendar-scroll-key="list:2026-12-08"/);
+     const request=h.calls.filter(call=>call.path.includes('/calendar/events?')).at(-1);
+@@ -815,3 +815,17 @@ test('background sync handles each account while a local calendar is unavailable
+     assert.deepEqual(h.calls.filter(c=>c.path.endsWith('/sync')).map(c=>c.path.split('/')[3]),['a','b']);
+   }finally{h.controller.dispose();}
+ });
++
++test('eight accounts load only the last period and reuse a recent period until manual refresh',async()=>{
++  const timers=controlledTimers(),accounts=Array.from({length:8},(_,i)=>({id:'acct'+i}));
++  const h=harness({timers,options:{accounts,initialView:'week',date:'2026-12-08'}});
++  try{
++    await flush();assert.equal(h.calls.length,16);
++    for(let i=0;i<10;i++)clickCalendar(h,{calendarAction:'next'});
++    assert.equal(h.calls.length,16);
++    await timers.runTimeouts();assert.equal(h.calls.length,24);
++    for(let i=0;i<10;i++)clickCalendar(h,{calendarAction:'previous'});
++    await timers.runTimeouts();assert.equal(h.calls.length,24);
++    await h.controller.refresh();assert.equal(h.calls.length,40);
++  }finally{h.controller.dispose();}
++});
