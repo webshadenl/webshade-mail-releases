@@ -32,7 +32,7 @@ with sync_playwright() as pw:
             if path.endswith('/messages/100'):
                 assert 'remote=1' in r.request.url
                 return r.fulfill(json=dict(subject='Oud 100',html='<p>Oud bericht</p>',uid=100,uidValidity='3',folder='INBOX',attachments=[dict(id='0',filename='test.txt')]))
-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',version='0.6.130'))
+            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',version='0.6.131'))
             if path=='accounts':return r.fulfill(json=dict(accounts=accounts,recovered=False,mailRetention=dict(days=14,periods=[14,0])))
             if path=='preferences':return r.fulfill(json=dict(preferences=dict(activeAccountId='a5',offlineOnly=recovered)))
             r.fulfill(json=dict(ok=True,notifications=[],items=[],events=[],notes=[],folders=[],drafts=[],messages=[],hasMore=False,cache={},page=dict(unchanged=True)))

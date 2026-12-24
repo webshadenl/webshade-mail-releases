@@ -1,0 +1,39 @@
+name: Servermail bekijken en doorzoeken op mobiel en desktop
+on:
+  push:
+    branches: ['build/webshade-0.6.131']
+    paths: ['ci/server129.py','.github/workflows/server0131.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.130/webshade-mail-0.6.130.zip -o source.zip
+          echo '986dfb9894e2972883192027d018188721b27250a7b2250b8fa9e40cb5ebe073  source.zip' | sha256sum -c -
+          python -m zipfile -e source.zip .
+          python -c "from pathlib import Path; p=Path('ci/requests131.patch');p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))"
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/requests131.patch
+          python -m pip install playwright==1.56.0
+          cd webshade-mail
+          cp ../ci/server129.py scripts/
+          CHROMIUM=/usr/bin/google-chrome python scripts/server129.py
