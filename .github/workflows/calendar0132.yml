@@ -1,0 +1,29 @@
+name: Mobiel agendarooster
+on:
+  push:
+    branches: ['build/webshade-0.6.132']
+    paths: ['ci/agenda132.patch','.github/workflows/calendar0132.yml','ci/agenda132.py']
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.131/webshade-mail-0.6.131.zip -o src.zip
+          echo '8b33c7924927521bb9f095b44c1111f4b43d3f3cb99053cc33c4c08f4202c14e  src.zip' | sha256sum -c -
+          unzip -q src.zip
+          git apply --directory=webshade-mail ci/agenda132.patch
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python ../ci/agenda132.py
+          node --test test/calendar-ui.test.mjs test/calendar-layout.test.mjs test/profile-api.test.mjs
