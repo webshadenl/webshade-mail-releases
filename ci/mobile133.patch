@@ -43,7 +43,7 @@ index 596aba2..78c6447 100644
        <div class="ab-layout"><section class="ab-index"><input type="search" aria-label="Contacten zoeken" placeholder="Zoek naam, bedrijf, e-mail of nummer">
        <select aria-label="Contacten filteren" id="ab-filter"></select><div class="ab-group-actions" hidden></div><small class="ab-count" role="status"></small><div class="ab-list"></div></section>
 diff --git a/dist/app.js b/dist/app.js
-index 4eefd2e..0ae4470 100644
+index 4eefd2e..d7aa0f0 100644
 --- a/dist/app.js
 +++ b/dist/app.js
 @@ -6,6 +6,7 @@
@@ -154,7 +154,7 @@ index 4eefd2e..0ae4470 100644
        if(e.data?.type==='webshade-calendar')showReminder(e.data.start);
 +      if(e.data?.type==='webshade-mail')void showMailNotice(e.data.tag);
      });
-+    const mailTarget=location.hash.match(/^#mail-notice=([0-9a-f]{32}\.[1-9][0-9]{0,9})$/);
++    const mailTarget=(location.hash||'').match(/^#mail-notice=([0-9a-f]{32}\.[1-9][0-9]{0,9})$/);
 +    if(mailTarget){pendingMailTag=mailTarget[1];history.replaceState(null,'',location.pathname+location.search);}
      const target=/^#calendar-reminder=(\d{10,15})$/.exec(location.hash);
      if(target){pendingReminder=Number(target[1]);history.replaceState(null,'',location.pathname+location.search);}
@@ -792,10 +792,10 @@ index 23a028b..3af3ca5 100644
  {
 diff --git a/scripts/test-mobile-selection.py b/scripts/test-mobile-selection.py
 new file mode 100644
-index 0000000..307fcf3
+index 0000000..1c6d01e
 --- /dev/null
 +++ b/scripts/test-mobile-selection.py
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,60 @@
 +"""Regression: selection preserves list and row geometry; contact group remains actionable."""
 +from functools import partial
 +from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -831,11 +831,24 @@ index 0000000..307fcf3
 +            assert geometry() == before, (width, 'select', before, geometry())
 +            page.locator('[data-action=phone-select-end]').click()
 +            assert geometry() == before, (width, 'exit', before, geometry())
-+            page.locator('#app-navigation [data-action=contacts]').click()
++            # Demo intentionally does not expose contacts. Mount the actual
++            # address book in the same mobile viewport, with a stub account/API.
++            source = (Path(__file__).resolve().parents[1] / 'dist/app.js').read_text()
++            icons = source[source.index('  const icons = {'):source.index('  const iconBtn=')]
++            page.evaluate("async()=>{"+icons+"""
++              const modal=document.querySelector('#modal');
++              await MailAddressBook.open({
++                accounts:[{id:'a',email:'example@example.org'}],accountId:'a',
++                esc:s=>String(s??''),icon,api:async()=>({contacts:[]}),
++                modal:(_title,html)=>{modal.innerHTML=html;if(!modal.open)modal.showModal()},
++                closeModal:()=>true,compose:()=>{},google:()=>{},demo:false
++              });
++            }""")
 +            group = page.locator('[data-ab=new-group]')
 +            group.wait_for()
 +            assert group.locator('span').is_hidden()
 +            assert group.get_attribute('aria-label') == 'Nieuwe groep'
++            assert group.locator('svg').is_visible()
 +            group.click()
 +            page.locator('.ab-card form').wait_for()
 +            page.close()
