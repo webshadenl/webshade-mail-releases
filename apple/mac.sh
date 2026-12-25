@@ -25,7 +25,7 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>WebshadeMail</string>
 <key>CFBundleIdentifier</key><string>nl.webshade.mail.mac</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.6.133</string>
+<key>CFBundleShortVersionString</key><string>0.6.134</string>
 <key>CFBundleVersion</key><string>613101</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSCameraUsageDescription</key><string>Scan de QR-code voor de overdracht van mailaccounts.</string>
