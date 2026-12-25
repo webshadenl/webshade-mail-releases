@@ -1,0 +1,391 @@
+diff --git a/README.md b/README.md
+index 665516e..cb5690b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,10 +1,9 @@
+-# Webshade Mail 0.6.133
++# Webshade Mail 0.6.134
+ 
+ ## Verbeteringen
+-- Mobiele selectiebalk en snelfilterbalk hebben een vaste gemeenschappelijke hoogte.
+-- De selectie gebruikt dezelfde ruimte als het afzenderpictogram.
+-- Nieuwe contactgroep krijgt een pictogram met plus; tekst blijft zichtbaar op desktop.
+-- Nieuwe mailmeldingen openen het bijbehorende bericht; Android verwijdert de afzonderlijke melding na openen.
++- Mobiele actieknoppen in E-mail, Agenda, Contacten, Notities en Instellingen hebben volledig afgeronde uiteinden.
++- Nieuwe groep en de zwevende nieuw-knoppen zijn rond; de bestaande afmetingen en bediening blijven intact.
++- De desktopweergave en de vorm van kaarten, lijstrijen en agendacellen blijven ongewijzigd.
+ 
+ 
+ Nieuw: op mobiel opent het agendamenu links de weergaven en agenda’s per account. Het tijdrooster past standaard 08:00–18:00 in beeld; de begin- en eindtijd zijn instelbaar bij Instellingen → Agenda. Andere uren blijven bereikbaar en zijn donkerder.
+diff --git a/dist/app.js b/dist/app.js
+index d7aa0f0..0f21c2e 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3020,7 +3020,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.133')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.134')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3049,7 +3049,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.133.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.134.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3074,7 +3074,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.133.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.134.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index 4a275ef..cfafabe 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.133'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.134'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 41b5450..3a428dd 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -11,36 +11,36 @@
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.133">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.134">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.133">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.134">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+   <link rel="stylesheet" href="/reader-tools.css">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.133">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.134">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.133">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.134">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.133">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.134">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.133">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.133">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.134">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.134">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.134">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.134">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.134">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.134">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.134">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.134">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,49 +119,50 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.133"></script>
++  <script src="/appearance.js?ui=0.6.134"></script>
+   <script src="/config.js"></script>
+   <script src="/android-bridge.js"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.133"></script>
++  <script src="/todo.js?ui=0.6.134"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.133"></script>
++  <script src="/profile-ui.js?ui=0.6.134"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.133"></script>
++  <script src="/reader-html.js?ui=0.6.134"></script>
+   <script src="/calendar-layout.js"></script>
+-  <script src="/calendar-ui.js?ui=0.6.133"></script>
++  <script src="/calendar-ui.js?ui=0.6.134"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/notes-ui.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.133"></script>
++  <script src="/message-menu.js?ui=0.6.134"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.133"></script>
+-  <script src="/rich-format.js?ui=0.6.133"></script>
+-  <script src="/compose-format.js?ui=0.6.133"></script>
+-  <script src="/google-contacts.js?ui=0.6.133"></script>
+-  <script src="/address-book.js?ui=0.6.133"></script>
+-  <script src="/server-forms.js?ui=0.6.133"></script>
+-  <script src="/mail-services.js?ui=0.6.133"></script>
++  <script src="/local-fonts.js?ui=0.6.134"></script>
++  <script src="/rich-format.js?ui=0.6.134"></script>
++  <script src="/compose-format.js?ui=0.6.134"></script>
++  <script src="/google-contacts.js?ui=0.6.134"></script>
++  <script src="/address-book.js?ui=0.6.134"></script>
++  <script src="/server-forms.js?ui=0.6.134"></script>
++  <script src="/mail-services.js?ui=0.6.134"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.134">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.133"></script>
++  <script src="/app.js?ui=0.6.134"></script>
+ </body>
+ </html>
+diff --git a/dist/mobile-controls.css b/dist/mobile-controls.css
+new file mode 100644
+index 0000000..10ee046
+--- /dev/null
++++ b/dist/mobile-controls.css
+@@ -0,0 +1,30 @@
++/* One shape language for mobile action controls. Keep the existing size,
++   layout, focus treatment and colors; list rows, cards and calendar cells
++   are content, not action chips. Load after all feature stylesheets. */
++@media (max-width:680px) {
++  :is(
++    .btn, .btn-icon, .action-link, .compose-btn, .follow-button,
++    .phone-done, .cc-toggle, .note-join, .note-share-trigger,
++    .gc-more, .todo-more, .calendar-sources-all, .calendar-drawer-manage,
++    .calendar-view-buttons button, .calendar-options > summary,
++    .calendar-drawer-views > button, .calendar-drawer-tools > button,
++    .phone-filters button, .note-views button, .segmented button,
++    .phone-options-body button, .read-aloud button, .writing-assist button,
++    .compose-edit-menu button, .art-switch button, button.response-icon,
++    #compose :is(.rich-preview,.rich-color),
++    .ab :is(#ab-filter,#ab-sender), .ab .ab-tools [data-ab=google]
++  ) { border-radius:9999px !important; }
++
++  input[type=file]::file-selector-button { border-radius:9999px !important; }
++
++  /* Square hit areas become circular; no changes to positioning or size. */
++  :is(#mail-list-pane .phone-new,
++      #calendar-pane [data-calendar-focus=new],
++      #notes-pane [data-note-action=new],
++      #modal .ab [data-ab=new]) { border-radius:50% !important; }
++}
++
++/* The address book enters its own compact layout at 720px. */
++@media (max-width:720px) {
++  .ab .ab-tools [data-ab=new-group] { border-radius:50% !important; }
++}
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 4924399..f6df262 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.133.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.134.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 60631f3..db8f746 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,6 +1,6 @@
+-const CACHE = 'webshade-mail-shell-0.6.133';
++const CACHE = 'webshade-mail-shell-0.6.134';
+ const SHELL = [
+-  '/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
++  '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+   ...['lente_zijde','lente_parel'].flatMap(tone=>
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.133' && ['/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.134' && ['/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 5a1ce38..6e7e6c6 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.133",
++  "version": "0.6.134",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.133",
++      "version": "0.6.134",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 1b819b4..1114bd0 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.133",
++  "version": "0.6.134",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 0de32e6..09b8aa5 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.133 voor Windows 10 en 11 x64
++Webshade Mail 0.6.134 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.133-x64.msi
++Webshade-Mail-Setup-0.6.134-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 3af3ca5..869fa20 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.133.0")]
++[assembly: AssemblyVersion("0.6.134.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-mobile-selection.py b/scripts/test-mobile-selection.py
+index 1c6d01e..a14d7d1 100644
+--- a/scripts/test-mobile-selection.py
++++ b/scripts/test-mobile-selection.py
+@@ -1,4 +1,4 @@
+-"""Regression: selection preserves list and row geometry; contact group remains actionable."""
++"""Regression: stable selection geometry and consistent mobile action shapes."""
+ from functools import partial
+ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+ from pathlib import Path
+@@ -25,14 +25,40 @@ try:
+                   list:document.querySelector('#mail-items').getBoundingClientRect().top,
+                   rows:[...document.querySelectorAll('#mail-items [data-message]')].slice(0,5).map(x=>[x.getBoundingClientRect().top,x.getBoundingClientRect().height,x.querySelector('.mail-copy').getBoundingClientRect().left]),
+                   scroll:document.querySelector('#mail-items').scrollTop})""")
++            def rounded(locator):
++                locator.wait_for()
++                result = locator.evaluate("""el => {
++                    const box = el.getBoundingClientRect();
++                    const radius = getComputedStyle(el).borderTopLeftRadius;
++                    return {width:box.width,height:box.height,radius,
++                        round:radius.endsWith('%') ? parseFloat(radius)>=50 :
++                            parseFloat(radius)>=Math.min(box.width, box.height)/2};
++                }""")
++                assert result['round'], (width, result)
++                return result
++            rounded(page.locator('.phone-filters [data-quick]').first)
++            rounded(page.locator('#mail-list-pane .phone-new'))
+             before = geometry()
+             page.locator('[data-action=phone-options]').click()
+             page.locator('[data-phone-item=phone-select]').click()
+             assert geometry() == before, (width, 'enter', before, geometry())
+             row.locator('input').click()
+             assert geometry() == before, (width, 'select', before, geometry())
++            rounded(page.locator('#selection-actions .btn:visible').first)
+             page.locator('[data-action=phone-select-end]').click()
+             assert geometry() == before, (width, 'exit', before, geometry())
++            page.locator('#app-navigation [data-action=calendar]').click()
++            rounded(page.locator('#calendar-pane [data-calendar-focus=new]'))
++            rounded(page.locator('#calendar-pane [data-calendar-focus=today]'))
++            page.locator('#calendar-pane [data-calendar-focus=menu]').click()
++            rounded(page.locator('.calendar-drawer-views button').first)
++            # Escape closes the drawer without changing the selected view.
++            page.keyboard.press('Escape')
++            page.locator('#app-navigation [data-action=notes]').click()
++            rounded(page.locator('#notes-pane [data-note-action=new]'))
++            rounded(page.locator('#notes-pane [data-note-view=active]'))
++            rounded(page.locator('#notes-pane [data-note-action=import]'))
++            page.locator('#app-navigation [data-action=mail]').click()
+             # Demo intentionally does not expose contacts. Mount the actual
+             # address book in the same mobile viewport, with a stub account/API.
+             source = (Path(__file__).resolve().parents[1] / 'dist/app.js').read_text()
+@@ -51,10 +77,15 @@ try:
+             assert group.locator('span').is_hidden()
+             assert group.get_attribute('aria-label') == 'Nieuwe groep'
+             assert group.locator('svg').is_visible()
++            bounds = rounded(group)
++            assert abs(bounds['width'] - bounds['height']) < 1, (width, bounds)
++            rounded(page.locator('[data-ab=google]'))
++            rounded(page.locator('[data-ab=new]'))
+             group.click()
+             page.locator('.ab-card form').wait_for()
++            rounded(page.locator('.ab-card form .btn:visible').first)
+             page.close()
+-            print(f'{width}px: stable rows and group action')
++            print(f'{width}px: stable rows, rounded mail/calendar/notes/contact actions')
+         browser.close()
+ finally:
+     http.shutdown()
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 8212c08..7f45c89 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.133'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.134'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
