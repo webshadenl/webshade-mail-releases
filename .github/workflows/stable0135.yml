@@ -17,6 +17,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RELEASE_ID: '497791532'
       BUILD_SHA: '402256bdacea744a0926a66cb53b9b219df960ef'
+      MAC_SHA: 'e1c22468623fcc59e2e7d4b426cea1d6ce92c23f'
     steps:
       - name: Wacht op alle drie geteste builds
         shell: bash
@@ -24,9 +25,11 @@ jobs:
           set -euo pipefail
           for n in {1..300}; do
             running=0
-            for id in 51858021313 51858021247 51858021264; do
+            for id in 51858021313 51858021247 51858881945; do
               info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
-              jq -e --arg sha "$BUILD_SHA" '.head_sha==$sha' <<< "$info" >/dev/null
+              expected="$BUILD_SHA"
+              if [[ "$id" == 51858881945 ]]; then expected="$MAC_SHA"; fi
+              jq -e --arg sha "$expected" '.head_sha==$sha' <<< "$info" >/dev/null
               if [[ $(jq -r .status <<< "$info") == completed ]]; then
                 jq -e '.conclusion=="success"' <<< "$info" >/dev/null || { echo "Build $id niet geslaagd"; exit 1; }
               else
@@ -42,14 +45,14 @@ jobs:
           name: mac-zip
           path: mac
           github-token: ${{ github.token }}
-          run-id: 51858021264
+          run-id: 51858881945
           repository: ${{ github.repository }}
       - uses: actions/download-artifact@v4
         with:
           name: mac-dmg
           path: mac
           github-token: ${{ github.token }}
-          run-id: 51858021264
+          run-id: 51858881945
           repository: ${{ github.repository }}
       - uses: actions/download-artifact@v4
         with:
@@ -128,12 +131,15 @@ jobs:
           Android is ondertekend met hetzelfde certificaat als de vorige release. De geautomatiseerde tests en builds zijn geslaagd; de nieuwe Android-splashscreenweergave moet nog op een fysiek toestel worden geverifieerd.
           De Windows-MSI is niet digitaal ondertekend; Windows kan een onbekende uitgever melden. Laat Defender ingeschakeld. De universele macOS-app is een testuitgave: lokaal ondertekend en niet door Apple genotariseerd.
           
-          [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS.txt) · [SHA-256 macOS](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS-macOS-0.6.135.txt) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021313) · [Desktop en browsertests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021247) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021264)
+          [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS.txt) · [SHA-256 macOS](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS-macOS-0.6.135.txt) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021313) · [Desktop en browsertests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021247) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858881945)
           NOTES
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/build/webshade-0.6.135" --jq .object.sha)" = "$BUILD_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/build/webshade-0.6.135" --jq .object.sha)" = "$MAC_SHA"
+          for sha in "$BUILD_SHA" "$MAC_SHA"; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/contents/ci/theme135.patch?ref=$sha" --jq .sha)" = "5be3de830342ba58c1c13cb4bfa239012025f971"
+          done
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.135" >/dev/null 2>&1; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.135 -f sha="$BUILD_SHA"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.135 -f sha="$MAC_SHA"
           fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.135" --jq .object.sha)" = "$BUILD_SHA"
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -f target_commitish="$BUILD_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat notes.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.135" --jq .object.sha)" = "$MAC_SHA"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -f target_commitish="$MAC_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat notes.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.135" and .draft==false and .prerelease==false and (.assets|length)==8)'
