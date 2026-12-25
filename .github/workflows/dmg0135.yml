@@ -1,0 +1,55 @@
+name: Webshade Mail 0.6.135 · aanvullende gecontroleerde macOS DMG
+on:
+  push:
+    branches: ['release/webshade-0.6.135']
+    paths: ['.github/workflows/dmg0135.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  dmg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: '497791532'
+    steps:
+      - name: Wacht op goedgekeurde DMG
+        run: |
+          set -euo pipefail
+          for n in {1..300}; do
+            info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51860634930")
+            jq -e '.head_sha=="159620b502ccd1e88e8739964ccc1a0fb9c0eaa7"' <<< "$info" >/dev/null
+            if [[ $(jq -r .status <<< "$info") == completed ]]; then
+              jq -e '.conclusion=="success"' <<< "$info" >/dev/null
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: dmg
+          github-token: ${{ github.token }}
+          run-id: 51860634930
+          repository: ${{ github.repository }}
+      - name: Voeg de gecontroleerde schijfkopie toe
+        run: |
+          set -euo pipefail
+          cd dmg
+          sha256sum -c SHA256-macOS.txt
+          sha256sum *.dmg > SHA256SUMS-DMG-0.6.135.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -e '.tag_name=="v0.6.135" and .draft==false and .prerelease==false'
+          gh release upload v0.6.135 *.dmg SHA256SUMS-DMG-0.6.135.txt --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .body > notes.md
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('notes.md')
+          s=p.read_text()
+          s=s.replace(' (DMG volgt na controle)', ' · [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-0.6.135-macOS-universal-preview.1.dmg)')
+          s+='\n[SHA-256 DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS-DMG-0.6.135.txt)\n'
+          p.write_text(s)
+          PY
+          gh release edit v0.6.135 --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '{tag_name,draft,prerelease,assets:[.assets[].name]}'
