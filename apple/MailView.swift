@@ -136,14 +136,18 @@ struct LaunchInfo: Decodable {
     }
     private func checkForm(_ n: Int) {
         // Verify the native list without sending font names or the setup token to the log.
+        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              version.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil else {
+            fail("De versie van Webshade Mail ontbreekt of is ongeldig."); return
+        }
         let ready = """
-        Array.from(document.scripts).some(s => s.src.endsWith('/compose-format.js?ui=0.6.132')) &&
-        Array.from(document.styleSheets).some(s => s.href?.endsWith('/compose-format.css?ui=0.6.132')) &&
-        Array.from(document.scripts).some(s => s.src.endsWith('/google-contacts.js?ui=0.6.132')) &&
-        Array.from(document.styleSheets).some(s => s.href?.endsWith('/google-contacts.css?ui=0.6.132')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/compose-format.js?ui=\(version)')) &&
+        Array.from(document.styleSheets).some(s => s.href?.endsWith('/compose-format.css?ui=\(version)')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/google-contacts.js?ui=\(version)')) &&
+        Array.from(document.styleSheets).some(s => s.href?.endsWith('/google-contacts.css?ui=\(version)')) &&
         typeof window.MailGoogleContacts?.open === 'function' &&
-        Array.from(document.scripts).some(s => s.src.endsWith('/mail-services.js?ui=0.6.132')) &&
-        Array.from(document.scripts).some(s => s.src.endsWith('/server-forms.js?ui=0.6.132')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/mail-services.js?ui=\(version)')) &&
+        Array.from(document.scripts).some(s => s.src.endsWith('/server-forms.js?ui=\(version)')) &&
         typeof window.MailServices?.open === 'function' &&
         typeof window.MailServerForms?.form === 'function' &&
         Array.isArray(window.WebshadeFontFamilies) &&
