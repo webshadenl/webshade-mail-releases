@@ -1,8 +1,8 @@
 diff --git a/README.md b/README.md
-index cb5690b..927b47c 100644
+index cb5690b..a2dafb3 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,9 +1,10 @@
+@@ -1,9 +1,11 @@
 -# Webshade Mail 0.6.134
 +# Webshade Mail 0.6.135
  
@@ -13,12 +13,13 @@ index cb5690b..927b47c 100644
 +- Android geeft de werkelijke lichte/donkere systeemstand aan de app door, bij openen, terugkeren en wijziging van de systeemstand.
 +- Bij Volg het apparaat verandert het app-thema direct zonder een profielinstelling te overschrijven.
 +- Ook originele berichtindelingen gebruiken in donker thema donkere berichtkleuren. Via Meer berichtacties zijn de afzenderkleuren per bericht beschikbaar.
++- Zowel het opstartscherm als de systeemranden en het logo volgen het gekozen lichte/donkere thema. De eerste Android-systeemanimatie volgt de apparaatstand.
 +- De handmatige lichte en donkere modi en de bestaande browserweergave blijven behouden.
  
  
  Nieuw: op mobiel opent het agendamenu links de weergaven en agenda’s per account. Het tijdrooster past standaard 08:00–18:00 in beeld; de begin- en eindtijd zijn instelbaar bij Instellingen → Agenda. Andere uren blijven bereikbaar en zijn donkerder.
 diff --git a/dist/android-bridge.js b/dist/android-bridge.js
-index 78c9e90..ed38e2e 100644
+index 78c9e90..3563731 100644
 --- a/dist/android-bridge.js
 +++ b/dist/android-bridge.js
 @@ -148,6 +148,7 @@
@@ -29,6 +30,13 @@ index 78c9e90..ed38e2e 100644
    subscribe('appearance.holidays',detail=>window.MailHoliday?.restoreNative(detail?.enabled,detail?.options));
    window.addEventListener('mail-appearance-change',event=>{
      const enabled=event.detail?.preferences?.reduceMotion;
+@@ -238,5 +239,6 @@
+     if(!['contacts','manageContacts','gmailSettings'].includes(kind))throw failure('NATIVE_METHOD','Deze Google-functie is niet beschikbaar.');
+     return request('googleTools.'+kind);
+   }
++  ready.then(()=>window.MailAppearance?.syncNativeMode?.()).catch(()=>{});
+   window.WebshadeNative=Object.freeze({platform:'android',ready,readyPromise:ready,request,subscribe,saveBlob,authorizeGoogleTools,googleCalendar:Object.freeze({authorize:({selectAccount=false,silent=false,meet=false}={})=>request('googleCalendar.authorize',{selectAccount:selectAccount===true,silent:silent===true,...(meet===true?{meet:true}:{})}),info:()=>request('googleCalendar.info')})});
+ })();
 diff --git a/dist/app.js b/dist/app.js
 index 0f21c2e..7d7e5bd 100644
 --- a/dist/app.js
@@ -122,18 +130,27 @@ index 0f21c2e..7d7e5bd 100644
      if(action==='toggle-cc')return $$('.cc-field').forEach(el=>el.hidden=!el.hidden);
      if(action==='expand-compose'){
 diff --git a/dist/appearance-theme.css b/dist/appearance-theme.css
-index 5f31bcb..49c3504 100644
+index 5f31bcb..5004353 100644
 --- a/dist/appearance-theme.css
 +++ b/dist/appearance-theme.css
-@@ -393,3 +393,6 @@ html[data-high-contrast="true"] #app .app-top .search-wrap:focus-within {
+@@ -393,3 +393,15 @@ html[data-high-contrast="true"] #app .app-top .search-wrap:focus-within {
      outline:none;
    }
  }
 +
 +/* Keep the message frame dark during loading; the document itself controls its palette. */
 +html[data-ui-theme=dark] #message-frame { background:var(--surface); }
++
++/* Match the native launch artwork and keep the text legible in dark mode. */
++html[data-ui-theme=dark] .startup-name { filter:brightness(1.7); }
++html[data-ui-theme=dark] .startup-mail { filter:brightness(1.4); }
++html[data-ui-theme=dark] .startup p { color:var(--muted); }
++@media(prefers-color-scheme:dark) {
++  html:not([data-ui-theme]) .startup { background:#101722;color:#eef4fc; }
++  html:not([data-ui-theme]) .startup p { color:#b3c1d5; }
++}
 diff --git a/dist/appearance.js b/dist/appearance.js
-index a1d1a03..fff6c20 100644
+index a1d1a03..cb4cc74 100644
 --- a/dist/appearance.js
 +++ b/dist/appearance.js
 @@ -24,7 +24,16 @@
@@ -154,12 +171,35 @@ index a1d1a03..fff6c20 100644
    function showIntensity(value){
      document.documentElement.style?.setProperty('--art-fade',String((100-value)/100));
      const label=document.querySelector('[data-art-percent]');
-@@ -385,6 +394,6 @@
+@@ -58,6 +67,13 @@
+       button.setAttribute('aria-pressed',String(!!preset&&Object.entries(preset).every(([key,value])=>prefs[key]===value)));
+     });
+   }
++  let nativeModeSent=null;
++  function syncNativeMode(){
++    const native=window.WebshadeNative;
++    if(native?.platform!=='android'||prefs.theme===nativeModeSent)return;
++    const mode=prefs.theme;nativeModeSent=mode;
++    native.request('app.setAppearanceMode',{mode}).catch(()=>{if(nativeModeSent===mode)nativeModeSent=null;});
++  }
+   function paint(){
+     const root=document.documentElement;
+     root.dataset.uiDensity=prefs.density;root.dataset.uiSize=prefs.textSize;
+@@ -70,7 +86,7 @@
+     root.dataset.reduceMotion=String(prefs.reduceMotion||motion.matches);
+     const themeMeta=document.querySelector('meta[name="theme-color"]');
+     if(themeMeta)themeMeta.setAttribute('content',effectiveTheme()==='dark'?'#111827':'#f6f8fc');
+-    syncControls();
++    syncControls();syncNativeMode();
+   }
+   function notify(persist,artOnly=false){window.dispatchEvent(new CustomEvent('mail-appearance-change',{detail:{preferences:preferences(),theme:effectiveTheme(),persist,artOnly}}));}
+   function applyPreferences(input={},options={}){
+@@ -385,6 +401,6 @@
      const preset=PRESETS[button.dataset.appearancePreset];if(preset){applyPreferences(preset);announce('Je weergave is aangepast.');}
    });
    for(const media of [dark,motion])media.addEventListener('change',()=>{paint();notify(false);});
 -  window.MailAppearance=Object.freeze({preferences,applyPreferences,hydrate,settingsHTML,syncControls,effectiveTheme,defaults:()=>({...DEFAULTS})});
-+  window.MailAppearance=Object.freeze({preferences,applyPreferences,hydrate,settingsHTML,syncControls,effectiveTheme,setDeviceTheme,defaults:()=>({...DEFAULTS})});
++  window.MailAppearance=Object.freeze({preferences,applyPreferences,hydrate,settingsHTML,syncControls,effectiveTheme,setDeviceTheme,syncNativeMode,defaults:()=>({...DEFAULTS})});
    paint();
  })();
 diff --git a/dist/demo.js b/dist/demo.js
@@ -422,18 +462,41 @@ index 1114bd0..1fdc21d 100644
    "type": "module",
    "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
 diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
-index 3e4c2b6..4c515bd 100644
+index 3e4c2b6..833bb75 100644
 --- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
 +++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
-@@ -3,6 +3,7 @@ package nl.webshade.mail;
+@@ -3,7 +3,7 @@ package nl.webshade.mail;
  import android.app.Activity;
  import android.app.AlertDialog;
  import android.content.*;
+-import android.graphics.Color;
 +import android.content.res.Configuration;
- import android.graphics.Color;
  import android.graphics.Typeface;
  import android.net.Uri;
-@@ -251,6 +252,7 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+ import android.net.http.SslError;
+@@ -90,11 +90,12 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+         }else {pendingCalendar=saved.getLong("pendingCalendar",0L);pendingMail=saved.getString("pendingMail","");}
+         if (Build.VERSION.SDK_INT >= 33) unregisterBack = BackApi33.register(this);
+         diagnostics = StartupDiagnostics.get(this); diagnostics.event("UI_CREATE");
+-        root = new FrameLayout(this); root.setBackgroundColor(Color.rgb(244,246,251));
++        root = new FrameLayout(this);
+         root.setOnApplyWindowInsetsListener(MainActivity::applyWebViewInsets);
+         statusPanel = new StartupScreen(this, this::restartRuntime,
+                 () -> { diagnostics.event("USER_CLOSE"); shutdownRuntime(this::finishAndRemoveTask); });
+         root.addView(statusPanel, new FrameLayout.LayoutParams(-1,-1)); setContentView(root);
++        applyNativeTheme(getResources().getConfiguration());
+         // This screen is native so startup failures remain readable even when
+         // the local server or installed WebView provider cannot open.
+         updater = new NativeUpdater(this, responder);
+@@ -131,6 +132,7 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+         showStatus("Het mailscherm wordt geopend…", false);
+         try {
+             webView = new WebView(this); root.addView(webView, 0, new FrameLayout.LayoutParams(-1,-1)); configureWebView();
++            applyNativeTheme(getResources().getConfiguration());
+             webView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+             diagnostics.event("WEBVIEW_READY");
+             return true;
+@@ -251,6 +253,7 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
              attachPageBridgeInternal();
              if (port != null && !destroyed) {
                  diagnostics.event("WEBVIEW_BRIDGE_READY");
@@ -441,11 +504,55 @@ index 3e4c2b6..4c515bd 100644
                  send(object("event", "appearance.holidays", "detail",
                          object("enabled", StartupBrand.holidaysEnabled(this), "options", StartupBrand.options(this))), pageGeneration);
                  if (statusPanel.isLoading()) {
-@@ -499,7 +501,18 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+@@ -373,6 +376,16 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+                             page.failure(id, "BACKGROUND_SYNC_UNAVAILABLE", "De achtergrondsynchronisatie kon niet worden ingesteld.");
+                         }
+                     }
++                    else if (method.equals("app.setAppearanceMode")) {
++                        String mode = args.optString("mode", "");
++                        if (!mode.equals("system") && !mode.equals("light") && !mode.equals("dark")) {
++                            page.failure(id, "APPEARANCE_MODE", "Ongeldige kleurmodus.");
++                            return;
++                        }
++                        getSharedPreferences("appearance", MODE_PRIVATE).edit().putString("colorMode", mode).apply();
++                        applyNativeTheme(getResources().getConfiguration());
++                        page.success(id, new JSONObject());
++                    }
+                     else if (method.equals("app.setReducedMotion") && args.opt("enabled") instanceof Boolean) {
+                         getSharedPreferences("appearance", MODE_PRIVATE).edit().putBoolean("reduceMotion", args.getBoolean("enabled")).apply();
+                         page.success(id, new JSONObject());
+@@ -499,7 +512,46 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
          statusPanel.showFailure(message, runtime == null || !runtime.isStopping());
      }
      @Override public void onRuntimeExit(int code) { if (destroyed) return; if (code == 76) { statusPanel.showUpdate(); updater.installPending(); } }
 -    @Override protected void onResume() { super.onResume(); if (diagnostics != null) diagnostics.event("UI_RESUME"); if (statusPanel != null) statusPanel.refreshMotionPreference(); if (webView != null) webView.onResume(); if (updater != null) updater.onResume(); }
++    // Cache only the selected mode, not the current OS color. A new process
++    // must re-resolve system mode before the first native frame.
++    @SuppressWarnings("deprecation")
++    private void applyNativeTheme(Configuration configuration) {
++        String mode = getSharedPreferences("appearance", MODE_PRIVATE).getString("colorMode", "system");
++        boolean dark = "dark".equals(mode) || (!"light".equals(mode)
++                && (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
++        int background = StartupScreen.background(dark);
++        if (root != null) root.setBackgroundColor(background);
++        if (statusPanel != null) statusPanel.setDarkMode(dark);
++        if (webView != null) webView.setBackgroundColor(background);
++        Window window = getWindow();
++        window.setStatusBarColor(background);
++        window.setNavigationBarColor(background);
++        if (Build.VERSION.SDK_INT >= 30) {
++            WindowInsetsController controller = window.getInsetsController();
++            if (controller != null) {
++                int flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
++                controller.setSystemBarsAppearance(dark ? 0 : flags, flags);
++            }
++        } else {
++            View decor = window.getDecorView();
++            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
++            decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~flags) | (dark ? 0 : flags));
++        }
++    }
++
 +    private void publishSystemTheme(Configuration configuration) {
 +        if (port == null || destroyed) return;
 +        int night = configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -455,12 +562,207 @@ index 3e4c2b6..4c515bd 100644
 +    }
 +    @Override public void onConfigurationChanged(Configuration configuration) {
 +        super.onConfigurationChanged(configuration);
++        applyNativeTheme(configuration);
 +        publishSystemTheme(configuration);
 +    }
-+    @Override protected void onResume() { super.onResume(); publishSystemTheme(getResources().getConfiguration()); if (diagnostics != null) diagnostics.event("UI_RESUME"); if (statusPanel != null) statusPanel.refreshMotionPreference(); if (webView != null) webView.onResume(); if (updater != null) updater.onResume(); }
++    @Override protected void onResume() { super.onResume(); applyNativeTheme(getResources().getConfiguration()); publishSystemTheme(getResources().getConfiguration()); if (diagnostics != null) diagnostics.event("UI_RESUME"); if (statusPanel != null) statusPanel.refreshMotionPreference(); if (webView != null) webView.onResume(); if (updater != null) updater.onResume(); }
      @Override protected void onPause() { clearBack(); if (diagnostics != null) diagnostics.event("UI_PAUSE"); if (webView != null) { try { webView.onPause(); CookieManager.getInstance().flush(); } catch (RuntimeException | LinkageError failure) { diagnostics.failure("UI_LIFECYCLE", failure); } } super.onPause(); }
      @Override protected void onStop() { if (diagnostics != null) diagnostics.event("UI_STOP"); super.onStop(); }
      // Keep references to the platform dispatcher out of the API 26–32 path.
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java b/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java
+index d5c9559..36a4400 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/StartupBrand.java
+@@ -6,6 +6,9 @@ import android.graphics.Bitmap;
+ import android.graphics.BitmapFactory;
+ import android.graphics.Canvas;
+ import android.graphics.Paint;
++import android.graphics.Color;
++import android.graphics.PorterDuff;
++import android.graphics.PorterDuffColorFilter;
+ import android.graphics.drawable.Drawable;
+ import android.os.SystemClock;
+ import android.view.View;
+@@ -22,13 +25,14 @@ import org.json.JSONObject;
+ /** Same clock and original artwork as .startup-brand in the HTML shell. */
+ final class StartupBrand extends View {
+     static final long ANIMATION_LIMIT_MS = 5000;
++    private static final PorterDuffColorFilter DARK_WORD_INK = new PorterDuffColorFilter(Color.rgb(153,187,255), PorterDuff.Mode.SRC_IN);
+     private final Bitmap logo;
+     private final Drawable mail, ornament, extra, lights;
+     private final Holiday theme;
+     private final boolean reduceMotion;
+     private final Paint ink = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+     private long started;
+-    private boolean running;
++    private boolean running, dark;
+ 
+     private static SharedPreferences prefs(Context context) {
+         return context.getSharedPreferences("appearance", Context.MODE_PRIVATE);
+@@ -153,6 +157,13 @@ final class StartupBrand extends View {
+         return theme == Holiday.NONE ? 63 : 100;
+     }
+ 
++    void setDarkMode(boolean value) {
++        if (dark == value) return;
++        dark = value;
++        mail.setColorFilter(dark ? DARK_WORD_INK : null);
++        invalidate();
++    }
++
+     void begin() { started = -1; running = true; invalidate(); }
+     void stop() { running = false; invalidate(); }
+ 
+@@ -188,7 +199,9 @@ final class StartupBrand extends View {
+             canvas.save();
+             canvas.clipRect(115, 0, 480, 111);
+             ink.setAlpha(Math.round(255 * (1 - ease((ms - 2500) / 540f))));
++            if (dark) ink.setColorFilter(DARK_WORD_INK);
+             canvas.drawBitmap(logo, 0, 0, ink);
++            ink.setColorFilter(null);
+             canvas.restore();
+         }
+         if (ms > 2860) {
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/StartupScreen.java b/packaging/android/app/src/main/java/nl/webshade/mail/StartupScreen.java
+index 2aefa59..3cacea9 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/StartupScreen.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/StartupScreen.java
+@@ -25,7 +25,6 @@ final class StartupScreen extends ScrollView {
+     StartupScreen(Context context, Runnable onRetry, Runnable onClose) {
+         super(context);
+         setFillViewport(true);
+-        setBackgroundColor(Color.rgb(244, 246, 251));
+         setOverScrollMode(OVER_SCROLL_NEVER);
+ 
+         LinearLayout viewport = new LinearLayout(context);
+@@ -48,14 +47,12 @@ final class StartupScreen extends ScrollView {
+         title = new TextView(context);
+         title.setTextSize(26);
+         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+-        title.setTextColor(Color.rgb(26, 39, 58));
+         title.setGravity(Gravity.CENTER);
+         if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+         content.addView(title, new LinearLayout.LayoutParams(-1, -2));
+ 
+         message = new TextView(context);
+         message.setTextSize(18);
+-        message.setTextColor(Color.rgb(65, 81, 103));
+         message.setGravity(Gravity.CENTER);
+         message.setLineSpacing(dp(3), 1f);
+         message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+@@ -64,7 +61,6 @@ final class StartupScreen extends ScrollView {
+         content.addView(message, messageLayout);
+ 
+         progress = new ProgressBar(context, null, android.R.attr.progressBarStyleSmall);
+-        progress.setIndeterminateTintList(ColorStateList.valueOf(Color.rgb(39, 98, 232)));
+         progress.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+         LinearLayout.LayoutParams progressLayout = new LinearLayout.LayoutParams(dp(24), dp(24));
+         progressLayout.topMargin = dp(24);
+@@ -72,6 +68,7 @@ final class StartupScreen extends ScrollView {
+ 
+         retry = action(content, "Opnieuw proberen", true, onRetry);
+         close = action(content, "App sluiten", false, onClose);
++        setDarkMode(false);
+         showLoading();
+     }
+ 
+@@ -130,14 +127,8 @@ final class StartupScreen extends ScrollView {
+         button.setText(text);
+         button.setAllCaps(false);
+         button.setTextSize(17);
+-        button.setTextColor(primary ? Color.WHITE : Color.rgb(26, 39, 58));
+         button.setMinHeight(dp(52));
+         button.setPadding(dp(18), dp(12), dp(18), dp(12));
+-        GradientDrawable background = new GradientDrawable();
+-        background.setColor(primary ? Color.rgb(39, 98, 232) : Color.WHITE);
+-        background.setCornerRadius(dp(14));
+-        if (!primary) background.setStroke(dp(1), Color.rgb(174, 186, 206));
+-        button.setBackground(background);
+         button.setOnClickListener(view -> callback.run());
+         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
+         layout.topMargin = dp(14);
+@@ -145,5 +136,26 @@ final class StartupScreen extends ScrollView {
+         return button;
+     }
+ 
++    static int background(boolean dark) { return Color.parseColor(dark ? "#101722" : "#F4F6FB"); }
++
++    void setDarkMode(boolean dark) {
++        setBackgroundColor(background(dark));
++        title.setTextColor(Color.parseColor(dark ? "#EEF4FC" : "#1A273A"));
++        message.setTextColor(Color.parseColor(dark ? "#B3C1D5" : "#415167"));
++        progress.setIndeterminateTintList(ColorStateList.valueOf(Color.parseColor(dark ? "#99BBFF" : "#2762E8")));
++        styleAction(retry, true, dark);
++        styleAction(close, false, dark);
++        logo.setDarkMode(dark);
++    }
++
++    private void styleAction(Button button, boolean primary, boolean dark) {
++        button.setTextColor(Color.parseColor(primary ? (dark ? "#10213B" : "#FFFFFF") : (dark ? "#EEF4FC" : "#1A273A")));
++        GradientDrawable background = new GradientDrawable();
++        background.setColor(Color.parseColor(primary ? (dark ? "#99BBFF" : "#2762E8") : (dark ? "#182231" : "#FFFFFF")));
++        background.setCornerRadius(dp(26));
++        if (!primary) background.setStroke(dp(1), Color.parseColor(dark ? "#6D819D" : "#AEBACE"));
++        button.setBackground(background);
++    }
++
+     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+ }
+diff --git a/packaging/android/app/src/main/res/values-night/startup_colors.xml b/packaging/android/app/src/main/res/values-night/startup_colors.xml
+new file mode 100644
+index 0000000..6a64593
+--- /dev/null
++++ b/packaging/android/app/src/main/res/values-night/startup_colors.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="startup_background">#101722</color>
++    <bool name="startup_light_bars">false</bool>
++</resources>
+diff --git a/packaging/android/app/src/main/res/values-v31/styles.xml b/packaging/android/app/src/main/res/values-v31/styles.xml
+index 217a6d3..b9f0e91 100644
+--- a/packaging/android/app/src/main/res/values-v31/styles.xml
++++ b/packaging/android/app/src/main/res/values-v31/styles.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <style name="AppTheme" parent="BaseAppTheme">
+-        <item name="android:windowSplashScreenBackground">#F4F6FB</item>
++        <item name="android:windowSplashScreenBackground">@color/startup_background</item>
+         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_startup_mail</item>
+     </style>
+ </resources>
+diff --git a/packaging/android/app/src/main/res/values/startup_colors.xml b/packaging/android/app/src/main/res/values/startup_colors.xml
+new file mode 100644
+index 0000000..b7951d5
+--- /dev/null
++++ b/packaging/android/app/src/main/res/values/startup_colors.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="startup_background">#F4F6FB</color>
++    <bool name="startup_light_bars">true</bool>
++</resources>
+diff --git a/packaging/android/app/src/main/res/values/styles.xml b/packaging/android/app/src/main/res/values/styles.xml
+index 3571a50..4940f30 100644
+--- a/packaging/android/app/src/main/res/values/styles.xml
++++ b/packaging/android/app/src/main/res/values/styles.xml
+@@ -3,10 +3,11 @@
+     <style name="BaseAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+         <item name="android:fontFamily">sans</item>
+         <item name="android:colorAccent">#24597D</item>
+-        <item name="android:windowLightStatusBar">true</item>
+-        <item name="android:statusBarColor">#F4F6FB</item>
+-        <item name="android:navigationBarColor">#F4F6FB</item>
+-        <item name="android:windowBackground">#F4F6FB</item>
++        <item name="android:windowLightStatusBar">@bool/startup_light_bars</item>
++        <item name="android:windowLightNavigationBar">@bool/startup_light_bars</item>
++        <item name="android:statusBarColor">@color/startup_background</item>
++        <item name="android:navigationBarColor">@color/startup_background</item>
++        <item name="android:windowBackground">@color/startup_background</item>
+         <item name="android:windowActionModeOverlay">true</item>
+     </style>
+     <style name="AppTheme" parent="BaseAppTheme" />
 diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
 index 09b8aa5..59e9df9 100644
 --- a/packaging/windows/LEES-MIJ.txt
@@ -545,9 +847,18 @@ index 732b034..30b1523 100644
    const h=harness();const waiting=assert.rejects(h.context.WebshadeNative.ready,{code:'NATIVE_UNAVAILABLE'});
    await h.advance(10001);await waiting;assert.equal(h.calls.length,0);h.close();
 diff --git a/test/appearance.test.mjs b/test/appearance.test.mjs
-index 65a4204..cf7204a 100644
+index 65a4204..60166ca 100644
 --- a/test/appearance.test.mjs
 +++ b/test/appearance.test.mjs
+@@ -13,7 +13,7 @@ function harness({storage=new Map(),dark=false,motion=false,blocked=false,dom={}
+     addEventListener(type,listener){events.set(type,listener);},dispatchEvent(event){changes.push(event);events.get(event.type)?.(event);}};
+   context.window=context;vm.createContext(context);vm.runInContext(source,context);
+   context.MailWriting={preferences:()=>({...writing}),applyPreferences:patch=>Object.assign(writing,patch)};
+-  return {api:context.MailAppearance,dataset,storage,writing,changes,media,
++  return {api:context.MailAppearance,context,dataset,storage,writing,changes,media,
+     system(query,matches){const state=media.get(query);state.matches=matches;for(const listener of state.listeners)listener();}};
+ }
+ 
 @@ -45,6 +45,34 @@ test('system theme follows device changes only when selected and system reduced
    assert.equal(h.changes.at(-1).detail.persist,false,'OS preference changes are not profile changes');
  });
@@ -583,6 +894,27 @@ index 65a4204..cf7204a 100644
  test('malformed saved preferences and unavailable storage cannot break the app',()=>{
    const storage=new Map([['webshade.appearance.preferences.v1',JSON.stringify({theme:'<script>',textSize:99,density:null,highContrast:'false',reduceMotion:'yes',extra:'private'})]]);
    const h=harness({storage});assert.equal(h.dataset.uiTheme,'light');assert.equal(h.dataset.uiSize,'normal');assert.equal(h.dataset.uiDensity,'auto');assert.equal(h.dataset.highContrast,'false');
+@@ -144,3 +172,20 @@ test('original preview defaults and choices persist independently by screen widt
+   assert.equal(reopened.api.preferences().mobileOriginal,true);
+   assert.equal(reopened.api.preferences().desktopOriginal,false);
+ });
++
++test('native startup caches the selected theme mode and not the current OS colors',()=>{
++  const h=harness();const calls=[];
++  h.context.WebshadeNative={platform:'android',request:async(method,args)=>calls.push([method,args.mode])};
++  h.api.syncNativeMode();
++  h.api.hydrate({theme:'system'});
++  h.api.setDeviceTheme('dark');
++  h.system('(prefers-color-scheme: dark)',true);
++  h.api.setDeviceTheme('light');
++  h.api.applyPreferences({theme:'dark'});
++  h.api.applyPreferences({theme:'dark',density:'compact'});
++  assert.deepEqual(calls,[
++    ['app.setAppearanceMode','light'],
++    ['app.setAppearanceMode','system'],
++    ['app.setAppearanceMode','dark']
++  ]);
++});
 diff --git a/test/list-navigation.test.mjs b/test/list-navigation.test.mjs
 index d4a97ee..44e0e79 100644
 --- a/test/list-navigation.test.mjs
