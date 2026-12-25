@@ -1,0 +1,581 @@
+diff --git a/README.md b/README.md
+index a2dafb3..53bf855 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,7 @@
+-# Webshade Mail 0.6.135
++# Webshade Mail 0.6.136
+ 
+ ## Verbeteringen
++- De kleurmodus wordt vóór de eerste webweergave ingesteld. Android houdt het splashscreen zichtbaar totdat het mailscherm de juiste kleur heeft toegepast en daadwerkelijk kan tekenen.
+ - Android geeft de werkelijke lichte/donkere systeemstand aan de app door, bij openen, terugkeren en wijziging van de systeemstand.
+ - Bij Volg het apparaat verandert het app-thema direct zonder een profielinstelling te overschrijven.
+ - Ook originele berichtindelingen gebruiken in donker thema donkere berichtkleuren. Via Meer berichtacties zijn de afzenderkleuren per bericht beschikbaar.
+diff --git a/dist/android-bridge.js b/dist/android-bridge.js
+index 3563731..3b0d2b5 100644
+--- a/dist/android-bridge.js
++++ b/dist/android-bridge.js
+@@ -157,11 +157,21 @@
+   // The native launch screen may already have reached the word Mail.
+   // Only align artwork while the local UI is still loading.
+   subscribe('startup.elapsed',detail=>{
+-    if(!Number.isFinite(detail?.ms))return;
+-    const brand=document.querySelector('#startup .startup-brand');
+-    for(const animation of brand?.getAnimations?.({subtree:true})||[]){
+-      animation.currentTime=Math.max(0,Math.min(3400,detail.ms));
++    if(Number.isFinite(detail?.ms)){
++      const brand=document.querySelector('#startup .startup-brand');
++      for(const animation of brand?.getAnimations?.({subtree:true})||[]){
++        animation.currentTime=Math.max(0,Math.min(3400,detail.ms));
++      }
+     }
++    // The device color accompanies this launch message, independently of
++    // earlier events. Acknowledge only after the actual root theme is set.
++    const appearance=window.MailAppearance;
++    if(!appearance||!['light','dark'].includes(detail?.theme))return;
++    appearance.setDeviceTheme(detail.theme);
++    appearance.syncNativeMode?.();
++    const theme=document.documentElement.dataset.uiTheme;
++    if(['light','dark'].includes(theme)&&theme===appearance.effectiveTheme())
++      request('app.startupVisualReady',{theme}).catch(()=>{});
+   });
+   subscribe('speech.voiceschanged',detail=>{voicesRevision++;setVoices(detail?.voices);});
+   subscribe('speech',detail=>{
+diff --git a/dist/app.js b/dist/app.js
+index 7d7e5bd..3680354 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3020,7 +3020,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.135')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.136')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3049,7 +3049,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.135.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.136.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3074,7 +3074,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.135.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.136.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/appearance-bootstrap.js b/dist/appearance-bootstrap.js
+new file mode 100644
+index 0000000..1c3c60d
+--- /dev/null
++++ b/dist/appearance-bootstrap.js
+@@ -0,0 +1,12 @@
++/* Resolve the cached color mode before the first styled frame. */
++(() => {
++  'use strict';
++  let mode='light'; // Match MailAppearance defaults until the profile loads.
++  try{
++    const prefs=JSON.parse(localStorage.getItem('webshade.appearance.preferences.v1'));
++    if(['system','light','dark'].includes(prefs?.theme))mode=prefs.theme;
++  }catch{}
++  const theme=mode==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;
++  document.documentElement.dataset.uiTheme=theme;
++  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#111827':'#f6f8fc');
++})();
+diff --git a/dist/demo.js b/dist/demo.js
+index 199a5dc..f0e6323 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.135'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.136'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index bf8bd08..6fbe13f 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -1,5 +1,5 @@
+ <!doctype html>
+-<html lang="nl" data-text-size="large" data-high-contrast="false" data-ui-density="auto" data-ui-size="normal" data-ui-theme="light" data-ui-accent="blue" data-mail-ready="false">
++<html lang="nl" data-text-size="large" data-high-contrast="false" data-ui-density="auto" data-ui-size="normal" data-ui-accent="blue" data-mail-ready="false">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+@@ -9,38 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
++  <script src="/appearance-bootstrap.js?ui=0.6.136"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.135">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.136">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.135">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.136">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+   <link rel="stylesheet" href="/reader-tools.css">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.135">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.136">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.135">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.136">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.135">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.136">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.135">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.135">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.136">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.136">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.136">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.136">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.136">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.136">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.136">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.136">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -119,50 +120,50 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.135"></script>
++  <script src="/appearance.js?ui=0.6.136"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.135"></script>
++  <script src="/android-bridge.js?ui=0.6.136"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.135"></script>
++  <script src="/todo.js?ui=0.6.136"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.135"></script>
++  <script src="/profile-ui.js?ui=0.6.136"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.135"></script>
++  <script src="/reader-html.js?ui=0.6.136"></script>
+   <script src="/calendar-layout.js"></script>
+-  <script src="/calendar-ui.js?ui=0.6.135"></script>
++  <script src="/calendar-ui.js?ui=0.6.136"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/notes-ui.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.135"></script>
++  <script src="/message-menu.js?ui=0.6.136"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.135"></script>
+-  <script src="/rich-format.js?ui=0.6.135"></script>
+-  <script src="/compose-format.js?ui=0.6.135"></script>
+-  <script src="/google-contacts.js?ui=0.6.135"></script>
+-  <script src="/address-book.js?ui=0.6.135"></script>
+-  <script src="/server-forms.js?ui=0.6.135"></script>
+-  <script src="/mail-services.js?ui=0.6.135"></script>
++  <script src="/local-fonts.js?ui=0.6.136"></script>
++  <script src="/rich-format.js?ui=0.6.136"></script>
++  <script src="/compose-format.js?ui=0.6.136"></script>
++  <script src="/google-contacts.js?ui=0.6.136"></script>
++  <script src="/address-book.js?ui=0.6.136"></script>
++  <script src="/server-forms.js?ui=0.6.136"></script>
++  <script src="/mail-services.js?ui=0.6.136"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.135">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.136">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.135"></script>
++  <script src="/app.js?ui=0.6.136"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 7de51f3..1774fc4 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.135.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.136.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 613bbb2..7621d75 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.135';
++const CACHE = 'webshade-mail-shell-0.6.136';
+ const SHELL = [
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+@@ -34,7 +34,7 @@ const SHELL = [
+   '/icons/holiday-pennants.svg', '/icons/holiday-sinterklaas.svg', '/icons/holiday-snow.svg',
+   '/icons/holiday-sparkles.svg', '/icons/holiday-summer.svg', '/icons/holiday-sun.svg',
+   '/icons/holiday-valentine.svg',
+-  '/styles.css', '/mobile-mail.css', '/soft-background.css', '/app-navigation.css', '/appearance-layout.css', '/appearance-controls.css', '/appearance-theme.css', '/appearance.js', '/accessibility.css', '/startup.js', '/button-labels.js', '/app.js', '/connections.js', '/notifications.js', '/compose-editing.js', '/mail-swipe.js', '/folder-ui.js', '/folder-ui.css', '/settings-help.css', '/settings-help.js', '/icons/webshade-logo.png', '/icons/webshade-mark.png', '/demo.js', '/android-bridge.js', '/desktop-setup.js', '/message-order.js', '/all-inboxes.js', '/todo.js', '/todo.css', '/list-cache.js', '/mail-selection.js', '/mail-selection.css', '/reader-tools.css', '/reader-html.js', '/reader-frame-size.js',
++  '/styles.css', '/mobile-mail.css', '/soft-background.css', '/app-navigation.css', '/appearance-layout.css', '/appearance-controls.css', '/appearance-theme.css', '/appearance-bootstrap.js', '/appearance.js', '/accessibility.css', '/startup.js', '/button-labels.js', '/app.js', '/connections.js', '/notifications.js', '/compose-editing.js', '/mail-swipe.js', '/folder-ui.js', '/folder-ui.css', '/settings-help.css', '/settings-help.js', '/icons/webshade-logo.png', '/icons/webshade-mark.png', '/demo.js', '/android-bridge.js', '/desktop-setup.js', '/message-order.js', '/all-inboxes.js', '/todo.js', '/todo.css', '/list-cache.js', '/mail-selection.js', '/mail-selection.css', '/reader-tools.css', '/reader-html.js', '/reader-frame-size.js',
+   '/writing-engine.js', '/editor-text.js', '/writing-ui.js', '/spell-worker.js', '/read-aloud.js', '/read-aloud.css', '/profile-ui.js', '/profile-ui.css', '/update-ui.js', '/update-ui.css',
+   '/vendor/nl.aff', '/vendor/nl.dic',
+   '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png',
+@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.135' && ['/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.136' && ['/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 624cc57..14568a4 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.135",
++  "version": "0.6.136",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.135",
++      "version": "0.6.136",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 1fdc21d..7ef22a4 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.135",
++  "version": "0.6.136",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+index 833bb75..f7dc02b 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java
+@@ -26,6 +26,7 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+     private volatile String origin;
+     private WebMessagePort port;
+     private int pageGeneration;
++    private int startupVisualGeneration = -1;
+     private NativeFiles files;
+     private NativeUpdater updater;
+     private NativeSpeech speech;
+@@ -248,7 +249,7 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+     }
+ 
+     private void attachPageBridge() {
+-        if (destroyed || startupFailed) return;
++        if (destroyed || startupFailed || port != null) return;
+         try {
+             attachPageBridgeInternal();
+             if (port != null && !destroyed) {
+@@ -258,11 +259,19 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+                         object("enabled", StartupBrand.holidaysEnabled(this), "options", StartupBrand.options(this))), pageGeneration);
+                 if (statusPanel.isLoading()) {
+                     long elapsed = statusPanel.launchElapsed();
+-                    send(object("event", "startup.elapsed", "detail", object("ms", elapsed)), pageGeneration);
+-                    // Reveal the trusted page on the next UI turn. Its own loader
+-                    // remains visible until the mailbox or sign-in page is ready.
++                    // Keep the opaque native splash until the web theme has been
++                    // applied and its first themed visual state is drawable.
+                     final int generation = pageGeneration;
+-                    main.post(() -> revealWebView(generation));
++                    send(object("event", "startup.elapsed", "detail",
++                            object("ms", elapsed, "theme", deviceTheme(getResources().getConfiguration()))), generation);
++                    // A broken page/bridge must offer retry, not reveal a blank frame.
++                    main.postDelayed(() -> {
++                        if (!destroyed && !startupFailed && !pageLoadFailed && generation == pageGeneration
++                                && statusPanel.isLoading()) {
++                            diagnostics.event("WEBVIEW_VISUAL_TIMEOUT");
++                            showStatus("Het mailscherm reageert niet. Probeer het opnieuw; je profiel blijft bewaard.", true);
++                        }
++                    }, 15000L);
+                 }
+             }
+         } catch (RuntimeException | LinkageError failure) {
+@@ -270,6 +279,19 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+             showStatus("Het mailscherm kon niet worden geopend. Probeer het opnieuw; je profiel blijft bewaard.", true);
+         }
+     }
++    private void awaitStartupVisualState(int generation) {
++        if (destroyed || startupFailed || pageLoadFailed || generation != pageGeneration ||
++                webView == null || port == null || !statusPanel.isLoading() ||
++                startupVisualGeneration == generation) return;
++        final WebView view = webView;
++        startupVisualGeneration = generation;
++        view.postVisualStateCallback(generation, new WebView.VisualStateCallback() {
++            @Override public void onComplete(long requestId) {
++                if (view == webView && requestId == generation) revealWebView(generation);
++            }
++        });
++    }
++
+     private void revealWebView(int generation) {
+         if (destroyed || startupFailed || pageLoadFailed || generation != pageGeneration ||
+                 webView == null || port == null || !statusPanel.isLoading()) return;
+@@ -376,6 +398,15 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+                             page.failure(id, "BACKGROUND_SYNC_UNAVAILABLE", "De achtergrondsynchronisatie kon niet worden ingesteld.");
+                         }
+                     }
++                    else if (method.equals("app.startupVisualReady")) {
++                        String theme = args.optString("theme", "");
++                        if (!theme.equals("light") && !theme.equals("dark")) {
++                            page.failure(id, "APPEARANCE_MODE", "Ongeldige kleurmodus.");
++                            return;
++                        }
++                        awaitStartupVisualState(generation);
++                        page.success(id, new JSONObject());
++                    }
+                     else if (method.equals("app.setAppearanceMode")) {
+                         String mode = args.optString("mode", "");
+                         if (!mode.equals("system") && !mode.equals("light") && !mode.equals("dark")) {
+@@ -539,12 +570,14 @@ public final class MainActivity extends Activity implements RuntimeService.Liste
+         }
+     }
+ 
++    private static String deviceTheme(Configuration configuration) {
++        return (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
++                ? "dark" : "light";
++    }
+     private void publishSystemTheme(Configuration configuration) {
+         if (port == null || destroyed) return;
+-        int night = configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+-        if (night != Configuration.UI_MODE_NIGHT_YES && night != Configuration.UI_MODE_NIGHT_NO) return;
+         send(object("event", "appearance.systemTheme", "detail",
+-                object("theme", night == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light")), pageGeneration);
++                object("theme", deviceTheme(configuration))), pageGeneration);
+     }
+     @Override public void onConfigurationChanged(Configuration configuration) {
+         super.onConfigurationChanged(configuration);
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 59e9df9..5382c48 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.135 voor Windows 10 en 11 x64
++Webshade Mail 0.6.136 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.135-x64.msi
++Webshade-Mail-Setup-0.6.136-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 30fda55..bf01bc9 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.135.0")]
++[assembly: AssemblyVersion("0.6.136.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/scripts/test-startup-theme.py b/scripts/test-startup-theme.py
+new file mode 100644
+index 0000000..f346229
+--- /dev/null
++++ b/scripts/test-startup-theme.py
+@@ -0,0 +1,36 @@
++"""Verify the actual mobile-sized first styled frame before the application script runs."""
++from functools import partial
++from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
++from pathlib import Path
++from threading import Thread
++import os
++from playwright.sync_api import sync_playwright
++
++class Quiet(SimpleHTTPRequestHandler):
++    def log_message(self, *_): pass
++
++http = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(Path(__file__).resolve().parents[1] / 'dist')))
++Thread(target=http.serve_forever, daemon=True).start()
++try:
++    with sync_playwright() as p:
++        browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'])
++        for mode, system, expected in [('system', 'dark', 'dark'), ('system', 'light', 'light'), ('dark', 'light', 'dark'), ('light', 'dark', 'light')]:
++            page = browser.new_page(viewport={'width': 390, 'height': 820}, is_mobile=True, has_touch=True, color_scheme=system)
++            page.add_init_script(f"localStorage.setItem('webshade.appearance.preferences.v1', JSON.stringify({{theme:'{mode}'}}))")
++            # Leave only the initial bootstrap and stylesheet, as if the remaining
++            # application scripts were still downloading. No full app can mask the result.
++            page.route('**/*.js*', lambda route: route.continue_() if '/appearance-bootstrap.js' in route.request.url else route.fulfill(status=200, content_type='application/javascript', body=''))
++            page.goto(f'http://127.0.0.1:{http.server_port}')
++            frame = page.evaluate("""() => ({
++              mode: document.documentElement.dataset.uiTheme,
++              root: getComputedStyle(document.documentElement).backgroundColor,
++              startup: getComputedStyle(document.querySelector('#startup')).backgroundColor,
++              scheme: getComputedStyle(document.documentElement).colorScheme
++            })""")
++            color = 'rgb(16, 23, 34)' if expected == 'dark' else 'rgb(243, 245, 249)'
++            assert frame == {'mode': expected, 'root': color, 'startup': color, 'scheme': expected}, (mode, system, frame)
++            page.close()
++            print(f'{mode}/{system}: first styled frame is {expected}')
++        browser.close()
++finally:
++    http.shutdown()
+diff --git a/scripts/test-wizard.py b/scripts/test-wizard.py
+index 3392057..d908884 100644
+--- a/scripts/test-wizard.py
++++ b/scripts/test-wizard.py
+@@ -16,7 +16,7 @@ with sync_playwright() as pw:
+         p.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+         def api(r):
+             path=r.request.url.split('/api/')[1]
+-            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.135'))
++            if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Linde'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.136'))
+             if path=='account-discovery':
+                 searches.append(r.request.post_data_json)
+                 if len(searches)>1:return r.fulfill(json=dict(found=False,message='Vul zelf de servers in.'))
+diff --git a/test/android-bridge.test.mjs b/test/android-bridge.test.mjs
+index 30b1523..411bcb6 100644
+--- a/test/android-bridge.test.mjs
++++ b/test/android-bridge.test.mjs
+@@ -78,6 +78,30 @@ test('system theme events are forwarded only from the trusted Android bridge',as
+   assert.deepEqual(modes,['dark','light']);
+ });
+ 
++test('native startup acknowledges only after the actual web theme is applied',async t=>{
++  const h=harness();t.after(h.close);h.connect();await flush();
++  const root=h.context.document.documentElement;
++  let mode='system';
++  h.context.MailAppearance={
++    setDeviceTheme(device){root.dataset.uiTheme=mode==='system'?device:mode;},
++    effectiveTheme(){return root.dataset.uiTheme;}
++  };
++  h.emit('startup.elapsed',{ms:123,theme:'dark'});await flush();
++  assert.equal(root.dataset.uiTheme,'dark');
++  assert.equal(h.calls.at(-1).method,'app.startupVisualReady');
++  assert.deepEqual(h.calls.at(-1).args,{theme:'dark'});
++  mode='light';h.emit('startup.elapsed',{ms:123,theme:'dark'});await flush();
++  assert.equal(root.dataset.uiTheme,'light');
++  assert.deepEqual(h.calls.at(-1).args,{theme:'light'});
++  const count=h.calls.length;
++  h.emit('startup.elapsed',{ms:123,theme:'invalid'});await flush();
++  assert.equal(h.calls.length,count);
++  h.context.MailAppearance.setDeviceTheme=()=>{};
++  h.context.MailAppearance.effectiveTheme=()=> 'dark';
++  h.emit('startup.elapsed',{ms:123,theme:'dark'});await flush();
++  assert.equal(h.calls.length,count,'Never acknowledge an unapplied root theme');
++});
++
+ test('bridge readiness and pending requests fail within bounds and pagehide closes the port',async()=>{
+   const h=harness();const waiting=assert.rejects(h.context.WebshadeNative.ready,{code:'NATIVE_UNAVAILABLE'});
+   await h.advance(10001);await waiting;assert.equal(h.calls.length,0);h.close();
+diff --git a/test/appearance-bootstrap.test.mjs b/test/appearance-bootstrap.test.mjs
+new file mode 100644
+index 0000000..33b6971
+--- /dev/null
++++ b/test/appearance-bootstrap.test.mjs
+@@ -0,0 +1,30 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFile} from 'node:fs/promises';
++import vm from 'node:vm';
++
++const source=await readFile(new URL('../dist/appearance-bootstrap.js',import.meta.url),'utf8');
++function boot(mode, dark, blocked=false){
++  const root={dataset:{}},meta={};
++  const context={
++    localStorage:{getItem:key=>{assert.equal(key,'webshade.appearance.preferences.v1');if(blocked)throw Error('Storage disabled');return JSON.stringify({theme:mode});}},
++    window:{matchMedia:query=>{assert.equal(query,'(prefers-color-scheme: dark)');return {matches:dark};}},
++    document:{documentElement:root,querySelector:()=>({setAttribute:(key,value)=>meta[key]=value})}
++  };
++  vm.runInNewContext(source,context);return {theme:root.dataset.uiTheme,color:meta.content};
++}
++test('first web frame resolves system and explicit theme modes before the full app loads',()=>{
++  assert.deepEqual(boot('system',true),{theme:'dark',color:'#111827'});
++  assert.deepEqual(boot('system',false),{theme:'light',color:'#f6f8fc'});
++  assert.equal(boot('dark',false).theme,'dark');
++  assert.equal(boot('light',true).theme,'light');
++  assert.equal(boot('invalid',true).theme,'light');
++  assert.equal(boot('dark',true,true).theme,'light');
++});
++test('bootstrap precedes styles and is included in the shell cache',async()=>{
++  const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
++  const sw=await readFile(new URL('../dist/sw.js',import.meta.url),'utf8');
++  assert.ok(html.indexOf('/appearance-bootstrap.js')<html.indexOf('rel="stylesheet"'));
++  assert.doesNotMatch(html.match(/<html[^>]+>/)[0],/data-ui-theme="light"/);
++  assert.match(sw,/'\/appearance-bootstrap.js'/);
++});
+diff --git a/test/startup.test.mjs b/test/startup.test.mjs
+index 05bb548..0fd9eb8 100644
+--- a/test/startup.test.mjs
++++ b/test/startup.test.mjs
+@@ -83,11 +83,14 @@ test('no animation frame or elapsed-time report is required for a cached page',(
+   assert.equal(h.app.inert,false);assert.equal(h.timers.size,0);
+ });
+ 
+-test('native startup reveals the WebView after the trusted bridge connects, without a minimum duration',async()=>{
++test('native startup waits for a themed drawable frame, with bounded failure and no minimum duration',async()=>{
+   const source=await readFile(new URL('../packaging/android/app/src/main/java/nl/webshade/mail/MainActivity.java',import.meta.url),'utf8');
+   const bridge=source.slice(source.indexOf('private void attachPageBridge()'),source.indexOf('private void attachPageBridgeInternal()'));
+-  assert.match(bridge,/port != null[\s\S]*main\.post\(\(\) -> revealWebView\(generation\)\)/);
+-  assert.doesNotMatch(bridge,/postDelayed|MINIMUM_MS/);
++  assert.match(bridge,/startup.elapsed[\s\S]*deviceTheme/);
++  assert.match(bridge,/postVisualStateCallback[\s\S]*onComplete[\s\S]*revealWebView\(generation\)/);
++  assert.match(source,/method.equals\("app.startupVisualReady"\)[\s\S]*awaitStartupVisualState\(generation\)/);
++  assert.doesNotMatch(bridge,/main\.post\(\(\) -> revealWebView|MINIMUM_MS/);
++  assert.match(bridge,/postDelayed[\s\S]*showStatus[\s\S]*15000L/);
+   assert.match(bridge,/generation != pageGeneration/);
+ });
+ 
