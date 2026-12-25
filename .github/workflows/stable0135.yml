@@ -18,38 +18,19 @@ jobs:
       RELEASE_ID: '497791532'
       BUILD_SHA: '402256bdacea744a0926a66cb53b9b219df960ef'
       MAC_SHA: 'e1c22468623fcc59e2e7d4b426cea1d6ce92c23f'
+      FINAL_SHA: '159620b502ccd1e88e8739964ccc1a0fb9c0eaa7'
     steps:
-      - name: Wacht op alle drie geteste builds
-        shell: bash
+      - name: Controleer Android, desktop en de geslaagde universele Mac-ZIP
         run: |
           set -euo pipefail
-          for n in {1..300}; do
-            running=0
-            for id in 51858021313 51858021247 51858881945; do
-              info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
-              expected="$BUILD_SHA"
-              if [[ "$id" == 51858881945 ]]; then expected="$MAC_SHA"; fi
-              jq -e --arg sha "$expected" '.head_sha==$sha' <<< "$info" >/dev/null
-              if [[ $(jq -r .status <<< "$info") == completed ]]; then
-                jq -e '.conclusion=="success"' <<< "$info" >/dev/null || { echo "Build $id niet geslaagd"; exit 1; }
-              else
-                running=1
-              fi
-            done
-            [[ "$running" != 0 ]] || break
-            sleep 30
+          for id in 51858021313 51858021247; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$BUILD_SHA" '.head_sha==$sha and .conclusion=="success"'
           done
-          test "$running" = 0
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51858881945" | jq -e --arg sha "$MAC_SHA" '.head_sha==$sha'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51858881945/jobs" | jq -e '[.jobs[].steps[]|select(.name=="Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit" or (.name=="Run actions/upload-artifact@v4" and .conclusion=="success"))|select(.conclusion=="success")]|length>=2'
       - uses: actions/download-artifact@v4
         with:
           name: mac-zip
-          path: mac
-          github-token: ${{ github.token }}
-          run-id: 51858881945
-          repository: ${{ github.repository }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: mac-dmg
           path: mac
           github-token: ${{ github.token }}
           run-id: 51858881945
@@ -79,7 +60,7 @@ jobs:
           actual={x['name']:x['digest'].removeprefix('sha256:') for x in release['assets']}
           assert all(actual.get(k)==v for k,v in expected.items()),actual
           PY
-          (cd mac && sha256sum -c SHA256-macOS-zip.txt && sha256sum -c SHA256-macOS.txt)
+          (cd mac && sha256sum -c SHA256-macOS-zip.txt)
           python3 - <<'PY'
           from zipfile import ZipFile
           from pathlib import Path
@@ -92,8 +73,8 @@ jobs:
               assert json.loads(mac.read(version))['version']=='0.6.135'
           PY
           cd mac
-          sha256sum *.zip *.dmg > SHA256SUMS-macOS-0.6.135.txt
-          for file in *.zip *.dmg SHA256SUMS-macOS-0.6.135.txt; do
+          sha256sum *.zip > SHA256SUMS-macOS-0.6.135.txt
+          for file in *.zip SHA256SUMS-macOS-0.6.135.txt; do
             name=$(basename "$file")
             existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq ".assets[] | select(.name==\"$name\") | .digest")
             digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
@@ -125,21 +106,69 @@ jobs:
           | Windows x64 | [MSI](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-Setup-0.6.135-x64.msi) |
           | ChromeOS (Linux) | [ChromeOS-pakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-ChromeOS-0.6.135.zip) |
           | Linux en eigen server | [Bronpakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/webshade-mail-0.6.135.zip) |
-          | macOS Intel en Apple Silicon | [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-0.6.135-macOS-universal-preview.1.dmg) · [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-0.6.135-macOS-universal-preview.1.zip) |
+          | macOS Intel en Apple Silicon | [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-0.6.135-macOS-universal-preview.1.zip) (DMG volgt na controle) |
           
           ## Installatie en controles
-          Android is ondertekend met hetzelfde certificaat als de vorige release. De geautomatiseerde tests en builds zijn geslaagd; de nieuwe Android-splashscreenweergave moet nog op een fysiek toestel worden geverifieerd.
+          Android is ondertekend met hetzelfde certificaat als de vorige release. De geautomatiseerde tests voor Android, desktop en de universele Mac-ZIP zijn geslaagd; de nieuwe Android-splashscreenweergave moet nog op een fysiek toestel worden geverifieerd.
           De Windows-MSI is niet digitaal ondertekend; Windows kan een onbekende uitgever melden. Laat Defender ingeschakeld. De universele macOS-app is een testuitgave: lokaal ondertekend en niet door Apple genotariseerd.
           
-          [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS.txt) · [SHA-256 macOS](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS-macOS-0.6.135.txt) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021313) · [Desktop en browsertests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021247) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858881945)
+          [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS.txt) · [SHA-256 macOS](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS-macOS-0.6.135.txt) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021313) · [Desktop en browsertests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858021247) · [macOS ZIP](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51858881945) · [DMG-controle](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51860634930)
           NOTES
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/build/webshade-0.6.135" --jq .object.sha)" = "$MAC_SHA"
-          for sha in "$BUILD_SHA" "$MAC_SHA"; do
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/build/webshade-0.6.135" --jq .object.sha)" = "$FINAL_SHA"
+          for sha in "$BUILD_SHA" "$MAC_SHA" "$FINAL_SHA"; do
             test "$(gh api "repos/$GITHUB_REPOSITORY/contents/ci/theme135.patch?ref=$sha" --jq .sha)" = "5be3de830342ba58c1c13cb4bfa239012025f971"
           done
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.135" >/dev/null 2>&1; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.135 -f sha="$MAC_SHA"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.6.135 -f sha="$FINAL_SHA"
           fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.135" --jq .object.sha)" = "$MAC_SHA"
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -f target_commitish="$MAC_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat notes.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.135" and .draft==false and .prerelease==false and (.assets|length)==8)'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.135" --jq .object.sha)" = "$FINAL_SHA"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -f target_commitish="$FINAL_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat notes.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.135" and .draft==false and .prerelease==false and (.assets|length)==7)'
+
+  dmg:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: '497791532'
+    steps:
+      - name: Wacht op goedgekeurde DMG
+        run: |
+          set -euo pipefail
+          for n in {1..300}; do
+            info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51860634930")
+            jq -e '.head_sha=="159620b502ccd1e88e8739964ccc1a0fb9c0eaa7"' <<< "$info" >/dev/null
+            if [[ $(jq -r .status <<< "$info") == completed ]]; then
+              jq -e '.conclusion=="success"' <<< "$info" >/dev/null
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: dmg
+          github-token: ${{ github.token }}
+          run-id: 51860634930
+          repository: ${{ github.repository }}
+      - name: Voeg de gecontroleerde schijfkopie toe
+        run: |
+          set -euo pipefail
+          cd dmg
+          sha256sum -c SHA256-macOS.txt
+          sha256sum *.dmg > SHA256SUMS-DMG-0.6.135.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -e '.tag_name=="v0.6.135" and .draft==false and .prerelease==false'
+          gh release upload v0.6.135 *.dmg SHA256SUMS-DMG-0.6.135.txt --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .body > notes.md
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('notes.md')
+          s=p.read_text()
+          s=s.replace(' (DMG volgt na controle)', ' · [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/Webshade-Mail-0.6.135-macOS-universal-preview.1.dmg)')
+          s+='\n[SHA-256 DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.135/SHA256SUMS-DMG-0.6.135.txt)\n'
+          p.write_text(s)
+          PY
+          gh release edit v0.6.135 --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '{tag_name,draft,prerelease,assets:[.assets[].name]}'
