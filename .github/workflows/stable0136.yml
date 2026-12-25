@@ -8,7 +8,7 @@ permissions:
   actions: read
 concurrency:
   group: stable-webshade-0136
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           for n in {1..120}; do
             running=0
-            for row in '51862973372 579f927c16ea8d093a5288631dd140e5675c8151' '51863006831 aa3f6564b76a8fbe08c308fa5f03bb24a487f24e' '51863243519 2e551d4c7ac15a8171c4a8384734bd77ca79b69d'; do
+            for row in '51862973372 579f927c16ea8d093a5288631dd140e5675c8151' '51863006831 aa3f6564b76a8fbe08c308fa5f03bb24a487f24e'; do
               read -r id sha <<< "$row"
               info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
               jq -e --arg sha "$sha" '.head_sha==$sha' <<< "$info" >/dev/null
@@ -38,6 +38,9 @@ jobs:
             sleep 30
           done
           test "$running" = 0
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51863243519" | jq -e --arg sha "$FINAL_SHA" '.head_sha==$sha'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51863243519/jobs" | jq -e 'any(.jobs[].steps[]; .name=="Test de ZIP met serverinstellingen, lokale lettertypen en een tijdelijk profiel in WebKit" and .conclusion=="success")'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51863243519/artifacts" | jq -e 'any(.artifacts[]; .name=="mac-zip" and .expired==false)'
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/build/webshade-0.6.136" --jq .object.sha)" = "$FINAL_SHA"
           for sha in 579f927c16ea8d093a5288631dd140e5675c8151 aa3f6564b76a8fbe08c308fa5f03bb24a487f24e "$FINAL_SHA"; do
             test "$(gh api "repos/$GITHUB_REPOSITORY/contents/ci/startup136.patch?ref=$sha" --jq .sha)" = "$PATCH_SHA"
@@ -58,13 +61,6 @@ jobs:
           repository: ${{ github.repository }}
       - uses: actions/download-artifact@v4
         with:
-          name: mac-dmg
-          path: mac
-          github-token: ${{ github.token }}
-          run-id: 51863243519
-          repository: ${{ github.repository }}
-      - uses: actions/download-artifact@v4
-        with:
           name: android-unsigned
           path: android
           github-token: ${{ github.token }}
@@ -77,7 +73,7 @@ jobs:
           release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" | jq -er '[.[]|select(.tag_name=="v0.6.136" and .draft==true and .prerelease==false)] | if length==1 then .[0].id else error("Concept niet uniek") end')
           echo "RELEASE_ID=$release_id" >> "$GITHUB_ENV"
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" | jq -e --arg sha "sha256:$APK_SHA" 'any(.assets[]; .name=="Webshade-Mail-0.6.136-Android.apk" and .digest==$sha)'
-          (cd mac && sha256sum -c SHA256-macOS-zip.txt && sha256sum -c SHA256-macOS.txt)
+          (cd mac && sha256sum -c SHA256-macOS-zip.txt)
           python3 - <<'PY'
           from zipfile import ZipFile
           from pathlib import Path
@@ -91,11 +87,11 @@ jobs:
                   assert json.loads(android.read('package.json'))['version']=='0.6.136'
           PY
           mkdir final
-          cp desktop/Webshade-Mail-Setup-0.6.136-x64.msi desktop/Webshade-Mail-ChromeOS-0.6.136.zip desktop/webshade-mail-0.6.136.zip mac/*.zip mac/*.dmg final/
+          cp desktop/Webshade-Mail-Setup-0.6.136-x64.msi desktop/Webshade-Mail-ChromeOS-0.6.136.zip desktop/webshade-mail-0.6.136.zip mac/*.zip final/
           cd final
           printf '%s  %s\n' "$APK_SHA" Webshade-Mail-0.6.136-Android.apk > SHA256SUMS.txt
-          sha256sum *.msi *.zip *.dmg >> SHA256SUMS.txt
-          for file in *.msi *.zip *.dmg SHA256SUMS.txt; do
+          sha256sum *.msi *.zip >> SHA256SUMS.txt
+          for file in *.msi *.zip SHA256SUMS.txt; do
             name=$(basename "$file")
             existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq ".assets[] | select(.name==\"$name\") | .digest")
             digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
@@ -107,7 +103,7 @@ jobs:
             actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq ".assets[] | select(.name==\"$name\") | .digest")
             test "$actual" = "$digest"
           done
-          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" | jq -e '.draft==true and .prerelease==false and (.assets|length)==7'
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" | jq -e '.draft==true and .prerelease==false and (.assets|length)==6'
       - name: Publiceer als reguliere laatste release
         run: |
           set -euo pipefail
@@ -125,10 +121,10 @@ jobs:
           | Windows x64 | [MSI](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/Webshade-Mail-Setup-0.6.136-x64.msi) |
           | ChromeOS (Linux) | [ChromeOS-pakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/Webshade-Mail-ChromeOS-0.6.136.zip) |
           | Linux en eigen server | [Bronpakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/webshade-mail-0.6.136.zip) |
-          | macOS Intel en Apple Silicon | [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/Webshade-Mail-0.6.136-macOS-universal-preview.1.dmg) · [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/Webshade-Mail-0.6.136-macOS-universal-preview.1.zip) |
+          | macOS Intel en Apple Silicon | [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/Webshade-Mail-0.6.136-macOS-universal-preview.1.zip) (DMG volgt na controle) |
           
           ## Installatie en controles
-          Android is met het oorspronkelijke certificaat ondertekend. De geautomatiseerde tests en builds zijn geslaagd, inclusief de nieuwe controle van het eerste lichte en donkere scherm. De overgang op een fysiek Android-toestel moet nog worden geverifieerd.
+          Android is met het oorspronkelijke certificaat ondertekend. De geautomatiseerde tests, desktopbuilds en universele Mac-ZIP zijn geslaagd, inclusief de nieuwe controle van het eerste lichte en donkere scherm. De overgang op een fysiek Android-toestel moet nog worden geverifieerd.
           De Windows-MSI is niet digitaal ondertekend; Windows kan een onbekende uitgever melden. Laat Defender ingeschakeld. De universele macOS-app is een testuitgave: lokaal ondertekend en niet door Apple genotariseerd.
           
           [SHA-256-controlesommen](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/SHA256SUMS.txt) · [Android](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51862973372) · [Desktop en browsertests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51863006831) · [macOS](https://github.com/webshadenl/webshade-mail-releases/actions/runs/51863243519)
@@ -138,4 +134,51 @@ jobs:
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.6.136" --jq .object.sha)" = "$FINAL_SHA"
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -f target_commitish="$FINAL_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat notes.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.136" and .draft==false and .prerelease==false and (.assets|length)==7)'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e 'select(.tag_name=="v0.6.136" and .draft==false and .prerelease==false and (.assets|length)==6)'
+
+  dmg:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wacht op goedgekeurde DMG
+        run: |
+          set -euo pipefail
+          for n in {1..120}; do
+            info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51863243519")
+            jq -e '.head_sha=="2e551d4c7ac15a8171c4a8384734bd77ca79b69d"' <<< "$info" >/dev/null
+            if [[ $(jq -r .status <<< "$info") == completed ]]; then
+              jq -e '.conclusion=="success"' <<< "$info" >/dev/null
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: dmg
+          github-token: ${{ github.token }}
+          run-id: 51863243519
+          repository: ${{ github.repository }}
+      - name: Voeg de gecontroleerde DMG toe
+        run: |
+          set -euo pipefail
+          cd dmg
+          sha256sum -c SHA256-macOS.txt
+          sha256sum *.dmg > SHA256SUMS-DMG-0.6.136.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.6.136" | jq -e '.draft==false and .prerelease==false'
+          gh release upload v0.6.136 *.dmg SHA256SUMS-DMG-0.6.136.txt --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.6.136" --jq .body > notes.md
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('notes.md')
+          s=p.read_text()
+          s=s.replace(' (DMG volgt na controle)', ' · [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/Webshade-Mail-0.6.136-macOS-universal-preview.1.dmg)')
+          s+='\n[SHA-256 DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/SHA256SUMS-DMG-0.6.136.txt)\n'
+          p.write_text(s)
+          PY
+          gh release edit v0.6.136 --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.6.136" | jq -e '.draft==false and .prerelease==false and (.assets|length)==8'
