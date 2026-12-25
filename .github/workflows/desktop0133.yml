@@ -24,6 +24,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) {throw 'Bron downloaden mislukt'}
           if ((Get-FileHash source.zip).Hash -ne 'e87baaea785024e72cf9c5c4b3e3fd1fb1717cb20c9ca01e010e4de67bc8a98c') {throw 'Onbekend bronbestand'}
           Expand-Archive -Path source.zip -DestinationPath .
+          $patchFile = (Resolve-Path ci/mobile133.patch).Path
+          [IO.File]::WriteAllText($patchFile, [IO.File]::ReadAllText($patchFile).Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
           git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/mobile133.patch
           if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
           $dir='webshade-mail\packaging\windows'
