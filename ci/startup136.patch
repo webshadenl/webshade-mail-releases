@@ -247,6 +247,28 @@ index 7de51f3..1774fc4 100644
      const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
      let disposed=false,profile=null,profileError='';
      const $=selector=>root.querySelector(selector);
+diff --git a/dist/soft-background.css b/dist/soft-background.css
+index f06c850..8cab832 100644
+--- a/dist/soft-background.css
++++ b/dist/soft-background.css
+@@ -20,7 +20,7 @@
+     --wash-shadow: 0 20px 70px #0004;
+   }
+   html[data-ui-theme][data-high-contrast="false"] :is(body,.auth-page,#startup,.app-shell) {
+-    background: var(--mail-wash);
++    background: var(--mail-wash, var(--ui-background));
+   }
+   html[data-ui-theme][data-high-contrast="false"] .auth-card {
+     box-shadow: var(--wash-shadow);
+@@ -48,7 +48,7 @@
+       color: var(--ink);
+     }
+     html[data-ui-theme][data-high-contrast="false"] #workspace.menu-open #sidebar {
+-      background: var(--mail-wash);
++      background: var(--mail-wash, var(--ui-background));
+     }
+   }
+ }
 diff --git a/dist/sw.js b/dist/sw.js
 index 613bbb2..7621d75 100644
 --- a/dist/sw.js
