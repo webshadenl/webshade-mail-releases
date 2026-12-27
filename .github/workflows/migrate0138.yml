@@ -1,0 +1,33 @@
+name: Profielupgrade en snelheidsproef 0.6.138
+on:
+  push:
+    branches: ['build/webshade-0.6.138']
+    paths: ['ci/migrate138.mjs','ci/perf138.patch','.github/workflows/migrate0138.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/webshade-mail-0.6.136.zip -o source.zip
+          echo 'd747e6cec457a135cf8e1804600c09d22b75039cc7636c267cba6ee0fd5e04e8  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          cp -a webshade-mail old136
+          cp -a webshade-mail winfix
+          (cd winfix && patch -p1 --fuzz=0 < ../ci/winui137.patch)
+          (cd webshade-mail && patch -p1 --fuzz=0 < ../ci/perf138.patch)
+          npm ci --prefix webshade-mail --ignore-scripts --no-audit --no-fund
+          ln -s ../webshade-mail/node_modules winfix/node_modules
+          ln -s ../webshade-mail/node_modules old136/node_modules
+          node ci/migrate138.mjs
+          node webshade-mail/scripts/benchmark-offline-search.mjs winfix
+          node webshade-mail/scripts/benchmark-offline-search.mjs webshade-mail
