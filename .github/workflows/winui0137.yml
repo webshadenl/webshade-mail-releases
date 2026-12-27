@@ -5,6 +5,9 @@ on:
     paths: ['ci/book.py','ci/winui137.patch','windows/**','.github/workflows/winui0137.yml']
 permissions:
   contents: read
+concurrency:
+  group: winui-0137
+  cancel-in-progress: true
 jobs:
   tray:
     outputs:
@@ -31,6 +34,8 @@ jobs:
           [IO.File]::WriteAllText($patchFile, [IO.File]::ReadAllText($patchFile).Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
           git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/winui137.patch
           if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          '{"sdk":{"version":"8.0.428","rollForward":"latestPatch"}}' | Set-Content -Encoding utf8 global.json
+          dotnet --version
           dotnet publish webshade-mail\packaging\windows\WinUI\WebshadeMail.csproj -c Release -p:Platform=x64 -o publish
           if ($LASTEXITCODE -ne 0) {throw 'WinUI bouwen mislukt'}
           if (!(Test-Path publish\Microsoft.UI.Xaml.dll) -or !(Test-Path publish\WebshadeMail.exe)) {throw 'WinUI pakket incompleet'}
