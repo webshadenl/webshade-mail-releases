@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import os
+import os, time
 
 class Static(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -29,7 +29,10 @@ try:
         page.on('pageerror',lambda err:errors.append(str(err)))
         page.goto('http://127.0.0.1:'+str(http.server_port))
         page.wait_for_selector('#auth-form')
-        page.wait_for_function('!!navigator.serviceWorker.controller',timeout=20000)
+        for _ in range(200):
+            if page.evaluate('() => Boolean(navigator.serviceWorker.controller)'): break
+            time.sleep(.1)
+        else: raise RuntimeError("De offline cache werd niet actief")
         assert page.evaluate('''() => !window.MailDemo&&!window.MailCalendar&&!window.MailAddressBook&&!window.MailNotes&&!window.jsQR&&!window.qrcode&&!window.WebshadeCalendarCore''')
         assert page.evaluate('''async()=>{const cache=await caches.open("webshade-mail-shell-0.6.138");return !(await cache.match('/api/session'))&&!(await cache.match('/config.js'))}''')
         context.set_offline(True)
