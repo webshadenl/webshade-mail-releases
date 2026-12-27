@@ -345,7 +345,7 @@
 +</Application>
 --- /dev/null
 +++ b/packaging/windows/WinUI/App.xaml.cs
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,47 @@
 +using Microsoft.UI.Xaml;
 +using System;
 +using System.Threading;
@@ -364,7 +364,12 @@
 +        if(Environment.GetEnvironmentVariable("WEBSHADE_STARTUP_TRACE")!="1") return;
 +        try { Console.Error.WriteLine("START " + phase + (error==null?"":" "+error.GetType().Name+" "+error.HResult.ToString("X8"))); } catch(IOException) { }
 +    }
-+    public App() { Trace("app"); InitializeComponent(); }
++    public App()
++    {
++        Trace("app");
++        UnhandledException += (_, e) => Trace("unhandled",e.Exception);
++        InitializeComponent();
++    }
 +    protected override void OnLaunched(LaunchActivatedEventArgs args)
 +    {
 +        var user = WindowsIdentity.GetCurrent().User!.Value;
@@ -389,8 +394,25 @@
 +    }
 +}
 --- /dev/null
++++ b/packaging/windows/WinUI/MainWindow.xaml
+@@ -0,0 +1,14 @@
++<Window x:Class="WebshadeMail.MainWindow"
++    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
++    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++    Title="Webshade Mail">
++    <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
++        <WebView2 x:Name="Mail" Visibility="Collapsed" />
++        <StackPanel x:Name="Loading" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="420">
++            <TextBlock Text="Webshade Mail" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center"/>
++            <ProgressRing x:Name="Progress" IsActive="True" Width="36" Height="36" HorizontalAlignment="Center"/>
++            <TextBlock x:Name="Status" Text="Mail wordt geopend…" TextWrapping="Wrap" TextAlignment="Center"/>
++            <Button x:Name="Retry" Content="Opnieuw proberen" Visibility="Collapsed" HorizontalAlignment="Center" Click="RetryClick"/>
++        </StackPanel>
++    </Grid>
++</Window>
+--- /dev/null
 +++ b/packaging/windows/WinUI/MainWindow.xaml.cs
-@@ -0,0 +1,255 @@
+@@ -0,0 +1,225 @@
 +using System;
 +using System.Diagnostics;
 +using System.IO;
@@ -400,8 +422,6 @@
 +using System.Text.RegularExpressions;
 +using Microsoft.UI.Xaml;
 +using Microsoft.UI.Windowing;
-+using Microsoft.UI.Xaml.Controls;
-+using Microsoft.UI.Xaml.Media;
 +using Microsoft.Web.WebView2.Core;
 +using Windows.UI;
 +using System.Runtime.InteropServices;
@@ -421,44 +441,16 @@
 +    private readonly IntPtr hwnd;
 +    private static readonly Regex LocalStart = new(@"\Ahttp://localhost:3000/?(?:#setup=[a-f0-9]{48})?\z", RegexOptions.CultureInvariant);
 +
-+    private readonly Grid Root = new();
-+    private readonly WebView2 Mail = new() { Visibility = Visibility.Collapsed };
-+    private readonly StackPanel Loading = new() {
-+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-+        Spacing = 16, MaxWidth = 420
-+    };
-+    private readonly ProgressRing Progress = new() {
-+        IsActive = true, Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Center
-+    };
-+    private readonly TextBlock Status = new() {
-+        Text = "Mail wordt geopend…", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center
-+    };
-+    private readonly Button Retry = new() {
-+        Content = "Opnieuw proberen", Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Center
-+    };
-+
 +    public MainWindow(EventWaitHandle signal)
 +    {
 +        App.Trace("window");
-+        Title = "Webshade Mail";
-+        Loading.Children.Add(new TextBlock {
-+            Text = Title, FontSize = 26, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-+            HorizontalAlignment = HorizontalAlignment.Center
-+        });
-+        Loading.Children.Add(Progress);
-+        Loading.Children.Add(Status);
-+        Loading.Children.Add(Retry);
-+        Retry.Click += RetryClick;
-+        Root.Children.Add(Mail);
-+        Root.Children.Add(Loading);
-+        Content = Root;
-+        App.Trace("controls");
++        InitializeComponent();
++        App.Trace("xaml");
 +        reopen = signal;
 +        hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 +        void SetBackground() {
 +            bool dark=Root.ActualTheme==ElementTheme.Dark;
 +            Mail.DefaultBackgroundColor=dark?Color.FromArgb(255,17,24,39):Color.FromArgb(255,246,248,252);
-+            Root.Background=new SolidColorBrush(Mail.DefaultBackgroundColor);
 +        }
 +        SetBackground(); Root.ActualThemeChanged += (_, _) => SetBackground();
 +        AppWindow.Resize(new Windows.Graphics.SizeInt32(1250, 850));
@@ -780,7 +772,7 @@
 +donker thema en alle overige functies moeten op een echte Windows-pc ook worden gecontroleerd.
 --- /dev/null
 +++ b/packaging/windows/WinUI/WebshadeMail.csproj
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,35 @@
 +<Project Sdk="Microsoft.NET.Sdk">
 +  <PropertyGroup>
 +    <OutputType>WinExe</OutputType>
@@ -805,6 +797,16 @@
 +  <ItemGroup>
 +    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
 +  </ItemGroup>
++  <!-- Unpackaged WinUI builds can leave the application's resource index
++       and compiled pages in TargetDir. Ship them beside the executable. -->
++  <Target Name="PublishWinUIResources" AfterTargets="Publish">
++    <ItemGroup>
++      <WinUIResource Include="$(TargetDir)*.pri;$(TargetDir)**\*.xbf" Exclude="$(PublishDir)**\*" />
++    </ItemGroup>
++    <Message Importance="high" Text="WinUI resources: @(WinUIResource)" />
++    <Copy SourceFiles="@(WinUIResource)" DestinationFiles="@(WinUIResource->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
++    <Error Condition="!Exists('$(PublishDir)$(AssemblyName).pri') and !Exists('$(PublishDir)resources.pri')" Text="WinUI application resource index missing" />
++  </Target>
 +</Project>
 --- /dev/null
 +++ b/packaging/windows/WinUI/app.manifest
@@ -920,7 +922,7 @@
 +                with bundle.open(item) as source, target.open("xb") as dest:
 +                    shutil.copyfileobj(source,dest)
 +        root_names={p.name.casefold():p for p in stage.iterdir() if p.is_file()}
-+        if not {"webshademail.exe","microsoft.ui.xaml.dll"} <= set(root_names):
++        if not {"webshademail.exe","microsoft.ui.xaml.dll"} <= set(root_names) or not {"webshademail.pri","resources.pri"}.intersection(root_names):
 +            raise ValueError("Incomplete self-contained WinUI publish: "+str(sorted(root_names)))
 +        # Retain vendor filename case; normalize our executable to the existing shortcut.
 +        if root_names["webshademail.exe"].name!="WebshadeMail.exe":
