@@ -818,7 +818,7 @@
      parser.add_argument("--tray-sha256",required=True,help="Expected SHA-256 of the Windows tray build")
      parser.add_argument("--node-archive", type=Path, help="Previously downloaded official Node ZIP (checksum still checked)")
      parser.add_argument("--cache", type=Path, default=ROOT / "build" / "windows-cache")
-@@ -100,9 +101,32 @@
+@@ -100,9 +101,36 @@
              raise RuntimeError("npm is required on the build computer")
          run([npm, "ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=deps)
          deps_marker.write_text(lock_hash + "\n")
@@ -846,14 +846,18 @@
 +                target.parent.mkdir(parents=True,exist_ok=True)
 +                with bundle.open(item) as source, target.open("xb") as dest:
 +                    shutil.copyfileobj(source,dest)
-+        if not (stage/"WebshadeMail.exe").is_file() or not (stage/"Microsoft.UI.Xaml.dll").is_file():
-+            raise ValueError("Incomplete self-contained WinUI publish")
++        root_names={p.name.casefold():p for p in stage.iterdir() if p.is_file()}
++        if not {"webshademail.exe","microsoft.ui.xaml.dll"} <= set(root_names):
++            raise ValueError("Incomplete self-contained WinUI publish: "+str(sorted(root_names)))
++        # Retain vendor filename case; normalize our executable to the existing shortcut.
++        if root_names["webshademail.exe"].name!="WebshadeMail.exe":
++            root_names["webshademail.exe"].rename(stage/"WebshadeMail.exe")
 +    else:
 +        shutil.copyfile(args.tray,stage/"WebshadeMail.exe")
      for folder in ("server", "dist", "docs"):
          clean_copy(ROOT / folder, app / folder)
      (app / "scripts").mkdir()
-@@ -126,7 +150,7 @@
+@@ -126,7 +154,7 @@
              pass
      notices.extend(["", "Installatie via Windows Installer (MSI).", ""])
      (stage / "DERDEN-LICENTIES.txt").write_text("\r\n".join(notices), encoding="utf-8", newline="")
@@ -862,7 +866,7 @@
      (stage / "installation.json").write_text(json.dumps(run_manifest, indent=2) + "\n")
      payload_files = sorted(p for p in stage.rglob("*") if p.is_file())
      for p in payload_files:
-@@ -136,7 +160,7 @@
+@@ -136,7 +164,7 @@
      (build / "payload-manifest.json").write_text(json.dumps(payload_manifest, indent=2) + "\n")
  
      installer = output / f"Webshade-Mail-Setup-{version}-x64.msi"
@@ -871,7 +875,7 @@
      checksum = sha256(installer)
      installer.with_suffix(".msi.sha256").write_text(f"{checksum}  {installer.name}\n")
      report = {**run_manifest, "installer": installer.name, "bytes": installer.stat().st_size,
-@@ -159,13 +183,14 @@
+@@ -159,13 +187,14 @@
      return prefix + uuid.uuid5(FAMILY, name.casefold()).hex
  
  
@@ -899,7 +903,7 @@
 +    binaries={p for p in seen if p.lower().endswith(('.exe','.dll'))}
 +    require({'runtime/node.exe','WebshadeMail.exe'}<=binaries,'Missing executable')
 +    if mode=='winui3-webview2':
-+        require('Microsoft.UI.Xaml.dll' in binaries and all(not p.startswith(('app/','runtime/')) or p=='runtime/node.exe' for p in binaries),'Unexpected WinUI binaries')
++        require('microsoft.ui.xaml.dll' in {p.casefold() for p in binaries} and all(not p.startswith(('app/','runtime/')) or p=='runtime/node.exe' for p in binaries),'Unexpected WinUI binaries')
 +    else:require(binaries=={'runtime/node.exe','WebshadeMail.exe'},'Unexpected executable')
      require(not any(p.startswith('profile/') or p.endswith(('mail-store.json','desktop-config.json','modules.zip')) for p in seen),'Unexpected profile or recovery file')
  print(f'MSI {version}: {len(files)} bestanden uitgepakt en gecontroleerd, snelkoppelingen, upgrade en profielscheiding correct.')
