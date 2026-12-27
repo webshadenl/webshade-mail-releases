@@ -1,5 +1,16 @@
 --- a/dist/app.js
 +++ b/dist/app.js
+@@ -1786,8 +1786,8 @@
+     window.WebshadeNative?.subscribe?.('mail.pending',checkMailNotice);
+     document.addEventListener('close',()=>{if(pendingReminder)setTimeout(()=>showReminder(),0);if(pendingMailTag)setTimeout(()=>showMailNotice(),0);},true);
+     navigator.serviceWorker?.addEventListener?.('message',e=>{
+-      if(e.data?.type==='webshade-calendar')showReminder(e.data.start);
+-      if(e.data?.type==='webshade-mail')void showMailNotice(e.data.tag);
++      if(e.data?.type==='webshade-calendar'){window.chrome?.webview?.postMessage('mail-notice-focus');showReminder(e.data.start);}
++      if(e.data?.type==='webshade-mail'){window.chrome?.webview?.postMessage('mail-notice-focus');void showMailNotice(e.data.tag);}
+     });
+     const mailTarget=(location.hash||'').match(/^#mail-notice=([0-9a-f]{32}\.[1-9][0-9]{0,9})$/);
+     if(mailTarget){pendingMailTag=mailTarget[1];history.replaceState(null,'',location.pathname+location.search);}
 @@ -3020,7 +3020,7 @@
        <div id="profile-settings"></div></div>`;
      if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
@@ -170,6 +181,17 @@
 +  <script src="/app.js?ui=0.6.137"></script>
  </body>
  </html>
+--- a/dist/notifications.js
++++ b/dist/notifications.js
+@@ -103,7 +103,7 @@
+         }else{
+           const n=new Notification('Webshade Mail',options);
+           if(batch)batch.close=()=>n.close?.();
+-          n.onclick=()=>{window.focus();n.close();if(kind==='calendar')runtime?.showReminder?.(options.data.start);else if(batch)runtime?.showMailNotice?.(mailTags.get([...batch.ids][0]));};
++          n.onclick=()=>{window.chrome?.webview?.postMessage('mail-notice-focus');window.focus();n.close();if(kind==='calendar')runtime?.showReminder?.(options.data.start);else if(batch)runtime?.showMailNotice?.(mailTags.get([...batch.ids][0]));};
+         }
+         shown=true;
+       }catch{}
 --- a/dist/profile-ui.js
 +++ b/dist/profile-ui.js
 @@ -306,7 +306,7 @@
@@ -287,6 +309,19 @@
  
  Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
  ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+@@ -18,8 +18,10 @@
+    bij de klok blijft staan als je het mailvenster sluit. Dubbelklik erop
+    om je mail weer te openen of gebruik opnieuw de snelkoppeling.
+    Rechtsklik en kies Afsluiten om ook de lokale app te stoppen.
+-   Bij één herkenbare Chrome-installatie van de webapp op localhost
+-   opent die app. Anders opent de standaardbrowser.
++   De app opent in een zelfstandig WinUI 3-venster met WebView2.
++   Kies Browserinstellingen overnemen in het systeemvak voor oude
++   apparaatvoorkeuren. Meld opnieuw aan; de bestaande profielmap blijft intact.
++   Microsoft Edge WebView2 Runtime moet aanwezig zijn.
+ 4. Controleer je profiel, accounts en instellingen. De oude programmakopie
+    en snelkoppelingen blijven staan. Gebruik de twee versies niet tegelijk.
+    Open een oude versie die door Defender is geblokkeerd niet.
 --- a/packaging/windows/WebshadeMail.cs
 +++ b/packaging/windows/WebshadeMail.cs
 @@ -9,7 +9,7 @@
@@ -364,7 +399,7 @@
 +</Window>
 --- /dev/null
 +++ b/packaging/windows/WinUI/MainWindow.xaml.cs
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,218 @@
 +using System;
 +using System.Diagnostics;
 +using System.IO;
@@ -491,7 +526,8 @@
 +                };
 +                core.NewWindowRequested += (_, e) => {
 +                    e.Handled = true;
-+                    if (e.IsUserInitiated || IsGoogleAuth(e.Uri)) OpenExternal(e.Uri);
++                    if(IsLocal(e.Uri)){ShowMail();core.Navigate(e.Uri);}
++                    else if (e.IsUserInitiated || IsGoogleAuth(e.Uri)) OpenExternal(e.Uri);
 +                };
 +                core.PermissionRequested += (_, e) => {
 +                    if (!IsLocal(e.Uri)) e.State = CoreWebView2PermissionState.Deny;
@@ -505,7 +541,11 @@
 +                core.ProcessFailed += (_, _) => Dispatch(() => Fail("Het mailvenster is onverwacht gestopt. Probeer opnieuw."));
 +                core.WebMessageReceived += (_, e) => {
 +                    if (IsLocal(e.Source)) {
-+                        try { if (e.TryGetWebMessageAsString() == "mail-ui-ready") Reveal(); } catch { }
++                        try {
++                            var message=e.TryGetWebMessageAsString();
++                            if(message=="mail-ui-ready"){Reveal();Console.WriteLine("WEBVIEW_READY");}
++                            else if(message=="mail-notice-focus")ShowMail();
++                        } catch { }
 +                    }
 +                };
 +                // Register before navigation; only the main local page can signal readiness.
@@ -746,18 +786,19 @@
      cwd:root,env,stdio:['pipe','pipe','pipe'],windowsHide:!gui
    });
    processes.push(p);
-@@ -51,6 +52,10 @@
+@@ -51,6 +52,11 @@
  try{
    const first=start(true);
    await until(live,'GUI server ready');
 +  if(native){
 +    await until(()=>existsSync(join(temp,'Webshade Mail','webview2','Default','Preferences')),'WinUI WebView2 profile created');
++    await until(()=>first.log.includes('WEBVIEW_READY'),'WinUI actual mail view ready');
 +    assert.ok(existsSync(join(root,'Microsoft.UI.Xaml.dll')));
 +  }
    const headers={origin,'content-type':'application/json'};
    const r=await fetch(origin+'/api/setup',{method:'POST',headers,
      body:JSON.stringify({name:'Tray test',token:config.setupToken,password:randomBytes(24).toString('hex')})});
-@@ -68,6 +73,7 @@
+@@ -68,6 +74,7 @@
    await delay(1000);
    assert.ok(await live());
    assert.doesNotMatch(control.log,/MAIL_OPEN_FAILED/);
@@ -950,3 +991,54 @@
  
    // Reading mail never starts provider work. This small, local-only endpoint
    // lets the UI refresh its saved view only after persisted mail has changed.
+--- /dev/null
++++ b/test/windows-winui.test.mjs
+@@ -0,0 +1,48 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {mkdtemp,rm,readFile} from 'node:fs/promises';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {once} from 'node:events';
++import {randomBytes} from 'node:crypto';
++import {runInNewContext} from 'node:vm';
++import {createApp,readConfig} from '../server/index.mjs';
++
++test('WinUI Gmail OAuth supports system browser cookie separation, one-time state and logout revocation',async t=>{
++  const dir=await mkdtemp(join(tmpdir(),'winui-oauth-'));
++  const config=readConfig({DATA_DIR:join(dir,'profile'),PROFILE_STATE_FILE:join(dir,'selection.json'),ENCRYPTION_KEY:randomBytes(32).toString('hex'),SETUP_TOKEN:'test-only-setup',GOOGLE_CLIENT_ID:'test-client',GOOGLE_CLIENT_SECRET:'test-secret',WEBSHADE_NATIVE_LAUNCHER:'1',WEBSHADE_DESKTOP_ID:randomBytes(24).toString('hex'),PUBLIC_ORIGIN:'http://localhost:3000'});
++  const app=createApp({config});const server=app.listen(0,'127.0.0.1');await once(server,'listening');
++  t.after(async()=>{await app.locals.syncManager.stop();await new Promise(resolve=>{server.closeAllConnections();server.close(resolve)});await rm(dir,{recursive:true,force:true})});
++  const base='http://127.0.0.1:'+server.address().port;
++  const setup=await fetch(base+'/api/setup',{method:'POST',headers:{origin:config.origin,'content-type':'application/json'},body:JSON.stringify({name:'Tester',password:'Test-only-password-123',token:config.setupToken})});
++  assert.equal(setup.status,201);const cookie=setup.headers.get('set-cookie').split(';')[0],csrf=(await setup.json()).csrfToken;
++  async function begin(){
++    const r=await fetch(base+'/api/oauth/gmail/start?desktop=winui',{headers:{cookie},redirect:'manual'});
++    assert.equal(r.status,302);const url=new URL(r.headers.get('location'));
++    assert.equal(url.origin,'https://accounts.google.com');
++    assert.equal(url.searchParams.get('code_challenge_method'),'S256');
++    return url.searchParams.get('state');
++  }
++  const callback=state=>fetch(base+'/api/oauth/gmail/callback?error=access_denied&state='+state,{redirect:'manual',headers:{'sec-fetch-site':'cross-site'}});
++  const state=await begin();
++  assert.equal((await callback('not-a-valid-state')).status,401);
++  const external=await callback(state);assert.equal(external.status,400);assert.match(await external.text(),/niet gekoppeld/);
++  assert.equal((await callback(state)).status,401);
++  const next=await begin();
++  const logout=await fetch(base+'/api/logout',{method:'POST',headers:{cookie,origin:config.origin,'x-csrf-token':csrf,'content-type':'application/json'},body:'{}'});
++  assert.equal(logout.status,200);
++  assert.equal((await callback(next)).status,400);
++  assert.equal((await callback(next)).status,401);
++});
++test('Browser preference transfer exports only allowlisted keys and rejects unknown imported keys',async()=>{
++  const keys=new Map([['webshade-mail-todo-v1','{"enabled":true}'],['wm_session','secret'],['webshade-notices-v1-settings','{"mail":true}']]);
++  let blob;const elements={export:{},import:{files:[]},apply:{},status:{}};
++  const context={document:{getElementById:id=>elements[id],createElement:()=>({click(){}})},localStorage:{getItem:key=>keys.get(key)??null,setItem:(key,value)=>keys.set(key,value),removeItem:key=>keys.delete(key)},URL:{createObjectURL:value=>(blob=value,'blob:test'),revokeObjectURL(){}},Blob,setTimeout:()=>{}};
++  runInNewContext(await readFile(new URL('../dist/windows-preferences.js',import.meta.url),'utf8'),context);
++  elements.export.onclick();const saved=JSON.parse(await blob.text());
++  assert.equal(saved.values['wm_session'],undefined);assert.equal(Object.keys(saved.values).length,2);
++  const input=data=>{elements.import.files=[{size:JSON.stringify(data).length,text:async()=>JSON.stringify(data)}]};
++  input({...saved,values:{'wm_session':'bad'}});await elements.apply.onclick();assert.equal(keys.get('wm_session'),'secret');assert.match(elements.status.textContent,/Ongeldig/);
++  keys.delete('webshade-mail-todo-v1');input(saved);await elements.apply.onclick();
++  assert.equal(keys.get('webshade-mail-todo-v1'),'{"enabled":true}');assert.match(elements.status.textContent,/2 voorkeuren/);
++});
