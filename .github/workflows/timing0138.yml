@@ -1,0 +1,44 @@
+name: Vergelijk WinUI 0.6.137 en 0.6.138
+on:
+  push:
+    branches: ['build/webshade-0.6.138']
+    paths: ['ci/start-times.mjs','.github/workflows/timing0138.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2025
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Meet eerste start en drie herstarts per versie op dezelfde machine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/webshade-mail-0.6.136.zip -o source.zip
+          if ((Get-FileHash source.zip).Hash -ne 'd747e6cec457a135cf8e1804600c09d22b75039cc7636c267cba6ee0fd5e04e8') {throw 'Onbekend bronbestand'}
+          '{"sdk":{"version":"8.0.428","rollForward":"latestPatch"}}' | Set-Content -Encoding utf8 global.json
+          foreach ($rev in @('winui137','perf138')) {
+            Expand-Archive -Path source.zip -DestinationPath $rev
+            $patchFile = (Resolve-Path "ci/$rev.patch").Path
+            [IO.File]::WriteAllText($patchFile, [IO.File]::ReadAllText($patchFile).Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+            git -c core.autocrlf=false apply --directory="$rev/webshade-mail" --whitespace=nowarn "ci/$rev.patch"
+            if ($LASTEXITCODE -ne 0) {throw 'Patch mislukt'}
+            dotnet publish "$rev/webshade-mail/packaging/windows/WinUI/WebshadeMail.csproj" -c Release -p:Platform=x64 -o "$rev/qa"
+            if ($LASTEXITCODE -ne 0) {throw 'WinUI bouwen mislukt'}
+            Move-Item "$rev/webshade-mail" "$rev/qa/app"
+            Copy-Item "$rev/qa/app/packaging/windows/Webshade-Mail.ico" "$rev/qa/"
+            New-Item -ItemType Directory -Path "$rev/qa/runtime" | Out-Null
+            Copy-Item (Get-Command node.exe).Source "$rev/qa/runtime/node.exe"
+            npm ci --prefix "$rev/qa/app" --ignore-scripts --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) {throw 'Dependencies'}
+          }
+          node ci/start-times.mjs winui137/qa perf138/qa
