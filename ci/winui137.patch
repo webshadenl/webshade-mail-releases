@@ -340,7 +340,7 @@
 +        {
 +            reopen?.Dispose();
 +            // No profile details or command output in error dialogs.
-+            System.Windows.Forms.MessageBox.Show("Webshade Mail kon niet starten. Sluit een oudere versie en probeer opnieuw.", "Webshade Mail");
++            NativeTray.MessageBox(IntPtr.Zero,"Webshade Mail kon niet starten. Sluit een oudere versie en probeer opnieuw.", "Webshade Mail",0x10);
 +            Exit();
 +        }
 +    }
@@ -364,7 +364,7 @@
 +</Window>
 --- /dev/null
 +++ b/packaging/windows/WinUI/MainWindow.xaml.cs
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,213 @@
 +using System;
 +using System.Diagnostics;
 +using System.IO;
@@ -375,8 +375,6 @@
 +using Microsoft.UI.Xaml;
 +using Microsoft.UI.Windowing;
 +using Microsoft.Web.WebView2.Core;
-+using Forms = System.Windows.Forms;
-+using Drawing = System.Drawing;
 +using Windows.UI;
 +using System.Runtime.InteropServices;
 +
@@ -387,9 +385,7 @@
 +    private const string Origin = "http://localhost:3000";
 +    private readonly string home = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")!, "Webshade Mail");
 +    private readonly EventWaitHandle reopen;
-+    private readonly Forms.NotifyIcon tray = new();
-+    private readonly Forms.ContextMenuStrip menu = new();
-+    private readonly Drawing.Icon icon;
++    private readonly NativeTray tray;
 +    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 +    private Process? launcher;
 +    private bool ready, stopping, exiting, navigating, initialized, initializing, backendFailed;
@@ -410,17 +406,14 @@
 +        AppWindow.Resize(new Windows.Graphics.SizeInt32(1250, 850));
 +        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Webshade-Mail.ico"));
 +        AppWindow.Closing += (_, e) => { if (!exiting) { e.Cancel = true; AppWindow.Hide(); } };
-+        icon = new Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "Webshade-Mail.ico"), 32, 32);
-+        tray.Icon = icon; tray.Text = "Webshade Mail";
-+        menu.Items.Add("Webshade Mail openen", null, (_, _) => Dispatch(ShowMail));
-+        menu.Items.Add("Vernieuwen", null, (_, _) => Dispatch(() => { if (initialized) { ShowMail(); Mail.CoreWebView2.Reload(); } }));
-+        menu.Items.Add("Browserinstellingen overnemen", null, (_, _) => Dispatch(Migrate));
-+        menu.Items.Add("Openen in browser", null, (_, _) => Dispatch(() => OpenExternal(Origin + "/")));
-+        menu.Items.Add(new Forms.ToolStripSeparator());
-+        menu.Items.Add("Afsluiten", null, (_, _) => Dispatch(Quit));
-+        tray.ContextMenuStrip = menu;
-+        tray.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Dispatch(ShowMail); };
-+        tray.Visible = true;
++        tray = new NativeTray(hwnd,Path.Combine(AppContext.BaseDirectory, "Webshade-Mail.ico"));
++        tray.Open=()=>Dispatch(ShowMail);
++        tray.AddItem("Webshade Mail openen",()=>Dispatch(ShowMail));
++        tray.AddItem("Vernieuwen",()=>Dispatch(()=>{if(initialized){ShowMail();Mail.CoreWebView2.Reload();}}));
++        tray.AddItem("Browserinstellingen overnemen",()=>Dispatch(Migrate));
++        tray.AddItem("Openen in browser",()=>Dispatch(()=>OpenExternal(Origin+"/")));
++        tray.AddItem("",null);
++        tray.AddItem("Afsluiten",()=>Dispatch(Quit));
 +        timer.Tick += (_, _) => CheckStatus();
 +        timer.Start();
 +        StartBackend();
@@ -465,7 +458,7 @@
 +    private void HandleStatus(string line)
 +    {
 +        if (line == "MAIL_READY") { ready = true; _ = OpenPending(); }
-+        else if (line == "MAIL_BUSY") { stopping = false; tray.Text = "Webshade Mail"; tray.ShowBalloonTip(5000, "Webshade Mail", "Er loopt nog een bewerking. Probeer straks opnieuw af te sluiten.", Forms.ToolTipIcon.Info); }
++        else if (line == "MAIL_BUSY") { stopping = false; tray.Text = "Webshade Mail"; tray.Balloon("Er loopt nog een bewerking. Probeer straks opnieuw af te sluiten."); }
 +        else if (line == "MAIL_OPEN_FAILED") Fail("Openen is niet gelukt. Probeer opnieuw.");
 +        else if (line.StartsWith("MAIL_URL ", StringComparison.Ordinal))
 +        {
@@ -539,7 +532,7 @@
 +        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.UserInfo.Length != 0 ||
 +            (u.Scheme != "https" && u.Scheme != "http" && u.Scheme != "mailto")) return;
 +        try { Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
-+        catch { Forms.MessageBox.Show("De koppeling kon niet worden geopend.", "Webshade Mail"); }
++        catch { NativeTray.MessageBox(IntPtr.Zero,"De koppeling kon niet worden geopend.", "Webshade Mail",0x30); }
 +    }
 +    private void Reveal()
 +    {
@@ -570,20 +563,114 @@
 +    {
 +        if (stopping) return;
 +        if (launcher == null || launcher.HasExited) { ExitApp(); return; }
-+        if (!ready) { tray.ShowBalloonTip(3000, "Webshade Mail", "Wacht tot de app is gestart.", Forms.ToolTipIcon.Info); return; }
++        if (!ready) { tray.Balloon("Wacht tot de app is gestart."); return; }
 +        stopping = true; tray.Text = "Webshade Mail wordt afgesloten";
 +        try { launcher.StandardInput.WriteLine("stop"); launcher.StandardInput.Flush(); }
 +        catch { stopping = false; }
 +    }
 +    private void ExitApp()
 +    {
-+        exiting = true; timer.Stop(); tray.Visible = false;
-+        Mail.Close(); tray.Dispose(); menu.Dispose(); icon.Dispose(); reopen.Dispose(); launcher?.Dispose();
++        exiting = true; timer.Stop();
++        Mail.Close(); tray.Dispose(); reopen.Dispose(); launcher?.Dispose();
 +        Close(); Application.Current.Exit();
 +    }
 +    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
 +    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
 +    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
++}
+--- /dev/null
++++ b/packaging/windows/WinUI/NativeTray.cs
+@@ -0,0 +1,91 @@
++using System;
++using System.Runtime.InteropServices;
++using System.Collections.Generic;
++
++namespace WebshadeMail;
++
++// Native notification-area integration, independent of WinForms/WPF.
++internal sealed class NativeTray : IDisposable
++{
++    private const uint Callback=0x8000+101;
++    private const uint Add=0, Modify=1, Delete=2;
++    private const uint Message=1, Icon=2, Tip=4, Info=16;
++    private readonly IntPtr hwnd, icon;
++    private readonly Subclass callback;
++    private readonly List<(string Label, Action? Action)> items=new();
++    private Data data;
++    private readonly uint taskbarCreated;
++    private bool disposed;
++
++    internal NativeTray(IntPtr hwnd,string path)
++    {
++        this.hwnd=hwnd;
++        icon=LoadImage(IntPtr.Zero,path,1,32,32,0x10);
++        if(icon==IntPtr.Zero)throw new InvalidOperationException("App icon missing");
++        data=new Data { size=(uint)Marshal.SizeOf<Data>(), hwnd=hwnd, id=1,flags=Message|Icon|Tip,
++            callback=Callback,icon=icon,tip="Webshade Mail", info="",infoTitle=""};
++        callback=WndProc;
++        taskbarCreated=RegisterWindowMessage("TaskbarCreated");
++        if(!SetWindowSubclass(hwnd,callback,(UIntPtr)1,UIntPtr.Zero) || !ShellNotify(Add,ref data))
++        { RemoveWindowSubclass(hwnd,callback,(UIntPtr)1);DestroyIcon(icon);throw new InvalidOperationException("Tray unavailable"); }
++    }
++    internal Action? Open {get;set;}
++    internal void AddItem(string label,Action? action) => items.Add((label,action));
++    internal string Text { set { data.tip=value.Length>127?value[..127]:value; data.flags=Tip;ShellNotify(Modify,ref data); } }
++    internal void Balloon(string text) { data.flags=Info;data.info=text;data.infoTitle="Webshade Mail";data.infoFlags=1;ShellNotify(Modify,ref data); }
++    private IntPtr WndProc(IntPtr h,uint msg,UIntPtr w,IntPtr l,UIntPtr id,UIntPtr reference)
++    {
++        if(msg==taskbarCreated) { data.flags=Message|Icon|Tip;ShellNotify(Add,ref data); }
++        if(msg==Callback)
++        {
++            if(l.ToInt64()==0x203) Open?.Invoke();
++            if(l.ToInt64()==0x205 || l.ToInt64()==0x7B) ShowMenu();
++            return IntPtr.Zero;
++        }
++        return DefSubclassProc(h,msg,w,l);
++    }
++    private void ShowMenu()
++    {
++        IntPtr menu=CreatePopupMenu();
++        if(menu==IntPtr.Zero)return;
++        try {
++            for(int i=0;i<items.Count;i++) AppendMenu(menu,items[i].Action==null?0x800u:0u,(UIntPtr)(uint)(i+1),items[i].Label);
++            GetCursorPos(out var pt);SetForegroundWindow(hwnd);
++            uint choice=TrackPopupMenu(menu,0x100u|0x2u,pt.X,pt.Y,0,hwnd,IntPtr.Zero);
++            if(choice>0&&choice<=items.Count)items[(int)choice-1].Action?.Invoke();
++            PostMessage(hwnd,0,UIntPtr.Zero,IntPtr.Zero);
++        } finally {DestroyMenu(menu);}
++    }
++    public void Dispose()
++    {
++        if(disposed)return;disposed=true;
++        ShellNotify(Delete,ref data);RemoveWindowSubclass(hwnd,callback,(UIntPtr)1);DestroyIcon(icon);
++    }
++    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
++    private struct Data {
++        public uint size;public IntPtr hwnd;public uint id,flags,callback;public IntPtr icon;
++        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string tip;
++        public uint state,stateMask;
++        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=256)]public string info;
++        public uint version;
++        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=64)]public string infoTitle;
++        public uint infoFlags;public Guid guid;public IntPtr balloonIcon;
++    }
++    [StructLayout(LayoutKind.Sequential)]private struct Point{public int X,Y;}
++    private delegate IntPtr Subclass(IntPtr hwnd,uint msg,UIntPtr wParam,IntPtr lParam,UIntPtr id,UIntPtr reference);
++    [DllImport("shell32.dll",EntryPoint="Shell_NotifyIconW",CharSet=CharSet.Unicode)]private static extern bool ShellNotify(uint action,ref Data data);
++    [DllImport("comctl32.dll")]private static extern bool SetWindowSubclass(IntPtr hwnd,Subclass proc,UIntPtr id,UIntPtr reference);
++    [DllImport("comctl32.dll")]private static extern bool RemoveWindowSubclass(IntPtr hwnd,Subclass proc,UIntPtr id);
++    [DllImport("comctl32.dll")]private static extern IntPtr DefSubclassProc(IntPtr hwnd,uint msg,UIntPtr w,IntPtr l);
++    [DllImport("user32.dll",EntryPoint="LoadImageW",CharSet=CharSet.Unicode)]private static extern IntPtr LoadImage(IntPtr instance,string name,uint type,int x,int y,uint flags);
++    [DllImport("user32.dll")]private static extern bool DestroyIcon(IntPtr icon);
++    [DllImport("user32.dll")]private static extern IntPtr CreatePopupMenu();
++    [DllImport("user32.dll",EntryPoint="AppendMenuW",CharSet=CharSet.Unicode)]private static extern bool AppendMenu(IntPtr menu,uint flags,UIntPtr id,string text);
++    [DllImport("user32.dll")]private static extern bool DestroyMenu(IntPtr menu);
++    [DllImport("user32.dll")]private static extern bool GetCursorPos(out Point pt);
++    [DllImport("user32.dll")]private static extern uint TrackPopupMenu(IntPtr menu,uint flags,int x,int y,int reserved,IntPtr hwnd,IntPtr rect);
++    [DllImport("user32.dll")]private static extern bool SetForegroundWindow(IntPtr hwnd);
++    [DllImport("user32.dll",EntryPoint="PostMessageW")]private static extern bool PostMessage(IntPtr hwnd,uint msg,UIntPtr w,IntPtr l);
++    [DllImport("user32.dll",EntryPoint="RegisterWindowMessageW",CharSet=CharSet.Unicode)]private static extern uint RegisterWindowMessage(string name);
++    [DllImport("user32.dll",EntryPoint="MessageBoxW",CharSet=CharSet.Unicode)]internal static extern int MessageBox(IntPtr hwnd,string message,string caption,uint type);
 +}
 --- /dev/null
 +++ b/packaging/windows/WinUI/README.md
@@ -615,7 +702,7 @@
 +donker thema en alle overige functies moeten op een echte Windows-pc ook worden gecontroleerd.
 --- /dev/null
 +++ b/packaging/windows/WinUI/WebshadeMail.csproj
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,24 @@
 +<Project Sdk="Microsoft.NET.Sdk">
 +  <PropertyGroup>
 +    <OutputType>WinExe</OutputType>
@@ -625,7 +712,6 @@
 +    <PlatformTarget>x64</PlatformTarget>
 +    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
 +    <UseWinUI>true</UseWinUI>
-+    <UseWindowsForms>true</UseWindowsForms>
 +    <WindowsPackageType>None</WindowsPackageType>
 +    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
 +    <SelfContained>true</SelfContained>
