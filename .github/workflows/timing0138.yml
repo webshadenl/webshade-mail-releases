@@ -41,4 +41,4 @@ jobs:
             npm ci --prefix "$rev/qa/app" --ignore-scripts --no-audit --no-fund
             if ($LASTEXITCODE -ne 0) {throw 'Dependencies'}
           }
-          node ci/start-times.mjs winui137/qa perf138/qa
+          node ci/start-times.mjs perf138/qa winui137/qa
