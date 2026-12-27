@@ -1,0 +1,866 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3020,7 +3020,7 @@
+       <div id="profile-settings"></div></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.136')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.137')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3049,7 +3049,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.136.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.137.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3074,7 +3074,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.136.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.137.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -3107,7 +3107,7 @@
+       <div class="wizard-head" role="status" aria-live="polite"></div>
+       <section data-stage="account"><div class="provider-options"><button type="button" class="provider-option ${provider==='gmail'?'selected':''}" data-provider="gmail" ${existing?'disabled':''}><span class="provider-icon">G</span>Gmail</button><button type="button" class="provider-option ${provider==='imap'?'selected':''}" data-provider="imap" ${existing?'disabled':''}>${icon('mail')}IMAP-account</button></div>`;
+     if(DEMO)body+='<div class="note amber" style="margin-top:0">Dit voegt een voorbeeldaccount toe aan de demo. Gebruik een fictief adres zoals naam@voorbeeld.example. Er wordt geen verbinding met een mailserver gemaakt.</div>';
+-    else if(provider==='gmail'&&!existing)body+=S.session.gmailOAuthAvailable?'<a class="btn google-btn" href="/api/oauth/gmail/start"><span class="provider-icon">G</span>Veilig verbinden met Google</a><p class="help-subtle">Of gebruik hieronder een Google-appwachtwoord als dat voor jouw account beschikbaar is.</p>':'<div class="note">Google-inloggen is nog niet ingesteld op deze server. Je kunt Gmail verbinden met een <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">appwachtwoord</a>. Daarvoor moet tweestapsverificatie aanstaan. Niet elk Google-account ondersteunt appwachtwoorden.</div>';
++    else if(provider==='gmail'&&!existing)body+=S.session.gmailOAuthAvailable?'<a class="btn google-btn" href="/api/oauth/gmail/start'+(window.chrome?.webview?'?desktop=winui':'')+'"><span class="provider-icon">G</span>Veilig verbinden met Google</a><p class="help-subtle">Of gebruik hieronder een Google-appwachtwoord als dat voor jouw account beschikbaar is.</p>':'<div class="note">Google-inloggen is nog niet ingesteld op deze server. Je kunt Gmail verbinden met een <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">appwachtwoord</a>. Daarvoor moet tweestapsverificatie aanstaan. Niet elk Google-account ondersteunt appwachtwoorden.</div>';
+     body+=`<div class="form-grid"><label class="field">Accountnaam<input name="label" value="${esc(a.label)}" placeholder="Bijvoorbeeld Werk of Persoonlijk" required maxlength="80"></label><label class="field">Naam afzender<input name="name" value="${esc(a.name)}" placeholder="Je naam" required maxlength="120"></label><label class="field full">E-mailadres<input name="email" type="email" value="${esc(a.email)}" placeholder="${DEMO?'naam@voorbeeld.example':provider==='gmail'?'naam@gmail.com':'naam@jouwdomein.nl'}" required ${existing?'readonly':''}></label><label class="field">Accountkleur<input name="color" type="color" value="${esc(a.color||'#2762e8')}"></label>${existing?signatureShortcut(existing,'btn soft'):''}</div>`;
+     if(!DEMO)body+=`<label class="field full">Nieuwe mail ophalen<select name="imapIdle" aria-describedby="idle-help"><option value="false">Periodiek</option><option value="true" ${(v.imapIdle??String(existing?.imapIdle))==='true'?'selected':''}>Direct via IMAP IDLE + periodiek</option></select></label>
+       <p class="help-subtle" id="idle-help">IMAP IDLE houdt één verbinding met de inbox open zolang de app actief is. Bij slaapstand of als de server IDLE niet ondersteunt, blijft de periodieke controle ingeschakeld.</p>`;
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.136'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.137'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.136"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.137"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.136">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.137">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.136">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.137">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+   <link rel="stylesheet" href="/reader-tools.css">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.136">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.137">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.136">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.137">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.136">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.137">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.136">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.136">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.137">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.137">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.137">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.137">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.137">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.137">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.137">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.137">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -120,50 +120,50 @@
+   <div id="toasts" class="toasts" aria-live="polite"></div>
+   <script src="/startup.js"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.136"></script>
++  <script src="/appearance.js?ui=0.6.137"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.136"></script>
++  <script src="/android-bridge.js?ui=0.6.137"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/calendar-core.js"></script>
+   <script src="/message-order.js"></script>
+   <script src="/all-inboxes.js"></script>
+-  <script src="/todo.js?ui=0.6.136"></script>
++  <script src="/todo.js?ui=0.6.137"></script>
+   <script src="/demo.js"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.136"></script>
++  <script src="/profile-ui.js?ui=0.6.137"></script>
+   <script src="/update-ui.js"></script>
+   <script src="/list-cache.js"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.136"></script>
++  <script src="/reader-html.js?ui=0.6.137"></script>
+   <script src="/calendar-layout.js"></script>
+-  <script src="/calendar-ui.js?ui=0.6.136"></script>
++  <script src="/calendar-ui.js?ui=0.6.137"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/notes-ui.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.136"></script>
++  <script src="/message-menu.js?ui=0.6.137"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.136"></script>
+-  <script src="/rich-format.js?ui=0.6.136"></script>
+-  <script src="/compose-format.js?ui=0.6.136"></script>
+-  <script src="/google-contacts.js?ui=0.6.136"></script>
+-  <script src="/address-book.js?ui=0.6.136"></script>
+-  <script src="/server-forms.js?ui=0.6.136"></script>
+-  <script src="/mail-services.js?ui=0.6.136"></script>
++  <script src="/local-fonts.js?ui=0.6.137"></script>
++  <script src="/rich-format.js?ui=0.6.137"></script>
++  <script src="/compose-format.js?ui=0.6.137"></script>
++  <script src="/google-contacts.js?ui=0.6.137"></script>
++  <script src="/address-book.js?ui=0.6.137"></script>
++  <script src="/server-forms.js?ui=0.6.137"></script>
++  <script src="/mail-services.js?ui=0.6.137"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.136">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.137">
+   <script src="/vendor/qrcode.js"></script>
+   <script src="/vendor/jsQR.js"></script>
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.136"></script>
++  <script src="/app.js?ui=0.6.137"></script>
+ </body>
+ </html>
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.136.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.137.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,5 +1,6 @@
+-const CACHE = 'webshade-mail-shell-0.6.136';
++const CACHE = 'webshade-mail-shell-0.6.137';
+ const SHELL = [
++  '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+   '/address-book.js','/address-book.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css',
+   '/compose-format.css', '/compose-format.js', '/rich-format.css', '/rich-format.js', '/local-fonts.css', '/local-fonts.js',
+@@ -47,7 +48,7 @@
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.136' && ['/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.137' && ['/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+--- /dev/null
++++ b/dist/windows-preferences.html
+@@ -0,0 +1,10 @@
++<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f8fc"><script src="/appearance-bootstrap.js"></script><link rel="stylesheet" href="/styles.css"><title>Webshade Mail · Browserinstellingen overnemen</title></head>
++<body><main style="max-width:42rem;margin:5vh auto;padding:1.5rem">
++<h1>Browserinstellingen overnemen</h1>
++<p>Je accounts, mail, agenda’s, contacten, notities en profielvoorkeuren blijven in je bestaande lokale profiel. Sommige apparaatvoorkeuren staan alleen in de oude browser, zoals meldingsgeluiden, To Do en feestdagen.</p>
++<h2>1. In de oude browser</h2><p>Open deze pagina in het browserprofiel waarin je Webshade Mail gebruikte en download de apparaatvoorkeuren.</p>
++<button type="button" class="btn primary" id="export">Instellingen downloaden</button>
++<h2>2. In de nieuwe Windows-app</h2><p>Kies het gedownloade bestand. Alleen bekende apparaatvoorkeuren worden overgenomen. Je moet mogelijk opnieuw aanmelden en meldingsrechten opnieuw toestaan.</p>
++<input type="file" id="import" accept=".json,application/json"><button type="button" class="btn" id="apply">Instellingen overnemen</button>
++<p role="status" id="status"></p><a class="btn" href="/">Terug naar Webshade Mail</a>
++</main><script src="/windows-preferences.js"></script></body></html>
+--- /dev/null
++++ b/dist/windows-preferences.js
+@@ -0,0 +1,33 @@
++(() => {
++  'use strict';
++  // Exclude cookies, sessions, mail content, credentials, demo data and browser storage databases.
++  const allowed=new Set(['webshade.appearance.preferences.v1','webshade.writing.preferences.v1','webshade.writing.words.v1','webshade.read-aloud.preferences.v1','webshade.offline-only.v1','webshade.holidays.enabled','webshade.holidays.options.v1','webshade-mail-todo-v1','ws-notes-bell','webshade-active-account','webshade-notices-v1-settings','webshade-notices-v1-cursors','webshade-notices-v1-sent']);
++  const max=1024*1024;
++  const status=document.getElementById('status');
++  document.getElementById('export').onclick=()=>{
++    try {
++      const values=Object.fromEntries([...allowed].map(k=>[k,localStorage.getItem(k)]).filter(([,v])=>v!==null));
++      const data=JSON.stringify({format:'webshade-browser-preferences',version:1,values});
++      if(data.length>max)throw Error();
++      const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
++      const anchor=document.createElement('a');anchor.href=url;anchor.download='Webshade-browserinstellingen.json';anchor.click();
++      setTimeout(()=>URL.revokeObjectURL(url),5000);
++      status.textContent=Object.keys(values).length+' voorkeuren geëxporteerd.';
++    }catch{status.textContent='Exporteren is niet gelukt.';}
++  };
++  document.getElementById('apply').onclick=async()=>{
++    const file=document.getElementById('import').files[0];
++    try{
++      if(!file||file.size>max)throw Error();
++      const data=JSON.parse(await file.text());
++      if(data.format!=='webshade-browser-preferences'||data.version!==1||!data.values||Array.isArray(data.values)||typeof data.values!=='object')throw Error();
++      const values=Object.entries(data.values);
++      if(values.some(([k,v])=>!allowed.has(k)||typeof v!=='string'))throw Error();
++      // Preserve current settings on a storage failure.
++      const previous=new Map(values.map(([k])=>[k,localStorage.getItem(k)]));
++      try{for(const [k,v] of values)localStorage.setItem(k,v);}
++      catch(error){for(const [k,v] of previous){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}}throw error;}
++      status.textContent=values.length+' voorkeuren overgenomen. Open Webshade Mail opnieuw.';
++    }catch{status.textContent='Ongeldig bestand of opslag niet beschikbaar. De bestaande profielgegevens blijven behouden.';}
++  };
++})();
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.136",
++  "version": "0.6.137",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.136",
++      "version": "0.6.137",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.136",
++  "version": "0.6.137",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.136 voor Windows 10 en 11 x64
++Webshade Mail 0.6.137 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.136-x64.msi
++Webshade-Mail-Setup-0.6.137-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.136.0")]
++[assembly: AssemblyVersion("0.6.137.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+--- /dev/null
++++ b/packaging/windows/WinUI/App.xaml
+@@ -0,0 +1,7 @@
++<Application x:Class="WebshadeMail.App"
++    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
++    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
++    <Application.Resources>
++        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
++    </Application.Resources>
++</Application>
+--- /dev/null
++++ b/packaging/windows/WinUI/App.xaml.cs
+@@ -0,0 +1,34 @@
++using Microsoft.UI.Xaml;
++using System;
++using System.Threading;
++using System.Security.Principal;
++using System.IO;
++
++namespace WebshadeMail;
++
++public partial class App : Application
++{
++    private MainWindow? window;
++    private EventWaitHandle? reopen;
++    public App() { InitializeComponent(); }
++    protected override void OnLaunched(LaunchActivatedEventArgs args)
++    {
++        var user = WindowsIdentity.GetCurrent().User!.Value;
++        // The existing tray uses the same event. Do not start a parallel server.
++        try
++        {
++            reopen = new EventWaitHandle(false, EventResetMode.AutoReset,
++                @"Local\WebshadeMail.Reopen." + user, out bool created);
++            if (!created) { reopen.Set(); reopen.Dispose(); Exit(); return; }
++            window = new MainWindow(reopen);
++            window.Activate();
++        }
++        catch (Exception)
++        {
++            reopen?.Dispose();
++            // No profile details or command output in error dialogs.
++            System.Windows.Forms.MessageBox.Show("Webshade Mail kon niet starten. Sluit een oudere versie en probeer opnieuw.", "Webshade Mail");
++            Exit();
++        }
++    }
++}
+--- /dev/null
++++ b/packaging/windows/WinUI/MainWindow.xaml
+@@ -0,0 +1,14 @@
++<Window x:Class="WebshadeMail.MainWindow"
++    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
++    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++    Title="Webshade Mail">
++    <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
++        <WebView2 x:Name="Mail" Visibility="Collapsed" />
++        <StackPanel x:Name="Loading" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="420">
++            <TextBlock Text="Webshade Mail" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center"/>
++            <ProgressRing x:Name="Progress" IsActive="True" Width="36" Height="36" HorizontalAlignment="Center"/>
++            <TextBlock x:Name="Status" Text="Mail wordt geopend…" TextWrapping="Wrap" TextAlignment="Center"/>
++            <Button x:Name="Retry" Content="Opnieuw proberen" Visibility="Collapsed" HorizontalAlignment="Center" Click="RetryClick"/>
++        </StackPanel>
++    </Grid>
++</Window>
+--- /dev/null
++++ b/packaging/windows/WinUI/MainWindow.xaml.cs
+@@ -0,0 +1,220 @@
++using System;
++using System.Diagnostics;
++using System.IO;
++using System.Threading;
++using System.Threading.Tasks;
++using System.Text;
++using System.Text.RegularExpressions;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Windowing;
++using Microsoft.Web.WebView2.Core;
++using Forms = System.Windows.Forms;
++using Drawing = System.Drawing;
++using Windows.UI;
++using System.Runtime.InteropServices;
++
++namespace WebshadeMail;
++
++public sealed partial class MainWindow : Window
++{
++    private const string Origin = "http://localhost:3000";
++    private readonly string home = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")!, "Webshade Mail");
++    private readonly EventWaitHandle reopen;
++    private readonly Forms.NotifyIcon tray = new();
++    private readonly Forms.ContextMenuStrip menu = new();
++    private readonly Drawing.Icon icon;
++    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
++    private Process? launcher;
++    private bool ready, stopping, exiting, navigating, initialized, initializing, backendFailed;
++    private string? pendingUrl;
++    private readonly IntPtr hwnd;
++    private static readonly Regex LocalStart = new(@"\Ahttp://localhost:3000/?(?:#setup=[a-f0-9]{48})?\z", RegexOptions.CultureInvariant);
++
++    public MainWindow(EventWaitHandle signal)
++    {
++        InitializeComponent();
++        reopen = signal;
++        hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
++        void SetBackground() {
++            bool dark=Root.ActualTheme==ElementTheme.Dark;
++            Mail.DefaultBackgroundColor=dark?Color.FromArgb(255,17,24,39):Color.FromArgb(255,246,248,252);
++        }
++        SetBackground(); Root.ActualThemeChanged += (_, _) => SetBackground();
++        AppWindow.Resize(new Windows.Graphics.SizeInt32(1250, 850));
++        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Webshade-Mail.ico"));
++        AppWindow.Closing += (_, e) => { if (!exiting) { e.Cancel = true; AppWindow.Hide(); } };
++        icon = new Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "Webshade-Mail.ico"), 32, 32);
++        tray.Icon = icon; tray.Text = "Webshade Mail";
++        menu.Items.Add("Webshade Mail openen", null, (_, _) => Dispatch(ShowMail));
++        menu.Items.Add("Vernieuwen", null, (_, _) => Dispatch(() => { if (initialized) { ShowMail(); Mail.CoreWebView2.Reload(); } }));
++        menu.Items.Add("Browserinstellingen overnemen", null, (_, _) => Dispatch(Migrate));
++        menu.Items.Add("Openen in browser", null, (_, _) => Dispatch(() => OpenExternal(Origin + "/")));
++        menu.Items.Add(new Forms.ToolStripSeparator());
++        menu.Items.Add("Afsluiten", null, (_, _) => Dispatch(Quit));
++        tray.ContextMenuStrip = menu;
++        tray.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Dispatch(ShowMail); };
++        tray.Visible = true;
++        timer.Tick += (_, _) => CheckStatus();
++        timer.Start();
++        StartBackend();
++    }
++
++    private void Dispatch(Action a) => DispatcherQueue.TryEnqueue(() => a());
++    private void ShowMail()
++    {
++        AppWindow.Show();
++        if (IsIconic(hwnd)) ShowWindow(hwnd, 9);
++        Activate();
++        SetForegroundWindow(hwnd);
++    }
++    private void Migrate()
++    {
++        if (!initialized || !ready || Mail.CoreWebView2 == null) return;
++        ShowMail();
++        OpenExternal(Origin + "/windows-preferences.html");
++        Mail.CoreWebView2.Navigate(Origin + "/windows-preferences.html");
++    }
++    private void StartBackend()
++    {
++        backendFailed = false; ready = false; stopping = false; pendingUrl = null;
++        var folder = AppContext.BaseDirectory;
++        var info = new ProcessStartInfo(Path.Combine(folder, "runtime", "node.exe"))
++        {
++            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = folder,
++            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
++        };
++        info.ArgumentList.Add(Path.Combine(folder, "app", "scripts", "windows-start.mjs"));
++        info.ArgumentList.Add("--winui");
++        info.Environment.Remove("NODE_OPTIONS"); info.Environment.Remove("NODE_PATH");
++        launcher = new Process { StartInfo = info };
++        launcher.OutputDataReceived += (_, e) => {
++            if (e.Data is string line) Dispatch(() => HandleStatus(line));
++        };
++        launcher.ErrorDataReceived += (_, _) => { }; // Drain without logging potentially sensitive data.
++        try { launcher.Start(); launcher.BeginOutputReadLine(); launcher.BeginErrorReadLine(); }
++        catch { launcher.Dispose(); launcher = null; Fail("De lokale mailserver kon niet starten."); }
++    }
++
++    private void HandleStatus(string line)
++    {
++        if (line == "MAIL_READY") { ready = true; _ = OpenPending(); }
++        else if (line == "MAIL_BUSY") { stopping = false; tray.Text = "Webshade Mail"; tray.ShowBalloonTip(5000, "Webshade Mail", "Er loopt nog een bewerking. Probeer straks opnieuw af te sluiten.", Forms.ToolTipIcon.Info); }
++        else if (line == "MAIL_OPEN_FAILED") Fail("Openen is niet gelukt. Probeer opnieuw.");
++        else if (line.StartsWith("MAIL_URL ", StringComparison.Ordinal))
++        {
++            try {
++                var url = Encoding.UTF8.GetString(Convert.FromBase64String(line[9..]));
++                if (!LocalStart.IsMatch(url)) return;
++                pendingUrl = url;
++                if (ready) _ = OpenPending();
++            } catch (FormatException) { }
++        }
++    }
++
++    private async Task OpenPending()
++    {
++        if (pendingUrl == null || initializing || navigating || stopping) return;
++        try {
++            if (!initialized) {
++                initializing = true;
++                var environment = await CoreWebView2Environment.CreateWithOptionsAsync(null, Path.Combine(home, "webview2"), null);
++                await Mail.EnsureCoreWebView2Async(environment);
++                var core = Mail.CoreWebView2;
++                core.Settings.AreDevToolsEnabled = false;
++                core.Settings.AreHostObjectsAllowed = false;
++                core.Settings.IsWebMessageEnabled = true;
++                core.Settings.IsStatusBarEnabled = false;
++                core.NavigationStarting += (_, e) => {
++                    if (IsLocal(e.Uri)) return;
++                    e.Cancel = true;
++                    if (e.IsUserInitiated || IsGoogleAuth(e.Uri)) OpenExternal(e.Uri);
++                };
++                core.NewWindowRequested += (_, e) => {
++                    e.Handled = true;
++                    if (e.IsUserInitiated || IsGoogleAuth(e.Uri)) OpenExternal(e.Uri);
++                };
++                core.PermissionRequested += (_, e) => {
++                    if (!IsLocal(e.Uri)) e.State = CoreWebView2PermissionState.Deny;
++                    // WebView2 handles local notification / clipboard permission prompts.
++                };
++                core.NavigationCompleted += (_, e) => {
++                    navigating = false;
++                    if (!e.IsSuccess) Fail("Het mailvenster kon niet worden geladen. Probeer opnieuw.");
++                    else { /* The local startup loader owns the first paint. */ Reveal(); }
++                };
++                core.ProcessFailed += (_, _) => Dispatch(() => Fail("Het mailvenster is onverwacht gestopt. Probeer opnieuw."));
++                core.WebMessageReceived += (_, e) => {
++                    if (IsLocal(e.Source)) {
++                        try { if (e.TryGetWebMessageAsString() == "mail-ui-ready") Reveal(); } catch { }
++                    }
++                };
++                // Register before navigation; only the main local page can signal readiness.
++                await core.AddScriptToExecuteOnDocumentCreatedAsync(
++                    "if(window===window.top&&location.origin==='http://localhost:3000'){window.addEventListener('mail-ui-ready',()=>chrome.webview.postMessage('mail-ui-ready'));}");
++                initialized = true;
++            }
++            if (pendingUrl != null) {
++                var url = pendingUrl; pendingUrl = null;
++                navigating = true;
++                Mail.CoreWebView2.Navigate(url);
++            }
++        } catch { Fail("WebView2 kon niet worden geopend. Controleer of Microsoft Edge WebView2 Runtime is geïnstalleerd."); }
++        finally { initializing = false; }
++    }
++
++    private static bool IsLocal(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) &&
++        u.Scheme == "http" && u.Host == "localhost" && u.Port == 3000 && u.UserInfo.Length == 0;
++    private static bool IsGoogleAuth(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) &&
++        u.Scheme == "https" && u.Host == "accounts.google.com" && u.Port == 443 &&
++        u.AbsolutePath == "/o/oauth2/v2/auth" && u.UserInfo.Length == 0;
++    private static void OpenExternal(string url)
++    {
++        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.UserInfo.Length != 0 ||
++            (u.Scheme != "https" && u.Scheme != "http" && u.Scheme != "mailto")) return;
++        try { Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
++        catch { Forms.MessageBox.Show("De koppeling kon niet worden geopend.", "Webshade Mail"); }
++    }
++    private void Reveal()
++    {
++        Mail.Visibility = Visibility.Visible; Loading.Visibility = Visibility.Collapsed;
++    }
++    private void Fail(string message)
++    {
++        navigating = false; Loading.Visibility = Visibility.Visible; Mail.Visibility = Visibility.Collapsed;
++        Status.Text = message; Progress.IsActive = false; Retry.Visibility = Visibility.Visible;
++        ShowMail();
++    }
++    private void RetryClick(object sender, RoutedEventArgs e)
++    {
++        Retry.Visibility = Visibility.Collapsed; Progress.IsActive = true; Status.Text = "Mail wordt geopend…";
++        if (backendFailed || launcher == null || launcher.HasExited) { launcher?.Dispose(); StartBackend(); return; }
++        if (initialized) { if (pendingUrl != null) _ = OpenPending(); else { navigating = true; Mail.CoreWebView2.Reload(); } }
++        else { pendingUrl ??= Origin + "/"; _ = OpenPending(); }
++    }
++    private void CheckStatus()
++    {
++        if (reopen.WaitOne(0)) ShowMail();
++        if (launcher == null || !launcher.HasExited || backendFailed) return;
++        if (launcher.ExitCode == 0 && (ready || stopping)) { ExitApp(); return; }
++        backendFailed = true;
++        Fail("Het lokale mailprogramma is gestopt. Controleer of je profiel bereikbaar is en een oudere versie is afgesloten.");
++    }
++    private void Quit()
++    {
++        if (stopping) return;
++        if (launcher == null || launcher.HasExited) { ExitApp(); return; }
++        if (!ready) { tray.ShowBalloonTip(3000, "Webshade Mail", "Wacht tot de app is gestart.", Forms.ToolTipIcon.Info); return; }
++        stopping = true; tray.Text = "Webshade Mail wordt afgesloten";
++        try { launcher.StandardInput.WriteLine("stop"); launcher.StandardInput.Flush(); }
++        catch { stopping = false; }
++    }
++    private void ExitApp()
++    {
++        exiting = true; timer.Stop(); tray.Visible = false;
++        Mail.Close(); tray.Dispose(); menu.Dispose(); icon.Dispose(); reopen.Dispose(); launcher?.Dispose();
++        Close(); Application.Current.Exit();
++    }
++    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
++    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
++    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
++}
+--- /dev/null
++++ b/packaging/windows/WinUI/README.md
+@@ -0,0 +1,25 @@
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.137
++
++De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
++De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
++snelkoppelingen en stopprocedure blijven gelijk aan 0.6.136. Er is geen cloudopslag toegevoegd.
++
++- Sluit de vorige versie volledig af en maak een versleutelde profielkopie.
++- Windows App SDK en .NET zijn self-contained; Microsoft Edge WebView2 Evergreen Runtime moet aanwezig zijn.
++- Sluit het venster om naar het systeemvak te gaan; Afsluiten in het systeemvak stopt ook de server.
++- Voor bestaande browservoorkeuren: rechtsklik het systeemvakpictogram en kies Browserinstellingen overnemen.
++  Exporteer in het juiste oude browserprofiel (Chrome of Edge), importeer in het nieuwe venster.
++  Cookies en sessies worden bewust niet overgenomen. Meld opnieuw aan en geef eventuele meldingsrechten opnieuw.
++- Externe links en Google-aanmeldingen gaan naar de systeembrowser. Gmail gebruikt een kortlopende,
++  eenmalige, sessiegebonden OAuth-state. Vernieuw de mailapp na succesvolle Gmail-aanmelding.
++- De oude browser blijft bereikbaar als terugval via Openen in browser.
++
++Bouwen op Windows x64:
++```powershell
++dotnet publish packaging/windows/WinUI/WebshadeMail.csproj -c Release -p:Platform=x64 -o publish
++```
++Zip de inhoud van publish en controleer de SHA-256. Gebruik scripts/build-windows-installer.py
++met --winui <zip> en --tray-sha256 <hash> om dezelfde per-user MSI te maken.
++De CI controleert de uitgepakte MSI, profielbehoud, herstart, dubbele start en Defender.
++Live Gmail/agenda-aanmelding en meldingen, toegankelijkheid, afdrukken, downloaden, vensterherstel,
++donker thema en alle overige functies moeten op een echte Windows-pc ook worden gecontroleerd.
+--- /dev/null
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -0,0 +1,25 @@
++<Project Sdk="Microsoft.NET.Sdk">
++  <PropertyGroup>
++    <OutputType>WinExe</OutputType>
++    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
++    <Platforms>x64</Platforms>
++    <PlatformTarget>x64</PlatformTarget>
++    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
++    <UseWinUI>true</UseWinUI>
++    <UseWindowsForms>true</UseWindowsForms>
++    <WindowsPackageType>None</WindowsPackageType>
++    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
++    <SelfContained>true</SelfContained>
++    <PublishSingleFile>false</PublishSingleFile>
++    <EnableMsixTooling>false</EnableMsixTooling>
++    <ApplicationIcon>..\Webshade-Mail.ico</ApplicationIcon>
++    <AssemblyName>WebshadeMail</AssemblyName>
++    <RootNamespace>WebshadeMail</RootNamespace>
++    <Version>0.6.137</Version>
++    <Nullable>enable</Nullable>
++  </PropertyGroup>
++  <ItemGroup>
++    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
++  </ItemGroup>
++</Project>
+--- a/packaging/windows/tray-smoke.mjs
++++ b/packaging/windows/tray-smoke.mjs
+@@ -20,6 +20,7 @@
+ const {config}=prepareDesktop({localAppData:temp,env});
+ const {origin,desktopId}=config;
+ const processes=[];
++const native=JSON.parse(readFileSync(join(root,'installation.json'))).ui==='winui3-webview2';
+ async function until(test,label){
+   const limit=Date.now()+28000;
+   while(Date.now()<limit){
+@@ -35,7 +36,7 @@
+   }catch{return false;}
+ }
+ function start(gui){
+-  const p=spawn(gui?exe:process.execPath,gui?[]:[script,'--tray'],{
++  const p=spawn(gui?exe:process.execPath,gui?[]:[script,native?'--winui':'--tray'],{
+     cwd:root,env,stdio:['pipe','pipe','pipe'],windowsHide:!gui
+   });
+   processes.push(p);
+@@ -51,6 +52,10 @@
+ try{
+   const first=start(true);
+   await until(live,'GUI server ready');
++  if(native){
++    await until(()=>existsSync(join(temp,'Webshade Mail','webview2','Default','Preferences')),'WinUI WebView2 profile created');
++    assert.ok(existsSync(join(root,'Microsoft.UI.Xaml.dll')));
++  }
+   const headers={origin,'content-type':'application/json'};
+   const r=await fetch(origin+'/api/setup',{method:'POST',headers,
+     body:JSON.stringify({name:'Tray test',token:config.setupToken,password:randomBytes(24).toString('hex')})});
+@@ -68,6 +73,7 @@
+   await delay(1000);
+   assert.ok(await live());
+   assert.doesNotMatch(control.log,/MAIL_OPEN_FAILED/);
++  if(native)assert.ok(control.log.includes('MAIL_URL '),'Private host navigation protocol');
+   control.stdin.write('stop\r\n');
+   await ended(control);
+   assert.equal(await live(),false);
+--- a/scripts/build-windows-installer.py
++++ b/scripts/build-windows-installer.py
+@@ -49,7 +49,8 @@
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--tray",type=Path,required=True,help="Compiled WebshadeMail.exe from packaging/windows/WebshadeMail.cs")
++    parser.add_argument("--tray",type=Path,help="Legacy compiled WebshadeMail.exe")
++    parser.add_argument("--winui",type=Path,help="CI-produced WinUI publish ZIP")
+     parser.add_argument("--tray-sha256",required=True,help="Expected SHA-256 of the Windows tray build")
+     parser.add_argument("--node-archive", type=Path, help="Previously downloaded official Node ZIP (checksum still checked)")
+     parser.add_argument("--cache", type=Path, default=ROOT / "build" / "windows-cache")
+@@ -100,9 +101,32 @@
+             raise RuntimeError("npm is required on the build computer")
+         run([npm, "ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=deps)
+         deps_marker.write_text(lock_hash + "\n")
+-    if not re.fullmatch(r"[a-fA-F0-9]{64}",args.tray_sha256) or sha256(args.tray)!=args.tray_sha256.lower():
++    if bool(args.tray)==bool(args.winui):
++        raise ValueError("Choose exactly one build input")
++    host=args.winui or args.tray
++    if not re.fullmatch(r"[a-fA-F0-9]{64}",args.tray_sha256) or sha256(host)!=args.tray_sha256.lower():
+         raise ValueError("Unexpected Windows tray build")
+-    shutil.copyfile(args.tray,stage/"WebshadeMail.exe")
++    if args.winui:
++        # Everything in this ZIP comes from the pinned SDK CI publish job.
++        # Avoid collisions with server/profile paths and traversal.
++        with zipfile.ZipFile(args.winui) as bundle:
++            paths=set()
++            for item in bundle.infolist():
++                if item.is_dir(): continue
++                rel=Path(item.filename)
++                norm=item.filename.casefold()
++                if rel.is_absolute() or any(part in ('..','.') for part in rel.parts) or '\\' in item.filename or ':' in item.filename or norm in paths or rel.parts[0].casefold() in {'runtime','app','installation.json','webshade-mail.ico','lees-mij.txt','derden-licenties.txt'}:
++                    raise ValueError("Unexpected WinUI publish path: "+item.filename)
++                if rel.suffix.lower() in {'.pdb','.xml'}: continue
++                paths.add(norm)
++                target=stage/rel
++                target.parent.mkdir(parents=True,exist_ok=True)
++                with bundle.open(item) as source, target.open("xb") as dest:
++                    shutil.copyfileobj(source,dest)
++        if not (stage/"WebshadeMail.exe").is_file() or not (stage/"Microsoft.UI.Xaml.dll").is_file():
++            raise ValueError("Incomplete self-contained WinUI publish")
++    else:
++        shutil.copyfile(args.tray,stage/"WebshadeMail.exe")
+     for folder in ("server", "dist", "docs"):
+         clean_copy(ROOT / folder, app / folder)
+     (app / "scripts").mkdir()
+@@ -126,7 +150,7 @@
+             pass
+     notices.extend(["", "Installatie via Windows Installer (MSI).", ""])
+     (stage / "DERDEN-LICENTIES.txt").write_text("\r\n".join(notices), encoding="utf-8", newline="")
+-    run_manifest = {"application": "webshade-mail", "version": version, "platform": "win32", "arch": "x64", "nodeVersion": NODE_VERSION, "nodeArchiveSha256": NODE_SHA256, "personalDataIncluded": False}
++    run_manifest = {"application": "webshade-mail", "version": version, "platform": "win32", "arch": "x64", "nodeVersion": NODE_VERSION, "nodeArchiveSha256": NODE_SHA256, "personalDataIncluded": False, "ui": "winui3-webview2" if args.winui else "tray"}
+     (stage / "installation.json").write_text(json.dumps(run_manifest, indent=2) + "\n")
+     payload_files = sorted(p for p in stage.rglob("*") if p.is_file())
+     for p in payload_files:
+@@ -136,7 +160,7 @@
+     (build / "payload-manifest.json").write_text(json.dumps(payload_manifest, indent=2) + "\n")
+ 
+     installer = output / f"Webshade-Mail-Setup-{version}-x64.msi"
+-    make_msi(build, installer, version, stage, payload_files)
++    make_msi(build, installer, version, stage, payload_files, winui=bool(args.winui))
+     checksum = sha256(installer)
+     installer.with_suffix(".msi.sha256").write_text(f"{checksum}  {installer.name}\n")
+     report = {**run_manifest, "installer": installer.name, "bytes": installer.stat().st_size,
+@@ -159,13 +183,14 @@
+     return prefix + uuid.uuid5(FAMILY, name.casefold()).hex
+ 
+ 
+-def make_msi(build, installer, version, stage, files):
++def make_msi(build, installer, version, stage, files, winui=False):
+     if any(n > m for n, m in zip(map(int, version.split(".")), (255, 255, 65535))):
+         raise ValueError("Version outside Windows Installer range")
+     paths = [p.relative_to(stage).as_posix() for p in files]
+     if len(set(p.casefold() for p in paths)) != len(paths):
+         raise ValueError("Ambiguous Windows path")
+-    if [p for p in paths if p.lower().endswith((".exe", ".dll", ".com", ".bat", ".cmd", ".ps1", ".node", ".vbs", ".msi", ".scr"))] != ["WebshadeMail.exe", "runtime/node.exe"]:
++    executables=[p for p in paths if p.lower().endswith((".exe", ".dll", ".com", ".bat", ".cmd", ".ps1", ".node", ".vbs", ".msi", ".scr"))]
++    if (not winui and executables != ["WebshadeMail.exe", "runtime/node.exe"]) or (winui and (not {"WebshadeMail.exe","runtime/node.exe"} <= set(executables) or any(p.startswith(("app/","runtime/")) and p!="runtime/node.exe" for p in executables) or any(not p.lower().endswith((".exe",".dll")) for p in executables))):
+         raise ValueError("Unexpected executable in Windows payload")
+     if any(re.search(r'[<>:"|?*\\]', path) or len(path) > 176 for path in paths):
+         raise ValueError("Unsupported Windows path")
+--- a/scripts/verify-windows-msi.py
++++ b/scripts/verify-windows-msi.py
+@@ -60,6 +60,11 @@
+                 require(hashlib.file_digest(f,'sha256').hexdigest()==manifest[name]['sha256'],'Damaged file '+name)
+             seen.add(name)
+     require(seen==set(manifest),'Missing files')
+-    require({p for p in seen if p.lower().endswith('.exe')}=={'runtime/node.exe','WebshadeMail.exe'},'Unexpected executable')
++    mode=json.loads((base/'installation.json').read_text()).get('ui')
++    binaries={p for p in seen if p.lower().endswith(('.exe','.dll'))}
++    require({'runtime/node.exe','WebshadeMail.exe'}<=binaries,'Missing executable')
++    if mode=='winui3-webview2':
++        require('Microsoft.UI.Xaml.dll' in binaries and all(not p.startswith(('app/','runtime/')) or p=='runtime/node.exe' for p in binaries),'Unexpected WinUI binaries')
++    else:require(binaries=={'runtime/node.exe','WebshadeMail.exe'},'Unexpected executable')
+     require(not any(p.startswith('profile/') or p.endswith(('mail-store.json','desktop-config.json','modules.zip')) for p in seen),'Unexpected profile or recovery file')
+ print(f'MSI {version}: {len(files)} bestanden uitgepakt en gecontroleerd, snelkoppelingen, upgrade en profielscheiding correct.')
+--- a/scripts/windows-start.mjs
++++ b/scripts/windows-start.mjs
+@@ -102,10 +102,11 @@
+ 
+ export async function startWindows(args=process.argv.slice(2),runtime={}) {
+   const installed=msiRuntime();
+-  const tray=installed&&args.length===1&&args[0]==='--tray';
++  const winui=installed&&args.length===1&&args[0]==='--winui';
++  const tray=installed&&args.length===1&&(args[0]==='--tray'||winui);
+   if(tray){
+     args=['--open'];
+-    runtime={...runtime,openBrowser:url=>openMailWindow(url,openApp)};
++    runtime={...runtime,openBrowser:winui?url=>process.stdout.write('MAIL_URL '+Buffer.from(url,'utf8').toString('base64')+'\n'):url=>openMailWindow(url,openApp)};
+   }
+   if(args.length>1||(args.length&&args[0]!=='--open'&&args[0]!=='--open-existing'))throw failure('Start Webshade Mail via de snelkoppeling in het startmenu.');
+   if(args[0]==='--open-existing')return openExistingDesktop(runtime);
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -78,6 +78,7 @@
+   const googleCalendar=createGoogleCalendar({config,store,profileState,accountFor,sessionValid:token=>!!sessions.read(token)});
+   app.locals.googleCalendar=googleCalendar;
+   const oauthRefresh = new Map();
++  const desktopGmailFlows = new Map();
+   let setupInProgress = false;
+   const periods=[0,1,3,7,14,30,60,90,180,365];
+   function retentionDays(){
+@@ -206,6 +207,17 @@
+     sessionValid:token=>!!sessions.read(token),listFolders:mail.listFolders});
+   services.callback(app);
+   registerGoogleCalendarCallback(app,googleCalendar);
++  // Desktop authorization completes in the system browser, which need not
++  // have the WebView's login cookie. Only an unexpired flow bound to the
++  // initiating, still-authenticated session can complete here.
++  app.get('/api/oauth/gmail/callback', (req,res,next)=>{
++    const state=typeof req.query.state==='string'?req.query.state:'';
++    const flow=desktopGmailFlows.get(state);
++    if(!flow)return next();
++    desktopGmailFlows.delete(state);
++    if(flow.expires<=Date.now()||!sessions.read(flow.token)||profileState.busy||profileState.installing)return res.status(400).send('Aanmelding verlopen. Probeer opnieuw in Webshade Mail.');
++    return gmailCallback(req,res,flow,true);
++  });
+   const reads=limit=>rateLimit({windowMs:60000,limit,standardHeaders:'draft-8',legacyHeaders:false,
+     message:{code:'READ_RATE_LIMIT',error:'Te veel verzoeken. Probeer het zo opnieuw.'}});
+   const readLimiter=reads(600),calendarLimiter=reads(900);
+@@ -368,14 +380,23 @@
+     if(config.androidLauncher)throw fail('Gebruik in de Android-app een Gmail-appwachtwoord om dit account toe te voegen.',409,'GOOGLE_NATIVE_SETUP');
+     if (!(config.googleId && config.googleSecret)) throw fail('Google-aanmelden is nog niet ingericht op de server.',503,'GOOGLE_NOT_CONFIGURED');
+     const state=randomBytes(32).toString('hex'), verifier=randomBytes(48).toString('base64url');
+-    req.session.oauth={state,verifier,expires:Date.now()+10*60*1000};
++    const flow={state,verifier,expires:Date.now()+10*60*1000};
++    if(config.nativeLauncher&&config.desktopId&&req.query.desktop==='winui'){
++      for(const [key,value] of desktopGmailFlows)if(value.expires<=Date.now()||value.token===req.sessionToken)desktopGmailFlows.delete(key);
++      if(desktopGmailFlows.size>=40)throw fail('Te veel aanmeldingen. Probeer later opnieuw.',429);
++      desktopGmailFlows.set(state,{...flow,token:req.sessionToken});
++    }else req.session.oauth=flow;
+     const query=new URLSearchParams({client_id:config.googleId,redirect_uri:config.origin+'/api/oauth/gmail/callback',response_type:'code',scope:'https://mail.google.com/',access_type:'offline',prompt:'consent select_account',state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'});
+     res.redirect('https://accounts.google.com/o/oauth2/v2/auth?'+query);
+   });
+   app.get('/api/oauth/gmail/callback',async(req,res) => {
+     const flow=req.session.oauth;delete req.session.oauth;
+-    if (!flow || flow.expires < Date.now() || !safeEqual(req.query.state,flow.state)) return res.redirect('/?oauthError=state');
+-    if (req.query.error) return res.redirect('/?oauthError=cancelled');
++    return gmailCallback(req,res,flow,false);
++  });
++  async function gmailCallback(req,res,flow,external){
++    const finish=(ok,code)=>external?res.status(ok?200:400).type('text').send(ok?'Gmail is gekoppeld. Sluit dit venster en vernieuw Webshade Mail.':'Gmail is niet gekoppeld. Probeer opnieuw in Webshade Mail.'):res.redirect(ok?'/?connected=gmail':'/?oauthError='+code);
++    if (!flow || flow.expires < Date.now() || !safeEqual(req.query.state,flow.state)) return finish(false,'state');
++    if (req.query.error) return finish(false,'cancelled');
+     try {
+       const code=cleanText(req.query.code,4096,true);
+       const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:config.googleId,client_secret:config.googleSecret,code,code_verifier:flow.verifier,grant_type:'authorization_code',redirect_uri:config.origin+'/api/oauth/gmail/callback'})});
+@@ -392,12 +413,13 @@
+       delete account.smtpAuth;
+       await mail.verifyAccount({...account,auth:{user:email,accessToken:tokens.access_token}});
+       const current=store.data.accounts.find(a=>a.email.toLowerCase()===email.toLowerCase());
++      if(external&&(!sessions.read(flow.token)||profileState.busy||profileState.installing))throw new Error('SESSION_CHANGED');
+       if ((existing && current!==existing) || (!existing && (current || store.data.accounts.length>=20))) throw new Error('ACCOUNT_CHANGED');
+       store.update(data => {const at=data.accounts.findIndex(a=>a.id===account.id);if(at>=0)data.accounts[at]=account;else {finishGoogleTransfer(data,account);data.accounts.push(account);}});
+       await syncManager.accountChanged(account.id);await syncManager.reconcile();
+-      res.redirect('/?connected=gmail');
+-    } catch { res.redirect('/?oauthError=connection'); }
+-  });
++      finish(true);
++    } catch { finish(false,'connection'); }
++  }
+ 
+   // Reading mail never starts provider work. This small, local-only endpoint
+   // lets the UI refresh its saved view only after persisted mail has changed.
