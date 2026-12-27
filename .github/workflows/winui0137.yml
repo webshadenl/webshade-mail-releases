@@ -47,6 +47,44 @@ jobs:
           name: windows-winui
           path: WinUI.zip
           retention-days: 1
+  startup:
+    needs: tray
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-winui
+      - name: Test zelfstandig WinUI-venster vóór de MSI-controle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/webshade-mail-0.6.136.zip -o source.zip
+          if ((Get-FileHash source.zip).Hash -ne 'd747e6cec457a135cf8e1804600c09d22b75039cc7636c267cba6ee0fd5e04e8') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          $patchFile = (Resolve-Path ci/winui137.patch).Path
+          [IO.File]::WriteAllText($patchFile, [IO.File]::ReadAllText($patchFile).Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/winui137.patch
+          if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          Expand-Archive WinUI.zip -DestinationPath qa
+          Move-Item webshade-mail qa/app
+          Copy-Item qa/app/packaging/windows/Webshade-Mail.ico qa/
+          New-Item -ItemType Directory -Path qa/runtime | Out-Null
+          Copy-Item (Get-Command node.exe).Source qa/runtime/node.exe
+          '{"ui":"winui3-webview2"}' | Set-Content -Encoding utf8NoBOM qa/installation.json
+          npm ci --prefix qa/app --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {throw 'Dependencies'}
+          ./qa/runtime/node.exe qa/app/packaging/windows/tray-smoke.mjs qa
+          if ($LASTEXITCODE -ne 0) {
+            Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'WebshadeMail.exe' } | ForEach-Object { ($_.Message -split '\n' | Where-Object { $_ -match '^(Faulting (application|module) name|Exception code|Exception Info|Application:|   at WebshadeMail)' }) }
+            throw 'WinUI starttest mislukt'
+          }
   build:
     outputs:
       msi: ${{ steps.package.outputs.msi }}
