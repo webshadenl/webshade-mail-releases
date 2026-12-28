@@ -1,0 +1,66 @@
+name: Browserinstellingen en WinUI-overstap kandidaat
+on:
+  push:
+    branches: ['build/webshade-0.6.139-browser-overdracht']
+    paths: ['ci/browser-preferences-settings.patch', '.github/workflows/browser-migration.yml']
+permissions:
+  contents: read
+jobs:
+  browser-and-native:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Herstel exacte 0.6.138 bron en pas de overdrachtswijziging toe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/webshade-mail-0.6.136.zip -o source.zip
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash source.zip).Hash -ne 'd747e6cec457a135cf8e1804600c09d22b75039cc7636c267cba6ee0fd5e04e8') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          foreach ($file in @('ci/perf138.patch','ci/browser-preferences-settings.patch')) {
+            $patchFile=(Resolve-Path $file).Path
+            [IO.File]::WriteAllText($patchFile,[IO.File]::ReadAllText($patchFile).Replace("`r`n","`n"),[Text.UTF8Encoding]::new($false))
+            git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn $file
+            if ($LASTEXITCODE -ne 0) {throw "Patch mislukt: $file"}
+          }
+          npm --prefix webshade-mail run check
+          if ($LASTEXITCODE -ne 0) {throw 'Syntaxcontrole mislukt'}
+          node --test webshade-mail/test/windows-migration-tip.test.mjs
+          if ($LASTEXITCODE -ne 0) {throw 'Tiptest mislukt'}
+      - name: Controleer overdracht uit Chrome en Edge met fictieve voorkeuren
+        shell: pwsh
+        env:
+          RUN_REAL_CHROME_EDGE: '1'
+        run: |
+          python -m pip install playwright==1.56.0
+          if ($LASTEXITCODE -ne 0) {throw 'Playwright installatie mislukt'}
+          python webshade-mail/scripts/test-windows-migration.py
+          if ($LASTEXITCODE -ne 0) {throw 'Browseroverdracht mislukt'}
+      - name: Compileer WinUI en test native start met een wegwerpprofiel
+        shell: pwsh
+        run: |
+          '{"sdk":{"version":"8.0.428","rollForward":"latestPatch"}}' | Set-Content -Encoding utf8 global.json
+          dotnet publish webshade-mail/packaging/windows/WinUI/WebshadeMail.csproj -c Release -p:Platform=x64 -o qa
+          if ($LASTEXITCODE -ne 0) {throw 'WinUI bouwen mislukt'}
+          if (!(Test-Path qa/Microsoft.UI.Xaml.dll) -or !(Test-Path qa/WebshadeMail.exe)) {throw 'WinUI pakket incompleet'}
+          Move-Item webshade-mail qa/app
+          Copy-Item qa/app/packaging/windows/Webshade-Mail.ico qa/
+          New-Item -ItemType Directory -Path qa/runtime | Out-Null
+          Copy-Item (Get-Command node.exe).Source qa/runtime/node.exe
+          '{"ui":"winui3-webview2"}' | Set-Content -Encoding utf8NoBOM qa/installation.json
+          npm ci --prefix qa/app --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {throw 'Dependencies'}
+          node qa/app/packaging/windows/tray-smoke.mjs qa
+          if ($LASTEXITCODE -ne 0) {throw 'Native starttest mislukt'}

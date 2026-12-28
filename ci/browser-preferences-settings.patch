@@ -1,0 +1,249 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -1486,6 +1486,30 @@
+   window.addEventListener('online',()=>retryNotices(500));
+   window.addEventListener('mail-offline-mode-change',()=>{if(!prefsHydrating&&!offlineRequested())retryNotices(1800);});
+   const base=(id=S.accountId)=>`/api/accounts/${encodeURIComponent(id)}`;
++  const windowsMigrationKey='webshade-winui-migration-tip-v1';
++  const windowsMigrationAvailable=()=>!DEMO&&window.WebshadeWindows?.platform==='winui'&&typeof window.chrome?.webview?.postMessage==='function';
++  function recordWindowsMigrationOffer(){
++    if(!windowsMigrationAvailable()||!window.WebshadeWindows.offerBrowserMigration)return;
++    try{if(!localStorage.getItem(windowsMigrationKey))localStorage.setItem(windowsMigrationKey,'pending');}catch{}
++  }
++  function showWindowsMigrationTip(){
++    if(!windowsMigrationAvailable()||!S.session?.authenticated||$('#windows-migration-tip'))return;
++    try{
++      if(localStorage.getItem(windowsMigrationKey)!=='pending')return;
++      localStorage.setItem(windowsMigrationKey,'seen');
++    }catch{return;}
++    const tip=document.createElement('div');tip.id='windows-migration-tip';tip.className='toast windows-migration-tip';
++    tip.innerHTML=`${icon('info')}<div><strong>Overgestapt naar de Windows-app?</strong><p>Neem je oude browservoorkeuren over, zoals To Do en feestthema’s. Je accounts blijven in je profiel.</p><div class="windows-migration-actions"><button type="button" class="btn primary" data-action="windows-preferences-settings">Naar instellingen</button><button type="button" class="btn" data-action="dismiss-windows-migration">Niet nu</button></div></div>`;
++    $('#toasts').append(tip);
++  }
++  async function openWindowsMigration(){
++    if(!windowsMigrationAvailable()||updateBusy())return;
++    if(S.compose||S.signature?.dirty||S.signature?.saving||formatPage?.dirty())return toast('Bewaar eerst je openstaande wijzigingen.',true);
++    const session=S.session;
++    try{await flushPreferences();}catch{return toast('Je voorkeuren konden nog niet worden bewaard. Probeer opnieuw.',true);}
++    if(session!==S.session||!session?.authenticated||!closeModal())return;
++    window.chrome.webview.postMessage('mail-browser-preferences');
++  }
+   async function start(){
+     try{
+       if(DEMO&&!window.MailDemo)await window.MailModules.ensure('dates','demo');
+@@ -1501,6 +1525,8 @@
+     $('#app').innerHTML=`<div class="auth-page"><section class="auth-card"><div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Jouw mail. Jouw ruimte.</span></div></div><h1>${setup?'Maak het je eigen.':'Welkom terug.'}</h1><p>${setup?'Stel je persoonlijke mailomgeving in. Daarna voeg je je Gmail- en IMAP-accounts toe.':'Log in om je afzonderlijke mailaccounts te openen.'}</p><form id="auth-form">${setup?'<label class="field">Installatiecode<input name="token" type="password" autocomplete="off" required placeholder="De code van je serverinstallatie"></label><label class="field">Je naam<input name="name" autocomplete="name" required placeholder="Raymond"></label>':''}<label class="field">${setup?'Kies een sterk wachtwoord':'Wachtwoord'}<input name="password" type="password" autocomplete="${setup?'new-password':'current-password'}" ${setup?'minlength="12"':''} required></label>${setup?'<p class="help-subtle">Gebruik minimaal 12 tekens. Dit wachtwoord opent de app. Daarna kun je accounts toevoegen of importeren.</p>':''}<label class="auth-remember"><input type="checkbox" name="remember" aria-describedby="remember-help"><span>Aangemeld blijven op dit apparaat</span></label><p class="help-subtle" id="remember-help">Voor je eigen apparaat. Na sluiten opent je profiel zonder wachtwoord. Na uitloggen of 30 dagen zonder gebruik meld je je opnieuw aan.</p><div class="form-error" id="auth-error" role="alert"></div><button class="btn primary" type="submit">${setup?'Mailomgeving aanmaken':'Inloggen'}</button></form><p class="auth-foot">Je eigen accounts, ieder met een eigen inbox.</p></section></div>`;
+     window.MailDesktopSetup?.fill($('#auth-form'),!!setup);
+     window.MailStartup?.ready();
++    $('#windows-migration-tip')?.remove();
++    recordWindowsMigrationOffer();
+   }
+   async function loadAccounts(){
+     window.MailDesktopSetup?.clear();
+@@ -1522,6 +1548,8 @@
+     renderShell();const loading=S.accountId?activateAccount(S.accountId,staged):null;if(!S.accountId)renderNoAccounts();
+     // Unlock the shell now. Local previews and server sync run independently.
+     window.MailStartup?.ready();
++    // Defer this non-blocking suggestion until the usable UI is unlocked.
++    if(windowsMigrationAvailable())setTimeout(()=>{if(session===S.session){recordWindowsMigrationOffer();showWindowsMigrationTip();}},0);
+     if(r.recovered)toast('Veilig gestart na twee onderbroken starts. Hervat mail ophalen via Instellingen → Offline & verhuizen. Zet daar ‘Alleen lokaal werken’ uit.',true);
+     ensureUpdates();
+     void checkReminder();
+@@ -3088,7 +3116,7 @@
+       ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do'],['calendar','Agenda','agenda zichtbare uren begin eind werktijd tijdrooster']]],
+       ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties lentegloed zijde parel feestdagen thema logo']]],
+       ['Toegankelijkheid',[['readability','Leesbaarheid & typen','voorlezen stem snelheid tekstgrootte contrast spelling typehulp berichtopmaak correctie']]],
+-      ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag bewaartermijn mail bewaren'],['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
++      ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag bewaartermijn mail bewaren'],...(windowsMigrationAvailable()?[['browser-preferences','Browserinstellingen overnemen','windows winui chrome edge overstappen overzetten voorkeuren thema to do feestdagen meldingen import export']]:[]),['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
+     ].filter(([,items])=>items.length);
+     const captions=[
+       ['contacts','Mailaccounts, synchronisatie, agenda'],
+@@ -3145,6 +3173,7 @@
+       ${S.accounts.map(a=>`<p><button class="btn" type="button" data-server-account="${esc(a.id)}">${esc(a.email)}</button></p>`).join('')||'<button class="btn" data-settings="accounts">Account toevoegen</button>'}</div>`;
+     if(tab==='storage')body=`<div class="modal-body">
+       <div id="profile-settings"></div></div>`;
++    if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+       <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.138')}</span></div></div>
+@@ -3953,6 +3982,9 @@
+     if(action==='clear-selection'){phoneSelection=null;mailSelection.clear();updateSelection();selectionStatus();return;}
+     if(action==='restart')return start();
+     if(action==='settings')return settings('accounts',undefined,mobileNavViewport.matches);
++    if(action==='dismiss-windows-migration')return $('#windows-migration-tip')?.remove();
++    if(action==='windows-preferences-settings'&&windowsMigrationAvailable()){$('#windows-migration-tip')?.remove();return settings('browser-preferences');}
++    if(action==='start-windows-migration')return openWindowsMigration();
+     if(action==='about')return settings('app');
+     if(action==='signatures'){
+       const id=btn.dataset.signaturesFor;
+--- a/dist/settings-help.css
++++ b/dist/settings-help.css
+@@ -279,3 +279,10 @@
+   #modal:has(> .settings-directory) > .modal-body{grid-column:2;grid-row:2;min-width:0}
+   #modal:has(> .settings-directory) > .modal-foot{grid-column:2;grid-row:3}
+ }
++
++/* A one-time, non-modal WinUI migration hint uses existing theme colors. */
++.windows-migration-tip{pointer-events:auto;max-width:100%;}
++.windows-migration-tip>div{min-width:0;flex:1;}
++.windows-migration-tip p{margin:4px 0 10px;}
++.windows-migration-actions{display:flex;flex-wrap:wrap;gap:8px;}
++.windows-migration-actions button{min-height:44px;}
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.138';
++const CACHE = 'webshade-mail-shell-0.6.138-migration1';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+--- a/packaging/windows/WinUI/MainWindow.xaml.cs
++++ b/packaging/windows/WinUI/MainWindow.xaml.cs
+@@ -19,6 +19,7 @@
+     private readonly string home = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")!, "Webshade Mail");
+     private readonly EventWaitHandle reopen;
+     private readonly NativeTray tray;
++    private readonly bool offerBrowserMigration;
+     private readonly RegisteredWaitHandle reopenWait;
+     private Process? launcher;
+     private bool ready, stopping, exiting, navigating, initialized, initializing, backendFailed;
+@@ -57,6 +58,9 @@
+         // Use the OS signal and process exit notification, even with a hidden window.
+         reopenWait = ThreadPool.RegisterWaitForSingleObject(reopen,
+             (_, _) => Dispatch(() => { if (!exiting) ShowMail(); }), null, Timeout.Infinite, false);
++        // Detect an existing desktop configuration before the backend or WebView creates fresh files.
++        offerBrowserMigration = File.Exists(Path.Combine(home, "desktop-config.json")) &&
++            !Directory.Exists(Path.Combine(home, "webview2"));
+         StartBackend();
+         // Queue after activation. Warm WebView2 while the local backend validates
+         // the profile, but never navigate until the matching server is ready.
+@@ -157,12 +161,16 @@
+                             var message=e.TryGetWebMessageAsString();
+                             if(message=="mail-ui-ready"){App.Trace("webview-ready");Reveal();Console.WriteLine("WEBVIEW_READY");}
+                             else if(message=="mail-notice-focus")ShowMail();
++                            else if(message=="mail-browser-preferences" && new Uri(e.Source).AbsolutePath=="/")Migrate();
+                         } catch { }
+                     }
+                 };
+                 // Register before navigation; only the main local page can signal readiness.
+                 await core.AddScriptToExecuteOnDocumentCreatedAsync(
+-                    "if(window===window.top&&location.origin==='http://localhost:3000'){window.addEventListener('mail-ui-ready',()=>chrome.webview.postMessage('mail-ui-ready'));}");
++                    "if(window===window.top&&location.origin==='http://localhost:3000'){" +
++                    "Object.defineProperty(window,'WebshadeWindows',{value:Object.freeze({platform:'winui',offerBrowserMigration:" +
++                    (offerBrowserMigration ? "true" : "false") + "})});" +
++                    "window.addEventListener('mail-ui-ready',()=>chrome.webview.postMessage('mail-ui-ready'));}");
+                 initialized = true;
+             }
+             if (ready && !backendFailed && !exiting && !stopping && pendingUrl != null) {
+--- /dev/null
++++ b/test/windows-migration-tip.test.mjs
+@@ -0,0 +1,31 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFile} from 'node:fs/promises';
++import {runInNewContext} from 'node:vm';
++const source=await readFile(new URL('../dist/app.js',import.meta.url),'utf8');
++const native=await readFile(new URL('../packaging/windows/WinUI/MainWindow.xaml.cs',import.meta.url),'utf8');
++const block=source.slice(source.indexOf('  const windowsMigrationKey='),source.indexOf('  async function start(){'));
++function make({host=true,offer=true,auth=true,stored,dirty=false,flushFails=false}={}){
++  const storage=new Map(stored?[['webshade-winui-migration-tip-v1',stored]]:[]),tips=[],sent=[],messages=[];
++  const window=host?{WebshadeWindows:{platform:'winui',offerBrowserMigration:offer},chrome:{webview:{postMessage:m=>sent.push(m)}}}:{};
++  const ctx={window,DEMO:false,S:{session:{authenticated:auth},compose:dirty?{}:null},formatPage:null,
++    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
++    $:sel=>sel==='#toasts'?{append:e=>tips.push(e)}:tips[0],document:{createElement:()=>({})},icon:()=>'',
++    updateBusy:()=>false,toast:m=>messages.push(m),flushPreferences:async()=>{if(flushFails)throw Error()},closeModal:()=>true};
++  runInNewContext(block+'\n globalThis.tipApi={recordWindowsMigrationOffer,showWindowsMigrationTip,openWindowsMigration};',ctx);
++  return {api:ctx.tipApi,ctx,storage,tips,sent,messages};
++}
++test('WinUI upgrade hint is non-modal, waits for login, and never repeats',()=>{
++  const a=make({auth:false});a.api.recordWindowsMigrationOffer();a.api.showWindowsMigrationTip();assert.equal(a.tips.length,0);
++  assert.equal(a.storage.get('webshade-winui-migration-tip-v1'),'pending');
++  a.ctx.S.session.authenticated=true;a.api.showWindowsMigrationTip();assert.equal(a.tips.length,1);
++  assert.match(a.tips[0].innerHTML,/Naar instellingen.*Niet nu/);
++  a.tips.length=0;a.api.recordWindowsMigrationOffer();a.api.showWindowsMigrationTip();assert.equal(a.tips.length,0);
++  for(const opts of [{host:false},{offer:false},{stored:'seen'}]){const b=make(opts);b.api.recordWindowsMigrationOffer();b.api.showWindowsMigrationTip();assert.equal(b.tips.length,0);}
++});
++test('Settings invokes only the existing host migration after safe preference flush',async()=>{
++  const a=make();await a.api.openWindowsMigration();assert.deepEqual(a.sent,['mail-browser-preferences']);
++  for(const opts of [{host:false},{auth:false},{dirty:true},{flushFails:true}]){const b=make(opts);await b.api.openWindowsMigration();assert.deepEqual(b.sent,[]);}
++  assert.match(source,/data-settings[\s\S]*browser-preferences/);assert.match(native,/message=="mail-browser-preferences" && new Uri\(e.Source\).AbsolutePath=="\/"\)Migrate\(\)/);
++  assert.match(native,/offerBrowserMigration = File.Exists[\s\S]*!Directory.Exists\(Path.Combine\(home, "webview2"\)\)/);
++});
+--- /dev/null
++++ b/scripts/test-windows-migration.py
+@@ -0,0 +1,75 @@
++"""Exercise Settings and local preference transfer using isolated Chromium contexts.
++The injected host only simulates the WinUI bridge; real WebView2/MSI needs Windows CI.
++"""
++import functools, http.server, json, os, threading
++from pathlib import Path
++from playwright.sync_api import sync_playwright, expect
++
++class Handler(http.server.SimpleHTTPRequestHandler):
++    def log_message(self, *_): pass
++
++server = http.server.ThreadingHTTPServer(('127.0.0.1',0), functools.partial(Handler,directory=str(Path(__file__).resolve().parents[1]/'dist')))
++threading.Thread(target=server.serve_forever,daemon=True).start()
++base=f'http://127.0.0.1:{server.server_port}'
++
++def configure(page, host=None):
++    page.set_default_timeout(8000)
++    if host is not None:
++        page.add_init_script(f"window.WebshadeWindows={{platform:'winui',offerBrowserMigration:{str(host).lower()}}};window.chrome=window.chrome||{{}};window.hostMessages=[];window.chrome.webview={{postMessage:m=>window.hostMessages.push(m)}};")
++    page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
++    def api(r):
++        path=r.request.url.split('/api/')[1]
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.138'))
++        r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
++    page.route('**/api/**',api)
++    return page
++
++def settings(page):
++    page.locator('[data-action=settings]:visible').first.click()
++    page.locator('.settings-query').fill('browserinstellingen')
++    return page.locator('[data-settings=browser-preferences]')
++
++with sync_playwright() as pw:
++    real_browsers=os.getenv('RUN_REAL_CHROME_EDGE')=='1'
++    launch={'channel':'msedge'} if real_browsers else {'executable_path':os.getenv('CHROMIUM','/usr/bin/chromium')}
++    browser=pw.chromium.launch(**launch,args=['--no-sandbox'])
++    for flag in [True,False,None]:
++        context=browser.new_context(viewport={'width':1280,'height':800},service_workers='block',accept_downloads=True)
++        page=configure(context.new_page(),flag)
++        errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
++        page.goto(base);expect(page.locator('html')).to_have_attribute('data-mail-ready','true')
++        tip=page.locator('#windows-migration-tip')
++        if flag is True:
++            expect(tip).to_be_visible()
++            expect(tip.get_by_role('button',name='Niet nu')).to_be_visible()
++            tip.get_by_role('button',name='Niet nu').click();expect(tip).to_have_count(0)
++            page.reload();expect(page.locator('html')).to_have_attribute('data-mail-ready','true');expect(tip).to_have_count(0)
++        else: expect(tip).to_have_count(0)
++        option=settings(page)
++        if flag is not None:
++            expect(option).to_be_visible();option.click()
++            page.get_by_role('button',name='Browserinstellingen overnemen',exact=True).last.click()
++            expect(page.locator('#modal')).not_to_be_visible()
++            assert page.evaluate('window.hostMessages')==['mail-browser-preferences']
++            # Two independent source contexts represent old Chrome and Edge profiles.
++            for source, value in [('Chrome','true'),('Edge','false')]:
++                old_browser=pw.chromium.launch(channel='chrome' if source=='Chrome' else 'msedge') if real_browsers else browser
++                old=old_browser.new_context(accept_downloads=True,service_workers='block')
++                old_page=old.new_page();old_page.goto(base+'/windows-preferences.html')
++                old_page.evaluate("v=>{localStorage.setItem('webshade-mail-todo-v1',JSON.stringify({enabled:v==='true'}));localStorage.setItem('webshade.holidays.enabled',v);localStorage.setItem('wm_session','dummy-secret');}",value)
++                with old_page.expect_download() as downloaded:old_page.locator('#export').click()
++                path=downloaded.value.path();data=json.loads(Path(path).read_text());assert 'wm_session' not in data['values'];assert len(data['values'])==2
++                page.goto(base+'/windows-preferences.html');page.evaluate("localStorage.setItem('wm_session','existing');localStorage.setItem('unrelated','unchanged')")
++                page.locator('#import').set_input_files(path);page.locator('#apply').click();expect(page.locator('#status')).to_contain_text('2 voorkeuren overgenomen')
++                assert page.evaluate("localStorage.getItem('webshade.holidays.enabled')")==value
++                assert page.evaluate("JSON.parse(localStorage.getItem('webshade-mail-todo-v1')).enabled")== (value=='true')
++                assert page.evaluate("localStorage.getItem('wm_session')")=='existing'
++                assert page.evaluate("localStorage.getItem('unrelated')")=='unchanged'
++                old.close()
++                if real_browsers:old_browser.close()
++            print('Transfer OK, source browsers:', 'Chrome and Edge' if real_browsers else 'isolated Chromium contexts', 'migration tip:',flag)
++        else:
++            expect(option).to_have_count(0);print('Ordinary browser unaffected')
++        assert not errors,errors;context.close()
++    browser.close()
++server.shutdown()
