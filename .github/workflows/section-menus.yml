@@ -1,0 +1,58 @@
+name: Mobiele menu’s voor Contacten en Notities
+on:
+  push:
+    branches: ['build/webshade-0.6.139-mobiele-menus']
+    paths: ['ci/section-menus.patch','ci/browser-preferences-settings.patch','ci/perf138.patch','.github/workflows/section-menus.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [browser, regressie]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Broncode met WinUI, browseroverdracht en mobiele menu’s
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.136/webshade-mail-0.6.136.zip -o source.zip
+          echo 'd747e6cec457a135cf8e1804600c09d22b75039cc7636c267cba6ee0fd5e04e8  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          for patch in ci/perf138.patch ci/browser-preferences-settings.patch ci/section-menus.patch; do
+            git apply --directory=webshade-mail --whitespace=nowarn "$patch"
+          done
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Controleer de mobiele en desktopbediening
+        if: matrix.check == 'browser'
+        working-directory: webshade-mail
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          python3 -m venv ../.venv
+          source ../.venv/bin/activate
+          python -m pip install playwright==1.56.0
+          python scripts/test-section-menus.py
+          python scripts/test-mobile-selection.py
+          python ../ci/book.py
+          python ../ci/mobile92.py
+          python scripts/test-startup-theme.py
+          python scripts/test-reply-sender.py
+          python scripts/test-wizard.py
+      - name: Controleer syntaxis en voer de volledige testsuite uit
+        if: matrix.check == 'regressie'
+        working-directory: webshade-mail
+        run: |
+          set -euo pipefail
+          npm run check
+          WEBSHADE_TEST_JAVA_HOME="$JAVA_HOME_17_X64" npm test
