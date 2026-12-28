@@ -1,5 +1,5 @@
 diff --git a/dist/address-book.js b/dist/address-book.js
-index 78c6447..8d9624f 100644
+index 78c6447..ab45a5c 100644
 --- a/dist/address-book.js
 +++ b/dist/address-book.js
 @@ -5,7 +5,7 @@ window.MailAddressBook=(()=>{
@@ -11,7 +11,26 @@ index 78c6447..8d9624f 100644
        <div class="ab-status" role="status">Contacten laden…</div>
        <div class="ab-layout"><section class="ab-index"><input type="search" aria-label="Contacten zoeken" placeholder="Zoek naam, bedrijf, e-mail of nummer">
        <select aria-label="Contacten filteren" id="ab-filter"></select><div class="ab-group-actions" hidden></div><small class="ab-count" role="status"></small><div class="ab-list"></div></section>
-@@ -42,7 +42,8 @@ window.MailAddressBook=(()=>{
+@@ -18,7 +18,17 @@ window.MailAddressBook=(()=>{
+     const initials=p=>p.name.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase();
+     const avatar=p=>`<span class="ab-avatar" aria-hidden="true">${esc(initials(p))}</span>`;
+     function leave(){return !busy&&(!dirty||confirm('Niet-opgeslagen wijzigingen weggooien?'));}
+-    const guard=e=>{if(valid()&&!leave()){e.preventDefault();e.stopPropagation();}};
++    function guard(e){
++      if(!valid()||e.defaultPrevented)return;
++      const allowed=leave();
++      // X, Escape and Android Back leave one screen. A deliberate tab change
++      // leaves the address book after the same unsaved-changes check.
++      const stepBack=editing||(current&&window.matchMedia?.('(max-width:720px)')?.matches);
++      if(allowed&&(e.type==='contacts-leave'||!stepBack))return;
++      e.preventDefault();e.stopPropagation();
++      if(allowed)backToContacts();
++    }
++    root.addEventListener('contacts-leave',guard);
+     const close=dialog.querySelector('[data-action="close-modal"]');
+     close?.addEventListener('click',guard);
+     dialog.addEventListener('cancel',guard);
+@@ -42,7 +52,8 @@ window.MailAddressBook=(()=>{
        const f=filter.value,terms=fold(search.value.trim()).split(/\s+/);
        const actions=q('.ab-group-actions');
        actions.hidden=!f.startsWith('g:');
@@ -21,7 +40,7 @@ index 78c6447..8d9624f 100644
        const html=[];let total=0;
        all.forEach((p,i)=>{
          if(f==='fav'&&!p.favorite||f==='local'&&p.owner||f.startsWith('s:')&&p.source!==f.slice(2)||f.startsWith('g:')&&!p.groups?.includes(f.slice(2))||!terms.every(t=>p.terms.includes(t)))return;
-@@ -50,7 +51,8 @@ window.MailAddressBook=(()=>{
+@@ -50,7 +61,8 @@ window.MailAddressBook=(()=>{
          html.push(`<button type="button" data-ab="pick" data-i="${i}" aria-pressed="${current===p}">${avatar(p)}<span><b>${esc(p.name)}</b><small>${esc(p.company||p.emails[0]||p.phones[0]||p.source||'Lokaal')}</small></span>${p.favorite?icon('star'):''}</button>`);
        });
        q('.ab-count').textContent=total===1?'1 contact':total+' contacten';
@@ -31,8 +50,32 @@ index 78c6447..8d9624f 100644
        list.innerHTML=html.join('')+(total>limit?button('more','Meer tonen'):total?'':'<p>Geen contacten gevonden.</p>');
      }
      function reset(){
+@@ -69,6 +81,11 @@ window.MailAddressBook=(()=>{
+         <dl>${p.emails.length?'<dt>E-mail</dt>':''}${p.emails.map((email,i)=>`<dd><button class="action-link" data-ab="send" data-i="${i}">${icon('mail')} ${esc(email)}</button></dd>`).join('')}
+         ${pair('Telefoon',p.phones.join('\n'))}${pair('Bedrijf',p.company)}${pair('Functie',p.role)}${pair('Adres',p.address)}${pair('Verjaardag',p.birthday?.split('-').reverse().join('-'))}${pair('Groepen',p.groups?.join(' · '))}${pair('Notities',p.notes)}</dl>`;
+     }
++    function backToContacts(){
++      const previous=editing?current:null;
++      detail(previous);
++      q(previous?'[data-ab=edit]':'[data-ab=new]')?.focus({preventScroll:true});
++    }
+     function edit(p){
+       reset();editing=true;root.classList.add('ab-edit','ab-focus');
+       q('.ab-index').inert=true;
+@@ -161,9 +178,9 @@ window.MailAddressBook=(()=>{
+         if(closeModal()!==false)compose(sender.value,'',addresses.join(', '));
+       }
+       if(a==='pick')detail(all[i]);
+-      if(a==='back')detail(null);
++      if(a==='back')backToContacts();
+       if(a==='more'){limit+=80;showList();}
+-      if(a==='cancel'&&leave())detail(current);
++      if(a==='cancel'&&leave())backToContacts();
+       if(a==='new')edit({});
+       if(a==='edit')edit(current);
+       if(a==='star')save(current,{favorite:!current.favorite});
 diff --git a/dist/app.js b/dist/app.js
-index fa8d58f..07d8460 100644
+index fa8d58f..eab8075 100644
 --- a/dist/app.js
 +++ b/dist/app.js
 @@ -119,7 +119,10 @@
@@ -128,6 +171,222 @@ index fa8d58f..07d8460 100644
      if(action==='section-search'){
        const section=btn.closest('.ab,#notes-pane');
        const field=section?.querySelector('input[type=search]');
+@@ -3966,10 +4030,10 @@
+     }
+     if(btn.closest('.contact-navigation')||btn.closest('.ab .section-head')){
+       if(action==='contacts')return;
+-      // Use the address book's normal close guard for unsaved changes.
+-      const dialog=$('#modal');
+-      dialog.querySelector('[data-action="close-modal"]')?.click();
+-      if(dialog.open)return;
++      // Switching sections is distinct from closing just the contact editor.
++      const book=$('#modal .ab,#modal .gc-book');
++      if(book&&!book.dispatchEvent(new Event('contacts-leave',{cancelable:true})))return;
++      if(!closeModal())return;
+     }
+     if(action==='calendar')return openCalendar();
+     if(action==='contacts')return openContacts();
+diff --git a/dist/calendar-ui.js b/dist/calendar-ui.js
+index b443a90..4ac6de7 100644
+--- a/dist/calendar-ui.js
++++ b/dist/calendar-ui.js
+@@ -130,6 +130,7 @@
+     let teamsConnected=false,clockTimer,renderedDay,resetScroll=false,workHours=normalizeHours(options.workHours);
+     let disposed=false,requestNumber=0,controller=null,dialogNumber=0,dialogState=null,dialogReturnFocus=null,pollTimer=null,pollCount=0,loadPromise=null,autoTimer=null,autoPoll=null,googleSync=null,googleSyncController=null;
+     const syncAttempts=new Map(),scrollMemory=new Map();
++    let calendarsLoaded=false;
+     let hiddenCalendars=new Set(owners.flatMap(o=>[...o.hidden].map(key=>o.prefix+key))),sourceCatalog=new Map();
+     const narrow=window.matchMedia?.('(max-width: 980px)'),phoneWidth=options.sectionSettings&&window.matchMedia?.('(max-width: 680px)');
+     if(!narrow?.matches&&state.view==='three')state.view='day';
+@@ -669,7 +670,7 @@
+         }));
+         if(!current())return;
+         const events=results.flatMap(r=>r.events),warnings=results.flatMap(r=>r.warnings);
+-        state.events=events;state.warnings=warnings;state.loading=false;render();queueBackgroundSync();
++        calendarsLoaded=true;state.events=events;state.warnings=warnings;state.loading=false;render();queueBackgroundSync();
+       })().catch(error=>{if(current()){state.loading=false;state.error=message(error);render();}});
+       return loadPromise;
+     }
+@@ -831,7 +832,8 @@
+         }
+       }
+       if(!f.provider)return;
+-      const provider=f.provider.value,auto=provider==='meet'&&f.calendarId.value!=='local';
++      const destination=dialogState.destinations.get(f.calendarId.value);
++      const provider=f.provider.value,auto=provider==='meet'&&destination&&destination.target!=='local';
+       visible('[data-conference]',!!provider);
+       if(change==='provider'){
+         f.meetingUrl.value='';
+@@ -848,7 +850,7 @@
+       f.meetingUrl.disabled=!provider;
+       visible('[data-calendar-dialog-action=make-teams]',provider==='teams'&&teamsConnected&&!isOffline());
+       visible('[data-calendar-dialog-action=copy-link]',!!f.meetingUrl.value);
+-      const localMeet=provider==='meet'&&!auto&&!options.demo&&!f.meetingUrl.value&&!isOffline();
++      const localMeet=provider==='meet'&&destination?.target==='local'&&!options.demo&&!f.meetingUrl.value&&!isOffline();
+       visible('[data-local-meet]',localMeet);
+       if(localMeet&&!dialogState.disposeMeet){
+         dialogState.disposeMeet=window.MailConnections?.mountMeet(d$('[data-local-meet]'),api,accountId,true);
+@@ -932,16 +934,57 @@
+       openDialog(title,`<p>Kies het account voor deze actie.</p><div class="calendar-dialog-actions">${owners.map((item,index)=>
+         `<button type="button" class="btn" data-calendar-dialog-action="owner" data-index="${index}">${escape(item.label)}${item.account.email&&item.account.email!==item.label?' · '+escape(item.account.email):''}</button>`).join('')}</div>`,'owner',{run});
+     }
+-    function eventForm(event=null,day,minute,chosen=false) {
+-      if(!event&&!chosen)return chooseOwner('Nieuwe afspraak',()=>eventForm(null,day,minute,true));
++    function appointmentDestinations(event){
++      // A calendar id such as "primary" can belong to several accounts. Keep
++      // the owner and provider id together instead of parsing a display label.
++      const choices=[];
++      function add(item,target){
++        const key=item.prefix+(target==='local'?'local':'google:'+target);
++        const source=sourceCatalog.get(key);
++        let label=source?.label||(target==='local'?'Lokale agenda · '+item.label:'Google · '+(event?.calendarName||target));
++        if(item.account.email&&item.label!==item.account.email&&owners.some(other=>other!==item&&other.label===item.label)){
++          label+=' · '+item.account.email;
++        }
++        choices.push({item,target,key,label,value:multiple&&!event?key:target,hidden:hiddenCalendars.has(key)});
++      }
++      if(event){
++        add(owner,event.source==='google'?event.calendarId:'local');
++        return choices;
++      }
++      for(const item of owners){
++        if(!item.id)continue;
++        add(item,'local');
++        if(!item.google?.connected||item.google.needsAuthorization)continue;
++        for(const calendar of item.google.calendars||[]){
++          if(calendar.selected===true&&calendar.writable===true&&typeof calendar.id==='string'&&calendar.id!=='local'&&validVisibilityKey('google:'+calendar.id))add(item,calendar.id);
++        }
++      }
++      if(!multiple)return choices;
++      const usable=isOffline()?choices.filter(choice=>choice.target==='local'):choices;
++      const visible=usable.filter(choice=>!choice.hidden);
++      // If every writable calendar is hidden, keep the labelled fallback
++      // available without changing the saved visibility preferences.
++      return visible.length?visible:usable;
++    }
++    function eventForm(event=null,day,minute,loaded=false) {
++      if(!event&&!loaded&&!calendarsLoaded&&state.loading&&loadPromise){
++        openDialog('Nieuwe afspraak','<p role="status">Agenda’s laden…</p>','loading-calendars');
++        const pending=dialogState;
++        return loadPromise.then(()=>{if(alive()&&dialogState===pending)eventForm(null,day,minute,true);});
++      }
+       teamsConnected=false;
+-      const calendars=(owner.google?.calendars||[]).filter(calendar=>calendar.selected===true&&calendar.writable===true);
+-      const defaultGoogle=hiddenCalendars.has(scoped('local'))&&!isOffline()?calendars.find(calendar=>!hiddenCalendars.has(scoped('google:'+calendar.id))):null;
+-      const existing=!!event,values=event?.repeat?{...event,start:event.seriesStart,end:event.seriesEnd}:event||{...defaultDates(day,minute),title:'',description:'',location:'',allDay:false,source:defaultGoogle?'google':'local',calendarId:defaultGoogle?.id};
+-      const allDay=values.allDay===true,google=values.source==='google';
++      const choices=appointmentDestinations(event);
++      const destinations=new Map(choices.map(choice=>[choice.value,choice]));
++      const initial=multiple?(choices.length===1?choices[0]:null):
++        choices.find(choice=>!choice.hidden&&(choice.target==='local'||!isOffline()))||choices[0];
++      if(initial)selectOwner(initial.item);
++      const help=initial?targetHelp(initial.target,event):'Kies in welke agenda je de afspraak wilt opslaan.';
++      const calendarOptions=(initial?'':'<option value="" selected disabled>Kies een agenda</option>')+
++        choices.map(choice=>`<option value="${escape(choice.value)}" ${initial===choice?'selected':''}>${escape(choice.label)}${choice.hidden?' (verborgen)':''}</option>`).join('');
++      const existing=!!event,values=event?.repeat?{...event,start:event.seriesStart,end:event.seriesEnd}:event||{...defaultDates(day,minute),title:'',description:'',location:'',allDay:false};
++      const allDay=values.allDay===true;
+       const endDay=allDay&&dateOnly(values.end)?dateKey(moveDays(dateOnly(values.end),-1)):'';
+-      const selected=google?values.calendarId:'local';
+-      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':''}><option value="local" ${selected==='local'?'selected':''}>Lokale agenda · ${escape(account.label||account.email||'dit account')}${hiddenCalendars.has(scoped('local'))?' (verborgen)':''}</option>${calendars.map(calendar=>`<option value="${escape(calendar.id)}" ${selected===calendar.id?'selected':''}>${escape(sourceCatalog.get(scoped('google:'+calendar.id))?.label||'Google · '+calendar.name)}${hiddenCalendars.has(scoped('google:'+calendar.id))?' (verborgen)':''}</option>`).join('')}</select></label><p class="calendar-help" data-calendar-target-help>${escape(targetHelp(selected,event))}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required${!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches?' autofocus':''} autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,requestId:crypto.randomUUID()});
++      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':'required'}>${calendarOptions}</select></label><p class="calendar-help" data-calendar-target-help>${escape(help)}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required${!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches?' autofocus':''} autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,destinations,requestId:crypto.randomUUID()});
+       const form=d$('[data-calendar-event-form]'),current=dialogState;
+       showEditorOptions(form);
+       if(form?.elements?.reminder)form.addEventListener('input',e=>{if(e.target.name!=='reminder')current.otherEdits=true;});
+@@ -988,6 +1031,10 @@
+     async function saveEvent(form,decision='') {
+       if(dialogState?.busy||dialogState?.resolving||dialogState?.kind!=='editor')return;
+       const current=dialogState,event=current.event,values=new FormData(form),allDay=values.get('allDay')==='on';
++      const destination=event?current.destinations.values().next().value:current.destinations.get(values.get('calendarId'));
++      if(!destination){dialogError(new Error('Kies een agenda voor de afspraak.'));return;}
++      const {item,target,key}=destination;
++      selectOwner(item);
+       const reminder=reminderValue(values.get('reminder'));
+       if(event&&form.elements?.reminder&&!current.otherEdits&&reminder!==(event.reminder??null))return saveReminder(event,reminder);
+       let payload;
+@@ -1002,7 +1049,7 @@
+         if(form.elements?.frequency)payload.repeat=core.calendarRepeat(readRepeat(form),payload)?.rule||null;
+         const provider=values.get('provider'),url=String(values.get('meetingUrl')||'').trim();
+         if(!options.demo&&values.get('guests')!=null)payload.guests=core.normalizeGuests(String(values.get('guests')||'').split(/[;,\s]+/).filter(Boolean));
+-        if(provider==='meet'&&!url&&form.elements.calendarId.value==='local'&&!options.demo){
++        if(provider==='meet'&&!url&&target==='local'&&!options.demo){
+           payload.meeting=await makeMeetLink(form,current);
+           if(!payload.meeting)return;
+         }else if(provider==='jitsi'){
+@@ -1010,10 +1057,13 @@
+           const room=await resolveJitsi(form,current);
+           if(!room)return;
+           payload.meeting={provider,url:room};
+-        }else if(!event?.nativeMeeting)payload.meeting=!provider?null:provider==='meet'&&!url&&form.elements.calendarId.value!=='local'?{provider,create:true}:core.meetingLink({provider,url});
++        }else if(!event?.nativeMeeting)payload.meeting=!provider?null:provider==='meet'&&!url&&target!=='local'?{provider,create:true}:core.meetingLink({provider,url});
+       }catch(error){if(current===dialogState)dialogError(error);return;}
+       finally{current.resolving=false;}
+-      const target=event?.source==='google'?event.calendarId:event?'local':String(values.get('calendarId')||'local');
++      if(!alive()||dialogState!==current)return;
++      if(!event&&form.elements?.calendarId&&form.elements.calendarId.value!==destination.value){
++        dialogError(new Error('De gekozen agenda is gewijzigd. Controleer je keuze en sla opnieuw op.'));return;
++      }
+       if(target!=='local'&&isOffline()){dialogError(new Error('Maak verbinding om deze afspraak in Google Agenda op te slaan. Je kunt wel een lokale afspraak toevoegen.'));return;}
+       const before=invited(event),after=payload.guests||[];
+       const removed=before.filter(email=>!after.includes(email)),added=after.filter(email=>!before.includes(email));
+@@ -1025,7 +1075,7 @@
+         form.hidden=true;
+         const panel=document.createElement('section');panel.dataset.inviteReview='';
+         const status=d$('[data-calendar-dialog-status]');status.textContent='';status.classList.remove('calendar-error');
+-        const from=target==='local'?account.email:sourceCatalog.get(scoped('google:'+target))?.label||'Google Agenda';
++        const from=target==='local'?item.account.email:destination.label;
+         const legacy=target==='local'&&before.length&&event?.invitedGuests==null;
+         panel.innerHTML=`<h3 tabindex="-1">Genodigden controleren</h3><p><strong>${escape(payload.title)}</strong></p><p>${escape(eventRangeLabel(payload))}</p>
+           ${payload.repeat?`<p>${escape(repeatLabel(payload.repeat))} · de hele reeks</p>`:''}
+@@ -1044,22 +1094,21 @@
+       try {
+         let notice='',saved;
+         if(target!=='local'){
+-          saved=await api(`${googlePath}/events${event?'/'+encodeURIComponent(event.id):''}`,event?'PATCH':'POST',{...payload,calendarId:target,inviteGuests:invite&&(!event||changedList),...(changedList&&{replaceGuests:true,previousGuests:before}),requestId:current.requestId,...(event?{etag:event.etag}:{})});
++          saved=await api(`${item.googlePath}/events${event?'/'+encodeURIComponent(event.id):''}`,event?'PATCH':'POST',{...payload,calendarId:target,inviteGuests:invite&&(!event||changedList),...(changedList&&{replaceGuests:true,previousGuests:before}),requestId:current.requestId,...(event?{etag:event.etag}:{})});
+           if(invite)notice='Google Agenda heeft de opdracht ontvangen om de genodigden te informeren.';
+           if(payload.repeat||payload.meeting?.create){
+-            try{await syncRange(calendarRange(state.view,state.anchor));}
++            try{await syncRange(calendarRange(state.view,state.anchor),item);}
+             catch{notice+=' Afspraak opgeslagen. Synchroniseer Google Agenda opnieuw voor de actuele gegevens.';}
+           }
+           if(saved.event?.meetingState==='failure')notice+=' Google kon de Meet-link niet maken.';
+           if(saved.event?.meetingState==='pending')notice+=' Google maakt de Meet-link aan. Synchroniseer straks opnieuw.';
+         }else{
+-          saved=await api(`${path}/events${event?'/'+encodeURIComponent(event.id):''}`,event?'PATCH':'POST',{...payload,...(invite&&{notifyGuests:true}),...(event?{revision:event.revision}:{})});
++          saved=await api(`${item.path}/events${event?'/'+encodeURIComponent(event.id):''}`,event?'PATCH':'POST',{...payload,...(invite&&{notifyGuests:true}),...(event?{revision:event.revision}:{})});
+           if(saved.jobs?.length)notice='Afspraak opgeslagen. '+await options.sendNotices(saved.jobs);
+           else if(!invite&&payload.guests?.length)notice='Afspraak opgeslagen zonder uitnodigingen te versturen.';
+         }
+         if(!alive()||dialogState!==current)return;dialogBusy(false);closeDialog();await refresh();
+-        const key=target==='local'?'local':'google:'+target;
+-        success(notice||`Afspraak opgeslagen in ${sourceCatalog.get(scoped(key))?.label||'de agenda'}${hiddenCalendars.has(scoped(key))?' (verborgen in het overzicht)':''}.`);
++        success(notice||`Afspraak opgeslagen in ${destination.label}${hiddenCalendars.has(key)?' (verborgen in het overzicht)':''}.`);
+       }catch(error){if(alive()&&dialogState===current){dialogBusy(false);dialogError(error);}}
+     }
+     async function deleteEvent(only=false) {
+@@ -1297,12 +1346,21 @@
+         start.value=allDay?startValue.slice(0,10):startValue+'T09:00';end.value=allDay?endValue.slice(0,10):endValue+'T10:00';
+         d$('[data-calendar-start-label]').textContent=allDay?'Begindatum':'Begint';d$('[data-calendar-end-label]').textContent=allDay?'Laatste dag':'Eindigt';d$('[data-calendar-date-help]').textContent=allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${timeZone}.`;
+       }
++      if(dialogState?.kind==='editor'&&target.name==='calendarId'){
++        const choice=dialogState.destinations.get(target.value);
++        if(!choice)return;
++        if(owner!==choice.item){
++          dialogState.disposeMeet?.();dialogState.disposeMeet=null;
++          d$('[data-local-meet]')?.replaceChildren();
++          selectOwner(choice.item);
++        }
++        d$('[data-calendar-target-help]').textContent=targetHelp(choice.target,dialogState.event);
++      }
+       if(dialogState?.kind==='editor')showEditorOptions(target.form,target.name);
+       if(dialogState?.kind==='editor'&&target.name==='meetingUrl'&&target.value&&target.form.elements.provider.value==='jitsi'){
+         const current=dialogState;
+         resolveJitsi(target.form,current).catch(error=>{if(current===dialogState)dialogError(error);});
+       }
+-      if(dialogState?.kind==='editor'&&target.name==='calendarId')d$('[data-calendar-target-help]').textContent=targetHelp(target.value,dialogState.event);
+       if(dialogState?.kind==='import'){
+         const data=dialogState.importState;
+         if(target.hasAttribute('data-calendar-update-existing')){data.updateExisting=target.checked;if(!target.checked)for(const item of data.result.items||[])if(['update','cancel'].includes(item.action))data.selected.delete(item.key);renderImport(data);d$('[data-calendar-update-existing]')?.focus();}
 diff --git a/dist/calendar.css b/dist/calendar.css
 index 520e91a..b73c686 100644
 --- a/dist/calendar.css
@@ -165,6 +424,43 @@ index 520e91a..b73c686 100644
 +  dialog:is(.calendar-drawer,.section-drawer)[open]{animation:calendar-drawer-in .16s ease-out}
    @keyframes calendar-drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
  }
+diff --git a/dist/google-contacts.js b/dist/google-contacts.js
+index db444cb..2628cf3 100644
+--- a/dist/google-contacts.js
++++ b/dist/google-contacts.js
+@@ -164,12 +164,19 @@ window.MailGoogleContacts=(()=>{
+       return editing&&[...view.querySelectorAll('input')].some(input=>input.value!==input.defaultValue);
+     }
+     function canLeave(){return !editing||(!busy&&(!dirty()||confirm('Wijzigingen aan dit contact weggooien?')));}
++    function cancelEditor(){
++      status();render();root.scrollTop=returnScroll;
++      view.querySelector('[data-gc=add]')?.focus({preventScroll:true});
++    }
+     function guard(event){
+-      if(active()&&!canLeave()){
+-        event.preventDefault();
+-        event.stopPropagation();
+-      }
++      if(!active()||event.defaultPrevented)return;
++      const allowed=canLeave();
++      if(allowed&&(event.type==='contacts-leave'||!editing))return;
++      event.preventDefault();
++      event.stopPropagation();
++      if(allowed)cancelEditor();
+     }
++    root.addEventListener('contacts-leave',guard);
+     const closeButton=dialog.querySelector('[data-action="close-modal"]');
+     closeButton?.addEventListener('click',guard);
+     dialog.addEventListener('cancel',guard);
+@@ -207,7 +214,7 @@ window.MailGoogleContacts=(()=>{
+       if(action==='load')return void load();
+       if(action==='more'){limit+=pageSize;list();return;}
+       if(action==='cancel'){
+-        if(canLeave()){status();render();root.scrollTop=returnScroll;}
++        if(canLeave())cancelEditor();
+         return;
+       }
+       if(action==='write'){
 diff --git a/dist/mobile-mail.css b/dist/mobile-mail.css
 index 46fe287..c166c34 100644
 --- a/dist/mobile-mail.css
@@ -282,12 +578,12 @@ index d04b447..0a11b5f 100644
        if(editing&&(target.dataset.noteRemoveRow!==undefined||target.dataset.noteRemoveFile!==undefined||
          target.dataset.noteColor||target.dataset.noteAction==='add-row'))changed();
 diff --git a/dist/sw.js b/dist/sw.js
-index e998cfe..4926e60 100644
+index e998cfe..78d8468 100644
 --- a/dist/sw.js
 +++ b/dist/sw.js
 @@ -1,4 +1,4 @@
 -const CACHE = 'webshade-mail-shell-0.6.138-migration1';
-+const CACHE = 'webshade-mail-shell-0.6.138-section-menus1';
++const CACHE = 'webshade-mail-shell-0.6.138-section-menus2';
  const SHELL = [
    '/windows-preferences.html','/windows-preferences.js',
    '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
@@ -317,10 +613,10 @@ index 2619565..82ae314 100644
              # address book in the same mobile viewport, with a stub account/API.
 diff --git a/scripts/test-section-menus.py b/scripts/test-section-menus.py
 new file mode 100644
-index 0000000..e132941
+index 0000000..46d5751
 --- /dev/null
 +++ b/scripts/test-section-menus.py
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,247 @@
 +"""Check phone menus through the main navigation, using an isolated local profile."""
 +import os
 +from pathlib import Path
@@ -336,7 +632,10 @@ index 0000000..e132941
 +API = {
 +    '/api/session': dict(authenticated=True, user=dict(name='Test'), csrfToken='test'),
 +    '/api/accounts': dict(accounts=ACCOUNTS),
-+    '/api/preferences': dict(preferences=dict(offlineOnly=True, appearance=dict(theme='system'))),
++    '/api/preferences': dict(preferences=dict(offlineOnly=False, appearance=dict(theme='system'))),
++    '/api/accounts/werk/google-tools/contacts': dict(
++        configured=True, connected=True, write=True, lastSyncedAt='2026-01-01T10:00:00Z',
++        contacts=[dict(name='Jan', emails=['jan@example.org'], phones=[])]),
 +    '/api/address-book': dict(contacts=[
 +        dict(id='ada', name='Ada', groups=['Team'], emails=['ada@example.org'], phones=[]),
 +        dict(id='jan', name='Jan', groups=[], emails=['jan@example.org'], phones=[]),
@@ -382,6 +681,10 @@ index 0000000..e132941
 +    expect(trigger).to_be_focused()
 +
 +
++def android_back(page):
++    assert page.evaluate('() => {window.handled=false;window.onBack({sequence:++window.seq});return window.handled}')
++
++
 +def check_dismissal(page, section):
 +    open_menu(section).locator('[data-section-close]').click()
 +    closed(section)
@@ -392,7 +695,7 @@ index 0000000..e132941
 +    page.mouse.click(page.viewport_size['width'] - 3, 80)
 +    closed(section)
 +    open_menu(section)
-+    assert page.evaluate('() => {window.handled=false;window.onBack({sequence:++window.seq});return window.handled}')
++    android_back(page)
 +    closed(section)
 +    expect(page.locator('#workspace.menu-open')).to_have_count(0)
 +
@@ -478,6 +781,47 @@ index 0000000..e132941
 +    expect(page.locator('.section-drawer[open]')).to_have_count(0)
 +
 +
++def check_contact_editor(page, google):
++    # Notes stays mounted underneath Contacts. Closing the editor must not reveal it.
++    notes = page.locator('#app-navigation [data-action=notes]')
++    expect(notes).to_have_attribute('aria-current', 'page')
++    page.locator('#app-navigation [data-action=contacts]').click()
++    dialog = page.locator('#modal[open]')
++    if google:
++        open_menu(dialog.locator('.ab')).locator('[data-ab=google]').click()
++    add = dialog.locator('[data-gc=add]' if google else '[data-ab=new]')
++    field = dialog.locator('input[name=givenName]' if google else 'input[name=name]')
++    cancel = dialog.locator('[data-gc=cancel]' if google else '[data-ab=cancel]')
++    close = dialog.locator('.modal-head [data-action=close-modal]')
++    nav = dialog.locator('.contact-navigation')
++
++    def check_list():
++        expect(nav.locator('[data-action=contacts]')).to_have_attribute('aria-current', 'true')
++        expect(dialog.locator('.gc-list' if google else '.ab-list')).to_be_visible()
++        expect(field).to_be_hidden()
++        expect(add).to_be_enabled()
++
++    for leave in (close.click, lambda: page.keyboard.press('Escape'), lambda: android_back(page), cancel.click):
++        add.click()
++        expect(field).to_be_visible()
++        leave()
++        check_list()
++
++    # Refusing to discard edits must preserve both the typed name and the current tab.
++    for button in (close, nav.locator('[data-action=notes]')):
++        add.click()
++        field.fill('Vera')
++        page.once('dialog', lambda prompt: prompt.dismiss())
++        button.click()
++        expect(field).to_have_value('Vera')
++        page.once('dialog', lambda prompt: prompt.accept())
++        button.click()
++        if button is close:
++            check_list()
++    expect(dialog).to_be_hidden()
++    expect(notes).to_have_attribute('aria-current', 'page')
++
++
 +def check_desktop(page):
 +    open_menu(page.locator('#notes-pane'))
 +    page.set_viewport_size(dict(width=1280, height=820))
@@ -513,8 +857,120 @@ index 0000000..e132941
 +            expect(page.locator('html')).to_have_attribute('data-ui-theme', theme)
 +            check_contacts(page)
 +            check_notes(page)
++            check_contact_editor(page, google=False)
++            check_contact_editor(page, google=True)
 +            check_desktop(page)
 +            assert not errors, errors
 +            page.close()
 +            print(width, theme, 'Contacten, Notities, Android back and desktop controls OK')
 +        browser.close()
+diff --git a/test/calendar-ui.test.mjs b/test/calendar-ui.test.mjs
+index 562cf0e..01d9805 100644
+--- a/test/calendar-ui.test.mjs
++++ b/test/calendar-ui.test.mjs
+@@ -865,3 +865,105 @@ test('configured working hours change shading and keep all 24 hour slots',async(
+     h.controller.setWorkHours({start:1000,end:900});assert.match(h.root.innerHTML,/--calendar-work-end:75%/);
+   }finally{h.controller.dispose();}
+ });
++
++function appointmentHarness({calendars=[],hidden={},google=[],viewport}={}){
++  const accounts=[{id:'a',label:'Privé'},{id:'b',label:'Werk'},{id:'c',label:'Alleen mail'}];
++  const fields={title:'Overleg',calendarId:'',start:'2026-12-08T09:00',end:'2026-12-08T10:00'};
++  class FormFields{get(key){return fields[key]??null;}}
++  const h=harness({accountId:'a',viewport,timers:controlledTimers(),formData:FormFields,
++    options:{accounts,date:'2026-12-08',visibilityFor:id=>({hidden:hidden[id]||['local']})},
++    response:(path,method)=>{
++      if(method!=='GET')return {event:{id:'saved'}};
++      if(path.includes('/accounts/c/'))return path.endsWith('/google')?{connected:false}:{events:[]};
++      return calendarResponse({calendars,google})(path);
++    }});
++  h.submit=async calendarId=>{
++    fields.calendarId=calendarId;
++    const form={matches:selector=>selector==='form',hasAttribute:name=>name==='data-calendar-event-form'};
++    h.dialog.dispatchEvent({type:'submit',target:form,preventDefault(){}});
++    await flush();
++  };
++  h.choices=()=>{
++    assert.equal(withAttribute(h.dialog.innerHTML,'data-calendar-dialog-action','owner').length,0);
++    assert.equal(withAttribute(h.dialog.innerHTML,'name','calendarId').length,1);
++    return htmlElements(h.dialog.innerHTML,node=>node.name==='option'&&node.parent?.attribs?.name==='calendarId');
++  };
++  return h;
++}
++
++test('mobile new appointment offers visible writable calendars directly and routes identical Google IDs by owner',async()=>{
++  const calendars=[
++    {id:'primary',name:'Planning',selected:true,writable:true},
++    {id:'readonly',name:'Feestdagen',selected:true,writable:false},
++    {id:'unused',name:'Niet gekoppeld',selected:false,writable:true},
++    {id:'hidden',name:'Verborgen',selected:true,writable:true}
++  ];
++  const h=appointmentHarness({viewport:phone(),calendars,hidden:{a:['local','google:hidden'],b:['google:hidden']}});
++  try{
++    await flush();clickCalendar(h,{calendarAction:'new'});
++    const choices=h.choices(),values=choices.map(node=>node.attribs.value);
++    assert.equal(values[0],'');
++    assert.deepEqual(values.slice(1).sort(),['a:google:primary','b:google:primary','b:local']);
++    for(const [key,owner] of [['a:google:primary','Privé'],['b:google:primary','Werk']]){
++      const label=DomUtils.textContent(choices[values.indexOf(key)]);
++      assert.match(label,/Planning/);assert.ok(label.includes(owner),label);
++    }
++    await h.submit('');
++    assert.equal(h.calls.some(call=>call.method==='POST'),false,'a blank choice cannot fall back to a mail account');
++    h.dialog.dispatchEvent({type:'change',target:{name:'calendarId',value:'b:google:primary'}});
++    await h.submit('b:google:primary');
++    const writes=h.calls.filter(call=>call.method==='POST');
++    assert.equal(writes.length,1);assert.equal(writes[0].path,'/api/accounts/b/calendar/google/events');
++    assert.equal(writes[0].data.calendarId,'primary');
++  }finally{h.controller.dispose();}
++});
++
++test('a time slot preselects the only visible local calendar and saves to its owner',async()=>{
++  const h=appointmentHarness({hidden:{b:[]}});
++  try{
++    await flush();clickCalendar(h,{calendarSlot:'540',calendarSlotDay:'2026-12-08'});
++    assert.equal(withAttribute(h.dialog.innerHTML,'name','start')[0].attribs.value,'2026-12-08T09:00');
++    const choices=h.choices();
++    assert.deepEqual(choices.map(node=>node.attribs.value),['b:local']);
++    assert.ok(Object.hasOwn(choices[0].attribs,'selected'));
++    await h.submit(choices[0].attribs.value);
++    const writes=h.calls.filter(call=>call.method==='POST');
++    assert.equal(writes.length,1);assert.equal(writes[0].path,'/api/accounts/b/calendar/events');
++    assert.equal('calendarId' in writes[0].data,false);
++  }finally{h.controller.dispose();}
++});
++
++test('editing a combined Google event keeps its original calendar and owner',async()=>{
++  const google=localEvent({source:'google',calendarId:'primary',etag:'v1'});
++  const h=appointmentHarness({google:[google],calendars:[{id:'primary',name:'Planning',selected:true,writable:true}]});
++  try{
++    await flush();clickCalendar(h,{calendarEvent:'b:'+eventKey(google)});clickCalendarDialog(h,'edit');
++    assert.ok(Object.hasOwn(withAttribute(h.dialog.innerHTML,'name','calendarId')[0].attribs,'disabled'));
++    await h.submit(null);
++    const writes=h.calls.filter(call=>call.method==='PATCH');
++    assert.equal(writes.length,1);assert.equal(writes[0].path,'/api/accounts/b/calendar/google/events/local-one');
++    assert.equal(writes[0].data.calendarId,'primary');
++  }finally{h.controller.dispose();}
++});
++
++test('opening during initial loading waits for configured calendars and respects closing the dialog',async()=>{
++  for(const cancel of [true,false]){
++    const pending=deferred(),accounts=[{id:'a',label:'Mail'},{id:'b',label:'Werk'}];
++    const h=harness({timers:controlledTimers(),options:{accounts,visibilityFor:()=>({hidden:['local']})},
++      response:path=>path.endsWith('/b/calendar/google')?pending.promise:{connected:false,events:[]}});
++    try{
++      h.controller.openNew();
++      assert.match(h.dialog.innerHTML,/Agenda’s laden/);
++      if(cancel)clickCalendarDialog(h,'close');
++      pending.resolve({connected:true,calendars:[{id:'primary',name:'Rooster',selected:true,writable:true}]});
++      await flush();
++      assert.equal(h.dialog.open,!cancel);
++      if(!cancel){
++        const choices=withAttribute(h.dialog.innerHTML,'value','b:google:primary');
++        assert.equal(choices.length,1);
++        assert.ok(Object.hasOwn(choices[0].attribs,'selected'));
++        assert.match(DomUtils.textContent(choices[0]),/Rooster/);
++      }
++    }finally{h.controller.dispose();}
++  }
++});
