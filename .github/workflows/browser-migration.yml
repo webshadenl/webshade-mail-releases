@@ -62,5 +62,6 @@ jobs:
           '{"ui":"winui3-webview2"}' | Set-Content -Encoding utf8NoBOM qa/installation.json
           npm ci --prefix qa/app --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) {throw 'Dependencies'}
-          node qa/app/packaging/windows/tray-smoke.mjs qa
+          # Use the packaged runtime: msiRuntime() intentionally validates process.execPath.
+          ./qa/runtime/node.exe qa/app/packaging/windows/tray-smoke.mjs qa
           if ($LASTEXITCODE -ne 0) {throw 'Native starttest mislukt'}
