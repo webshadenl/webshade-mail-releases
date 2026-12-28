@@ -1,0 +1,178 @@
+name: Webshade Mail 0.6.140 · macOS-preview toevoegen
+on:
+  push:
+    branches: ['release/webshade-0.6.140']
+    paths: ['.github/workflows/macstable0140.yml']
+concurrency:
+  group: release-mac-webshade-0140
+  cancel-in-progress: true
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    outputs:
+      run: ${{ steps.pick.outputs.run }}
+    steps:
+      - name: Wacht op een geteste universele ZIP en DMG
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          function read_metadata() {
+            for i in {1..4}; do
+              if result=$(gh api "$1"); then echo "$result"; return 0; fi
+              sleep 5
+            done
+            return 1
+          }
+          for check in {1..162}; do
+            retry=''
+            pending=0
+            fewest=3
+            for pair in 52398658804:0475c51cacf435f45527f681bcb43848e248abf8 52398663348:91d1f5020e9fa42d2776cb8591803638a89a44e5 52398669774:1bbd27a04b70ed73573d472f733864e117fca7a8 52398674997:5ae3ed60fa936df7ba3a3e05790e2615b8f8673f; do
+              id=${pair%:*}
+              sha=${pair#*:}
+              info=$(read_metadata "$api/actions/runs/$id")
+              jq -e --arg sha "$sha" '.head_sha==$sha and .event=="push" and .head_branch=="build/webshade-0.6.140"' <<< "$info" >/dev/null
+              status=$(jq -r '.conclusion // .status' <<< "$info")
+              attempt=$(jq -r '.run_attempt' <<< "$info")
+              echo "Mac $id, poging $attempt, $status"
+              if [[ "$status" == success ]]; then
+                test "$(gh api "$api/contents/ci/release140.patch?ref=$sha" --jq .sha)" = 'ebed7f152fc775c744c70e91bd02892a8b9845c5'
+                echo "run=$id" >> "$GITHUB_OUTPUT"
+                exit 0
+              elif [[ $(jq -r .status <<< "$info") != completed ]]; then
+                pending=1
+              elif [[ ( "$status" == failure || "$status" == cancelled ) && "$attempt" -lt "$fewest" ]]; then
+                job=$(read_metadata "$api/actions/runs/$id/jobs" | jq -e '.jobs[0]')
+                if jq -e '.conclusion=="cancelled" and ((.runner_name // "")=="") and ((.steps // []) | length)==0' <<< "$job" >/dev/null; then
+                  annotation=$(read_metadata "$api/check-runs/$(jq -r .id <<< "$job")/annotations")
+                  if jq -e 'any(.[]; .message | test("not acquired by Runner|no hosted runner";"i"))' <<< "$annotation" >/dev/null; then
+                    retry=$id
+                    fewest=$attempt
+                  fi
+                fi
+              fi
+            done
+            if [[ "$pending" == 0 ]]; then
+              if [[ -z "$retry" ]]; then break; fi
+              echo "Geen Mac toegewezen. Start de bouw opnieuw voor $retry."
+              gh api -X POST "$api/actions/runs/$retry/rerun"
+            fi
+            sleep 60
+          done
+          echo '::error::Geen gecontroleerd Mac-pakket beschikbaar'
+          exit 1
+  publish:
+    needs: select
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.6.140
+      MAC_RUN: ${{ needs.select.outputs.run }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.select.outputs.run }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.select.outputs.run }}
+      - name: Controleer de app, versie, broncode en bestanden
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "62b1357604e3d4c36efb5d26eba0d021799591dc"
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e '.tag_name=="v0.6.140" and .draft==false and .prerelease==false'
+          gh release download "$TAG" -p webshade-mail-0.6.140.zip
+          echo '69a6ea154369710ace31036f42e057e28ae9fafe66c288688d341f00802f3571  webshade-mail-0.6.140.zip' | sha256sum -c -
+          cd mac
+          base=Webshade-Mail-0.6.140-macOS-universal-preview.1
+          test -s "$base.zip"
+          test -s "$base.dmg"
+          sha256sum "$base.zip" | cmp - SHA256-macOS-zip.txt
+          sha256sum "$base.dmg" | cmp - SHA256-macOS.txt
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          sha256sum "$base.zip" "$base.dmg" > SHA256SUMS-macOS-0.6.140.txt
+          python3 - <<'PY'
+          import zipfile, plistlib
+          with zipfile.ZipFile("Webshade-Mail-0.6.140-macOS-universal-preview.1.zip") as app, zipfile.ZipFile("../webshade-mail-0.6.140.zip") as source:
+              root='Webshade Mail.app/Contents/'
+              plist=plistlib.loads(app.read(root+'Info.plist'))
+              assert plist['CFBundleShortVersionString']=='0.6.140' and plist['CFBundleVersion']=='614001'
+              assert app.testzip() is None
+              files=[name.removeprefix('webshade-mail/') for name in source.namelist() if name.startswith(('webshade-mail/dist/', 'webshade-mail/server/')) and not name.endswith('/')]
+              assert b'.app-nav-button::before{grid-area:1 / 1}' in source.read('webshade-mail/dist/mobile-mail.css')
+              assert {'dist/mobile-mail.css','dist/address-book.js','dist/app.js','dist/notes-ui.js','dist/calendar-ui.js','server/sync-manager.mjs'}.issubset(files)
+              for path in files+['package.json']:
+                  assert app.read(root+'Resources/mail/'+path)==source.read('webshade-mail/'+path),path
+              print(f'{len(files)} bestanden vergeleken met het uitgebrachte bronpakket')
+          PY
+      - name: Voeg de gecontroleerde Mac-preview aan de reguliere release toe
+        working-directory: mac
+        run: |
+          set -euo pipefail
+          base=Webshade-Mail-0.6.140-macOS-universal-preview.1
+          release="repos/$GH_REPO/releases/tags/$TAG"
+          release_id=$(gh api "$release" | jq -er 'select(.tag_name=="v0.6.140" and .draft==false and .prerelease==false) | .id')
+          assets="repos/$GH_REPO/releases/$release_id/assets?per_page=100"
+          for file in "$base.zip" "$base.dmg" SHA256SUMS-macOS-0.6.140.txt; do
+            digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            size=$(stat --format=%s "$file")
+            existing=$(gh api "$assets" | jq -r --arg name "$file" '.[] | select(.name==$name) | .id')
+            if [[ -z "$existing" ]]; then
+              # A dropped upload response may still correspond to a completed asset.
+              gh release upload "$TAG" "$file" || echo "Controleer na de onderbroken verbinding of GitHub $file ontving"
+            fi
+            ok=no
+            for wait in {1..10}; do
+              if gh api "$assets" | jq -e --arg name "$file" --arg digest "$digest" --argjson size "$size" '[.[] | select(.name==$name)] | length==1 and .[0].state=="uploaded" and .[0].size==$size and .[0].digest==$digest'; then
+                ok=yes
+                break
+              fi
+              sleep 5
+            done
+            if [[ "$ok" != yes ]]; then
+              echo "::error::GitHub kon de gecontroleerde versie van $file niet bevestigen"
+              exit 1
+            fi
+          done
+          gh api "$release" --jq .body > original.md
+          python3 - <<'PY'
+          import os, pathlib
+          body=pathlib.Path('original.md').read_text()
+          if 'macOS-universal-preview.1.dmg' not in body:
+              url='https://github.com/webshadenl/webshade-mail-releases'
+              files=url+'/releases/download/v0.6.140/'
+              app=files+'Webshade-Mail-0.6.140-macOS-universal-preview.1'
+              anchor='\n\n## Bijwerken'
+              assert body.count(anchor)==1
+              body=body.replace(anchor,f'\n| macOS 14+ Intel en Apple Silicon | [DMG]({app}.dmg) · [ZIP]({app}.zip) |'+anchor)
+              body=body.rstrip()+f'\n\nDe Mac-versie is een lokaal ondertekende testversie zonder notarisatie door Apple. macOS kan de app blokkeren. [SHA-256 voor macOS]({files}SHA256SUMS-macOS-0.6.140.txt) · [Mac-controles]({url}/actions/runs/{os.environ["MAC_RUN"]})\n'
+          pathlib.Path('notes.md').write_text(body)
+          PY
+          gh api "$release" --jq .body | cmp - original.md
+          gh release edit "$TAG" --notes-file notes.md
+          for wait in {1..10}; do
+            if gh api "$release" | jq -e --argjson id "$release_id" '.id==$id and .draft==false and .prerelease==false and (.body|contains("macOS-universal-preview.1.dmg")) and (.body|contains("macOS-universal-preview.1.zip"))'; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
