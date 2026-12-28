@@ -5,11 +5,11 @@ on:
     paths: ['.github/workflows/macstable0139.yml']
 concurrency:
   group: release-mac-webshade-0139
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   select:
     runs-on: ubuntu-latest
-    timeout-minutes: 145
+    timeout-minutes: 175
     permissions:
       actions: write
       checks: read
@@ -31,11 +31,11 @@ jobs:
             done
             return 1
           }
-          for check in {1..136}; do
+          for check in {1..162}; do
             retry=''
             pending=0
             fewest=3
-            for pair in 52389522747:7f27ee89c51ab5d75d17f2d827efc13f503f0373 52391066625:5023b246607e89ce93f43947e34b7a59f5b445ed 52389948518:4ce959c1b43c3ed312535ed6d903a6b7b95d4911; do
+            for pair in 52389522747:7f27ee89c51ab5d75d17f2d827efc13f503f0373 52391066625:5023b246607e89ce93f43947e34b7a59f5b445ed 52389948518:4ce959c1b43c3ed312535ed6d903a6b7b95d4911 52392559862:437bd95ed442ad22b9f8e0578291d414d2071ed8; do
               id=${pair%:*}
               sha=${pair#*:}
               info=$(read_metadata "$api/actions/runs/$id")
