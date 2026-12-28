@@ -17,7 +17,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: v0.6.139
-      SOURCE_SHA: ${{ github.sha }}
+      SOURCE_SHA: 82ac86280145af2adf9247fc253fcf211488c7c4
     steps:
       - uses: actions/checkout@v5
         with:
