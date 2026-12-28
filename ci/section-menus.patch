@@ -1,0 +1,520 @@
+diff --git a/dist/address-book.js b/dist/address-book.js
+index 78c6447..8d9624f 100644
+--- a/dist/address-book.js
++++ b/dist/address-book.js
+@@ -5,7 +5,7 @@ window.MailAddressBook=(()=>{
+   function open({sectionHeader,api,modal,closeModal,esc,icon,accounts,accountId,compose,google,demo}){
+     modal('Contacten',`<section class="ab">${sectionHeader?.('Contacten','Adresboek')||''}
+       <div class="ab-tools"><label><span>Verzenden via</span><select aria-label="Verzenden via" id="ab-sender">${accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===accountId?'selected':''}>${esc(a.email)}</option>`).join('')}</select></label>
+-      <button type="button" class="btn" data-ab="new-group" aria-label="Nieuwe groep" title="Nieuwe groep">${icon('groupPlus')}<span>Nieuwe groep</span></button><button class="btn" data-ab="google">Google Contacten</button><button class="btn primary" data-ab="new" aria-label="Nieuw contact" title="Nieuw contact">${icon('plus')}<span>Nieuw contact</span></button></div>
++      <button type="button" class="btn" data-ab="new-group" aria-label="Nieuwe groep" title="Nieuwe groep">${icon('groupPlus')}<span>Nieuwe groep</span></button><button class="btn" data-ab="google"><span class="section-action-icon">${icon('contacts')}</span>Google Contacten</button><button class="btn primary" data-ab="new" aria-label="Nieuw contact" title="Nieuw contact">${icon('plus')}<span>Nieuw contact</span></button></div>
+       <div class="ab-status" role="status">Contacten laden…</div>
+       <div class="ab-layout"><section class="ab-index"><input type="search" aria-label="Contacten zoeken" placeholder="Zoek naam, bedrijf, e-mail of nummer">
+       <select aria-label="Contacten filteren" id="ab-filter"></select><div class="ab-group-actions" hidden></div><small class="ab-count" role="status"></small><div class="ab-list"></div></section>
+@@ -42,7 +42,8 @@ window.MailAddressBook=(()=>{
+       const f=filter.value,terms=fold(search.value.trim()).split(/\s+/);
+       const actions=q('.ab-group-actions');
+       actions.hidden=!f.startsWith('g:');
+-      actions.innerHTML=actions.hidden?'':button('group-edit','Groep bewerken')+button('group-mail','Mail via Bcc','primary');
++      actions.innerHTML=actions.hidden?'':button('group-edit',`<span class="section-action-icon">${icon('edit')}</span>Groep bewerken`)+
++        button('group-mail',`<span class="section-action-icon">${icon('mail')}</span>Mail via Bcc`,'primary');
+       const html=[];let total=0;
+       all.forEach((p,i)=>{
+         if(f==='fav'&&!p.favorite||f==='local'&&p.owner||f.startsWith('s:')&&p.source!==f.slice(2)||f.startsWith('g:')&&!p.groups?.includes(f.slice(2))||!terms.every(t=>p.terms.includes(t)))return;
+@@ -50,7 +51,8 @@ window.MailAddressBook=(()=>{
+         html.push(`<button type="button" data-ab="pick" data-i="${i}" aria-pressed="${current===p}">${avatar(p)}<span><b>${esc(p.name)}</b><small>${esc(p.company||p.emails[0]||p.phones[0]||p.source||'Lokaal')}</small></span>${p.favorite?icon('star'):''}</button>`);
+       });
+       q('.ab-count').textContent=total===1?'1 contact':total+' contacten';
+-      const caption=q('.section-title p');if(caption)caption.textContent=q('.ab-count').textContent;
++      const caption=q('.section-title p');
++      if(caption)caption.textContent=(f?filter.selectedOptions[0].textContent+' · ':'')+q('.ab-count').textContent;
+       list.innerHTML=html.join('')+(total>limit?button('more','Meer tonen'):total?'':'<p>Geen contacten gevonden.</p>');
+     }
+     function reset(){
+diff --git a/dist/app.js b/dist/app.js
+index fa8d58f..07d8460 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -119,7 +119,10 @@
+     if(mobileNavViewport.matches)sidebar.setAttribute('aria-hidden','true');else sidebar.removeAttribute('aria-hidden');
+     mobileNavReturnFocus=null;
+   }
+-  mobileNavViewport.addEventListener('change',()=>setMobileNav(false));
++  mobileNavViewport.addEventListener('change',()=>{
++    $('.section-drawer[open] [data-section-close]')?.click();
++    setMobileNav(false);
++  });
+   const offlineRequested=()=>navigator.onLine===false || window.MailProfile?.offlineOnly()===true;
+   const mailViews=window.MailListCache.create(),messageBodies=window.MailListCache.createBodies(),mailSelection=window.MailSelection.create();
+   const mailStates=new Map(),syncStartPending=new Set();let mailStateRequest=null;
+@@ -1615,11 +1618,71 @@
+   }
+   function sectionHeader(title,description,searching=false){
+     return `<header class="section-head">
+-      ${iconBtn('menu','menu','Accounts en mappen')}
++      <button type="button" class="btn-icon" data-action="section-menu" aria-label="Menu ${esc(title)}" aria-haspopup="dialog" aria-expanded="false">${icon('menu')}</button>
+       <div class="section-title"><h1>${esc(title)}</h1><p>${esc(description)}</p></div>
+       <button type="button" class="btn-icon" data-action="section-search" aria-expanded="${searching}" aria-label="Zoeken in ${esc(title)}">${icon('search')}</button>
+       ${sectionSettings()}</header>`;
+   }
++  function openSectionMenu(trigger){
++    const root=trigger.closest('.ab,#notes-pane');
++    if(!mobileNavViewport.matches||!root||$('.section-drawer[open],.notes-editor',root))return;
++    const contacts=root.matches('.ab'),title=contacts?'Contacten':'Notities';
++    const drawer=document.createElement('dialog');
++    drawer.className='section-drawer';
++    drawer.setAttribute('aria-label',title);
++    drawer.innerHTML=`<header class="section-drawer-header">
++      <span class="section-drawer-brand">${icon(contacts?'contacts':'notes')}<strong>${title}</strong></span>
++      <button type="button" class="btn-icon" data-section-close aria-label="Menu sluiten">${icon('close')}</button>
++      </header><div class="section-drawer-scroll">
++      <div class="section-drawer-views"></div><div class="section-drawer-tools"></div></div>`;
++    const views=$('.section-drawer-views',drawer),tools=$('.section-drawer-tools',drawer);
++    // Use the real controls so selections, event handlers and accessible names
++    // stay in sync with the desktop toolbar and with contact details.
++    const slots=[];
++    function move(selector,parent){
++      const control=$(selector,root);
++      if(!control)return; // Some actions are unavailable in demo mode.
++      const slot=document.createComment('section control');
++      control.replaceWith(slot);
++      slots.push([slot,control]);
++      parent.append(control);
++    }
++    if(contacts){
++      const label=document.createElement('label');
++      label.textContent='Contacten tonen';
++      views.append(label);
++      move('#ab-filter',label);
++      move('.ab-group-actions',views);
++      move('.ab-tools label',tools);
++      move('[data-ab=new-group]',tools);
++      move('[data-ab=google]',tools);
++    }else{
++      move('.note-views',views);
++      move('[data-note-action=join]',tools);
++      move('.note-bell',tools);
++      move('[data-note-action=import]',tools);
++      move('[data-note-action=export]',tools);
++    }
++    function dismiss(){
++      if(!drawer.isConnected)return;
++      if(drawer.open)drawer.close();
++      for(const [slot,control] of slots)slot.replaceWith(control);
++      drawer.remove();
++      trigger.setAttribute('aria-expanded','false');
++      if(mobileNavViewport.matches)trigger.focus({preventScroll:true});
++    }
++    drawer.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
++    drawer.addEventListener('close',dismiss);
++    drawer.addEventListener('change',e=>{if(e.target.id==='ab-filter')dismiss();});
++    drawer.addEventListener('click',e=>{
++      // Restore before the section handles a command or opens another dialog.
++      if(e.target===drawer||e.target.closest('button'))dismiss();
++    });
++    root.append(drawer);
++    trigger.setAttribute('aria-expanded','true');
++    drawer.showModal();
++    $('[data-section-close]',drawer).focus({preventScroll:true});
++  }
+   // Opening a module must not undo newer navigation, a logout or a profile switch.
+   let sectionRequest=0;
+   async function loadSection(features,open){
+@@ -3955,6 +4018,7 @@
+     if(btn.closest('[data-message-actions]'))closeModal();
+     if(action==='account-order')return reorderAccounts();
+     if(action==='favorite-order')return reorderFavorites();
++    if(action==='section-menu')return openSectionMenu(btn);
+     if(action==='section-search'){
+       const section=btn.closest('.ab,#notes-pane');
+       const field=section?.querySelector('input[type=search]');
+diff --git a/dist/calendar.css b/dist/calendar.css
+index 520e91a..b73c686 100644
+--- a/dist/calendar.css
++++ b/dist/calendar.css
+@@ -654,15 +654,15 @@ html[data-ui-theme] .mail-calendar .calendar-time-grid .calendar-time-column,
+ }
+ /* Native modal drawer: separate from the mail/account menu and from event
+    editing. Top-layer focus/inertness, escape and Android Back work natively. */
+-dialog.calendar-drawer{box-sizing:border-box;position:fixed;inset:0 auto 0 0;margin:0;width:min(22rem,88vw);max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0 1.15rem 1.15rem 0;padding:0;color:var(--ink,#202b40);background:var(--surface,#fff);box-shadow:8px 0 36px #101c3433;overflow:hidden;font:inherit;font-size:max(1rem,var(--mail-ui-size,1rem));line-height:1.35}
+-dialog.calendar-drawer[open]{display:flex;flex-direction:column}
+-dialog.calendar-drawer::backdrop{background:#121c2c75}
+-.calendar-drawer *{box-sizing:border-box}
+-.calendar-drawer-header{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:max(.75rem,env(safe-area-inset-top)) .8rem .55rem 1rem;border-bottom:1px solid var(--line,#e6eaf2);flex:none}
+-.calendar-drawer-brand{display:flex;align-items:center;gap:.7rem;font-size:1.2em}
+-.calendar-drawer-brand>.icon{width:1.5em;height:1.5em;color:var(--blue,#2762e8)}
+-.calendar-drawer-header>.btn-icon{width:44px;height:44px;min-width:44px;display:grid;place-items:center}
+-.calendar-drawer-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:.6rem .65rem max(.7rem,env(safe-area-inset-bottom))}
++dialog:is(.calendar-drawer,.section-drawer){box-sizing:border-box;position:fixed;inset:0 auto 0 0;margin:0;width:min(22rem,88vw);max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0 1.15rem 1.15rem 0;padding:0;color:var(--ink,#202b40);background:var(--surface,#fff);box-shadow:8px 0 36px #101c3433;overflow:hidden;font:inherit;font-size:max(1rem,var(--mail-ui-size,1rem));line-height:1.35}
++dialog:is(.calendar-drawer,.section-drawer)[open]{display:flex;flex-direction:column}
++dialog:is(.calendar-drawer,.section-drawer)::backdrop{background:#121c2c75}
++:is(.calendar-drawer,.section-drawer) *{box-sizing:border-box}
++:is(.calendar-drawer-header,.section-drawer-header){display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:max(.75rem,env(safe-area-inset-top)) .8rem .55rem 1rem;border-bottom:1px solid var(--line,#e6eaf2);flex:none}
++:is(.calendar-drawer-brand,.section-drawer-brand){display:flex;align-items:center;gap:.7rem;font-size:1.2em}
++:is(.calendar-drawer-brand,.section-drawer-brand)>.icon{width:1.5em;height:1.5em;color:var(--blue,#2762e8)}
++:is(.calendar-drawer-header,.section-drawer-header)>.btn-icon{width:44px;height:44px;min-width:44px;display:grid;place-items:center}
++:is(.calendar-drawer-scroll,.section-drawer-scroll){flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:.6rem .65rem max(.7rem,env(safe-area-inset-bottom))}
+ .calendar-drawer-views,.calendar-drawer-tools{display:grid;gap:.1rem}
+ .calendar-drawer-tools,.calendar-drawer-sources{border-top:1px solid var(--line,#e6eaf2);margin-top:.55rem;padding-top:.45rem}
+ .calendar-drawer :is(.calendar-drawer-views,.calendar-drawer-tools)>button,.calendar-drawer-manage{
+@@ -695,6 +695,6 @@ html[data-ui-theme] dialog.calendar-drawer .calendar-source-option>input[type=ch
+   .mail-calendar .calendar-allday-cell,.mail-calendar .calendar-allday-label{position:sticky;top:var(--calendar-head-height)}
+ }
+ @media(prefers-reduced-motion:no-preference){
+-  dialog.calendar-drawer[open]{animation:calendar-drawer-in .16s ease-out}
++  dialog:is(.calendar-drawer,.section-drawer)[open]{animation:calendar-drawer-in .16s ease-out}
+   @keyframes calendar-drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+ }
+diff --git a/dist/mobile-mail.css b/dist/mobile-mail.css
+index 46fe287..c166c34 100644
+--- a/dist/mobile-mail.css
++++ b/dist/mobile-mail.css
+@@ -418,3 +418,49 @@
+ @media(min-width:681px){
+   #selection-actions :is([data-bulk-action]:not([data-bulk-action=watch]),[data-action=news-restore]) > .icon{display:none}
+ }
++
++/* Only move actions off the overview when the section provides its own menu.
++   Keep the floating plus and the sender on an open contact available. */
++.section-action-icon {display:none}
++@media (max-width:680px) {
++  #modal .ab:not(.ab-focus):has([data-action=section-menu]) .ab-tools,
++  #notes-pane:has([data-action=section-menu]) :is(.notes-tools,.notes-header-actions) {display:contents}
++  #modal .ab:not(.ab-focus):has([data-action=section-menu]) .ab-tools > :not([data-ab=new]),
++  #modal .ab.ab-focus:has([data-action=section-menu]) .ab-tools > :is([data-ab=new-group],[data-ab=google]),
++  #modal .ab:has([data-action=section-menu]) .ab-index > :is(#ab-filter,.ab-group-actions),
++  #notes-pane:has([data-action=section-menu]) .notes-tools .note-views,
++  #notes-pane:has([data-action=section-menu]) .notes-header-actions > :not([data-note-action=new]),
++  #notes-pane:has([data-action=section-menu]) .notes-layout > :is(.note-join,.note-bell) {display:none}
++  .section-drawer-scroll {padding-inline:max(.65rem,env(safe-area-inset-left)) .65rem}
++  .section-drawer-views,.section-drawer-tools,#notes-pane .section-drawer .note-views,
++  .section-drawer .ab-group-actions:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem}
++  .section-drawer-tools {margin-top:.65rem;border-top:1px solid var(--line);padding-top:.65rem}
++  .section-drawer .section-action-icon {display:contents}
++  :is(#modal,#notes-pane) .section-drawer .section-drawer-scroll button,
++  #notes-pane .section-drawer .note-views button,.section-drawer .note-bell {
++    display:flex;align-items:center;justify-content:flex-start;gap:.75rem;
++    width:100%;min-width:0;min-height:46px;height:auto;padding:.55rem .8rem;margin:0;
++    background:transparent;border:0;color:inherit;box-shadow:none;
++    font:inherit;line-height:1.35;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer
++  }
++  :is(#modal,#notes-pane) .section-drawer .section-drawer-scroll button:hover,.section-drawer .note-bell:hover {
++    background:var(--ui-hover,#edf3ff)
++  }
++  .section-drawer .section-drawer-scroll .icon,.section-drawer .note-bell input {
++    width:1.3em;height:1.3em;flex:none;margin:0;color:var(--muted);accent-color:var(--phone-accent)
++  }
++  #notes-pane .section-drawer .note-views button[aria-pressed=true] {
++    background:var(--ui-accent-soft);color:var(--ui-accent-ink);font-weight:650
++  }
++  #notes-pane .section-drawer [aria-pressed=true] .icon {color:inherit}
++  #modal .ab .section-drawer label {gap:.4rem;padding:.3rem .4rem .55rem;color:var(--muted)}
++  #modal .ab .section-drawer :is(#ab-filter,#ab-sender) {
++    display:block;width:100%;min-height:46px;height:auto;line-height:1.35;text-overflow:ellipsis;
++    padding:.65rem .85rem;font-size:max(1rem,var(--mail-ui-size));font-weight:500
++  }
++  .section-drawer :is(button,input,select):focus-visible {outline:2px solid var(--writing-focus,#164ba9);outline-offset:-2px}
++  /* Default notes follow the theme. User-selected pastel cards keep dark text. */
++  html[data-ui-theme=dark] #notes-pane .note-card {background:var(--surface);border-color:var(--line)}
++  html[data-ui-theme=dark] #notes-pane .note-card.note-default :is(small,.note-card-meta) {color:var(--muted)}
++  html[data-ui-theme=dark] #notes-pane .note-card:not(.note-default) {color:#202b40}
++}
+diff --git a/dist/notes-ui.js b/dist/notes-ui.js
+index d04b447..0a11b5f 100644
+--- a/dist/notes-ui.js
++++ b/dist/notes-ui.js
+@@ -60,10 +60,34 @@ window.MailNotes = (() => {
+       if(method==='DELETE'){records=records.filter(n=>n.id!==path.split('/').pop());localStorage.setItem(key,JSON.stringify(records));return {ok:true};}
+       throw Error('Google Takeout-import werkt in de lokaal geïnstalleerde Webshade Mail-app.');
+     };
++    const views=[['active','Actief','notes'],['archive','Archief','archive'],['trash','Prullenbak','trash']];
+     function draw(){if(disposed)return;
+       const matching=notes.filter(n=>view==='trash'?n.trashed:view==='archive'?n.archived&&!n.trashed:!n.archived&&!n.trashed).filter(n=>!query||[n.title,n.text,...(n.labels||[]),...(n.list||[]).map(x=>x.text)].join(' ').toLowerCase().includes(query.toLowerCase()));
+       const searching=!!query||!!pane.querySelector('.section-head [aria-expanded=true][data-action=section-search]');
+-      pane.innerHTML=`${sectionHeader?.('Notities',matching.length===1?'1 notitie':matching.length+' notities',searching)||''}<div class="notes-layout"><div class="notes-tools"><div class="notes-header"><div><h1>Notities</h1><p>${notes.length} lokaal bewaarde notities · versleuteld in je profiel</p></div><div class="notes-header-actions"><button class="btn primary" data-note-action="new" type="button" aria-label="Nieuwe notitie" title="Nieuwe notitie">${icon("plus")}<span>Nieuwe notitie</span></button><button class="btn" data-note-action="import" type="button" aria-label="Notities importeren" title="Notities importeren">${icon("download")}<span>Importeren</span></button><button class="btn" data-note-action="export" type="button" aria-label="Notities exporteren" title="Notities exporteren">${icon("download")}<span>Exporteren</span></button></div></div><div class="note-views" role="group" aria-label="Notitieweergave">${[['active','Actief'],['archive','Archief'],['trash','Prullenbak']].map(([key,label])=>`<button type="button" data-note-view="${key}" aria-pressed="${view===key}">${label}</button>`).join('')}</div></div>${demo?'':'<button type="button" class="btn note-join" data-note-action="join">Deelnemen</button>'}${demo?'':`<label class="note-bell"><input type="checkbox" id="note-bell" ${bellEnabled()?'checked':''}> Bel bij wijzigingen</label>`}<div class="notes-filters"><input type="search" id="notes-search" placeholder="Notities zoeken…" aria-label="Notities zoeken" value="${esc(query)}"><select id="notes-view" aria-label="Notitieweergave"><option value="active" ${view==='active'?'selected':''}>Actief</option><option value="archive" ${view==='archive'?'selected':''}>Archief</option><option value="trash" ${view==='trash'?'selected':''}>Prullenbak</option></select></div><section class="notes-grid" aria-label="Notitieoverzicht">${matching.length?matching.map(n=>`<button class="note-card note-${esc(n.color)}" data-note-id="${esc(n.id)}" aria-label="Notitie ${esc(n.title||'Zonder titel')} openen"><span class="note-card-meta">${n.pinned?'📌 ':''}${esc((n.labels||[]).slice(0,3).join(' · '))}</span>${n.sharing?.unread?'<span class="note-updated">Bijgewerkt</span>':''}<strong>${n.sharing?'👥 ':''}${esc(n.title||'Zonder titel')}</strong><span class="note-preview">${esc(content(n).slice(0,450))}</span><small>${n.sharing?esc(status(n))+' · ':''}${esc(new Date(n.updatedAt).toLocaleDateString('nl-NL'))}${n.reminder?' · ⏰':''}${n.attachments?.length?' · 📎':''}</small></button>`).join(''):'<p class="notes-empty">Hier staan nog geen notities. Maak je eerste notitie of importeer Google Keep.</p>'}</section></div><input id="notes-zip" type="file" accept=".zip,.json,application/zip,application/json" hidden><div id="note-edit-host"></div>`;
++      const count=matching.length===1?'1 notitie':matching.length+' notities';
++      const caption=view==='active'?count:views.find(([key])=>key===view)[1]+' · '+count;
++      const cards=matching.length?matching.map(n=>`<button class="note-card note-${esc(n.color||'default')}" data-note-id="${esc(n.id)}" aria-label="Notitie ${esc(n.title||'Zonder titel')} openen"><span class="note-card-meta">${n.pinned?'📌 ':''}${esc((n.labels||[]).slice(0,3).join(' · '))}</span>${n.sharing?.unread?'<span class="note-updated">Bijgewerkt</span>':''}<strong>${n.sharing?'👥 ':''}${esc(n.title||'Zonder titel')}</strong><span class="note-preview">${esc(content(n).slice(0,450))}</span><small>${n.sharing?esc(status(n))+' · ':''}${esc(new Date(n.updatedAt).toLocaleDateString('nl-NL'))}${n.reminder?' · ⏰':''}${n.attachments?.length?' · 📎':''}</small></button>`).join(''):'<p class="notes-empty">Hier staan nog geen notities. Maak je eerste notitie of importeer Google Keep.</p>';
++      // The first local read can finish after the user opened the menu.
++      // Keep that dialog and its keyboard focus intact while updating the list.
++      if(pane.querySelector('.section-drawer[open]')){
++        pane.querySelector('.section-title p').textContent=caption;
++        pane.querySelector('.notes-grid').innerHTML=cards;
++        pane.querySelector('.notes-header p').textContent=notes.length+' lokaal bewaarde notities · versleuteld in je profiel';
++        return;
++      }
++      pane.innerHTML=`${sectionHeader?.('Notities',caption,searching)||''}
++        <div class="notes-layout">
++        <div class="notes-tools"><div class="notes-header"><div><h1>Notities</h1><p>${notes.length} lokaal bewaarde notities · versleuteld in je profiel</p></div>
++        <div class="notes-header-actions">
++        <button class="btn primary" data-note-action="new" type="button" aria-label="Nieuwe notitie" title="Nieuwe notitie">${icon("plus")}<span>Nieuwe notitie</span></button>
++        <button class="btn" data-note-action="import" type="button" aria-label="Notities importeren" title="Notities importeren">${icon("download")}<span>Importeren</span></button>
++        <button class="btn" data-note-action="export" type="button" aria-label="Notities exporteren" title="Notities exporteren">${icon("download")}<span>Exporteren</span></button></div></div>
++        <div class="note-views" role="group" aria-label="Notitieweergave">${views.map(([key,label,symbol])=>`<button type="button" data-note-view="${key}" aria-pressed="${view===key}">${icon(symbol)}${label}</button>`).join('')}</div></div>
++        ${demo?'':`<button type="button" class="btn note-join" data-note-action="join"><span class="section-action-icon">${icon("groupPlus")}</span>Deelnemen</button>`}
++        ${demo?'':`<label class="note-bell"><input type="checkbox" id="note-bell" ${bellEnabled()?'checked':''}> Bel bij wijzigingen</label>`}
++        <div class="notes-filters"><input type="search" id="notes-search" placeholder="Notities zoeken…" aria-label="Notities zoeken" value="${esc(query)}"><select id="notes-view" aria-label="Notitieweergave">${views.map(([key,label])=>`<option value="${key}" ${view===key?'selected':''}>${label}</option>`).join('')}</select></div>
++        <section class="notes-grid" aria-label="Notitieoverzicht">${cards}</section></div>
++        <input id="notes-zip" type="file" accept=".zip,.json,application/zip,application/json" hidden><div id="note-edit-host"></div>`;
+       if(editing)drawEditor();
+     }
+     let polling=false,timer,editVersion=0,stale=false;
+@@ -309,7 +333,7 @@ ${files.length?`<fieldset><legend>Bijlagen bij de e-mail</legend>${files.map((fi
+       }
+       if(!quiet&&!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches)host.querySelector('#note-title')?.focus();}
+     function collect(){const n={...editing};const val=id=>pane.querySelector(id);n.title=val('#note-title').value;n.text=val('#note-text').value;n.labels=val('#note-labels').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30);n.reminder=val('#note-reminder').value?new Date(val('#note-reminder').value).toISOString():null;n.pinned=val('#note-pinned').checked;n.archived=val('#note-archived').checked;n.list=[...pane.querySelectorAll('[data-note-row]')].map(e=>({text:e.value,checked:pane.querySelector(`[data-note-check="${e.dataset.noteRow}"]`)?.checked||false}));return n;}
+-    async function refresh(){if(editing||busy)return;try{const result=await request('/api/notes');notes=result.notes||[];draw();}catch(e){toast(e.message,true);}}
++    async function refresh(){if(editing||busy)return;try{const result=await request('/api/notes');if(disposed||editing||busy)return;notes=result.notes||[];draw();}catch(e){toast(e.message,true);}}
+     async function save(){if(editing?.sharing)return persist(true);if(busy)return;let n;try{n=collect();}catch(e){toast(e.message,true);return;}busy=true;try{const {note}=await request(n.id?`/api/notes/${encodeURIComponent(n.id)}`:'/api/notes',n.id?'PATCH':'POST',n);notes=notes.filter(x=>x.id!==note.id).concat(note);editing=null;draw();toast('Notitie lokaal opgeslagen.');}catch(e){toast(e.message,true);}finally{busy=false;}}
+     const importZip=async file=>{if(!file)return;if(file.size>23*1024*1024){toast('Het importbestand mag maximaal 23 MB zijn.',true);return;}try{const raw=await file.arrayBuffer();const bytes=new Uint8Array(raw);let binary='';if(!file.name.toLowerCase().endsWith('.json'))for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.slice(i,i+32768));const isJson=file.name.toLowerCase().endsWith('.json');const data=isJson?new TextDecoder().decode(bytes):btoa(binary);const path=isJson?'/api/notes/import-backup':'/api/notes/import';const preview=await request(path+'/preview','POST',{data});const skipped = preview.skippedAttachmentCount || 0;
+       const examples = (preview.skippedAttachmentNames || []).join(', ');
+@@ -318,7 +342,11 @@ ${files.length?`<fieldset><legend>Bijlagen bij de e-mail</legend>${files.map((fi
+     async function exportNotes(){try{const result=await request('/api/notes/export');const blob=new Blob([result.data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=result.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}catch(e){toast(e.message,true);}}
+     const onClick=async event=>{const target=event.target.closest('button');if(!target)return;
+       if(target.closest('.note-team,.note-share')||busy)return;
+-      if(target.dataset.noteView){view=target.dataset.noteView;draw();return;}
++      if(target.dataset.noteView){
++        view=target.dataset.noteView;draw();
++        pane.querySelector('[data-action=section-menu]')?.focus({preventScroll:true});
++        return;
++      }
+       if(target.dataset.noteId){edit(notes.find(n=>n.id===target.dataset.noteId));return;}
+       if(editing&&(target.dataset.noteRemoveRow!==undefined||target.dataset.noteRemoveFile!==undefined||
+         target.dataset.noteColor||target.dataset.noteAction==='add-row'))changed();
+diff --git a/dist/sw.js b/dist/sw.js
+index e998cfe..4926e60 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.138-migration1';
++const CACHE = 'webshade-mail-shell-0.6.138-section-menus1';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+diff --git a/scripts/test-mobile-selection.py b/scripts/test-mobile-selection.py
+index 2619565..82ae314 100644
+--- a/scripts/test-mobile-selection.py
++++ b/scripts/test-mobile-selection.py
+@@ -48,6 +48,8 @@ try:
+             page.locator('[data-action=phone-select-end]').click()
+             assert geometry() == before, (width, 'exit', before, geometry())
+             page.locator('#app-navigation [data-action=calendar]').click()
++            # The first response replaces the toolbar, so measure the final controls.
++            page.locator('#calendar-pane .calendar-content[aria-busy=false]').wait_for()
+             rounded(page.locator('#calendar-pane [data-calendar-focus=new]'))
+             rounded(page.locator('#calendar-pane [data-calendar-focus=today]'))
+             page.locator('#calendar-pane [data-calendar-focus=menu]').click()
+@@ -56,8 +58,10 @@ try:
+             page.keyboard.press('Escape')
+             page.locator('#app-navigation [data-action=notes]').click()
+             rounded(page.locator('#notes-pane [data-note-action=new]'))
++            page.locator('#notes-pane [data-action=section-menu]').click()
+             rounded(page.locator('#notes-pane [data-note-view=active]'))
+             rounded(page.locator('#notes-pane [data-note-action=import]'))
++            page.locator('.section-drawer [data-section-close]').click()
+             page.locator('#app-navigation [data-action=mail]').click()
+             # Demo intentionally does not expose contacts. Mount the actual
+             # address book in the same mobile viewport, with a stub account/API.
+diff --git a/scripts/test-section-menus.py b/scripts/test-section-menus.py
+new file mode 100644
+index 0000000..e132941
+--- /dev/null
++++ b/scripts/test-section-menus.py
+@@ -0,0 +1,197 @@
++"""Check phone menus through the main navigation, using an isolated local profile."""
++import os
++from pathlib import Path
++from urllib.parse import urlsplit
++
++from playwright.sync_api import expect, sync_playwright
++
++
++DIST = Path(__file__).resolve().parents[1] / 'dist'
++ORIGIN = 'http://127.0.0.1:8080'
++ACCOUNTS = [dict(id=i, email=i + '@example.org', label=i, provider='imap', signatures=[])
++            for i in ('werk', 'prive')]
++API = {
++    '/api/session': dict(authenticated=True, user=dict(name='Test'), csrfToken='test'),
++    '/api/accounts': dict(accounts=ACCOUNTS),
++    '/api/preferences': dict(preferences=dict(offlineOnly=True, appearance=dict(theme='system'))),
++    '/api/address-book': dict(contacts=[
++        dict(id='ada', name='Ada', groups=['Team'], emails=['ada@example.org'], phones=[]),
++        dict(id='jan', name='Jan', groups=[], emails=['jan@example.org'], phones=[]),
++    ]),
++    '/api/notes': dict(notes=[
++        dict(id=key, title=title, text='Agenda', updatedAt='2026-01-01T10:00:00Z',
++             archived=key == 'archive', trashed=key == 'trash')
++        for key, title in [('active', 'Vandaag'), ('archive', 'Gisteren'), ('trash', 'Vervallen')]
++    ]),
++    '/api/notes/export': dict(filename='Notities.json', data='{}'),
++}
++
++
++def local_only(route):
++    """Run the actual non-demo UI without starting a mail server or accessing accounts."""
++    url = urlsplit(route.request.url)
++    if url.scheme + '://' + url.netloc != ORIGIN:
++        return route.abort()
++    if url.path == '/config.js':
++        return route.fulfill(content_type='application/javascript', body='window.MAIL_CONFIG={demo:false}')
++    if url.path.startswith('/api/'):
++        return route.fulfill(json=API.get(url.path, dict(items=[], messages=[], folders=[], drafts=[])))
++    asset = (DIST / (url.path.lstrip('/') or 'index.html')).resolve()
++    if asset.is_relative_to(DIST) and asset.is_file():
++        return route.fulfill(path=asset)
++    route.fulfill(status=404)
++
++
++def open_menu(section):
++    trigger = section.locator('[data-action=section-menu]')
++    trigger.click()
++    menu = section.locator('dialog.section-drawer[open]')
++    expect(menu).to_be_visible()
++    expect(trigger).to_have_attribute('aria-expanded', 'true')
++    assert menu.evaluate('d => d.contains(document.activeElement) && d.scrollWidth <= d.clientWidth + 1')
++    return menu
++
++
++def closed(section):
++    expect(section.locator('dialog.section-drawer[open]')).to_have_count(0)
++    trigger = section.locator('[data-action=section-menu]')
++    expect(trigger).to_have_attribute('aria-expanded', 'false')
++    expect(trigger).to_be_focused()
++
++
++def check_dismissal(page, section):
++    open_menu(section).locator('[data-section-close]').click()
++    closed(section)
++    open_menu(section)
++    page.keyboard.press('Escape')
++    closed(section)
++    open_menu(section)
++    page.mouse.click(page.viewport_size['width'] - 3, 80)
++    closed(section)
++    open_menu(section)
++    assert page.evaluate('() => {window.handled=false;window.onBack({sequence:++window.seq});return window.handled}')
++    closed(section)
++    expect(page.locator('#workspace.menu-open')).to_have_count(0)
++
++
++def check_contacts(page):
++    page.locator('#app-navigation [data-action=contacts]').click()
++    book = page.locator('#modal .ab')
++    expect(book.locator('[data-ab=pick]')).to_have_count(2)
++    expect(book.locator('[data-ab=new]')).to_be_visible()
++    expect(book.locator('[data-ab=new-group]')).to_be_hidden()
++    check_dismissal(page, book)
++    menu = open_menu(book)
++    expect(menu.locator('[data-ab=google]')).to_be_visible()
++    menu.locator('#ab-sender').select_option('prive')
++    menu.locator('#ab-filter').select_option('g:Team')
++    closed(book)
++    expect(book.locator('[data-ab=pick]')).to_have_count(1)
++    expect(book.locator('[data-ab=pick]')).to_contain_text('Ada')
++    expect(book.locator('.section-title p')).to_contain_text('Team')
++    book.locator('[data-action=section-search]').click()
++    search = book.locator('.ab-index input[type=search]')
++    search.fill('jan')
++    expect(book.locator('[data-ab=pick]')).to_have_count(0)
++    menu = open_menu(book)
++    expect(menu.locator('#ab-sender')).to_have_value('prive')
++    expect(menu.locator('[data-ab=group-mail]')).to_be_visible()
++    expect(menu.locator('[data-ab=group-edit]')).to_be_visible()
++    menu.locator('#ab-filter').select_option('')
++    expect(search).to_have_value('jan')
++    expect(book.locator('[data-ab=pick]')).to_contain_text('Jan')
++    book.locator('[data-ab=pick]').click()
++    expect(book.locator('#ab-sender')).to_be_visible()
++    expect(book.locator('#ab-sender')).to_have_value('prive')
++    book.locator('.ab-back').click()
++    open_menu(book).locator('[data-ab=new-group]').click()
++    expect(book.locator('input[name=group]')).to_be_visible()
++    expect(page.locator('.section-drawer[open]')).to_have_count(0)
++    book.locator('[data-ab=cancel]').click()
++
++
++def check_notes(page):
++    # A slow first list read must not replace the open menu or take its focus.
++    pending = []
++    page.route(ORIGIN + '/api/notes', lambda route: pending.append(route), times=1)
++    page.locator('#modal .contact-navigation [data-action=notes]').click()
++    expect(page.locator('#modal')).to_be_hidden()
++    pane = page.locator('#notes-pane')
++    menu = open_menu(pane)
++    pending.pop().fulfill(json=API['/api/notes'])
++    expect(pane.locator('.note-card')).to_contain_text('Vandaag')
++    expect(menu.locator('[data-section-close]')).to_be_focused()
++    page.keyboard.press('Escape')
++    closed(pane)
++    expect(pane.locator('[data-note-action=new]')).to_be_visible()
++    expect(pane.locator('[data-note-action=import]')).to_be_hidden()
++    check_dismissal(page, pane)
++    pane.locator('[data-action=section-search]').click()
++    pane.locator('#notes-search').fill('Agenda')
++    open_menu(pane).locator('#note-bell').uncheck()
++    page.keyboard.press('Escape')
++    closed(pane)
++    for view, title in [('archive', 'Gisteren'), ('trash', 'Vervallen'), ('active', 'Vandaag')]:
++        menu = open_menu(pane)
++        menu.locator(f'[data-note-view={view}]').click()
++        closed(pane)
++        expect(pane.locator('.note-card')).to_contain_text(title)
++        expect(pane.locator('#notes-search')).to_have_value('Agenda')
++        if view != 'active':
++            expect(pane.locator('.section-title p')).to_contain_text('Archief' if view == 'archive' else 'Prullenbak')
++    menu = open_menu(pane)
++    expect(menu.locator('#note-bell')).not_to_be_checked()
++    menu.locator('[data-note-action=join]').click()
++    expect(pane.locator('.note-team[open]')).to_be_visible()
++    expect(page.locator('.section-drawer[open]')).to_have_count(0)
++    page.keyboard.press('Escape')
++    with page.expect_file_chooser() as picker:
++        open_menu(pane).locator('[data-note-action=import]').click()
++    picker.value.set_files([])
++    expect(page.locator('.section-drawer[open]')).to_have_count(0)
++    with page.expect_download() as download:
++        open_menu(pane).locator('[data-note-action=export]').click()
++    assert download.value.suggested_filename == 'Notities.json'
++    expect(page.locator('.section-drawer[open]')).to_have_count(0)
++
++
++def check_desktop(page):
++    open_menu(page.locator('#notes-pane'))
++    page.set_viewport_size(dict(width=1280, height=820))
++    expect(page.locator('.section-drawer[open]')).to_have_count(0)
++    expect(page.locator('#notes-pane [data-action=section-menu]')).to_be_hidden()
++    for selector in ('#notes-view', '#note-bell', '[data-note-action=join]',
++                     '[data-note-action=import]', '[data-note-action=export]'):
++        expect(page.locator('#notes-pane ' + selector)).to_be_visible()
++    page.locator('#app-navigation [data-action=contacts]').click()
++    expect(page.locator('.ab [data-action=section-menu]')).to_be_hidden()
++    for selector in ('#ab-sender', '#ab-filter', '[data-ab=google]', '[data-ab=new-group]'):
++        expect(page.locator('.ab ' + selector)).to_be_visible()
++
++
++if __name__ == '__main__':
++    with sync_playwright() as pw:
++        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/google-chrome'),
++                                     args=['--no-sandbox'])
++        for width, height, theme in [(320, 550, 'dark'), (680, 820, 'light')]:
++            page = browser.new_page(viewport=dict(width=width, height=height), color_scheme=theme,
++                                    is_mobile=True, has_touch=True, service_workers='block')
++            page.set_default_timeout(5000)
++            errors = []
++            page.on('pageerror', lambda error: errors.append(str(error)))
++            page.route('**/*', local_only)
++            page.add_init_script("""window.seq=0;window.WebshadeNative={
++              platform:'android',
++              subscribe(name,fn){if(name==='app.back')window.onBack=fn;},
++              async request(name,args){if(name==='app.backResult')window.handled=args.handled;return {}}
++            }""")
++            page.goto(ORIGIN)
++            page.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
++            expect(page.locator('html')).to_have_attribute('data-ui-theme', theme)
++            check_contacts(page)
++            check_notes(page)
++            check_desktop(page)
++            assert not errors, errors
++            page.close()
++            print(width, theme, 'Contacten, Notities, Android back and desktop controls OK')
++        browser.close()
