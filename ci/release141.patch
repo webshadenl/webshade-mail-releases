@@ -858,10 +858,10 @@ index 0000000000000000000000000000000000000000..53d832968061b72c31a796b9aa5e5713
 +        browser.close()
 diff --git a/scripts/test-newsletter-images.py b/scripts/test-newsletter-images.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..299cf743ac857ecacad49934a4cb2552ce51c4cb
+index 0000000000000000000000000000000000000000..fe4c1c227d230725e05ec36ddcd9deec93be1b1b
 --- /dev/null
 +++ b/scripts/test-newsletter-images.py
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,161 @@
 +"""Verify linked image placeholders with the actual sanitizer and sandboxed reader."""
 +import base64
 +from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -970,12 +970,14 @@ index 0000000000000000000000000000000000000000..299cf743ac857ecacad49934a4cb2552
 +    initial = ['1' if automatic else None]
 +    assert queries == initial and not external and not assets.photos, (queries, external, assets.photos)
 +
-+    def review(link):
++    def review(link, *, photo=False):
 +        expect(link).to_be_visible()
 +        if mobile:
 +            link.tap()
-+        else:
++        elif photo:
 +            link.click()
++        else:
++            link.press('Enter')
 +        modal = page.locator('#modal[open]')
 +        expect(modal).to_contain_text('Link controleren')
 +        expect(modal.locator('a')).to_have_attribute('href', ARTICLE)
@@ -1001,7 +1003,7 @@ index 0000000000000000000000000000000000000000..299cf743ac857ecacad49934a4cb2552
 +    assert photo.evaluate('img => img.decode().then(() => img.naturalWidth)') == 1
 +    assert queries == initial + ['confirm'], queries
 +    review(frame.get_by_text('Lees verder'))
-+    review(photo)
++    review(photo, photo=True)
 +    assert assets.photos == ['/photo.gif'] and not external and len(page.context.pages) == 1 and not errors, (external, errors)
 +    page.close()
 +    print(width, 'automatic', automatic, 'image consent and guarded links OK')
