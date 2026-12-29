@@ -1,8 +1,32 @@
 diff --git a/dist/app.js b/dist/app.js
-index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf55283601 100644
+index a9c6c0f37cf127460d30314d56f51cbf09133eb8..f4b190272b56bad4f452e642cded9593c5640b51 100644
 --- a/dist/app.js
 +++ b/dist/app.js
-@@ -1292,18 +1292,43 @@
+@@ -370,7 +370,12 @@
+     phoneSelection=null;mailSelection.clear();updateSelection();selectionStatus();
+     $('[data-action="phone-options"]')?.focus({preventScroll:true});
+   }
+-  function updatePhoneHeader(){
++  function updateMailboxHeader(){
++    const header=$('.list-head'),active=combined()?null:account();
++    if(header){
++      header.classList.toggle('has-account',!!active);
++      header.style.setProperty('--account-color',active?accountColor(active):'');
++    }
+     const filters=[({unread:'Ongelezen',followUp:'Opvolging',watched:'Gevolgd'})[S.filter],S.starred?'Met ster':''].filter(Boolean);
+     const description=$('#phone-description'),options=$('[data-action="phone-options"]');
+     const label=combined()?'Alle accounts':account()?listContact(account().label,'','Mijn account'):'Geen accounts';
+@@ -1199,7 +1204,8 @@
+   }
+   function account(id=S.accountId){return S.accounts.find(a=>a.id===id);}
+   function initials(name){return String(name||'?').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase();}
+-  function colorStyle(a){return `--account-color:${/^#[0-9a-f]{6}$/i.test(a?.color)?a.color:'#2762e8'};--account-soft:${/^#[0-9a-f]{6}$/i.test(a?.color)?a.color:'#2762e8'}12`;}
++  function accountColor(a){return /^#[0-9a-f]{6}$/i.test(a?.color)?a.color:'#2762e8';}
++  function colorStyle(a){const color=accountColor(a);return `--account-color:${color};--account-soft:${color}12`;}
+   function accountAvatar(a){return `<span class="account-avatar" style="${colorStyle(a)}">${a.provider==='gmail'?'<span class="provider-icon" style="font-size:17px">G</span>':icon(a.id==='demo-playground'?'grid':'mail')}</span>`;}
+   function senderName(m,forceFrom=false){const from=!forceFrom&&S.folder==='sent'?m.to:m.from;return from?.[0]?.name||from?.[0]?.address||'Onbekende afzender';}
+   // Keep the envelope intact for searching, reading and replying. Some
+@@ -1292,18 +1298,43 @@
    }
    function setFrame(selector,html,small=false,remoteImages=false,originalLayout=false){const f=$(selector);if(f)f.srcdoc=frameDoc(html,small,remoteImages,originalLayout);}
    function guardMessage(m){return ['warning','high'].includes(checkLevel(m));}
@@ -48,7 +72,7 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
      if(value.type==='webshade-check-link'&&guardMessage(S.selected)){
        if(typeof value.url!=='string'||value.url.length>8192||$('#modal').open)return;
        let url;
-@@ -1311,7 +1336,8 @@
+@@ -1311,7 +1342,8 @@
        if(!['https:','http:'].includes(url.protocol)||url.username||url.password){
          toast('Dit type link is geblokkeerd in een verdacht bericht.',true);return;
        }
@@ -58,17 +82,44 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
          `<button class="btn primary" data-action="close-modal">Annuleren</button><a class="btn" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="${esc(url.href)}">Toch openen</a>`);
        return;
      }
-@@ -2610,8 +2636,7 @@
+@@ -1762,7 +1794,7 @@
+     const a=account(),sections=folderSections[a?.id]||{};
+     const sectionToggle=(name,label)=>{const expanded=sections[name]!==false,description=(name==='standard'?'Standaardmappen':'Overige mappen op de server')+(expanded?' inklappen':' uitklappen');return `<button type="button" class="section-eyebrow folder-section-toggle" data-folder-section="${name}" aria-expanded="${expanded}" aria-controls="folder-${name}" aria-label="${description}" title="${description}" ${a?'':'disabled'}><span>${esc(label)}</span>${icon('chevron')}</button>`;};
+     const actions=cleanupButton('sidebar-cleanup')+iconBtn('add-account','plus','Account toevoegen')+(S.accounts.length>1?iconBtn('account-order','order','Volgorde wijzigen'):'');
+-    let html=`<div class="mobile-nav-head"><h2 id="mobile-nav-title">Accounts &amp; mappen</h2><button type="button" class="btn mobile-nav-close" data-action="close-menu" aria-label="Menu sluiten">${icon('close')}<span>Sluiten</span></button></div><div class="sidebar-scroll"><div class="section-eyebrow account-list-heading"><span>Jouw accounts</span><div class="account-list-actions" role="group" aria-label="Accounts beheren">${actions}<button type="button" class="btn-icon folders-pane-close" data-action="toggle-folders-pane" aria-controls="sidebar" aria-expanded="true" aria-label="Accounts en mappen naar links inklappen" title="Accounts en mappen inklappen">${icon('chevron')}</button></div></div><div class="account-list">${S.accounts.length>1?`<button type="button" class="account-switch all-inboxes${combined()&&S.mode==='mail'?' selected':''}" data-folder="all-inboxes" aria-pressed="${combined()&&S.mode==='mail'}">${icon('inbox')}<strong>Alle inboxen</strong></button>`:''}${S.accounts.map(x=>`<button class="account-switch${x.id===S.accountId&&!(combined()&&S.mode==='mail')?' selected':''}" data-account="${esc(x.id)}" aria-pressed="${x.id===S.accountId&&!(combined()&&S.mode==='mail')}" title="Open ${esc(x.label)}">${accountAvatar(x)}<span class="account-meta"><strong>${esc(x.label)}</strong><small>${esc(x.email)}</small></span>${x.id===S.accountId&&!(combined()&&S.mode==='mail')?'<span class="account-active"></span>':''}</button>`).join('')}</div><div class="sidebar-divider"></div><button class="btn primary compose-btn" data-action="compose" ${a?'':'disabled'}>${icon('compose')}Nieuw bericht</button>`;
++    let html=`<div class="mobile-nav-head"><h2 id="mobile-nav-title">Accounts &amp; mappen</h2><button type="button" class="btn mobile-nav-close" data-action="close-menu" aria-label="Menu sluiten">${icon('close')}<span>Sluiten</span></button></div><div class="sidebar-scroll"><div class="section-eyebrow account-list-heading"><span>Jouw accounts</span><div class="account-list-actions" role="group" aria-label="Accounts beheren">${actions}<button type="button" class="btn-icon folders-pane-close" data-action="toggle-folders-pane" aria-controls="sidebar" aria-expanded="true" aria-label="Accounts en mappen naar links inklappen" title="Accounts en mappen inklappen">${icon('chevron')}</button></div></div><div class="account-list">${S.accounts.length>1?`<button type="button" class="account-switch all-inboxes${combined()&&S.mode==='mail'?' selected':''}" data-folder="all-inboxes" aria-pressed="${combined()&&S.mode==='mail'}">${icon('inbox')}<strong>Alle inboxen</strong></button>`:''}${S.accounts.map(x=>`<button class="account-switch${x.id===S.accountId&&!(combined()&&S.mode==='mail')?' selected':''}" data-account="${esc(x.id)}" style="${colorStyle(x)}" aria-pressed="${x.id===S.accountId&&!(combined()&&S.mode==='mail')}" title="Open ${esc(x.label)}">${accountAvatar(x)}<span class="account-meta"><strong>${esc(x.label)}</strong><small>${esc(x.email)}</small></span>${x.id===S.accountId&&!(combined()&&S.mode==='mail')?'<span class="account-active"></span>':''}</button>`).join('')}</div><div class="sidebar-divider"></div><button class="btn primary compose-btn" data-action="compose" ${a?'':'disabled'}>${icon('compose')}Nieuw bericht</button>`;
+     const favorites=favoriteFolders();
+     if(favorites.length)html+='<div class="folder-favorites-title"><span>Favorieten</span>'+
+       (favorites.length>1?iconBtn('favorite-order','order','Volgorde van favorieten wijzigen'):'')+
+@@ -1792,7 +1824,7 @@
+     $('#mail-items').innerHTML='<div class="empty-state"><div>'+icon('mail')+'</div><h2>Jouw mail begint hier</h2><p>Voeg je eerste Gmail- of IMAP-account toe. Ieder account krijgt een eigen inbox.</p><button class="btn primary" data-action="add-account">'+icon('plus')+'Account toevoegen</button>'+(DEMO?'':' <button class="btn soft" data-action="import-accounts">Accounts importeren</button>')+'</div>';
+     $('#workspace')?.classList.remove('phone-searching');
+     $('#mail-list-pane')?.classList.remove('phone-account','phone-selecting');
+-    updatePhoneHeader();
++    updateMailboxHeader();
+     $('#list-subtitle').textContent='Nog geen accounts toegevoegd';$('#list-bottom').textContent='';renderReader();
+   }
+   let noteAlerts=new Map(),noteRang=new Map(),noteSession=null,noteChecking=false;
+@@ -2269,7 +2301,7 @@
+     if(!sameView){const hadReader=!!S.selected;S.selected=null;if(hadReader)renderReader();S.messages=[];S.hasView=false;S.hasMore=false;S.nextBefore=null;S.listOrder=null;S.cache=null;S.windowBefore=wantedBefore;S.windowSize=wantedSize;S.readToken++;}
+     S.viewKey=key;S.loading=true;if(!sameView){mailSelection.setContext(selectionContext());selectionStatus();}updateSelection();
+     $('#folder-title').textContent=folderTitle();
+-    updatePhoneHeader();
++    updateMailboxHeader();
+     $('#search')?.setAttribute('aria-label',combined(view)?'Zoeken in alle inboxen':'Zoeken in dit account');
+     showSearchPeriod(view);
+     $('#list-subtitle').innerHTML=combined(view)?'<span class="list-account-email">'+S.accounts.length+' accounts</span>':`<span class="color-dot" style="${colorStyle(account())}" aria-hidden="true"></span><span class="list-account-email" title="${esc(account().email)}">${esc(account().email)}</span>`;
+@@ -2610,8 +2642,7 @@
      const shortDate=validDate?sentAt.toLocaleDateString('nl-NL',{day:'numeric',month:'short',...(sentAt.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})})+' · '+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'Datum onbekend';
      const fullDate=validDate?sentAt.toLocaleString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Datum onbekend';
      const envelope=`<details class="message-envelope"><summary aria-label="${esc(`Berichtgegevens. Van ${from.name||from.address||'Onbekende afzender'}. ${shortDate}`)}"><strong>${esc(from.name||from.address||'Onbekende afzender')}</strong><time${validDate?` datetime="${esc(m.date)}"`:""}>${esc(shortDate)}</time>${icon('chevron')}</summary><dl><dt>Van</dt><dd>${esc(recipients(m.from))}</dd><dt>Aan</dt><dd>${esc(recipients(m.to)||a?.email)}</dd>${cc?`<dt>Cc</dt><dd>${esc(recipients(m.cc))}</dd>`:''}<dt>Datum</dt><dd>${esc(fullDate)}</dd><dt>Account</dt><dd>${esc(a?.label)} · ${esc(a?.email)}</dd></dl></details>`;
 -    const remote=m.hasRemoteImages===true||/<img[^>]+src\s*=\s*["']?https?:/i.test(m.html||'');
 -    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}${S.folder==="sent"&&!m.fromToDo?"":shield(m)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${remote&&!m.imagesAllowed?`<div class="remote-images-note"><span>${icon('image')}${offlineRequested()?'Afbeeldingen van internet zijn offline niet beschikbaar.':'Externe afbeeldingen zijn uitgeschakeld.'}</span><button type="button" class="btn" data-action="message-images" ${offlineRequested()?'disabled':''}>Afbeeldingen tonen</button></div>`:''}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${at.sizeEstimated?'≈ ':''}${prettySize(at.size||0)}</small></span>${icon('download')}</button>${/^Webshade-Notitie\.json$/i.test(at.filename)?`<button class="btn" data-import-note="${esc(at.id)}">Opslaan in Notities</button>`:''}`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
-+    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}${S.folder==="sent"&&!m.fromToDo?"":shield(m)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${imageNotice(m)}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${at.sizeEstimated?'≈ ':''}${prettySize(at.size||0)}</small></span>${icon('download')}</button>${/^Webshade-Notitie\.json$/i.test(at.filename)?`<button class="btn" data-import-note="${esc(at.id)}">Opslaan in Notities</button>`:''}`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
++    el.innerHTML=toolbar+`<div class="message-content fresh"><div class="follow-heading"><span class="message-label">${esc(a?.label)}</span>${newsletterLabel(m)==='message'?'<button class="nl-label" data-action="message-watch">Nieuwsbrief</button>':''}${followButton(m,true)}${S.folder==="sent"&&!m.fromToDo?"":shield(m)}</div><h2 class="message-subject">${esc(m.subject||'(Geen onderwerp)')}</h2><div class="response-detail">${responses(m,'detail')}</div><div class="message-author">${senderAvatar(m,true)}<div class="author-meta"><strong>${esc(from.name||from.address)}${newsletterLabel(m)==='sender'?senderWatchIcon(true):''}<span class="email">&lt;${esc(from.address)}&gt;</span></strong><small>Aan: ${esc(to||a?.email)}${cc?'<br>Cc: '+esc(cc):''}</small></div><time class="message-date"${validDate?` datetime="${esc(m.date)}"`:""}>${esc(fmtDate(m.date))}${validDate?'<br>'+sentAt.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${envelope}${imageNotice(m)}<section id="message-invitations" class="message-invitations" aria-label="Afspraken in deze mail" hidden></section><iframe id="message-frame" class="message-iframe" title="Inhoud van het e-mailbericht" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${m.attachments?.length?`<h3 class="attachment-heading">${icon('paperclip')}${m.attachments.length} bijlage${m.attachments.length===1?'':'n'}</h3><div class="attachments">${m.attachments.map(at=>`<button class="attachment" data-download="${esc(at.id)}"><span class="attachment-type">${esc(at.filename?.split('.').pop().slice(0,4).toUpperCase()||'FILE')}</span><span><strong>${esc(at.filename||'Bijlage')}</strong><small>${at.sizeEstimated?'≈ ':''}${prettySize(at.size||0)}</small></span>${icon('download')}</button>${/^Webshade-Notitie\.json$/i.test(at.filename)?`<button class="btn" data-import-note="${esc(at.id)}">Opslaan in Notities</button>`:''}`).join('')}</div>`:''}</div><div class="reader-foot">${icon(DEMO?'info':'lock')}${DEMO?'Dit is een fictief voorbeeldbericht.':m.cache?.offline?'Lokale kopie'+(m.cache.cachedAt?' · '+esc(new Date(m.cache.cachedAt).toLocaleString('nl-NL')):''):m.imagesAllowed?'Externe afbeeldingen zijn toegestaan voor dit bericht.':'Externe afbeeldingen zijn voor dit bericht uitgeschakeld.'}</div><div class="reply-actions"><button class="btn soft" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all" aria-label="Allen beantwoorden" title="Allen beantwoorden">${icon('reply')}Allen</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button></div>`;
      paintMarkers();refreshReadingFrames();
      const accountId=sourceId(m);
      async function calendarForMessage(options){
-@@ -3239,7 +3264,7 @@
+@@ -3239,7 +3270,7 @@
      if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
      if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
      if(tab==='app')body=`<div class="modal-body help-copy settings-about">
@@ -77,7 +128,7 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
        ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
        <details class="settings-guide"><summary>Mail en synchronisatie</summary>
          <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
-@@ -3268,7 +3293,7 @@
+@@ -3268,7 +3299,7 @@
          <button class="btn soft" data-action="updates">Updates bekijken</button>
        </details>
        <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
@@ -86,7 +137,7 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
      </div>`;
      if(tab==='compose'){
        modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
-@@ -3293,7 +3318,7 @@
+@@ -3293,7 +3324,7 @@
      if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
      if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
      if(tab==='calendar')bindCalendarHoursSettings();
@@ -95,7 +146,7 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
      if(tab==='accounts'){
        disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
        mountBackgroundSync();
-@@ -4122,10 +4147,7 @@
+@@ -4122,10 +4153,7 @@
        m.originalColors=!m.originalColors;
        refreshReadingFrames();return;
      }
@@ -107,7 +158,7 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
      if(action==='message-archive')return actionMessage('archive');
      if(action==='message-trash')return actionMessage('trash');
      if(action==='message-unread')return actionMessage('unread');
-@@ -4141,7 +4163,7 @@
+@@ -4141,7 +4169,7 @@
      }
      if(action==='message-more'){
        const m=S.selected;if(!m||m.loading||m.error)return;
@@ -116,6 +167,45 @@ index a9c6c0f37cf127460d30314d56f51cbf09133eb8..6e66129be5a4057400648d21d8d69fdf
      }
      if(action==='toggle-cc')return $$('.cc-field').forEach(el=>el.hidden=!el.hidden);
      if(action==='expand-compose'){
+diff --git a/dist/appearance-theme.css b/dist/appearance-theme.css
+index 500435337fd4a30d0d3e6f4d93728a41a2eddadf..8f2f622a54d7ff2fc271195c726700a2286d7f0d 100644
+--- a/dist/appearance-theme.css
++++ b/dist/appearance-theme.css
+@@ -284,6 +284,34 @@ html[data-ui-theme] .auth-page { background: radial-gradient(ellipse at 18% 0%,v
+ html[data-ui-theme] .auth-card { box-shadow: var(--shadow); }
+ html[data-ui-theme] .auth-card p { color: var(--muted); }
+ 
++/* Use the saved account colour without tinting the combined inbox or message text. */
++@media (forced-colors: none) {
++  html[data-ui-theme][data-high-contrast="false"] #sidebar .account-switch[data-account] {
++    background-color: color-mix(in srgb, var(--account-color) 10%, var(--surface));
++    color: var(--ink);
++  }
++  html[data-ui-theme][data-high-contrast="false"] #sidebar .account-switch[data-account]:hover {
++    background-color: color-mix(in srgb, var(--account-color) 15%, var(--surface));
++  }
++  html[data-ui-theme][data-high-contrast="false"] #sidebar .account-switch[data-account].selected {
++    background-color: color-mix(in srgb, var(--account-color) 19%, var(--surface));
++    border-color: color-mix(in srgb, var(--account-color) 65%, var(--line));
++  }
++  html[data-ui-theme][data-high-contrast="false"] #app #workspace #mail-list-pane .list-head.has-account {
++    background-color: color-mix(in srgb, var(--account-color) 12%, transparent);
++  }
++
++  /* The open message stays distinct on hover. Bulk selection has its own styling. */
++  html[data-ui-theme][data-high-contrast="false"] #mail-list-pane:not(.phone-selecting) #mail-items .mail-item[data-message].selected {
++    background-color: color-mix(in srgb, var(--ui-accent-border) 28%, var(--ui-accent-soft));
++  }
++  #mail-list-pane:not(.phone-selecting) .mail-item[data-message].selected::before {
++    width: 5px;
++    top: 8px;
++    bottom: 8px;
++  }
++}
++
+ /* Stronger edges and an inset selected outline supplement colour in both themes. */
+ html[data-ui-theme][data-high-contrast="true"] :is(.account-switch.selected,.folder.selected,.mail-item.selected,.segmented button.selected,.calendar-view-buttons [aria-pressed="true"]) { box-shadow: inset 0 0 0 2px var(--ui-accent-border); }
+ 
 diff --git a/dist/demo.js b/dist/demo.js
 index 2fb600694ca669b155bc58a2aa365f62ead157a2..e2c4cfb20919f9aad896a323b341d42273ff12e7 100644
 --- a/dist/demo.js
@@ -663,19 +753,123 @@ index 6e0513392c79c1e71633055a2947131312636830..b71b91573682a113bffac2a3534deaf2
      <Nullable>enable</Nullable>
    </PropertyGroup>
    <ItemGroup>
+diff --git a/scripts/test-mail-colors.py b/scripts/test-mail-colors.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..66445fa73c5eb4aa0a0e38bbc935d79676c432fd
+--- /dev/null
++++ b/scripts/test-mail-colors.py
+@@ -0,0 +1,96 @@
++"""Verify real account tints and open-message emphasis with an isolated mailbox."""
++from math import dist
++import os
++from pathlib import Path
++import runpy
++
++from playwright.sync_api import expect, sync_playwright
++
++
++PROFILE = runpy.run_path(str(Path(__file__).with_name('test-section-menus.py')))
++for account, color in zip(PROFILE['ACCOUNTS'], ('#ff0000', '#00ff00')):
++    account['color'] = color
++    path = f"/api/accounts/{account['id']}/messages"
++    messages = [{'uid': uid, 'uidValidity': '10', 'folder': 'INBOX', 'seen': True,
++                 'subject': f'Brief {uid}', 'from': [{'address': 'post@example.test'}],
++                 'date': f'2026-12-29T1{uid}:00:00Z'} for uid in (2, 1)]
++    PROFILE['API'][path] = dict(messages=messages, hasMore=False)
++    for message in messages:
++        PROFILE['API'][f"{path}/{message['uid']}"] = dict(message, html='<p>Voorbeeld</p>')
++
++
++def background(locator, prop='background-color'):
++    # Normalize rgb(), color-mix() and theme variables to the same sRGB channels.
++    return locator.evaluate("""(element, prop) => {
++        const ctx = document.createElement('canvas').getContext('2d');
++        ctx.fillStyle = getComputedStyle(element).getPropertyValue(prop);
++        ctx.fillRect(0, 0, 1, 1);
++        return Array.from(ctx.getImageData(0, 0, 1, 1).data);
++    }""", prop)
++
++
++def check(browser, width, theme):
++    mobile = width < 681
++    page = browser.new_page(viewport=dict(width=width, height=800), color_scheme=theme,
++                            is_mobile=mobile, has_touch=mobile, reduced_motion='reduce')
++    page.add_init_script('if (window === window.top) delete Navigator.prototype.serviceWorker')
++    page.context.route('**/*', PROFILE['local_only'])
++    page.set_default_timeout(6000)
++    errors = []
++    page.on('pageerror', lambda error: errors.append(str(error)))
++    page.goto(PROFILE['ORIGIN'])
++    page.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
++    expect(page.locator('html')).to_have_attribute('data-ui-theme', theme)
++    rows = page.locator('#mail-items .mail-item[data-message]')
++    expect(rows).to_have_count(2)
++    rows.last.click()
++    expect(page.locator('#message-frame')).to_be_visible()
++    if mobile:
++        page.locator('[data-action=back]:visible').tap()
++    page.mouse.move(0, 0)
++    active = page.locator('#mail-items .mail-item[data-message].selected')
++    expect(active).to_be_visible()
++    expect(active).to_contain_text('Brief 1')
++    normal, soft, selected = background(rows.first), background(active, '--ui-accent-soft'), background(active)
++    assert selected[3] == 255 and dist(normal, selected) > dist(normal, soft), (normal, soft, selected)
++    assert active.evaluate("row => getComputedStyle(row, '::before').width") == '5px'
++    active.hover()
++    assert active.evaluate("row => row.matches(':hover')")
++    assert background(active) == selected, selected
++
++    head = page.locator('#mail-list-pane .list-head')
++
++    def show_accounts():
++        if mobile:
++            head.locator('[data-action=menu]').tap()
++        page.mouse.move(0, 0)
++        expect(page.locator('.account-switch.all-inboxes')).to_be_visible()
++
++    work = background(head)
++    show_accounts()
++    page.locator('.account-switch[data-account=prive]').click()
++    expect(page.locator('#list-subtitle')).to_contain_text('prive@example.org')
++    private = background(head)
++    show_accounts()
++    page.locator('.account-switch.all-inboxes').click()
++    expect(page.locator('#list-subtitle')).to_contain_text('2 accounts')
++    assert background(head)[3] == 0
++    assert not head.evaluate("el => getComputedStyle(el).getPropertyValue('--account-color')")
++    show_accounts()
++    switches = page.locator('.account-switch[data-account]:not(.selected)')
++    expect(switches).to_have_count(2)
++    for red, green in [(work, private), (background(switches.first), background(switches.last))]:
++        assert red[0] > green[0] and green[1] > red[1] and min(red[3], green[3]) > 0, (red, green)
++    assert not errors, errors
++    page.close()
++    print(width, theme, 'account colors and open message OK')
++
++
++if __name__ == '__main__':
++    with sync_playwright() as pw:
++        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'),
++                                     args=['--no-sandbox', '--disable-background-networking'])
++        for width in (360, 1280):
++            for theme in ('light', 'dark'):
++                check(browser, width, theme)
++        browser.close()
 diff --git a/scripts/test-newsletter-images.py b/scripts/test-newsletter-images.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9bfed5927d
+index 0000000000000000000000000000000000000000..fad2c38337684a04e6aaf969a8e7be55ccd5e5db
 --- /dev/null
 +++ b/scripts/test-newsletter-images.py
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,152 @@
 +"""Verify linked image placeholders with the actual sanitizer and sandboxed reader."""
 +import base64
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 +import json
 +import os
 +from pathlib import Path
 +import runpy
 +import subprocess
++from threading import Thread
 +from urllib.parse import parse_qs, urlsplit
 +
 +from playwright.sync_api import expect, sync_playwright
@@ -683,7 +877,6 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +
 +ROOT = Path(__file__).resolve().parents[1]
 +PROFILE = runpy.run_path(str(ROOT / 'scripts/test-section-menus.py'))
-+IMAGE = 'https://images.example.test/photo.gif'
 +ARTICLE = 'https://news.example.test/article'
 +MESSAGE = {
 +    'uid': 7, 'uidValidity': '10', 'folder': 'INBOX', 'seen': True,
@@ -692,8 +885,31 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +}
 +
 +
-+def newsletter():
-+    html = f'<a href="{ARTICLE}"><img src="{IMAGE}" alt="Stadsfoto"></a><p><a href="{ARTICLE}">Lees verder</a></p>'
++class FrameAssets(BaseHTTPRequestHandler):
++    """Serve the opaque, isolated frame even if the browser bypasses page interception."""
++    def do_GET(self):
++        if self.path == '/':
++            mime = 'text/html'
++            data = (ROOT / 'dist' / 'index.html').read_bytes()
++        elif self.path == '/reader-frame-size.js':
++            mime = 'application/javascript'
++            data = (ROOT / 'dist' / 'reader-frame-size.js').read_bytes()
++        elif self.path == '/photo.gif':
++            self.server.photos.append(self.path)
++            mime = 'image/gif'
++            data = base64.b64decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
++        else:
++            return self.send_error(404)
++        self.send_response(200)
++        self.send_header('Content-Type', mime)
++        self.send_header('Content-Length', str(len(data)))
++        self.send_header('Cross-Origin-Resource-Policy', 'cross-origin')
++        self.end_headers()
++        self.wfile.write(data)
++
++
++def newsletter(origin):
++    html = f'<a href="{ARTICLE}"><img src="{origin}/photo.gif" alt="Stadsfoto"></a><p><a href="{ARTICLE}">Lees verder</a></p>'
 +    return json.loads(subprocess.check_output([
 +        'node', '--input-type=module', '-e', """
 +        import { cleanHtml } from './server/security.mjs';
@@ -706,7 +922,8 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +        """, html], cwd=ROOT))
 +
 +
-+def check(browser, html, width, automatic):
++def check(browser, html, width, automatic, origin, assets):
++    assets.photos = []
 +    mobile = width < 681
 +    page = browser.new_page(viewport=dict(width=width, height=800), is_mobile=mobile, has_touch=mobile)
 +    # Playwright's global service worker shim cannot run in an opaque sandbox.
@@ -716,16 +933,11 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +
 +    def serve(route):
 +        url = urlsplit(route.request.url)
-+        if url.scheme + '://' + url.netloc != PROFILE['ORIGIN']:
++        if url.scheme + '://' + url.netloc != origin:
 +            external.append(route.request.url)
-+            if route.request.url == IMAGE:
-+                return route.fulfill(content_type='image/gif', body=base64.b64decode(
-+                    'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='))
 +            return route.abort()
-+        if url.path == '/reader-frame-size.js':
-+            return route.fulfill(path=ROOT / 'dist' / 'reader-frame-size.js',
-+                                 content_type='application/javascript',
-+                                 headers={'Cross-Origin-Resource-Policy': 'cross-origin'})
++        if url.path in ('/', '/reader-frame-size.js', '/photo.gif'):
++            return route.continue_()
 +        if url.path == '/api/accounts':
 +            return route.fulfill(json=dict(accounts=PROFILE['ACCOUNTS'][:1]))
 +        if url.path == '/api/preferences':
@@ -738,14 +950,14 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +            allowed = images == 'confirm'
 +            return route.fulfill(json=dict(MESSAGE, imagesAllowed=allowed, hasRemoteImages=True,
 +                                           html=html['allowed' if allowed else 'blocked']))
-+        return PROFILE['local_only'](route)
++        return PROFILE['local_only'](route, origin=origin)
 +
 +    # Route the entire context so even a mistakenly opened popup cannot leave the fixture.
 +    page.context.route('**/*', serve)
 +    page.on('pageerror', lambda error: errors.append(str(error)))
 +    page.on('console', lambda log: print(log.text[:350]) if log.type == 'error' else None)
 +    page.on('requestfailed', lambda req: print(req.url[:100], req.failure))
-+    page.goto(PROFILE['ORIGIN'])
++    page.goto(origin)
 +    page.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
 +    if mobile:
 +        page.locator('#mail-items [data-message]').first.tap()
@@ -753,7 +965,7 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +    placeholder = frame.locator('button[data-wm-image="blocked"]')
 +    expect(placeholder).to_be_visible()
 +    initial = ['1' if automatic else None]
-+    assert queries == initial and not external, (queries, external)
++    assert queries == initial and not external and not assets.photos, (queries, external, assets.photos)
 +
 +    def review(link):
 +        link.click()
@@ -774,7 +986,7 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +        expect(page.locator('#modal')).to_be_hidden()
 +        if not accept:
 +            expect(placeholder).to_be_visible()
-+            assert queries == initial and not external, (queries, external)
++            assert queries == initial and not external and not assets.photos, (queries, external, assets.photos)
 +
 +    photo = frame.locator('img')
 +    expect(photo).to_be_visible()
@@ -782,20 +994,42 @@ index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9b
 +    assert queries == initial + ['confirm'], queries
 +    review(frame.get_by_text('Lees verder'))
 +    review(photo)
-+    assert external == [IMAGE] and len(page.context.pages) == 1 and not errors, (external, errors)
++    assert assets.photos == ['/photo.gif'] and not external and len(page.context.pages) == 1 and not errors, (external, errors)
 +    page.close()
 +    print(width, 'automatic', automatic, 'image consent and guarded links OK')
 +
 +
 +if __name__ == '__main__':
-+    html = newsletter()
-+    with sync_playwright() as pw:
-+        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'),
-+                                     args=['--no-sandbox'])
-+        for width in (360, 1280):
-+            for automatic in (False, True):
-+                check(browser, html, width, automatic)
-+        browser.close()
++    with ThreadingHTTPServer(('127.0.0.1', 0), FrameAssets) as server, sync_playwright() as pw:
++        origin = f'http://127.0.0.1:{server.server_port}'
++        html = newsletter(origin)
++        Thread(target=server.serve_forever, daemon=True).start()
++        try:
++            browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'),
++                                         args=['--no-sandbox'])
++            for width in (360, 1280):
++                for automatic in (False, True):
++                    check(browser, html, width, automatic, origin, server)
++            browser.close()
++        finally:
++            server.shutdown()
+diff --git a/scripts/test-section-menus.py b/scripts/test-section-menus.py
+index fc87fd9250570877911c9b541b074598c72702e9..0e9070b428af90473a051676fa6d8b2bfb30b28c 100644
+--- a/scripts/test-section-menus.py
++++ b/scripts/test-section-menus.py
+@@ -30,10 +30,10 @@ API = {
+ }
+ 
+ 
+-def local_only(route):
++def local_only(route, *, origin=ORIGIN):
+     """Run the actual non-demo UI without starting a mail server or accessing accounts."""
+     url = urlsplit(route.request.url)
+-    if url.scheme + '://' + url.netloc != ORIGIN:
++    if url.scheme + '://' + url.netloc != origin:
+         return route.abort()
+     if url.path == '/config.js':
+         return route.fulfill(content_type='application/javascript', body='window.MAIL_CONFIG={demo:false}')
 diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
 index 2e5def046f6a4a743ba466df7e91fd8e6ae2529e..a55a603267ed19e561cfd067d6f64eed2a7be3f5 100644
 --- a/scripts/test-windows-migration.py
