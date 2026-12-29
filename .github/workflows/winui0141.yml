@@ -28,7 +28,7 @@ jobs:
           git apply --directory=webshade-mail --whitespace=nowarn ci/release141.patch
           python3 -m venv .venv
           source .venv/bin/activate
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.66.1
           cd webshade-mail
           python scripts/test-section-menus.py
           python scripts/test-mobile-selection.py
