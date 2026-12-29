@@ -858,10 +858,10 @@ index 0000000000000000000000000000000000000000..53d832968061b72c31a796b9aa5e5713
 +        browser.close()
 diff --git a/scripts/test-newsletter-images.py b/scripts/test-newsletter-images.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..fe4c1c227d230725e05ec36ddcd9deec93be1b1b
+index 0000000000000000000000000000000000000000..380ad8977525a4fc07891eee47d1657f0a3fb37d
 --- /dev/null
 +++ b/scripts/test-newsletter-images.py
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,170 @@
 +"""Verify linked image placeholders with the actual sanitizer and sandboxed reader."""
 +import base64
 +from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -972,6 +972,14 @@ index 0000000000000000000000000000000000000000..fe4c1c227d230725e05ec36ddcd9deec
 +
 +    def review(link, *, photo=False):
 +        expect(link).to_be_visible()
++        # Wait for the new reader or the previous dialog's backdrop to settle
++        # before sending a pointer event into a separate renderer process.
++        page.evaluate("""async () => {
++            const animations = document.getAnimations().filter(a =>
++                Number.isFinite(a.effect?.getComputedTiming().endTime));
++            await Promise.allSettled(animations.map(a => a.finished));
++            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
++        }""")
 +        if mobile:
 +            link.tap()
 +        elif photo:
@@ -982,6 +990,7 @@ index 0000000000000000000000000000000000000000..fe4c1c227d230725e05ec36ddcd9deec
 +        expect(modal).to_contain_text('Link controleren')
 +        expect(modal.locator('a')).to_have_attribute('href', ARTICLE)
 +        modal.get_by_role('button', name='Annuleren').click()
++        expect(page.locator('#modal')).to_be_hidden()
 +
 +    review(frame.get_by_text('Link openen'))
 +    for accept in (False, True):
@@ -1016,7 +1025,7 @@ index 0000000000000000000000000000000000000000..fe4c1c227d230725e05ec36ddcd9deec
 +        Thread(target=server.serve_forever, daemon=True).start()
 +        try:
 +            browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'),
-+                                         args=['--no-sandbox'])
++                                         args=['--no-sandbox'], slow_mo=80)
 +            for width in (360, 1280):
 +                for automatic in (False, True):
 +                    check(browser, html, width, automatic, origin, server)
