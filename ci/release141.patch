@@ -755,10 +755,10 @@ index 6e0513392c79c1e71633055a2947131312636830..b71b91573682a113bffac2a3534deaf2
    <ItemGroup>
 diff --git a/scripts/test-mail-colors.py b/scripts/test-mail-colors.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..66445fa73c5eb4aa0a0e38bbc935d79676c432fd
+index 0000000000000000000000000000000000000000..53d832968061b72c31a796b9aa5e57131ccd69a8
 --- /dev/null
 +++ b/scripts/test-mail-colors.py
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,97 @@
 +"""Verify real account tints and open-message emphasis with an isolated mailbox."""
 +from math import dist
 +import os
@@ -815,9 +815,10 @@ index 0000000000000000000000000000000000000000..66445fa73c5eb4aa0a0e38bbc935d796
 +    normal, soft, selected = background(rows.first), background(active, '--ui-accent-soft'), background(active)
 +    assert selected[3] == 255 and dist(normal, selected) > dist(normal, soft), (normal, soft, selected)
 +    assert active.evaluate("row => getComputedStyle(row, '::before').width") == '5px'
-+    active.hover()
-+    assert active.evaluate("row => row.matches(':hover')")
-+    assert background(active) == selected, selected
++    if not mobile:
++        active.hover()
++        expect(page.locator('#mail-items .mail-item.selected:hover')).to_have_count(1)
++        assert background(active) == selected, selected
 +
 +    head = page.locator('#mail-list-pane .list-head')
 +
@@ -857,10 +858,10 @@ index 0000000000000000000000000000000000000000..66445fa73c5eb4aa0a0e38bbc935d796
 +        browser.close()
 diff --git a/scripts/test-newsletter-images.py b/scripts/test-newsletter-images.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..fad2c38337684a04e6aaf969a8e7be55ccd5e5db
+index 0000000000000000000000000000000000000000..299cf743ac857ecacad49934a4cb2552ce51c4cb
 --- /dev/null
 +++ b/scripts/test-newsletter-images.py
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,159 @@
 +"""Verify linked image placeholders with the actual sanitizer and sandboxed reader."""
 +import base64
 +from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -909,7 +910,7 @@ index 0000000000000000000000000000000000000000..fad2c38337684a04e6aaf969a8e7be55
 +
 +
 +def newsletter(origin):
-+    html = f'<a href="{ARTICLE}"><img src="{origin}/photo.gif" alt="Stadsfoto"></a><p><a href="{ARTICLE}">Lees verder</a></p>'
++    html = f'<a href="{ARTICLE}"><img src="{origin}/photo.gif" width="216" height="120" alt="Stadsfoto"></a><p><a href="{ARTICLE}">Lees verder</a></p>'
 +    return json.loads(subprocess.check_output([
 +        'node', '--input-type=module', '-e', """
 +        import { cleanHtml } from './server/security.mjs';
@@ -925,7 +926,8 @@ index 0000000000000000000000000000000000000000..fad2c38337684a04e6aaf969a8e7be55
 +def check(browser, html, width, automatic, origin, assets):
 +    assets.photos = []
 +    mobile = width < 681
-+    page = browser.new_page(viewport=dict(width=width, height=800), is_mobile=mobile, has_touch=mobile)
++    page = browser.new_page(viewport=dict(width=width, height=800), is_mobile=mobile,
++                            has_touch=mobile, reduced_motion='reduce')
 +    # Playwright's global service worker shim cannot run in an opaque sandbox.
 +    page.add_init_script('if (window === window.top) delete Navigator.prototype.serviceWorker')
 +    page.set_default_timeout(6000)
@@ -964,11 +966,16 @@ index 0000000000000000000000000000000000000000..fad2c38337684a04e6aaf969a8e7be55
 +    frame = page.frame_locator('#message-frame')
 +    placeholder = frame.locator('button[data-wm-image="blocked"]')
 +    expect(placeholder).to_be_visible()
++    page.wait_for_function("() => document.querySelector('#message-frame')?.style.height")
 +    initial = ['1' if automatic else None]
 +    assert queries == initial and not external and not assets.photos, (queries, external, assets.photos)
 +
 +    def review(link):
-+        link.click()
++        expect(link).to_be_visible()
++        if mobile:
++            link.tap()
++        else:
++            link.click()
 +        modal = page.locator('#modal[open]')
 +        expect(modal).to_contain_text('Link controleren')
 +        expect(modal.locator('a')).to_have_attribute('href', ARTICLE)
@@ -990,6 +997,7 @@ index 0000000000000000000000000000000000000000..fad2c38337684a04e6aaf969a8e7be55
 +
 +    photo = frame.locator('img')
 +    expect(photo).to_be_visible()
++    page.wait_for_function("() => document.querySelector('#message-frame')?.style.height")
 +    assert photo.evaluate('img => img.decode().then(() => img.naturalWidth)') == 1
 +    assert queries == initial + ['confirm'], queries
 +    review(frame.get_by_text('Lees verder'))
