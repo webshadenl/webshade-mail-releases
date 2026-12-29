@@ -1,0 +1,580 @@
+diff --git a/dist/app.js b/dist/app.js
+index f4b190272b56bad4f452e642cded9593c5640b51..9ca61b2e57e6cea1f5b13eab49a85c0a1c22b3e8 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3207,7 +3207,7 @@
+         ['signatures','Handtekeningen','ondertekening'],
+         ['sender-check','E-mailcontrole','beveiliging spam phishing afzender schildje dkim spf dmarc'],
+         ['images','Afbeeldingen','extern privacy laden']]],
+-      ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do'],['calendar','Agenda','agenda zichtbare uren begin eind werktijd tijdrooster']]],
++      ['Weergave & bediening',[['appearance','Weergave','thema kleuren accountkleuren tonen bovenbalk mappenmenu achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do'],['calendar','Agenda','agenda zichtbare uren begin eind werktijd tijdrooster']]],
+       ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties lentegloed zijde parel feestdagen thema logo']]],
+       ['Toegankelijkheid',[['readability','Leesbaarheid & typen','voorlezen stem snelheid tekstgrootte contrast spelling typehulp berichtopmaak correctie']]],
+       ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag bewaartermijn mail bewaren'],...(windowsMigrationAvailable()?[['browser-preferences','Browserinstellingen overnemen','windows winui chrome edge overstappen overzetten voorkeuren thema to do feestdagen meldingen import export']]:[]),['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
+@@ -3270,7 +3270,7 @@
+     if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.141')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.142')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3299,7 +3299,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.141.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.142.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3324,7 +3324,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.141.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.142.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/appearance-controls.css b/dist/appearance-controls.css
+index 76a1439ab7615352f72197b2feb0855f0cfd7117..cb9d405ecfb010ad3713a5cfbea63cdfd5e6a69f 100644
+--- a/dist/appearance-controls.css
++++ b/dist/appearance-controls.css
+@@ -63,7 +63,7 @@ html[data-ui-density] .app-top .top-actions {
+   margin-inline-start: auto;
+ }
+ 
+-#modal .holiday-setting label {
++#modal .theme-switch label {
+   display: flex;
+   align-items: center;
+   gap: .65rem;
+@@ -71,7 +71,7 @@ html[data-ui-density] .app-top .top-actions {
+   flex: 1;
+   cursor: pointer;
+ }
+-:is(#appearance-holidays,#holiday-preview [data-holiday-switch]) {
++:is(#appearance-theme-group input[role="switch"],#holiday-preview [data-holiday-switch]) {
+   appearance: none;
+   flex: none;
+   box-sizing: border-box;
+@@ -84,7 +84,7 @@ html[data-ui-density] .app-top .top-actions {
+   background: var(--muted);
+   cursor: pointer;
+ }
+-:is(#appearance-holidays,#holiday-preview [data-holiday-switch])::before {
++:is(#appearance-theme-group input[role="switch"],#holiday-preview [data-holiday-switch])::before {
+   content: "";
+   display: block;
+   width: 18px;
+@@ -92,11 +92,11 @@ html[data-ui-density] .app-top .top-actions {
+   border-radius: 50%;
+   background: var(--surface);
+ }
+-:is(#appearance-holidays,#holiday-preview [data-holiday-switch]):checked { background: var(--blue); }
+-:is(#appearance-holidays,#holiday-preview [data-holiday-switch]):checked::before { transform: translateX(18px); }
++:is(#appearance-theme-group input[role="switch"],#holiday-preview [data-holiday-switch]):checked { background: var(--blue); }
++:is(#appearance-theme-group input[role="switch"],#holiday-preview [data-holiday-switch]):checked::before { transform: translateX(18px); }
+ @media (forced-colors: active) {
+-  :is(#appearance-holidays,#holiday-preview [data-holiday-switch]) { appearance: auto; width: 24px; }
+-  :is(#appearance-holidays,#holiday-preview [data-holiday-switch])::before { display: none; }
++  :is(#appearance-theme-group input[role="switch"],#holiday-preview [data-holiday-switch]) { appearance: auto; width: 24px; }
++  :is(#appearance-theme-group input[role="switch"],#holiday-preview [data-holiday-switch])::before { display: none; }
+ }
+ 
+ /* Previewing artwork is independent from the per-date switches. */
+diff --git a/dist/appearance-theme.css b/dist/appearance-theme.css
+index 8f2f622a54d7ff2fc271195c726700a2286d7f0d..9c67c6eb8a483e886fdce1e18f9ac171dcba67f7 100644
+--- a/dist/appearance-theme.css
++++ b/dist/appearance-theme.css
+@@ -286,18 +286,18 @@ html[data-ui-theme] .auth-card p { color: var(--muted); }
+ 
+ /* Use the saved account colour without tinting the combined inbox or message text. */
+ @media (forced-colors: none) {
+-  html[data-ui-theme][data-high-contrast="false"] #sidebar .account-switch[data-account] {
++  html[data-ui-theme][data-high-contrast="false"][data-account-tints="true"] #sidebar .account-switch[data-account] {
+     background-color: color-mix(in srgb, var(--account-color) 10%, var(--surface));
+     color: var(--ink);
+   }
+-  html[data-ui-theme][data-high-contrast="false"] #sidebar .account-switch[data-account]:hover {
++  html[data-ui-theme][data-high-contrast="false"][data-account-tints="true"] #sidebar .account-switch[data-account]:hover {
+     background-color: color-mix(in srgb, var(--account-color) 15%, var(--surface));
+   }
+-  html[data-ui-theme][data-high-contrast="false"] #sidebar .account-switch[data-account].selected {
++  html[data-ui-theme][data-high-contrast="false"][data-account-tints="true"] #sidebar .account-switch[data-account].selected {
+     background-color: color-mix(in srgb, var(--account-color) 19%, var(--surface));
+     border-color: color-mix(in srgb, var(--account-color) 65%, var(--line));
+   }
+-  html[data-ui-theme][data-high-contrast="false"] #app #workspace #mail-list-pane .list-head.has-account {
++  html[data-ui-theme][data-high-contrast="false"][data-account-tints="true"] #app #workspace #mail-list-pane .list-head.has-account {
+     background-color: color-mix(in srgb, var(--account-color) 12%, transparent);
+   }
+ 
+diff --git a/dist/appearance.js b/dist/appearance.js
+index cb4cc749b7ecbf0ee05901a1d4733600066889d1..4c9b8ceebfe90874c304e19ae4d151d9204ee64b 100644
+--- a/dist/appearance.js
++++ b/dist/appearance.js
+@@ -2,7 +2,7 @@
+ (() => {
+   'use strict';
+   const KEY='webshade.appearance.preferences.v1';
+-  const DEFAULTS=Object.freeze({version:1,density:'auto',textSize:'normal',foldersPane:true,readingPane:true,mobileOriginal:false,desktopOriginal:true,foldersWidth:244,listWidth:360,theme:'light',wallpaper:'silk',intensity:85,accent:'blue',highContrast:false,reduceMotion:false});
++  const DEFAULTS=Object.freeze({version:1,density:'auto',textSize:'normal',foldersPane:true,readingPane:true,mobileOriginal:false,desktopOriginal:true,foldersWidth:244,listWidth:360,theme:'light',wallpaper:'silk',intensity:85,accent:'blue',accountTints:true,highContrast:false,reduceMotion:false});
+   const BACKGROUNDS={silk:'Zijde',contours:'Hoogtelijnen',orbits:'Cirkelspel',folds:'Vouwlijnen',pastel:'Pastel',plain:'Effen'};
+   const VALUES={wallpaper:Object.keys(BACKGROUNDS),density:['auto','compact','comfortable','spacious'],textSize:['xsmall','small','normal','large','xlarge'],theme:['system','light','dark'],accent:['blue','teal','purple']};
+   const TEXT_SIZES=['85%','92%','100%','112%','131%'];
+@@ -14,7 +14,7 @@
+     const result={};if(!validObject(input))return result;
+     for(const [key,allowed] of Object.entries(VALUES))if(allowed.includes(input[key]))result[key]=input[key];
+     if(Number.isInteger(input.intensity)&&input.intensity>=10&&input.intensity<=100&&input.intensity%5===0)result.intensity=input.intensity;
+-    for(const key of ['highContrast','reduceMotion','foldersPane','readingPane','mobileOriginal','desktopOriginal'])if(typeof input[key]==='boolean')result[key]=input[key];
++    for(const key of ['highContrast','reduceMotion','accountTints','foldersPane','readingPane','mobileOriginal','desktopOriginal'])if(typeof input[key]==='boolean')result[key]=input[key];
+     for(const [key,[min,max]] of Object.entries(PANE_LIMITS)){
+       if(Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max)result[key]=input[key];
+     }
+@@ -82,6 +82,7 @@
+     root.style?.setProperty('--mail-list-width',prefs.listWidth+'px');
+     root.dataset.wallpaper=prefs.wallpaper;
+     root.dataset.uiTheme=effectiveTheme();root.dataset.uiAccent=prefs.accent;
++    root.dataset.accountTints=String(prefs.accountTints);
+     root.dataset.highContrast=String(prefs.highContrast);
+     root.dataset.reduceMotion=String(prefs.reduceMotion||motion.matches);
+     const themeMeta=document.querySelector('meta[name="theme-color"]');
+@@ -95,7 +96,7 @@
+     if(options.save!==false)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}
+     const writing=window.MailWriting;
+     if(writing&&writing.preferences().highContrast!==prefs.highContrast)writing.applyPreferences({highContrast:prefs.highContrast});
+-    if(changed.length&&options.notify!==false)notify(true,changed.every(key=>key==='intensity'||key==='wallpaper'));
++    if(changed.length&&options.notify!==false)notify(true,changed.every(key=>key==='intensity'||key==='wallpaper'||key==='accountTints'));
+     return preferences();
+   }
+   function hydrate(input,writing){
+@@ -157,9 +158,13 @@
+         ${select('theme','Kleurmodus',[['light','Licht'],['dark','Donker'],['system','Volg het apparaat']],'Kies zelf een lichte of donkere app, of volg de voorkeur van je apparaat.')}
+         ${select('accent','Accentkleur',[['blue','Blauw'],['teal','Groen'],['purple','Paars']],'De kleur van knoppen, links en het geselecteerde onderdeel.')}
+       </div>
++      <div class="setting-row theme-switch">
++        <label><input id="appearance-account-tints" type="checkbox" role="switch" data-appearance-setting="accountTints"${prefs.accountTints?' checked':''}>Accountkleuren tonen</label>
++        <span data-setting-help="accountkleuren">Geef elk account in het mappenmenu en de bovenbalk van de actieve mailbox een lichte tint in de ingestelde accountkleur. Bij meer contrast blijven de balken neutraal.</span>
++      </div>
+       ${wallpaperHTML()}
+       <div class="appearance-field art-holidays">
+-          <div class="setting-row holiday-setting">
++          <div class="setting-row theme-switch">
+             <label><input id="appearance-holidays" type="checkbox" role="switch"${window.MailHoliday?.enabled()===false?'':' checked'}>Feestdagen</label>
+             <span data-setting-help="feestdagen">Versier het logo en het opstartscherm op speciale dagen. Bij de voorbeelden kies je per apparaat welke thema’s meedoen.</span>
+           </div>
+diff --git a/dist/demo.js b/dist/demo.js
+index e2c4cfb20919f9aad896a323b341d42273ff12e7..bc9461f88f100d4510404fb91c1c370e0c5cd0c7 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.141'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.142'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index bec28ff61a3633464aab6d10057150a255741af0..49f4927b90629829d8572048b5cd090bf56ebef5 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.141"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.142"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.141">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.142">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.141">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.142">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+   <link rel="stylesheet" href="/reader-tools.css">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.141">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.142">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.141">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.142">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.141">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.142">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.141">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.141">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.142">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.142">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.142">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.142">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.142">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.142">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.142">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.142">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -122,50 +122,50 @@
+     <script data-feature="demo" data-src="/demo.js"></script>
+     <script data-feature="dates" data-src="/calendar-core.js"></script>
+     <script data-feature="calendar" data-src="/calendar-layout.js"></script>
+-    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.141"></script>
+-    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.141"></script>
+-    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.141"></script>
++    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.142"></script>
++    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.142"></script>
++    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.142"></script>
+     <script data-feature="notes" data-src="/notes-ui.js"></script>
+     <script data-feature="qr-export" data-src="/vendor/qrcode.js"></script>
+     <script data-feature="qr-import" data-src="/vendor/jsQR.js"></script>
+   </template>
+-  <script src="/startup.js?ui=0.6.141"></script>
++  <script src="/startup.js?ui=0.6.142"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.141"></script>
++  <script src="/appearance.js?ui=0.6.142"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.141"></script>
++  <script src="/android-bridge.js?ui=0.6.142"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/message-order.js"></script>
+-  <script src="/all-inboxes.js?ui=0.6.141"></script>
+-  <script src="/todo.js?ui=0.6.141"></script>
++  <script src="/all-inboxes.js?ui=0.6.142"></script>
++  <script src="/todo.js?ui=0.6.142"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.141"></script>
++  <script src="/profile-ui.js?ui=0.6.142"></script>
+   <script src="/update-ui.js"></script>
+-  <script src="/list-cache.js?ui=0.6.141"></script>
++  <script src="/list-cache.js?ui=0.6.142"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.141"></script>
++  <script src="/reader-html.js?ui=0.6.142"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.141"></script>
++  <script src="/message-menu.js?ui=0.6.142"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.141"></script>
+-  <script src="/rich-format.js?ui=0.6.141"></script>
+-  <script src="/compose-format.js?ui=0.6.141"></script>
+-  <script src="/server-forms.js?ui=0.6.141"></script>
+-  <script src="/mail-services.js?ui=0.6.141"></script>
++  <script src="/local-fonts.js?ui=0.6.142"></script>
++  <script src="/rich-format.js?ui=0.6.142"></script>
++  <script src="/compose-format.js?ui=0.6.142"></script>
++  <script src="/server-forms.js?ui=0.6.142"></script>
++  <script src="/mail-services.js?ui=0.6.142"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.141">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.142">
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.141"></script>
++  <script src="/app.js?ui=0.6.142"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index d8b92f81435d06159df6bef398c3ad01bef9f2f6..e4ba4c8d20ecfd14f26ef720bcf99cbf2a33a758 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.141.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.142.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index c53e90d2eb963424920ded359f56c09af2693053..84f372c6864048dedee63b18f908a8946e2fc783 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.141';
++const CACHE = 'webshade-mail-shell-0.6.142';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.141' && ['/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.142' && ['/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index f5916742ff0d24a14e70bcc585a72738aa9f6881..8636d3becdbee3eeafe4993230a095e70451b11c 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.141",
++  "version": "0.6.142",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.141",
++      "version": "0.6.142",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index c3c4deb023b3ea61eb3060cd3e1a4a2d99365dcf..0378e08d562459ff4e36f5baaa872958b1f16903 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.141",
++  "version": "0.6.142",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 9a2fef82681666190d43bebb53f9ef6008251527..fbdc5db66b168ac300d1e6120f8ccf11ac61c098 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.141 voor Windows 10 en 11 x64
++Webshade Mail 0.6.142 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.141-x64.msi
++Webshade-Mail-Setup-0.6.142-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index d3034bbdd0b0e08e4f725cc6537da32a05c29c98..6f8bf5222b983a42b836c3dcf3abfc48c14e3098 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.141.0")]
++[assembly: AssemblyVersion("0.6.142.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/packaging/windows/WinUI/README.md b/packaging/windows/WinUI/README.md
+index 517d50473ffa2c15f8f5a0817b601abec945f266..b4d1d2ac96a91c52b3496b19d0fb6bf7308e59ec 100644
+--- a/packaging/windows/WinUI/README.md
++++ b/packaging/windows/WinUI/README.md
+@@ -1,4 +1,4 @@
+-# WinUI 3 / WebView2 – Windows-kandidaat 0.6.141
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.142
+ 
+ De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
+ De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
+diff --git a/packaging/windows/WinUI/WebshadeMail.csproj b/packaging/windows/WinUI/WebshadeMail.csproj
+index b71b91573682a113bffac2a3534deaf2f8351588..81311b3feb5785b0925d7af90c467fb2b12f2b54 100644
+--- a/packaging/windows/WinUI/WebshadeMail.csproj
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -16,7 +16,7 @@
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+     <AssemblyName>WebshadeMail</AssemblyName>
+     <RootNamespace>WebshadeMail</RootNamespace>
+-    <Version>0.6.141</Version>
++    <Version>0.6.142</Version>
+     <Nullable>enable</Nullable>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/scripts/test-mail-colors.py b/scripts/test-mail-colors.py
+index 53d832968061b72c31a796b9aa5e57131ccd69a8..723af43f77e96355e7dae707a3c6f1c2a2b096c1 100644
+--- a/scripts/test-mail-colors.py
++++ b/scripts/test-mail-colors.py
+@@ -35,6 +35,15 @@ def check(browser, width, theme):
+                             is_mobile=mobile, has_touch=mobile, reduced_motion='reduce')
+     page.add_init_script('if (window === window.top) delete Navigator.prototype.serviceWorker')
+     page.context.route('**/*', PROFILE['local_only'])
++    prefs_url = PROFILE['ORIGIN'] + '/api/preferences'
++    prefs = dict(appearance=dict(theme='system'))
++
++    def preferences(route):
++        if route.request.method == 'PUT':
++            prefs.update(route.request.post_data_json)
++        route.fulfill(json=dict(preferences=prefs))
++
++    page.route(prefs_url, preferences)
+     page.set_default_timeout(6000)
+     errors = []
+     page.on('pageerror', lambda error: errors.append(str(error)))
+@@ -67,7 +76,39 @@ def check(browser, width, theme):
+         page.mouse.move(0, 0)
+         expect(page.locator('.account-switch.all-inboxes')).to_be_visible()
+ 
++    def switch_tints(enabled):
++        page.locator('[data-action=settings]:visible').first.click()
++        if enabled:
++            page.locator('.settings-query').fill('Accountkleuren tonen')
++        else:
++            page.locator('.settings-group:has([data-settings=appearance]) > summary').click()
++        page.locator('[data-settings=appearance]').click()
++        switch = page.locator('#appearance-theme-group').get_by_role('switch', name='Accountkleuren tonen')
++        expect(switch).to_be_checked(checked=not enabled)
++        with page.expect_response(lambda r: r.url == prefs_url and r.request.method == 'PUT'
++                                  and r.request.post_data_json['appearance'].get('accountTints') is enabled):
++            switch.set_checked(enabled)
++        expect(page.locator('html')).to_have_attribute('data-account-tints', str(enabled).lower())
++        page.locator('#modal .modal-head [data-action=close-modal]').click()
++        expect(page.locator('#modal')).to_be_hidden()
++
+     work = background(head)
++    reader = page.locator('#message-frame')
++    original = reader.get_attribute('srcdoc')
++    switch_tints(False)
++    assert background(head)[3] == 0 and background(active) == selected
++    assert reader.get_attribute('srcdoc') == original
++    show_accounts()
++    assert background(page.locator('.account-switch[data-account=prive]'))[3] == 0
++
++    # Force profile hydration instead of relying on the cached appearance.
++    page.evaluate("localStorage.removeItem('webshade.appearance.preferences.v1')")
++    page.reload()
++    page.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
++    expect(page.locator('html')).to_have_attribute('data-account-tints', 'false')
++    assert background(head)[3] == 0
++    switch_tints(True)
++    assert background(head) == work
+     show_accounts()
+     page.locator('.account-switch[data-account=prive]').click()
+     expect(page.locator('#list-subtitle')).to_contain_text('prive@example.org')
+diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
+index a55a603267ed19e561cfd067d6f64eed2a7be3f5..a1783b406260e2c467aea043b215b25170d4cbca 100644
+--- a/scripts/test-windows-migration.py
++++ b/scripts/test-windows-migration.py
+@@ -19,7 +19,7 @@ def configure(page, host=None):
+     page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+     def api(r):
+         path=r.request.url.split('/api/')[1]
+-        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.141'))
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.142'))
+         r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
+     page.route('**/api/**',api)
+     return page
+diff --git a/server/profile-runtime.mjs b/server/profile-runtime.mjs
+index 82babda80431810d9bbc75a096c72d2edced0dae..e850d19a9281eec57a4e20b6fdf50656e894b159 100644
+--- a/server/profile-runtime.mjs
++++ b/server/profile-runtime.mjs
+@@ -201,7 +201,7 @@ function portableAppearance(input) {
+     if(!Number.isInteger(input.intensity)||input.intensity<10||input.intensity>100||input.intensity%5!==0)throw invalid();
+     result.intensity=input.intensity;
+   }
+-  for(const key of ['highContrast','reduceMotion','foldersPane','readingPane','mobileOriginal','desktopOriginal']) {
++  for(const key of ['highContrast','reduceMotion','accountTints','foldersPane','readingPane','mobileOriginal','desktopOriginal']) {
+     if(input[key]===undefined)continue;
+     if(typeof input[key]!=='boolean')throw invalid();
+     result[key]=input[key];
+diff --git a/test/appearance.test.mjs b/test/appearance.test.mjs
+index 60166ca8d8cb1ceff9364eed533b77bfd3c26d93..e9be1880fd656764c4adb3f4f35d6202e05c1c86 100644
+--- a/test/appearance.test.mjs
++++ b/test/appearance.test.mjs
+@@ -80,6 +80,28 @@ test('malformed saved preferences and unavailable storage cannot break the app',
+   const blocked=harness({blocked:true});assert.doesNotThrow(()=>blocked.api.applyPreferences({theme:'dark'}));assert.equal(blocked.dataset.uiTheme,'dark');
+ });
+ 
++test('account tints default to on, persist per profile and do not reload the reader',()=>{
++  const h=harness();
++  h.api.hydrate({version:1,theme:'dark',accent:'teal'});
++  assert.equal(h.dataset.accountTints,'true');
++  assert.match(h.api.settingsHTML(),/data-appearance-setting="accountTints" checked>Accountkleuren tonen/);
++  h.api.applyPreferences({accountTints:false});
++  assert.equal(h.dataset.accountTints,'false');
++  assert.equal(h.changes.at(-1).detail.artOnly,true);
++  assert.equal(h.changes.at(-1).detail.persist,true);
++  const other=harness({storage:h.storage});
++  assert.equal(other.dataset.accountTints,'false');
++  assert.equal(other.dataset.uiAccent,'teal');
++  other.api.applyPreferences({theme:'light',accountTints:'true'});
++  assert.equal(other.api.preferences().accountTints,false);
++  other.api.hydrate({version:1});
++  assert.equal(other.dataset.accountTints,'true');
++  other.api.hydrate({version:1,accountTints:false});
++  assert.equal(other.dataset.accountTints,'false');
++  other.api.applyPreferences({}, {replace:true});
++  assert.equal(other.dataset.accountTints,'true');
++});
++
+ test('compact sizes and desktop pane settings survive reopening',()=>{
+   const h=harness();
+   h.api.applyPreferences({textSize:'xsmall',foldersPane:false,readingPane:false,foldersWidth:310,listWidth:420});
+diff --git a/test/profile-api.test.mjs b/test/profile-api.test.mjs
+index 049ad3bf4c1076b45309a05f3fb25d67b8258c1b..516b0e0a2154e9df703a1c3f2cdd51b532486e1c 100644
+--- a/test/profile-api.test.mjs
++++ b/test/profile-api.test.mjs
+@@ -137,7 +137,7 @@ test('portable appearance, reading, message layout, folder sections, calendar vi
+   assert.equal('messageLayout' in new EncryptedStore(f.config.dataFile,f.key).data.preferences,false);
+   assert.equal('appearance' in legacy.data.preferences,false,'old profiles leave display defaults and migration to the client');
+   assert.equal('folderSections' in legacy.data.preferences,false,'missing folder choices default to open in the client');
+-  const appearance={version:1,mobileOriginal:true,desktopOriginal:false,wallpaper:'folds',intensity:45,density:'compact',textSize:'large',theme:'dark',accent:'purple',highContrast:true,reduceMotion:true};
++  const appearance={version:1,mobileOriginal:true,desktopOriginal:false,accountTints:true,wallpaper:'folds',intensity:45,density:'compact',textSize:'large',theme:'dark',accent:'purple',highContrast:true,reduceMotion:true};
+   const input={writing:{textSize:'xlarge',highContrast:true,autoCorrect:true,suggestWhileTyping:false},speech:{rate:0.8,voiceURI:'local-dutch-test-voice'},
+     personalWords:['Webshade','webshade','coöperatie','D’Haene'],activeAccountId:account.id,offlineOnly:true,messageLayout:'original',calendarWeekNumbers:true,calendarViews:{[account.id]:'workweek',[other.id]:'list',missing:'day'},folderSections:{[account.id]:{standard:false,server:true,unknown:false},[other.id]:{server:false},missing:{standard:false}},appearance:{...appearance,customCss:'body {display:none}',notPortable:'drop this too'},notPortable:'drop this field'};
+   const saved=await f.request('/api/preferences',{method:'PUT',body:input,headers:offlineHeaders});
+@@ -176,7 +176,7 @@ test('portable appearance, reading, message layout, folder sections, calendar vi
+   const olderUpdate=await f.request('/api/preferences',{method:'PUT',body:{personalWords:['Ouderclient']}});
+   assert.equal(olderUpdate.status,200);assert.equal(olderUpdate.data.preferences.messageLayout,'readable');
+   assert.deepEqual(olderUpdate.data.preferences.appearance,appearance);
+-  const updatedAppearance={version:1,density:'spacious',textSize:'normal',theme:'system',accent:'teal',highContrast:false,reduceMotion:false};
++  const updatedAppearance={version:1,accountTints:false,density:'spacious',textSize:'normal',theme:'system',accent:'teal',highContrast:false,reduceMotion:false};
+   const updated=await f.request('/api/preferences',{method:'PUT',body:{appearance:updatedAppearance}});
+   assert.equal(updated.status,200);assert.deepEqual(updated.data.preferences.appearance,updatedAppearance,'display choices, including false flags, can be changed');
+   assert.deepEqual(new EncryptedStore(f.config.dataFile,f.key).data.preferences.appearance,updatedAppearance);
+@@ -329,7 +329,7 @@ test('HTTP local mode reads cached bodies and attachments, saves drafts, and nev
+ 
+ test('HTTP encrypted export/import activates a new sibling profile on restart and keeps old data and profile-specific keys',async t=>{
+   const source=await fixture(t,{label:'source',googleId:'source-client',googleSecret:'SOURCE_FAKE_GOOGLE_SECRET'});await source.setup({remember:true});const account=await source.add();await warm(source,account);
+-  const appearance={version:1,mobileOriginal:true,desktopOriginal:false,wallpaper:'orbits',intensity:95,density:'comfortable',textSize:'xlarge',theme:'light',accent:'blue',highContrast:true,reduceMotion:false};
++  const appearance={version:1,mobileOriginal:true,desktopOriginal:false,accountTints:false,wallpaper:'orbits',intensity:95,density:'comfortable',textSize:'xlarge',theme:'light',accent:'blue',highContrast:true,reduceMotion:false};
+   const calendarVisibility={[account.id]:{hidden:['local','google:private@example.test']}};
+   const composeFormat={defaults:{new:{font:'Arial',size:16,color:'#005577'},reply:{font:'Georgia',size:12,color:''}},
+     accounts:{[account.id]:{reply:{font:'Café Édition',size:20,color:'#461344'}}}};
+@@ -447,7 +447,7 @@ test('menu and quick forwarding are profile specific and only the stored delayed
+ 
+ test('invalid theme choices cannot enter a profile',async t=>{
+   const f=await fixture(t); await f.setup();
+-  for(const appearance of [{wallpaper:'rainbow'},{wallpaper:null},{intensity:0},{intensity:101},{intensity:'75'},{intensity:33},]){
++  for(const appearance of [{accountTints:'false'},{accountTints:null},{accountTints:1},{wallpaper:'rainbow'},{wallpaper:null},{intensity:0},{intensity:101},{intensity:'75'},{intensity:33},]){
+     assert.equal((await f.request('/api/preferences',{method:'PUT',body:{appearance}})).status,400);
+   }
+ });
