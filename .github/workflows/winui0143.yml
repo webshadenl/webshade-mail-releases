@@ -1,0 +1,276 @@
+name: Windows WinUI 3, Linux en ChromeOS 0.6.143
+on:
+  push:
+    branches: ['build/webshade-0.6.143']
+    paths: ['.github/workflows/winui0143.yml']
+permissions:
+  contents: read
+concurrency:
+  group: winui-0143
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer het antwoordadres, de accountkleuren, Contacten, Notities, mobiele selectie en browseroverdracht
+        shell: bash
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.142/webshade-mail-0.6.142.zip -o source.zip
+          echo 'a3002e41bcd1640372e337e3fb0f1906454224826841f2a52aff6c0945c44d5f  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          test "$(git hash-object ci/release143.patch)" = '576cdfc9fc95f30e13133aa70905cc3a36de9b9b'
+          git apply --directory=webshade-mail --whitespace=nowarn ci/release143.patch
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python -m pip install playwright==1.66.1
+          cd webshade-mail
+          python scripts/test-mail-colors.py
+          python scripts/test-section-menus.py
+          python scripts/test-mobile-selection.py
+          python scripts/test-windows-migration.py
+          python ../ci/book.py
+          python ../ci/mobile92.py
+          python scripts/test-startup-theme.py
+          python scripts/test-reply-sender.py
+          python scripts/test-wizard.py
+  tray:
+    outputs:
+      sha256: ${{ steps.compile.outputs.tray_sha256 }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Controleer bron en bouw WinUI 3 / WebView2
+        id: compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.142/webshade-mail-0.6.142.zip -o source.zip
+          if ($LASTEXITCODE -ne 0) {throw 'Bron downloaden mislukt'}
+          if ((Get-FileHash source.zip).Hash -ne 'a3002e41bcd1640372e337e3fb0f1906454224826841f2a52aff6c0945c44d5f') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          $patchFile = (Resolve-Path ci/release143.patch).Path
+          [IO.File]::WriteAllText($patchFile, [IO.File]::ReadAllText($patchFile).Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+          if ((git hash-object ci/release143.patch) -ne '576cdfc9fc95f30e13133aa70905cc3a36de9b9b') {throw 'Bronwijzigingen wijken af'}
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/release143.patch
+          if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          '{"sdk":{"version":"8.0.428","rollForward":"latestPatch"}}' | Set-Content -Encoding utf8 global.json
+          dotnet --version
+          dotnet publish webshade-mail\packaging\windows\WinUI\WebshadeMail.csproj -c Release -p:Platform=x64 -o publish
+          if ($LASTEXITCODE -ne 0) {throw 'WinUI bouwen mislukt'}
+          if (!(Test-Path publish\Microsoft.UI.Xaml.dll) -or !(Test-Path publish\WebshadeMail.exe)) {throw 'WinUI pakket incompleet'}
+          python -c "import zipfile,pathlib; p=pathlib.Path('publish'); z=zipfile.ZipFile('WinUI.zip','w',zipfile.ZIP_DEFLATED); [z.write(f,f.relative_to(p).as_posix()) for f in p.rglob('*') if f.is_file()]; z.close()"
+          if ($LASTEXITCODE -ne 0) {throw 'WinUI ZIP mislukt'}
+          "tray_sha256=$((Get-FileHash WinUI.zip).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-winui
+          path: WinUI.zip
+          if-no-files-found: error
+          retention-days: 1
+  startup:
+    needs: tray
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-winui
+      - name: Test zelfstandig WinUI-venster vóór de MSI-controle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.142/webshade-mail-0.6.142.zip -o source.zip
+          if ((Get-FileHash source.zip).Hash -ne 'a3002e41bcd1640372e337e3fb0f1906454224826841f2a52aff6c0945c44d5f') {throw 'Onbekend bronbestand'}
+          Expand-Archive -Path source.zip -DestinationPath .
+          $patchFile = (Resolve-Path ci/release143.patch).Path
+          [IO.File]::WriteAllText($patchFile, [IO.File]::ReadAllText($patchFile).Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+          if ((git hash-object ci/release143.patch) -ne '576cdfc9fc95f30e13133aa70905cc3a36de9b9b') {throw 'Bronwijzigingen wijken af'}
+          git -c core.autocrlf=false apply --directory=webshade-mail --whitespace=nowarn ci/release143.patch
+          if ($LASTEXITCODE -ne 0) {throw 'Bronbewerking mislukt'}
+          if ((Get-FileHash WinUI.zip).Hash -ne '${{ needs.tray.outputs.sha256 }}') {throw 'WinUI-archief wijkt af'}
+          Expand-Archive WinUI.zip -DestinationPath qa
+          Move-Item webshade-mail qa/app
+          Copy-Item qa/app/packaging/windows/Webshade-Mail.ico qa/
+          New-Item -ItemType Directory -Path qa/runtime | Out-Null
+          Copy-Item (Get-Command node.exe).Source qa/runtime/node.exe
+          '{"ui":"winui3-webview2"}' | Set-Content -Encoding utf8NoBOM qa/installation.json
+          npm ci --prefix qa/app --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {throw 'Dependencies'}
+          ./qa/runtime/node.exe qa/app/packaging/windows/tray-smoke.mjs qa
+          if ($LASTEXITCODE -ne 0) {
+            Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'WebshadeMail.exe' } | ForEach-Object { ($_.Message -split '\n' | Where-Object { $_ -match '^(Faulting (application|module) name|Exception code|Exception Info|Application:|   at WebshadeMail)' }) }
+            throw 'WinUI starttest mislukt'
+          }
+  build:
+    outputs:
+      msi: ${{ steps.package.outputs.msi }}
+      source: ${{ steps.package.outputs.source }}
+    needs: tray
+    runs-on: ubuntu-latest
+    container: mirror.gcr.io/library/debian:trixie
+    timeout-minutes: 25
+    steps:
+      - run: apt-get update -qq && apt-get install -y --no-install-recommends git patch python3 curl unzip ca-certificates msitools wixl xz-utils
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-winui
+      - name: Maak en controleer de MSI en broncode
+        id: package
+        env:
+          TRAY_SHA256: ${{ needs.tray.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.142/webshade-mail-0.6.142.zip -o source.zip
+          echo 'a3002e41bcd1640372e337e3fb0f1906454224826841f2a52aff6c0945c44d5f  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          test "$(git hash-object ci/release143.patch)" = '576cdfc9fc95f30e13133aa70905cc3a36de9b9b'
+          git apply --directory=webshade-mail --whitespace=nowarn ci/release143.patch
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          node --test --test-concurrency=1 test/appearance.test.mjs test/mail-parts.test.mjs test/mail-auth.test.mjs test/sieve-settings.test.mjs test/gmail-settings.test.mjs test/microsoft-mail.test.mjs test/message-menu.test.mjs test/mail-selection.test.mjs test/notification-sounds.test.mjs test/mail-swipe.test.mjs test/todo-windows.test.mjs test/profile-ui.test.mjs test/list-navigation.test.mjs test/sync-manager.test.mjs test/windows-tray.test.mjs test/windows-start.test.mjs test/windows-winui.test.mjs test/windows-migration-tip.test.mjs test/calendar-ui.test.mjs
+          python3 scripts/build-windows-installer.py --winui ../WinUI.zip --tray-sha256 "$TRAY_SHA256"
+          msi=Webshade-Mail-Setup-0.6.143-x64.msi
+          source=webshade-mail-0.6.143.zip
+          python3 scripts/verify-windows-msi.py "release/windows/$msi"
+          python3 scripts/package-release.py
+          python3 scripts/package-chromeos.py
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          for package in ('dist/downloads/webshade-mail-0.6.143.zip','release/chromeos/Webshade-Mail-ChromeOS-0.6.143.zip'):
+              with ZipFile(package) as archive:
+                  for mask in ['dist/*.js', 'dist/*.css', 'dist/index.html', 'server/*.mjs']:
+                      for path in Path('.').glob(mask):
+                          assert archive.read('webshade-mail/' + path.as_posix()) == path.read_bytes(), path
+          PY
+          mkdir ../candidate
+          cp "release/windows/$msi" "dist/downloads/$source" release/chromeos/Webshade-Mail-ChromeOS-0.6.143.zip ../candidate/
+          cd ../candidate
+          sha256sum *.msi *.zip
+          echo "msi=$(sha256sum "$msi" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "source=$(sha256sum "$source" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
+  test:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+      - name: Controleer de beveiliging en werk Defender zo nodig bij
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $status = Get-MpComputerStatus
+          $status | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if (!$status.AMServiceEnabled) { Start-Service -Name WinDefend }
+          if (!$status.RealTimeProtectionEnabled) { Set-MpPreference -DisableRealtimeMonitoring $false }
+          # Require full scanning of installers and archives on this disposable runner.
+          Set-MpPreference -DisableArchiveScanning $false
+          $prefs = Get-MpPreference
+          foreach ($kind in @('ExclusionPath','ExclusionExtension','ExclusionProcess')) {
+            $entries = @($prefs.$kind | Where-Object { $_ -and $_ -notlike 'N/A*' })
+            if ($entries.Count) {
+              $params = @{}
+              $params[$kind] = $entries
+              Remove-MpPreference @params
+            }
+          }
+          Start-Sleep -Seconds 15
+          if ($status.DefenderSignaturesOutOfDate -or $status.AntivirusSignatureAge -gt 1 -or !$status.AntivirusSignatureVersion) {
+            # Use Microsoft's standalone x64 definitions when the update service is unavailable.
+            $package = Join-Path $env:RUNNER_TEMP 'mpam-fe.exe'
+            try {
+              curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 150 'https://go.microsoft.com/fwlink/?LinkID=121721&arch=x64' -o $package
+              if ($LASTEXITCODE -ne 0) {throw 'Geen definitiepakket ontvangen'}
+              $auth = Get-AuthenticodeSignature -FilePath $package
+              if ($auth.Status -ne 'Valid' -or $auth.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {throw 'Onbekende handtekening van het definitiepakket'}
+              $result = Start-Process -FilePath $package -Wait -PassThru
+              Write-Output "Microsoft Defender update exit $($result.ExitCode)"
+              if ($result.ExitCode -ne 0) {throw 'Zelfstandige update niet afgerond'}
+            } catch {
+              Write-Warning $_
+              try {Update-MpSignature -UpdateSource MMPC -ErrorAction Stop}
+              catch {Write-Warning $_; Update-MpSignature -UpdateSource MicrosoftUpdateServer -ErrorAction Stop}
+            }
+          }
+          for ($i=0; $i -lt 24; $i++) {
+            $s = Get-MpComputerStatus
+            if ($s.AntivirusEnabled -and $s.RealTimeProtectionEnabled -and $s.AMServiceEnabled -and !$s.DefenderSignaturesOutOfDate -and $s.AntivirusSignatureAge -le 1 -and $s.AntivirusSignatureVersion) { break }
+            Start-Sleep -Seconds 5
+          }
+          $s | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled,DefenderSignaturesOutOfDate,AntivirusSignatureAge,AntivirusSignatureVersion
+          if ($i -eq 24) { throw 'Geen actuele, actieve Defender op deze testrunner.' }
+      - name: Test met Defender, serverinstellingen, lettertypen, systeemvak, profiel en upgrade van 0.6.142
+        shell: pwsh
+        env:
+          MSI_SHA256: ${{ needs.build.outputs.msi }}
+          SOURCE_SHA256: ${{ needs.build.outputs.source }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $msi = 'Webshade-Mail-Setup-0.6.143-x64.msi'
+          $source = 'webshade-mail-0.6.143.zip'
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronbestand wijkt af'}
+          # Test on the system drive, outside the build folder.
+          $testDir = Join-Path $env:SystemDrive ('WebshadeQA-' + [guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          Copy-Item $msi, $source -Destination $testDir
+          Copy-Item -Recurse windows -Destination $testDir
+          Set-Location $testDir
+          if ((Get-FileHash $source).Hash -ne $env:SOURCE_SHA256) {throw 'Bronkopie wijkt af'}
+          Expand-Archive -Path $source -DestinationPath .
+          .\webshade-mail\packaging\windows\Test-Windows.ps1 -Msi $msi -ExpectedSha256 $env:MSI_SHA256 -Report report.json
+          Get-Content report.json
+          (Get-Content -Raw .\windows\upgrade.ps1).Replace('0.6.136','0.6.143').Replace('0.6.131','0.6.142').Replace('7c81ff3675a25cf3835c7e7d672ff2dc2776da66c7c5b4a19da199dfc32de8bc','968b07edd1647a476c130838680e0f9f8325b847ece0d4c1f342bbfb7f02cd0b') | Set-Content .\windows\upgrade.ps1
+          .\windows\upgrade.ps1
+          Copy-Item report.json -Destination $env:GITHUB_WORKSPACE
+      - name: Controleer Defender-meldingen na de test
+        if: always()
+        shell: pwsh
+        run: |
+          Get-MpThreat | Format-List ThreatID,ThreatName,IsActive
+          $hits=@(Get-MpThreatDetection)
+          $hits | Format-List InitialDetectionTime,ThreatID,ProcessName,Resources,ActionSuccess
+          if ($hits.Count) {throw 'Defender heeft een detectie geregistreerd.'}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-report
+          path: report.json
+          if-no-files-found: error
+          retention-days: 7
