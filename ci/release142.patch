@@ -1,7 +1,16 @@
 diff --git a/dist/app.js b/dist/app.js
-index f4b190272b56bad4f452e642cded9593c5640b51..47fe83c8eff6f6ffcc5fe31f37715083412aa66f 100644
+index f4b190272b56bad4f452e642cded9593c5640b51..9ca61b2e57e6cea1f5b13eab49a85c0a1c22b3e8 100644
 --- a/dist/app.js
 +++ b/dist/app.js
+@@ -3207,7 +3207,7 @@
+         ['signatures','Handtekeningen','ondertekening'],
+         ['sender-check','E-mailcontrole','beveiliging spam phishing afzender schildje dkim spf dmarc'],
+         ['images','Afbeeldingen','extern privacy laden']]],
+-      ['Weergave & bediening',[['appearance','Weergave','thema kleuren achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do'],['calendar','Agenda','agenda zichtbare uren begin eind werktijd tijdrooster']]],
++      ['Weergave & bediening',[['appearance','Weergave','thema kleuren accountkleuren tonen bovenbalk mappenmenu achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do'],['calendar','Agenda','agenda zichtbare uren begin eind werktijd tijdrooster']]],
+       ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties lentegloed zijde parel feestdagen thema logo']]],
+       ['Toegankelijkheid',[['readability','Leesbaarheid & typen','voorlezen stem snelheid tekstgrootte contrast spelling typehulp berichtopmaak correctie']]],
+       ['Systeem & beheer',[['storage','Offline & verhuizen','profiel back-up import export opslag bewaartermijn mail bewaren'],...(windowsMigrationAvailable()?[['browser-preferences','Browserinstellingen overnemen','windows winui chrome edge overstappen overzetten voorkeuren thema to do feestdagen meldingen import export']]:[]),['updates','Updates','versie bijwerken'],['app','De app','hulp sneltoetsen versie uitleg']]]
 @@ -3270,7 +3270,7 @@
      if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
      if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
@@ -411,7 +420,7 @@ index b71b91573682a113bffac2a3534deaf2f8351588..81311b3feb5785b0925d7af90c467fb2
    </PropertyGroup>
    <ItemGroup>
 diff --git a/scripts/test-mail-colors.py b/scripts/test-mail-colors.py
-index 53d832968061b72c31a796b9aa5e57131ccd69a8..55909575251a14afe7610485dd8df797e1965bb1 100644
+index 53d832968061b72c31a796b9aa5e57131ccd69a8..723af43f77e96355e7dae707a3c6f1c2a2b096c1 100644
 --- a/scripts/test-mail-colors.py
 +++ b/scripts/test-mail-colors.py
 @@ -35,6 +35,15 @@ def check(browser, width, theme):
@@ -430,13 +439,16 @@ index 53d832968061b72c31a796b9aa5e57131ccd69a8..55909575251a14afe7610485dd8df797
      page.set_default_timeout(6000)
      errors = []
      page.on('pageerror', lambda error: errors.append(str(error)))
-@@ -67,7 +76,36 @@ def check(browser, width, theme):
+@@ -67,7 +76,39 @@ def check(browser, width, theme):
          page.mouse.move(0, 0)
          expect(page.locator('.account-switch.all-inboxes')).to_be_visible()
  
 +    def switch_tints(enabled):
 +        page.locator('[data-action=settings]:visible').first.click()
-+        page.locator('.settings-group:has([data-settings=appearance]) > summary').click()
++        if enabled:
++            page.locator('.settings-query').fill('Accountkleuren tonen')
++        else:
++            page.locator('.settings-group:has([data-settings=appearance]) > summary').click()
 +        page.locator('[data-settings=appearance]').click()
 +        switch = page.locator('#appearance-theme-group').get_by_role('switch', name='Accountkleuren tonen')
 +        expect(switch).to_be_checked(checked=not enabled)
