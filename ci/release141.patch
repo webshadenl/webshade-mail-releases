@@ -665,10 +665,10 @@ index 6e0513392c79c1e71633055a2947131312636830..b71b91573682a113bffac2a3534deaf2
    <ItemGroup>
 diff --git a/scripts/test-newsletter-images.py b/scripts/test-newsletter-images.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f7dfbaea0c44190c257a2ac6cfa860def6a52433
+index 0000000000000000000000000000000000000000..eb1b50cf1a6fffbb62fb9209b1af9c9bfed5927d
 --- /dev/null
 +++ b/scripts/test-newsletter-images.py
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,127 @@
 +"""Verify linked image placeholders with the actual sanitizer and sandboxed reader."""
 +import base64
 +import json
@@ -722,6 +722,10 @@ index 0000000000000000000000000000000000000000..f7dfbaea0c44190c257a2ac6cfa860de
 +                return route.fulfill(content_type='image/gif', body=base64.b64decode(
 +                    'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='))
 +            return route.abort()
++        if url.path == '/reader-frame-size.js':
++            return route.fulfill(path=ROOT / 'dist' / 'reader-frame-size.js',
++                                 content_type='application/javascript',
++                                 headers={'Cross-Origin-Resource-Policy': 'cross-origin'})
 +        if url.path == '/api/accounts':
 +            return route.fulfill(json=dict(accounts=PROFILE['ACCOUNTS'][:1]))
 +        if url.path == '/api/preferences':
@@ -739,12 +743,14 @@ index 0000000000000000000000000000000000000000..f7dfbaea0c44190c257a2ac6cfa860de
 +    # Route the entire context so even a mistakenly opened popup cannot leave the fixture.
 +    page.context.route('**/*', serve)
 +    page.on('pageerror', lambda error: errors.append(str(error)))
++    page.on('console', lambda log: print(log.text[:350]) if log.type == 'error' else None)
++    page.on('requestfailed', lambda req: print(req.url[:100], req.failure))
 +    page.goto(PROFILE['ORIGIN'])
 +    page.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
 +    if mobile:
 +        page.locator('#mail-items [data-message]').first.tap()
 +    frame = page.frame_locator('#message-frame')
-+    placeholder = frame.locator('[data-wm-image="blocked"]')
++    placeholder = frame.locator('button[data-wm-image="blocked"]')
 +    expect(placeholder).to_be_visible()
 +    initial = ['1' if automatic else None]
 +    assert queries == initial and not external, (queries, external)
