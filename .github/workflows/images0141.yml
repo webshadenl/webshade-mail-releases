@@ -1,4 +1,4 @@
-name: Webshade Mail 0.6.141 – afbeeldingen in nieuwsbrieven
+name: Webshade Mail 0.6.141 – nieuwsbrieven, accountkleuren en berichtselectie
 on:
   push:
     branches: ['build/webshade-0.6.141']
@@ -41,6 +41,7 @@ jobs:
           python -m playwright --version
           "$CHROMIUM" --version
           python scripts/test-newsletter-images.py
+          python scripts/test-mail-colors.py
           python scripts/test-mobile-selection.py
           python scripts/test-section-menus.py
       - name: Test de app en Android-koppeling
