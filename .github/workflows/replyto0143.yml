@@ -1,0 +1,52 @@
+name: Webshade Mail 0.6.143 – Antwoordadres bij beantwoorden en allen beantwoorden
+on:
+  push:
+    branches: ['build/webshade-0.6.143']
+    paths: ['.github/workflows/replyto0143.yml', 'ci/release143.patch']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Pas wijzigingen toe en controleer de berichtweergave
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.142/webshade-mail-0.6.142.zip -o source.zip
+          echo 'a3002e41bcd1640372e337e3fb0f1906454224826841f2a52aff6c0945c44d5f  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          git apply --whitespace=nowarn --directory=webshade-mail ci/release143.patch
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          sha256sum dist/reader-html.js > ../reader.sha256
+          node scripts/build-reader-html.mjs
+          sha256sum -c ../reader.sha256
+      - name: Test antwoordadres, afzender en berichtweergave op mobiel en desktop
+        working-directory: webshade-mail
+        run: |
+          set -euo pipefail
+          python3 -m venv ../venv
+          source ../venv/bin/activate
+          python -m pip install --quiet playwright==1.66.1
+          export CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          python -m playwright --version
+          "$CHROMIUM" --version
+          python scripts/test-reply-sender.py
+          python scripts/test-newsletter-images.py
+          python scripts/test-mail-colors.py
+          python scripts/test-mobile-selection.py
+          python scripts/test-section-menus.py
+      - name: Test de app en Android-koppeling
+        working-directory: webshade-mail
+        run: |
+          npm run check
+          WEBSHADE_TEST_JAVA_HOME="$JAVA_HOME_17_X64" npm test
