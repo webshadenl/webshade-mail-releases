@@ -1,6 +1,6 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.94](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94) · [Wijzigingen](RELEASE-NOTES-0.6.94.md) · [Testresultaten](TESTSTATUS-0.6.94.md)
+[Download Webshade Mail 0.6.143](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143) · [Wijzigingen](RELEASE-NOTES-0.6.143.md) · [Broncode en controles](BRONCODE-0.6.143.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
