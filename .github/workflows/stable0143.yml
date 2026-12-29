@@ -1,0 +1,143 @@
+name: Webshade Mail 0.6.143 regulier publiceren
+on:
+  push:
+    branches: ['release/webshade-0.6.143']
+    paths: ['.github/workflows/stable0143.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-webshade-0143
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.6.143
+      SOURCE_SHA: 95dc3a17e23d7b9db507e8095321c6629661814c
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer de gebruikte revisies en alle bouw- en testresultaten
+        run: |
+          set -euo pipefail
+          test "$(git hash-object ci/release143.patch)" = '576cdfc9fc95f30e13133aa70905cc3a36de9b9b'
+          for pair in '52576871905 54fcfe01b735a9a90d4b2b629e70738414068881' '52577937515 a7b1c70cb4ddbe1a86955483705298e2ec78558c' '52577928476 cb855c369974c3e59da880291e5dad33443fe6c8'; do
+            read -r run sha <<< "$pair"
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$sha" '.head_sha==$sha and .conclusion=="success" and .event=="push"'
+            test "$(gh api "repos/$GH_REPO/contents/ci/release143.patch?ref=$sha" --jq .sha)" = '576cdfc9fc95f30e13133aa70905cc3a36de9b9b'
+          done
+          test "$(gh api "repos/$GH_REPO/contents/ci/release143.patch?ref=$SOURCE_SHA" --jq .sha)" = '576cdfc9fc95f30e13133aa70905cc3a36de9b9b'
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: 52577928476
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: report
+          github-token: ${{ github.token }}
+          run-id: 52577928476
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: 52577937515
+      - name: Controleer handtekening, upgrade, appcode en installatiebestanden
+        run: |
+          set -euo pipefail
+          python3 publish/verify0143.py
+          cd files
+          cat > SHA256SUMS.txt <<'HASHES'
+          98fbc6b6b1076a886f102dd170d7a4c5faa2ab2fdbfb6d7132f51115d5cdfae4  Webshade-Mail-0.6.143-Android.apk
+          ea3485a18857c1f23d8d14041d554272e30ec1c07446dbd8b198f7457632403f  Webshade-Mail-Setup-0.6.143-x64.msi
+          d05f71710f7bdc270bea3098008a0a0ad288e9046de0587284f74a4cdb681789  Webshade-Mail-ChromeOS-0.6.143.zip
+          89be0e2cc10f68a0de3306c0436720b4e9933b8e4ac2d65ef50e400662e456b0  webshade-mail-0.6.143.zip
+          HASHES
+          sha256sum -c SHA256SUMS.txt
+          jq -e '.version=="0.6.143" and .installation and .repair and .uninstallation and .profile and .restart and .scan and .shortcuts and (.sha256|ascii_downcase)=="ea3485a18857c1f23d8d14041d554272e30ec1c07446dbd8b198f7457632403f"' ../report/report.json
+          apk=Webshade-Mail-0.6.143-Android.apk
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          "$sdk/zipalign" -P 16 -c 4 "$apk"
+          "$sdk/apksigner" verify --verbose --print-certs "$apk" > ../cert.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: 553d109112d03a12545664f4268d7f1c5d9a4396afe8981efd1fe4a28b912ad4' ../cert.txt
+          "$sdk/aapt" dump badging "$apk" > ../badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6146' versionName='0.6.143'" ../badging.txt
+          python3 - <<'PY'
+          import io,json
+          from zipfile import ZipFile
+          with ZipFile('webshade-mail-0.6.143.zip') as s, ZipFile('Webshade-Mail-ChromeOS-0.6.143.zip') as c, ZipFile('Webshade-Mail-0.6.143-Android.apk') as apk:
+              with ZipFile(io.BytesIO(apk.read('assets/program.zip'))) as a:
+                  assert json.loads(a.read('package.json'))['version']=='0.6.143'
+                  paths=[p.removeprefix('webshade-mail/') for p in s.namelist() if p.startswith(('webshade-mail/dist/','webshade-mail/server/')) and not p.endswith('/')]
+                  assert len(paths)==226
+                  assert b'function replyRecipients(' in a.read('dist/app.js')
+                  assert b'const to=replyAddresses(m,seen)||uniqueRecipients' in a.read('dist/app.js')
+                  assert b'const replyTo = replyAddresses(parsed, item.envelope, from);' in a.read('server/mail.mjs')
+                  assert 'webshade-mail/scripts/test-reply-sender.py' in s.namelist()
+                  assert b'accountTints:true' in a.read('dist/appearance.js')
+                  assert b'Accountkleuren tonen' in a.read('dist/appearance.js')
+                  assert b'data-account-tints="true"' in a.read('dist/appearance-theme.css')
+                  assert b'accountTints' in a.read('server/profile-runtime.mjs')
+                  assert b'function updateMailboxHeader(' in a.read('dist/app.js')
+                  assert b'function showMessageImages(' in a.read('dist/app.js')
+                  assert b'webshade-show-images' in a.read('dist/reader-frame-size.js')
+                  assert b'.list-head.has-account' in a.read('dist/appearance-theme.css')
+                  assert b'markBlockedImages' in a.read('server/newsletter-html.mjs')
+                  assert 'webshade-mail/scripts/test-mail-colors.py' in s.namelist()
+                  assert 'webshade-mail/scripts/test-newsletter-images.py' in s.namelist()
+                  assert b'.app-nav-button::before{grid-area:1 / 1}' in a.read('dist/mobile-mail.css')
+                  for f in paths+['package.json']:
+                      assert s.read('webshade-mail/'+f)==c.read('webshade-mail/'+f)==a.read(f),f
+                  for file,feature in [('app','openSectionMenu'),('address-book','backToContacts'),('calendar-ui','appointmentDestinations')]:
+                      assert ('function '+feature+'(').encode() in a.read('dist/'+file+'.js')
+          PY
+      - name: Maak de release klaar en vergelijk alle bestanden met GitHub
+        working-directory: files
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.6.142
+          release_api="repos/$GH_REPO/releases"
+          id=$(gh api "$release_api?per_page=50" | jq -r --arg tag "$TAG" '[.[]|select(.tag_name==$tag)] | if length==0 then empty elif length==1 then .[0].id else error("Meer dan één release met dezelfde tag") end')
+          if [[ -z "$id" ]]; then
+            id=$(gh api -X POST "$release_api" -f tag_name="$TAG" -f name='Webshade Mail 0.6.143' -f target_commitish="$SOURCE_SHA" -F draft=true -F prerelease=false -f body="$(cat ../publish/notes0143.md)" --jq .id)
+            sleep 4
+          fi
+          [[ $id =~ ^[0-9]+$ ]]
+          echo "Concept $id"
+          gh api "repos/$GH_REPO/releases/$id" | jq -e --arg sha "$SOURCE_SHA" '.tag_name=="v0.6.143" and .draft and .prerelease==false and .target_commitish==$sha and .name=="Webshade Mail 0.6.143"'
+          for file in Webshade-Mail-0.6.143-Android.apk Webshade-Mail-Setup-0.6.143-x64.msi Webshade-Mail-ChromeOS-0.6.143.zip webshade-mail-0.6.143.zip SHA256SUMS.txt; do
+            want="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            if ! gh api "repos/$GH_REPO/releases/$id" | jq -e --arg name "$file" 'any(.assets[]; .name==$name)' >/dev/null; then
+              gh release upload "$TAG" "$file" || echo "Controleer na de onderbroken verbinding of GitHub $file ontving"
+            fi
+            ok=no
+            for wait in {1..10}; do
+              if gh api "repos/$GH_REPO/releases/$id" | jq -e --arg name "$file" --arg digest "$want" 'any(.assets[]; .name==$name and .digest==$digest and .state=="uploaded")'; then
+                ok=yes
+                break
+              fi
+              sleep 3
+            done
+            test "$ok" = yes
+          done
+          gh api "repos/$GH_REPO/releases/$id" | jq -e '.draft and .prerelease==false and (.assets|length)==5'
+          echo "RELEASE_ID=$id" >> "$GITHUB_ENV"
+      - name: Publiceer als nieuwste reguliere release
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.6.142
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SOURCE_SHA"
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE_SHA"
+          gh api -X PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -f target_commitish="$SOURCE_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat publish/notes0143.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
+          sleep 5
+          gh api "repos/$GH_REPO/releases/latest" | jq -e '.tag_name=="v0.6.143" and .draft==false and .prerelease==false and (.assets|length)==5'
