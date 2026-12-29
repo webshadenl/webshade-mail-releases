@@ -35,7 +35,7 @@ jobs:
             retry=''
             pending=0
             fewest=3
-            for pair in 52539393775:88da344c7d656f83b0f724d2048cccb9d2152da2 52539566596:43438ad72230bad3f0c3f90a2d8e892a70433ee2; do
+            for pair in 52539393775:88da344c7d656f83b0f724d2048cccb9d2152da2 52539566596:43438ad72230bad3f0c3f90a2d8e892a70433ee2 52545313693:52a92ac0160d394ed0a3ffed7805d83d1874ba08 52545374373:b29babfb429749e4f2e527a70e4419a4a26f61cb; do
               id=${pair%:*}
               sha=${pair#*:}
               info=$(read_metadata "$api/actions/runs/$id")
