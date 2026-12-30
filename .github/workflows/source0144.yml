@@ -1,0 +1,67 @@
+name: Webshade Mail 0.6.144 – Linux en ChromeOS in releaseconcept
+on:
+  push:
+    branches: ['release/webshade-0.6.144']
+    paths: ['.github/workflows/source0144.yml']
+permissions:
+  contents: write
+concurrency:
+  group: release-webshade-0144
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-slim
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Controleer en bouw de twee bronpakketten
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object ci/release144.patch)" = '1dea7893481f45590093991b895cfda6864c4641'
+          curl -fsSL --retry 4 --retry-all-errors 'https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/webshade-mail-0.6.143.zip' -o source.zip
+          echo '89be0e2cc10f68a0de3306c0436720b4e9933b8e4ac2d65ef50e400662e456b0  source.zip' | sha256sum -c -
+          python3 -m zipfile -e source.zip .
+          git apply --whitespace=error --directory=webshade-mail ci/release144.patch
+          mkdir packages
+          cd webshade-mail
+          python3 scripts/package-release.py
+          python3 scripts/package-chromeos.py
+          cp dist/downloads/webshade-mail-0.6.144.zip release/chromeos/Webshade-Mail-ChromeOS-0.6.144.zip ../packages/
+          cd ../packages
+          echo '4b356c05fa1e2b937de4a3a7081f87845a4678353f15d648cbe0931929b3cdd6  webshade-mail-0.6.144.zip' | sha256sum -c -
+          echo 'b36460177cb12e96153e0a888a586340238ce6688fccfae46c3d4a11c6e6081f  Webshade-Mail-ChromeOS-0.6.144.zip' | sha256sum -c -
+      - name: Zet alleen geverifieerde bestanden in het concept
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v0.6.144
+          SOURCE_SHA: d7f086f4a19f2803f6bf37731c5920c335b2f096
+        working-directory: packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="repos/$GH_REPO"
+          test "$(gh api "$base/contents/ci/release144.patch?ref=$SOURCE_SHA" --jq .sha)" = '1dea7893481f45590093991b895cfda6864c4641'
+          test "$(gh api "$base/releases/latest" --jq .tag_name)" = v0.6.143
+          id=$(gh api "$base/releases?per_page=50" | jq -r --arg tag "$TAG" '[.[]|select(.tag_name==$tag)] | if length==0 then empty elif length==1 then .[0].id else error("dubbel") end')
+          if [[ -z "$id" ]]; then
+            id=$(gh api -X POST "$base/releases" -f tag_name="$TAG" -f name='Webshade Mail 0.6.144' -f target_commitish="$SOURCE_SHA" -F draft=true -F prerelease=false -f body="$(cat ../publish/notes0144.md)" --jq .id)
+            sleep 5
+          fi
+          [[ $id =~ ^[0-9]+$ ]]
+          for file in webshade-mail-0.6.144.zip Webshade-Mail-ChromeOS-0.6.144.zip; do
+            want="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            info=$(gh api "$base/releases/$id")
+            jq -e --arg sha "$SOURCE_SHA" '.tag_name=="v0.6.144" and .draft and .prerelease==false and .target_commitish==$sha and .name=="Webshade Mail 0.6.144"' <<< "$info"
+            if ! jq -e --arg name "$file" 'any(.assets[]; .name==$name)' <<< "$info" >/dev/null; then
+              gh release upload "$TAG" "$file"
+            fi
+            for wait in {1..10}; do
+              if gh api "$base/releases/$id" | jq -e --arg name "$file" --arg digest "$want" '.draft and any(.assets[]; .name==$name and .state=="uploaded" and .digest==$digest)'; then break; fi
+              sleep 3
+            done
+            gh api "$base/releases/$id" | jq -e --arg name "$file" --arg digest "$want" '.draft and any(.assets[]; .name==$name and .state=="uploaded" and .digest==$digest)'
+          done
