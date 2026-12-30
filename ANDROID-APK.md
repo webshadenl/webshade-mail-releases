@@ -2,85 +2,17 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Download het ondertekende APK-bestand bij de [nieuwste Webshade Mail-release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86). Voor **0.6.86** heet het bestand **Webshade-Mail-0.6.86-Android.apk**. Gebruik bij een nieuwere release de bestandsnaam die daar staat. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
+Download de ondertekende APK [Webshade-Mail-0.6.143-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-0.6.143-Android.apk) van de [releasepagina voor 0.6.143](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143). Vergelijk de SHA-256 met de regel voor de APK in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/SHA256SUMS.txt). Stop bij een afwijking. Gebruik bij een [nieuwere reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) de bestandsnaam en controlesom van die versie. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
 
-**Chromebook installeren? Ga naar [de concrete Linux/ADB-stappen hieronder](#installeren-op-een-chromebook-via-linux-en-adb).** De APK staat niet in de Play Store. De beschikbaarheid van Android, Linux en ADB op jouw apparaat bepaalt welke installatieroute mogelijk is.
+- [Installeren op een Android-telefoon of -tablet](#installeren-op-een-android-apparaat-dat-apk-installatie-toestaat)
+- [Installeren op een Chromebook via Linux en ADB](#installeren-op-een-chromebook-via-linux-en-adb)
+- [Een bestaande app bijwerken](#app-updates) · [Android-build en tests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/52577937515)
 
-Deze handleiding is bijgewerkt voor **0.6.86**. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.86.md). Zie de [teststatus](TESTSTATUS-0.6.86.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86) voor gecontroleerde bouw- en beschikbaarheidsinformatie. Voor Google Agenda blijft [Google Agenda instellen](GOOGLE-AGENDA.md) van toepassing.
+**Bijwerken vanaf 0.6.142** — De APK van 0.6.143 gebruikt hetzelfde ondertekeningscertificaat. Installeer over de bestaande app. Verwijder de app niet en wis de opslag niet, want daarmee kun je het lokale profiel verliezen. Maak waar mogelijk eerst een versleutelde export buiten de app.
 
-## Een e-mail opmaken op je telefoon
+## Vereisten per apparaat
 
-Wil je elke e-mail met dezelfde opmaak beginnen? Tik op **Instellingen → Opstellen**. Kies **Alle accounts** of één e-mailaccount. Stel het lettertype, de grootte en de tekstkleur in, bekijk het voorbeeld en tik op **Opslaan**. Je kunt afzonderlijke keuzes maken voor [nieuwe berichten, antwoorden en doorgestuurde berichten](INSTALLATIE.md#standaardopmaak-per-account).
-
-1. Open een nieuw bericht of een antwoord. Vul **Aan** en **Onderwerp** in. Tik op **Cc / Bcc** om beide extra adresvelden te tonen. Elk veld heeft een eigen rij. Veeg omhoog of omlaag door het formulier als het toetsenbord veel plaats inneemt.
-2. Houd in de **berichttekst** een woord ingedrukt. Versleep de handgrepen om meer woorden te selecteren. Voor nieuwe tekst kun je ook eerst de cursor plaatsen en de opmaak kiezen.
-3. Tik boven de tekst op de lettertypeknop links van de grootte, typ een deel van de naam en tik op het gewenste lettertype. Kies daarna de grootte. Tik op de **A** om de tekstkleur te kiezen of op de markeerstift om de achtergrond van de gekozen woorden te kleuren.
-4. Tik op **Meer opmaak (⋯)** voor onder meer vet, cursief, uitlijnen, lijsten, een link of **Tekstopmaak wissen**. Tik opnieuw op de drie puntjes om de extra knoppen te verbergen.
-
-De APK vult de standaardkeuzes aan met de familienamen die Android beschikbaar stelt. Dat geldt ook op een Chromebook. Lettertypen die je alleen in ChromeOS of Linux hebt, verschijnen daardoor niet automatisch in de Android-app. De ontvanger ziet mogelijk een vervangend lettertype als het gekozen lettertype daar ontbreekt.
-
-Kies een van de zestien kleuren of gebruik **Andere kleur** voor een eigen tint. Gebruik je **Meer contrast** of de tekstgrootte **Groot** of **Extra groot**? Met **Werkelijke opmaak** bekijk je de gekozen kleuren en groottes. Met **Leesweergave** schrijf je verder met je eigen leesinstellingen. Deze knop verandert alleen de weergave. [Meer over de opmaakbalk](INSTALLATIE.md#een-bericht-opmaken).
-
-## Meerdere berichten selecteren
-
-1. Houd in de mobiele berichtenlijst een bericht ingedrukt tot het vinkje verschijnt. Het bericht is nu geselecteerd en het contextmenu blijft dicht.
-2. Tik op andere berichten om ze toe te voegen. Tik nogmaals op een geselecteerd bericht om het uit de selectie te halen.
-3. Kies een actie in de werkbalk of tik op **Klaar** om de selectie te wissen. Daarna open je met een korte tik weer een bericht.
-
-Je kunt de selectie ook starten via **Meer opties (⋮) → Berichten selecteren**. Tik daarna op het eerste bericht dat je wilt selecteren.
-
-## Zachte meldingsgeluiden
-
-Open op je telefoon **Meer opties (⋮) → Instellingen → Meldingen**. Kies bij **Meldingen** een geluid voor nieuwe mail en een ander voor afspraakherinneringen. Druk op **Luister** om een melodie te horen, ook als je meldingen nog uitstaan. De app bewaart je keuze op dit apparaat. Met **Mail testen** of **Agenda testen** stuur je een lokale testmelding. Er wordt geen e-mail verzonden.
-
-- **Dauw** speelt één heldere noot boven een zacht akkoord.
-- **Zijde** laat twee noten rustig omhoog gaan.
-- **Luwte** daalt in drie stappen.
-- **Linnen** speelt vier noten en eindigt iets lager.
-
-Met **Stil** houd je de melding in beeld zonder een geluid te vragen. **Systeemgeluid** blijft de standaard. Een geluid kiezen zet meldingen niet automatisch aan. Je kunt het agendageluid ook wijzigen via **Agenda → Meer opties → Herinneringen**.
-
-Op Android klinkt het luistervoorbeeld via het mediavolume. Voor echte meldingen gebruikt de app de meldingskanalen van Android, ook bij achtergrondmail en ingeplande herinneringen. Controleer bij een stille testmelding het meldingsvolume, Niet storen en de kanaalinstellingen.
-
-In de browser en in de desktopversie moet Webshade Mail geopend blijven. Sta meldingen en het afspelen van geluid toe. De browser speelt de vier melodieën af als media. Bij geblokkeerd automatisch afspelen kan een melding stil blijven.
-
-## Terug op Android
-
-Met de Android-terugknop of een veeg vanaf de schermrand ga je vanuit een bericht terug naar de berichtenlijst. Heb je het bericht vanuit een zoekopdracht geopend, dan kom je eerst terug bij de resultaten. Met nog een keer Terug sluit je de zoekopdracht.
-
-- Een geopend menu of venster sluit eerst. Bij een bevestigingsvraag annuleert Terug de actie.
-- Heb je berichten geselecteerd, dan wist **Terug** de selectie. Je blijft in de berichtenlijst.
-- Tijdens het schrijven bewaart de app je mail als concept. Als opslaan mislukt, blijft je tekst in beeld.
-- Vanuit Agenda of Notities keer je terug naar Mail. Heb je een notitie of afspraak aangepast, dan vraagt de app eerst of je de wijzigingen wilt verlaten.
-- In de berichtenlijst zonder open menu, zoekopdracht of selectie gaat Webshade Mail naar de achtergrond.
-
-Android kan eerst het schermtoetsenbord sluiten. De terugactie werkt automatisch in de APK.
-
-## Compacter mobiel menu in de Android-app sinds 0.6.15
-
-Op Android 10 en nieuwer reserveert de app de ruimte voor de systeembalk onderaan nog maar één keer. Daardoor verdwijnt dubbele lege ruimte onder de iconen voor Mail, Agenda en Instellingen en krijgt de inhoud meer schermhoogte. De knoppen houden hun bestaande tikvlakken en toegankelijke namen.
-
-## Agenda’s tonen en verbergen sinds 0.6.14
-
-Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je de lokale agenda en de geselecteerde Google-agenda’s afzonderlijk; **Alles tonen** maakt ze weer zichtbaar. Kleuren en bronlabels staan ook in afspraken en hun detailvenster. Gelijke Google-agendanamen krijgen een agenda-ID en beperkte schrijfrechten staan als **Alleen lezen** vermeld.
-
-De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
-
-## Google-reparatie uit 0.6.13
-
-De app leest het teruggestuurde Google-resultaat uit voordat zij de uitkomst beoordeelt. Een fout bij aanmelden verschijnt met de passende Google-uitleg en, indien beschikbaar, een numerieke Google-status. De verkeerde melding **Opslaan geannuleerd** is verholpen. Bij een configuratiefout opent de hulp met pakketnaam en SHA-1.
-
-De appbeheerder moet de Android-client eenmalig bij Google Cloud registreren. Zie [Google Agenda instellen](GOOGLE-AGENDA.md). De daadwerkelijke Google-toestemming op een Chromebook is voor deze reparatie nog niet getest.
-
-## Datum- en mapverbeteringen sinds 0.6.12
-
-De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
-
-De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
-
-## Eerst het onderscheid: draaien en installeren
-
-De APK bevat haar eigen runtime. **Dat maakt het installeren van een losse APK op iedere Chromebook nog niet mogelijk.** ChromeOS bepaalt of Android-apps worden ondersteund en welke installatiebronnen zijn toegestaan.
+De APK is niet via de Play Store verkrijgbaar. **Je kunt een losse APK alleen installeren als je Chromebook dat toestaat.** ChromeOS bepaalt of Android-apps worden ondersteund en welke installatiebronnen zijn toegestaan.
 
 | Apparaat of route | Wat je moet weten |
 | --- | --- |
@@ -96,7 +28,7 @@ Google beschrijft Android-ondersteuning in [Android-apps installeren en gebruike
 
 Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de opties **Linux** en **ADB-foutopsporing** beschikbaar zijn. Linux dient hier als installatiehulpmiddel; Webshade Mail gebruikt tijdens het draaien haar eigen meegeleverde runtime. Voor deze route hoef je ChromeOS niet in ontwikkelaarsmodus te zetten.
 
-1. Download **Webshade-Mail-0.6.86-Android.apk** bij de [nieuwste release](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86).
+1. Download [Webshade-Mail-0.6.143-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-0.6.143-Android.apk) van de officiële releasepagina.
 2. Open ChromeOS **Instellingen** en zoek op **Linux**. Kies **Instellen** bij **Linux-ontwikkelomgeving** als die nog niet aanstaat. Volg de installatie. Google beschrijft dit in [Linux instellen op je Chromebook](https://support.google.com/chromebook/answer/9145439?hl=nl).
 3. Open daarna de instellingen van de Linux-ontwikkelomgeving. Kies **Android-apps ontwikkelen** (*Develop Android apps*) en schakel **ADB-foutopsporing** (*Enable ADB debugging*) in. Laat de Chromebook opnieuw opstarten en lees de melding over apps buiten de appwinkel.
 4. Open de ChromeOS-app **Bestanden**. Kopieer de APK vanuit **Downloads** naar **Linux-bestanden**, rechtstreeks in die map. Laat de bestandsnaam ongewijzigd. Google beschrijft dit kopiëren bij [bestanden delen met Linux](https://developers.google.com/chromeos/app-development/develop/setup).
@@ -114,12 +46,18 @@ Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de optie
    ```
 
    Sta de verbinding toe in het venster voor **USB-foutopsporing toestaan** als dat verschijnt. Deze toestemmingsvraag hoort ook bij deze lokale ADB-route.
-7. Ga naar je Linux-thuismap, controleer of de APK daar staat en installeer hem:
+7. Ga naar je Linux-thuismap en controleer de APK voordat je hem installeert.
 
    ```bash
    cd ~
-   ls Webshade-Mail-0.6.86-Android.apk
-   adb install -r Webshade-Mail-0.6.86-Android.apk
+   ls Webshade-Mail-0.6.143-Android.apk
+   sha256sum Webshade-Mail-0.6.143-Android.apk
+   ```
+
+   De verwachte SHA-256 voor deze APK van 0.6.143 is `98fbc6b6b1076a886f102dd170d7a4c5faa2ab2fdbfb6d7132f51115d5cdfae4`. Voer de volgende opdracht alleen uit als de waarde overeenkomt.
+
+   ```bash
+   adb install -r Webshade-Mail-0.6.143-Android.apk
    ```
 
    Gebruik bij een andere release de werkelijke bestandsnaam. De optie `-r` vervangt een bestaande installatie met behoud van appgegevens; pakket en ondertekening moeten daarbij passen. Zie [Google: ADB-installatieopties](https://developer.android.com/tools/adb#pm). Verwijder een bestaande Webshade Mail-installatie niet vooraf.
@@ -136,10 +74,10 @@ De precieze opties hangen af van je ChromeOS-apparaat en beheerbeleid. Deze stap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download het gepubliceerde **Webshade-Mail-0.6.86-Android.apk** van de releasepagina.
+1. Download [Webshade-Mail-0.6.143-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-0.6.143-Android.apk) en controleer het bestand zoals bovenaan beschreven.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
-4. Kies **Installeren**. Open de app daarna vanuit de appstarter.
+4. Kies **Installeren** of bij een bestaande installatie **Bijwerken**. Trek een tijdelijk verleende installatietoestemming voor de bron daarna weer in. Open de app vanuit de appstarter.
 5. Bij de eerste start pakt de app haar meegeleverde programmaonderdelen uit in de eigen privé-opslag. Dit is geen npm-installatie en vereist geen download van de runtime.
 
 De architecturen **arm64-v8a** en **x86_64** zitten in dezelfde APK. Android kiest de passende runtime. Een 32-bits Android-omgeving wordt niet door dit pakket ondersteund.
@@ -213,6 +151,70 @@ Het venster kan op een Chromebook van formaat veranderen. De interface ondersteu
 Je kiest zelf of je wilt downloaden en bijwerken. Voor een update pauzeert en sluit de lokale mailkern eerst netjes af. Vervolgens verschijnt **Androids installatievenster**. De installatie vraagt jouw toestemming; er is geen stille installatie en geen omzeiling van apparaatbeleid. Als je installatie annuleert of Android die weigert, kun je de bestaande app opnieuw gebruiken.
 
 Een APK met een andere ondertekeningssleutel kan de bestaande installatie niet als gewone update vervangen. Verwijder de app niet om zo'n melding weg te krijgen: exporteer eerst je profiel en controleer de herkomst van het bestand.
+
+## Een e-mail opmaken op je telefoon
+
+Wil je elke e-mail met dezelfde opmaak beginnen? Tik op **Instellingen → Opstellen**. Kies **Alle accounts** of één e-mailaccount. Stel het lettertype, de grootte en de tekstkleur in, bekijk het voorbeeld en tik op **Opslaan**. Je kunt afzonderlijke keuzes maken voor [nieuwe berichten, antwoorden en doorgestuurde berichten](INSTALLATIE.md#standaardopmaak-per-account).
+
+1. Open een nieuw bericht of een antwoord. Vul **Aan** en **Onderwerp** in. Tik op **Cc / Bcc** om beide extra adresvelden te tonen. Elk veld heeft een eigen rij. Veeg omhoog of omlaag door het formulier als het toetsenbord veel plaats inneemt.
+2. Houd in de **berichttekst** een woord ingedrukt. Versleep de handgrepen om meer woorden te selecteren. Voor nieuwe tekst kun je ook eerst de cursor plaatsen en de opmaak kiezen.
+3. Tik boven de tekst op de lettertypeknop links van de grootte, typ een deel van de naam en tik op het gewenste lettertype. Kies daarna de grootte. Tik op de **A** om de tekstkleur te kiezen of op de markeerstift om de achtergrond van de gekozen woorden te kleuren.
+4. Tik op **Meer opmaak (⋯)** voor onder meer vet, cursief, uitlijnen, lijsten, een link of **Tekstopmaak wissen**. Tik opnieuw op de drie puntjes om de extra knoppen te verbergen.
+
+De APK vult de standaardkeuzes aan met de familienamen die Android beschikbaar stelt. Dat geldt ook op een Chromebook. Lettertypen die je alleen in ChromeOS of Linux hebt, verschijnen daardoor niet automatisch in de Android-app. De ontvanger ziet mogelijk een vervangend lettertype als het gekozen lettertype daar ontbreekt.
+
+Kies een van de zestien kleuren of gebruik **Andere kleur** voor een eigen tint. Gebruik je **Meer contrast** of de tekstgrootte **Groot** of **Extra groot**? Met **Werkelijke opmaak** bekijk je de gekozen kleuren en groottes. Met **Leesweergave** schrijf je verder met je eigen leesinstellingen. Deze knop verandert alleen de weergave. [Meer over de opmaakbalk](INSTALLATIE.md#een-bericht-opmaken).
+
+## Meerdere berichten selecteren
+
+1. Houd in de mobiele berichtenlijst een bericht ingedrukt tot het vinkje verschijnt. Het bericht is nu geselecteerd en het contextmenu blijft dicht.
+2. Tik op andere berichten om ze toe te voegen. Tik nogmaals op een geselecteerd bericht om het uit de selectie te halen.
+3. Kies een actie in de werkbalk of tik op **Klaar** om de selectie te wissen. Daarna open je met een korte tik weer een bericht.
+
+Je kunt de selectie ook starten via **Meer opties (⋮) → Berichten selecteren**. Tik daarna op het eerste bericht dat je wilt selecteren.
+
+## Zachte meldingsgeluiden
+
+Open op je telefoon **Meer opties (⋮) → Instellingen → Meldingen**. Kies bij **Meldingen** een geluid voor nieuwe mail en een ander voor afspraakherinneringen. Druk op **Luister** om een melodie te horen, ook als je meldingen nog uitstaan. De app bewaart je keuze op dit apparaat. Met **Mail testen** of **Agenda testen** stuur je een lokale testmelding. Er wordt geen e-mail verzonden.
+
+- **Dauw** speelt één heldere noot boven een zacht akkoord.
+- **Zijde** laat twee noten rustig omhoog gaan.
+- **Luwte** daalt in drie stappen.
+- **Linnen** speelt vier noten en eindigt iets lager.
+
+Met **Stil** houd je de melding in beeld zonder een geluid te vragen. **Systeemgeluid** blijft de standaard. Een geluid kiezen zet meldingen niet automatisch aan. Je kunt het agendageluid ook wijzigen via **Agenda → Meer opties → Herinneringen**.
+
+Op Android klinkt het luistervoorbeeld via het mediavolume. Voor echte meldingen gebruikt de app de meldingskanalen van Android, ook bij achtergrondmail en ingeplande herinneringen. Controleer bij een stille testmelding het meldingsvolume, Niet storen en de kanaalinstellingen.
+
+In de browser en in de desktopversie moet Webshade Mail geopend blijven. Sta meldingen en het afspelen van geluid toe. De browser speelt de vier melodieën af als media. Bij geblokkeerd automatisch afspelen kan een melding stil blijven.
+
+## Terug op Android
+
+Met de Android-terugknop of een veeg vanaf de schermrand ga je vanuit een bericht terug naar de berichtenlijst. Heb je het bericht vanuit een zoekopdracht geopend, dan kom je eerst terug bij de resultaten. Met nog een keer Terug sluit je de zoekopdracht.
+
+- Een geopend menu of venster sluit eerst. Bij een bevestigingsvraag annuleert Terug de actie.
+- Heb je berichten geselecteerd, dan wist **Terug** de selectie. Je blijft in de berichtenlijst.
+- Tijdens het schrijven bewaart de app je mail als concept. Als opslaan mislukt, blijft je tekst in beeld.
+- Vanuit Agenda of Notities keer je terug naar Mail. Heb je een notitie of afspraak aangepast, dan vraagt de app eerst of je de wijzigingen wilt verlaten.
+- In de berichtenlijst zonder open menu, zoekopdracht of selectie gaat Webshade Mail naar de achtergrond.
+
+Android kan eerst het schermtoetsenbord sluiten. De terugactie werkt automatisch in de APK.
+
+## Agenda’s tonen en verbergen
+
+Open **Agenda** vanuit een willekeurige mailbox. Je ziet de lokale agenda’s en de geselecteerde Google-agenda’s van alle accounts samen. Kies **Agenda’s** om ze afzonderlijk te tonen of te verbergen. Met **Alles tonen** maak je ze weer zichtbaar. Verbergen laat de Google-koppeling en synchronisatie intact. Kies bij meerdere accounts voor een nieuwe afspraak of ICS-import eerst het gewenste account. Zie [Agenda en ICS](CALENDAR.md).
+
+## Google-reparatie uit 0.6.13
+
+De app leest het teruggestuurde Google-resultaat uit voordat zij de uitkomst beoordeelt. Een fout bij aanmelden verschijnt met de passende Google-uitleg en, indien beschikbaar, een numerieke Google-status. De verkeerde melding **Opslaan geannuleerd** is verholpen. Bij een configuratiefout opent de hulp met pakketnaam en SHA-1.
+
+De appbeheerder moet de Android-client eenmalig bij Google Cloud registreren. Zie [Google Agenda instellen](GOOGLE-AGENDA.md). De daadwerkelijke Google-toestemming op een Chromebook is voor deze reparatie nog niet getest.
+
+## Datum- en mapverbeteringen sinds 0.6.12
+
+De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
+
+De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
 
 ## Voor bouwers en beheerders
 

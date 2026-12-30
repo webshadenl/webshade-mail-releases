@@ -1,8 +1,57 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.94](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94) · [Wijzigingen](RELEASE-NOTES-0.6.94.md) · [Testresultaten](TESTSTATUS-0.6.94.md)
-
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+**[Nieuwste reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest)** · [Versie 0.6.143 van 29 december 2026](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143) · [Bijwerken](UPDATES.md)
+
+## Installatiebestanden
+
+Kies hieronder het pakket voor **0.6.143**. Staat er inmiddels een nieuwere versie op GitHub? Gebruik dan de bestanden én de controlesommen onder **Assets** van die release.
+
+| Apparaat | Download | Handleiding |
+| --- | --- | --- |
+| Windows 10 of 11 x64 met Microsoft Edge WebView2 Runtime | [Webshade-Mail-Setup-0.6.143-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-Setup-0.6.143-x64.msi) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.143-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-0.6.143-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.143.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-ChromeOS-0.6.143.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux, eigen server of handmatige installatie met Node.js 24+ | [webshade-mail-0.6.143.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/webshade-mail-0.6.143.zip) | [Linux en server](INSTALLATIE.md) · [Windows met Node.js](WINDOWS-TESTEN.md) |
+
+Vergelijk de SHA-256 van je download met de regel voor dezelfde bestandsnaam in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/SHA256SUMS.txt). **Stop bij een afwijking.** Voor de handmatige installatie heb je het bronpakket uit de tabel nodig. De automatisch gegenereerde GitHub-archieven **Source code** bevatten de bestanden van de releaserepository.
+
+> [!WARNING]
+> **Windows 0.6.143 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+
+De MSI bevat het installatiehulpprogramma uit 0.6.67 niet. Volg bij de eerste overstap [Van EXE naar MSI](WINDOWS-INSTALLER.md#van-exe-naar-msi).
+
+## Bijwerken en je profiel bewaren
+
+Maak waar mogelijk eerst een versleutelde export via **Instellingen → Offline & verhuizen**. Houd de export en wachtzin privé en bewaar ze apart.
+
+- **Windows** — Sluit de app volledig af, ook via **Afsluiten** in het systeemvak. Installeer de MSI onder hetzelfde Windows-account. De profielmap blijft behouden.
+- **Android** — Installeer de APK over de bestaande app. Versie 0.6.143 gebruikt hetzelfde ondertekeningscertificaat als 0.6.142. Verwijder de app niet en wis de opslag niet.
+- **ChromeOS met Linux en handmatige installaties** — Bewaar je profiel en `.env`. Volg de [instructies voor handmatig bijwerken](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie).
+
+## Mac met Intel of Apple Silicon
+
+**Bij 0.6.143 is geen macOS-pakket gepubliceerd.** Voor macOS 14 of hoger staat bij [0.6.140 een eerdere testversie](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.140) als DMG en ZIP. Controleer die bestanden met [SHA256SUMS-macOS-0.6.140.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.140/SHA256SUMS-macOS-0.6.140.txt). Werk de testversie handmatig bij door de DMG te openen of de ZIP uit te pakken en Webshade Mail naar Programma’s te slepen.
+
+> [!WARNING]
+> Gebruik een IMAP-proefaccount. De Mac-testversie heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende en genotariseerde versie.
+
+## Nieuw in 0.6.143
+
+**Beantwoorden** en **Allen beantwoorden** gebruiken het antwoordadres (Reply-To), ook als je eigen adres bij zowel Van als Aan staat. Bij een contactformulier gaat je antwoord zo naar de bezoeker. Tik op mobiel op de afzender om een afwijkend antwoordadres te bekijken. Bij **Allen beantwoorden** staan de overige ontvangers één keer in Cc.
+
+[Alle wijzigingen](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143) · [Reply-To en weergavetests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/52576871905) · [Android en tests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/52577937515) · [Windows-upgrade, Defender en browsercontroles](https://github.com/webshadenl/webshade-mail-releases/actions/runs/52577928476)
+
+## Handleidingen
+
+- [Updates via GitHub](UPDATES.md)
+- [Profiel en offline mail](PROFIEL-EN-OFFLINE.md)
+- [Nederlandse typehulp](TYPHULP.md) en [Voorlezen](VOORLEZEN.md)
+- [Agenda, ICS en afspraken uit mail](CALENDAR.md)
+- [Google Agenda inrichten](GOOGLE-AGENDA.md) en [Google-aanmelding voor Gmail](GOOGLE-OAUTH.md)
+
+Voor Google Agenda is een eigen appregistratie nodig. Een Gmail-appwachtwoord regelt die koppeling niet.
 
 ## Antwoorden met het origineel in beeld
 
@@ -70,7 +119,7 @@ De lokale Windows-versie zoekt ook naar lettertypen die alleen voor jouw Windows
 
 ## Een e-mail opmaken
 
-**Geef je e-mail kleur.** Selecteer bijvoorbeeld een datum, kies **18 px** en maak de tekst blauw met de **A**. Gebruik de markeerstift voor een kleur achter de tekst. Je kunt ook eerst de opmaak kiezen en daarna typen.
+**Geef je e-mail kleur.** Selecteer bijvoorbeeld een datum, kies **18 pt** en maak de tekst blauw met de **A**. Gebruik de markeerstift voor een kleur achter de tekst. Je kunt ook eerst de opmaak kiezen en daarna typen.
 
 Boven de berichttekst kies je uit lettergroottes in punten (pt). Op je telefoon vind je onder **Meer opmaak (⋯)** ook vet, cursief, onderstrepen, doorhalen, uitlijnen, lijsten, links en **Tekstopmaak wissen**.
 
@@ -88,7 +137,7 @@ Met **Klaar** beëindig je de selectie. In de Android-app kan dat ook met de ter
 
 Open **Instellingen → Accounts** om de status en het tijdstip direct bij elk mailadres te zien. Klap **Synchronisatie** open voor de volgende controle, de voortgang per map en eventuele fouten. Je kunt één account pauzeren of hervatten. Onder de accountlijst staan de knoppen voor alle accounts tegelijk.
 
-Met **Status vernieuwen** bekijk je de huidige stand. Met **Nu synchroniseren** haal je meteen mail op voor dat account. De automatische controle blijft ingesteld op 15 minuten na de laatste ronde. Ook na een herstart telt de verstreken tijd mee.
+Met **Status vernieuwen** bekijk je de huidige stand. Met **Nu synchroniseren** haal je meteen mail op voor dat account. Standaard controleert de app periodiek op nieuwe mail. Kies bij **Nieuwe mail ophalen** desgewenst **Direct via IMAP IDLE + periodiek**. De periodieke controle blijft actief als de verbinding wegvalt.
 
 Op Android staat **Inbox bijwerken als de app gesloten is** onder de accountlijst. Bij **Offline & verhuizen** kun je **Alleen lokaal werken** inschakelen en je profiel exporteren of importeren.
 
@@ -153,35 +202,3 @@ De keuze staat standaard uit en geldt voor alle agenda’s in je lokale profiel.
 **Kies een achtergrond.** Ga naar **Instellingen → Weergave → Thema**. Probeer Zijde, Hoogtelijnen, Cirkelspel of Vouwlijnen en stel de intensiteit in. Standaard zie je Zijde op 85%. Pastel en Effen zijn ook beschikbaar. De tekeningen werken offline, in de lichte en de donkere weergave.
 
 **Kies wanneer je een herinnering krijgt.** Ga naar **Agenda → Meer opties (⋯) → Herinneringen**. Zet **Afspraakherinneringen** aan en kies de standaardtijd voor dit apparaat. Open een afspraak om onder **Herinnering** een eigen tijd te kiezen of de herinnering uit te zetten.
-
-## Installatiebestanden
-
-Kies het juiste bestand onder **Assets** op de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94). Gebruik voor een handmatige installatie het pakket uit de tabel.
-
-| Apparaat | Bestand | Uitleg |
-| --- | --- | --- |
-| Windows 10/11 x64 | [Webshade-Mail-Setup-0.6.94-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/Webshade-Mail-Setup-0.6.94-x64.msi) | [Windows installeren en openen](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.94-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/Webshade-Mail-0.6.94-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.94.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/Webshade-Mail-ChromeOS-0.6.94.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux of Windows met Node.js 24 of hoger | [webshade-mail-0.6.94.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.94/webshade-mail-0.6.94.zip) | [Handmatige installatie](INSTALLATIE.md) en [Windows](WINDOWS-TESTEN.md) |
-
-> [!WARNING]
-> **Windows 0.6.94 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
-
-De nieuwe MSI bevat het installatiehulpprogramma uit 0.6.67 niet. De eerste overstap van EXE naar MSI gaat handmatig. Zie [Windows installeren](WINDOWS-INSTALLER.md).
-
-## Mac met Intel of Apple Silicon
-
-De [afzonderlijke testversie voor macOS 14 of hoger](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.94) vraagt de beschikbare lettertypefamilies rechtstreeks op bij macOS. Werk de Mac-testversie handmatig bij. Open de DMG of pak de ZIP uit en sleep Webshade Mail naar Programma’s. Gebruik een IMAP-proefaccount. De app heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende versie.
-
-## Bijwerken en je profiel bewaren
-
-Maak waar mogelijk eerst een versleutelde export via **Instellingen → Offline & verhuizen**. Houd de export en wachtzin privé. Bij de APK kies je voor bijwerken. Verwijder de bestaande app niet. Op Chromebook met Linux en bij een handmatige installatie vervang je de programmabestanden volgens de handleiding. De oudere Windows-updater herkent alleen EXE-bestanden.
-
-- [Updates via GitHub](UPDATES.md)
-- [Profiel en offline mail](PROFIEL-EN-OFFLINE.md)
-- [Nederlandse typehulp](TYPHULP.md) en [Voorlezen](VOORLEZEN.md)
-- [Agenda, ICS en afspraken uit mail](CALENDAR.md)
-- [Google Agenda inrichten](GOOGLE-AGENDA.md) en [Google-aanmelding voor Gmail](GOOGLE-OAUTH.md)
-
-Voor Google Agenda is een eigen appregistratie nodig. Een Gmail-appwachtwoord regelt die koppeling niet.

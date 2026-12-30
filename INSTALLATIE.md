@@ -1,45 +1,43 @@
 # Webshade Mail lokaal installeren
 
-Deze handleiding hoort bij **versie 0.6.86**. Kies de zelfstandige Android-app, de Linux-route voor Chromebook of de handmatige Node.js-versie. Het mailprogramma en het profiel staan op het eigen apparaat. Windows/Linux gebruiken je browser; Android heeft een eigen appvenster. De terminalstappen hieronder horen uitsluitend bij de handmatige Node/Linux-installatie.
+Kies hieronder je pakket voor [Webshade Mail 0.6.143](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143). Voor lokaal gebruik heb je geen eigen domeinnaam of hostingpakket nodig. Het mailprogramma en je profiel staan op je eigen apparaat. De online demo is een aparte voorbeeldomgeving.
 
-[Download het volledige installatiepakket](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.86/webshade-mail-0.6.86.zip). Je hebt geen eigen domeinnaam of hostingpakket nodig voor lokaal gebruik. De online demo is een aparte voorbeeldomgeving.
+Vergelijk vóór installatie de SHA-256 van het bestand met de regel voor die bestandsnaam in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/SHA256SUMS.txt). Stop bij een afwijking. Gebruik bij een [nieuwere reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) het pakket en de controlesommen van die versie.
 
 Gebruik één draaiende appinstantie per profiel. Start geen twee processen die dezelfde profielmap beschrijven.
-
-## Agenda’s tonen en verbergen sinds 0.6.14
-
-Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je de lokale agenda en de geselecteerde Google-agenda’s afzonderlijk; **Alles tonen** maakt ze weer zichtbaar. Kleuren en bronlabels staan ook in afspraken en hun detailvenster. Gelijke Google-agendanamen krijgen een agenda-ID en beperkte schrijfrechten staan als **Alleen lezen** vermeld.
-
-De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
-
-## Agenda gebruiken
-
-Na inrichting heeft ieder mailaccount een eigen **Agenda**. Je kunt lokale afspraken maken en ICS-bestanden of afspraken uit mail importeren. De app controleert mogelijke overlap met bekende afspraken. Bij meerdere accounts kun je hun volgorde zelf bepalen. Zie [Agenda en ICS](CALENDAR.md). Voor Google Agenda moet eerst de appregistratie worden ingericht; volg [Google Agenda instellen](GOOGLE-AGENDA.md). Een Gmail-appwachtwoord regelt die koppeling niet.
 
 ## 1. Kies je apparaat
 
 ### Windows
 
 > [!WARNING]
-> **Windows 0.6.86 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.143 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
-Voor Windows x64 kun je de [MSI installeren](WINDOWS-INSTALLER.md). Volg [Windows met Node.js](WINDOWS-TESTEN.md) voor de handmatige versie. Laat eerder door Defender geblokkeerde bestanden in quarantaine. De installatie van 0.6.67 voor Windows blijft afgeraden.
+Voor Windows 10 en 11 x64 gebruik je [Webshade-Mail-Setup-0.6.143-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-Setup-0.6.143-x64.msi). Microsoft Edge WebView2 Runtime is vereist. Volg [Windows installeren](WINDOWS-INSTALLER.md). Klik vóór een update met rechts op het pictogram in het systeemvak en kies **Afsluiten**. Installeer de MSI onder hetzelfde Windows-account. Laat eerder door Defender geblokkeerde bestanden in quarantaine.
 
 ### Android-app op Android of Chromebook
 
-De APK **Webshade-Mail-0.6.86-Android.apk** bevat de lokale runtime, de interface en de woordenlijst. De geïnstalleerde app gebruikt private appopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node-installatie nodig. Voorlezen vereist een lokale Nederlandse Android-stem. Versie 0.6.15 corrigeert dubbele lege ruimte onder het mobiele menu op Android 10 en nieuwer. De afzonderlijke agendazichtbaarheid en herkenbare bronlabels zijn beschikbaar sinds 0.6.14. De Google-reparatie uit 0.6.13, datumvolgorde en inklapbare mapsecties blijven behouden. Zie de [teststatus](TESTSTATUS-0.6.86.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86) voor gecontroleerde bouw- en beschikbaarheidsinformatie. Lees ook de [wijzigingsnotities](RELEASE-NOTES-0.6.86.md) en [APK-handleiding met Linux/ADB-stappen](ANDROID-APK.md). De Node-opdrachten in de rest van deze handleiding zijn niet voor de APK bedoeld.
+Download [Webshade-Mail-0.6.143-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-0.6.143-Android.apk) en volg de [APK-handleiding](ANDROID-APK.md). De APK bevat het lokale mailprogramma, de interface en de woordenlijst. De app gebruikt privéopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node.js-installatie nodig. Voorlezen vereist een lokale Nederlandse Android-stem. Installeer bij een update over de bestaande app. Verwijder de app niet en wis de opslag niet.
 
-Op een Chromebook moet Android-ondersteuning beschikbaar zijn. Deze app is niet in de Play Store gepubliceerd. ChromeOS kan voor het plaatsen van een losse APK extra toestemming, ADB of ontwikkelaarsmodus vereisen; de [officiële ADB-route](https://developer.android.com/develop/devices/chromeos/learn/development-environment) gebruikt Linuxinstellingen. Daarom is een APK-download geen garantie op installatie met één klik op iedere Chromebook. De app omzeilt apparaat- of beheerdersbeleid niet.
+Op een Chromebook moet Android-ondersteuning beschikbaar zijn. Deze APK staat niet in de Play Store. De [ADB-route via Linux](ANDROID-APK.md#installeren-op-een-chromebook-via-linux-en-adb) werkt alleen als het apparaat en de beheerder die toestaan. Omzeil het beheerbeleid niet.
 
 ### Chromebook met Linux-ondersteuning
 
-Voor deze route heet het pakket **Webshade-Mail-ChromeOS-0.6.86.zip**. Bekijk [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86) voor de beschikbaarheid en volg de [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md). Node.js en npm installeer je daarbij eenmalig zelf.
+Download [Webshade-Mail-ChromeOS-0.6.143.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-ChromeOS-0.6.143.zip) en volg de [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md) voor de Linux-omgeving, Node.js en npm. Voor een bestaande installatie volg je direct de [stappen voor bijwerken](CHROMEBOOK-INSTALLATIE.md#8-bijwerken-met-behoud-van-je-profiel).
 
-Controleer eerst of **Linux-ontwikkelomgeving** beschikbaar is. Volgens de [officiële Chromebook-hulp](https://support.google.com/chromebook/answer/9145439?hl=nl) kun je deze instellen via **Instellingen → Over ChromeOS → Ontwikkelaars**. Volg de installatie op het scherm; daarna kun je **Terminal** gebruiken. Op een beheerd werk- of schoolapparaat kan deze functie beperkt zijn.
+### Linux, eigen server of handmatige Windows-installatie
 
-De beschikbaarheid is nog niet op jouw specifieke Chromebook vastgesteld. Ontbreekt Linux-ondersteuning, dan kun je deze lokale installatie niet via deze stappen uitvoeren. Alleen het installeren van de website in Chrome voegt het benodigde lokale mailprogramma niet toe.
+Download het bronpakket [webshade-mail-0.6.143.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/webshade-mail-0.6.143.zip) onder **Assets**. De automatisch gegenereerde GitHub-archieven **Source code** horen bij de releaserepository. Gebruik voor Windows de [PowerShell-instructies](WINDOWS-TESTEN.md). Lees voor een eigen server ook de [HTTPS-instructies](#aanvullende-route-een-externe-https-server).
 
-Plaats de uitgepakte programmamap bij **Linux-bestanden**, bijvoorbeeld met de naam `webshade-mail`. Bewaar ook je actieve profiel bij voorkeur in die Linux-omgeving. De map moet `package.json`, `server/`, `dist/`, `scripts/` en `docs/` bevatten. Werk vanuit de volledig uitgepakte map.
+**De terminalstappen hieronder gelden voor handmatige installaties met Node.js.** Gebruik je de MSI of APK, volg dan de handleiding voor je platform. Heb je al een installatie, ga dan naar [Bijwerken](#6-stoppen-bijwerken-en-een-reservekopie).
+
+Controleer in Linux de download vanuit de map met het ZIP-bestand. Vergelijk de uitvoer met de SHA-256 voor precies dat bestand.
+
+```bash
+sha256sum webshade-mail-0.6.143.zip
+```
+
+Pak het volledige pakket uit in je thuismap. De voorbeelden gaan uit van `~/webshade-mail` met daarin `package.json`, `server/`, `dist/`, `scripts/` en `docs/`. Bewaar ook je actieve profiel in de Linux-omgeving.
 
 Installeer een ondersteunde **Node.js LTS-versie vanaf 24**, inclusief npm, in Linux. Gebruik de [officiële Node.js-downloadpagina](https://nodejs.org/en/download) en kies Linux met de juiste processorarchitectuur. `uname -m` in Terminal laat zien of je apparaat bijvoorbeeld `x86_64` of `aarch64` gebruikt. Volg de Linux-installatieaanwijzingen op de Node-pagina; daar kun je ook kiezen voor een versiebeheerder. Een oudere Node-versie uit een Linux-pakketbron is onvoldoende voor deze app.
 
@@ -135,11 +133,19 @@ Een intern mailserveradres kan zo nodig expliciet worden toegestaan met `MAIL_AL
 
 ## 5. Dagelijks werken en offline voorbereiden
 
+### Agenda’s tonen en verbergen
+
+Open **Agenda** vanuit een willekeurige mailbox. Je ziet de lokale agenda’s en de geselecteerde Google-agenda’s van alle accounts samen. Kies **Agenda’s** om ze afzonderlijk te tonen of te verbergen. Met **Alles tonen** maak je ze weer zichtbaar. Verbergen laat de Google-koppeling en synchronisatie intact. Kies bij meerdere accounts voor een nieuwe afspraak of ICS-import eerst het gewenste account. Zie [Agenda en ICS](CALENDAR.md).
+
+Voor Google Agenda moet eerst de appregistratie worden ingericht. Volg [Google Agenda instellen](GOOGLE-AGENDA.md). Een Gmail-appwachtwoord regelt die koppeling niet.
+
+### Mail en synchronisatie
+
 Open links het gewenste account. Mappen, berichten, filters en concepten horen bij dat account. Stel per account je handtekeningen en standaarden voor nieuwe berichten en antwoorden in.
 
 Wil je op je telefoon **meerdere berichten selecteren**? Houd een bericht ingedrukt tot het vinkje verschijnt. Tik op andere berichten om ze toe te voegen of uit de selectie te halen. Tik op **Klaar** of gebruik in de Android-app de terugknop om de selectie te beëindigen. Op de desktop open je het contextmenu met de rechtermuisknop.
 
-De app controleert elk Gmail- en IMAP-account automatisch 15 minuten na de vorige ronde, ook bij een fout of een onvolledige ronde. Na opnieuw opstarten telt de verstreken tijd mee. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
+Standaard controleert de app periodiek op nieuwe mail. Kies bij **Instellingen → Accounts → Nieuwe mail ophalen** desgewenst **Direct via IMAP IDLE + periodiek**. De periodieke controle blijft ook dan actief. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
 
 Ga naar **Instellingen → Accounts** om de status en het tijdstip bij ieder account te zien. Klap **Synchronisatie** open voor de voortgang, de volgende controle en eventuele fouten. Kies **Status vernieuwen** om de stand op te vragen of **Nu synchroniseren** om meteen nieuwe mail op te halen.
 
@@ -208,13 +214,13 @@ De lijst combineert de standaardkeuzes met de lettertypefamilies die je apparaat
 
 ## 6. Stoppen, bijwerken en een reservekopie
 
-Ga naar **Instellingen → Accounts**. Kies onder de accountlijst **Alle accounts pauzeren** en wacht op de bevestiging. Ga vervolgens naar **Offline & verhuizen → Lokale app afsluiten**. Wacht tot het programma is gestopt. Startte je vanuit Terminal, dan kun je ook **Ctrl+C** gebruiken. Bij het sluiten van alleen de browsertab blijft het lokale programma draaien.
+Maak vóór het afsluiten via **Instellingen → Offline & verhuizen** een versleutelde `.wmprofile`-export. Een handmatige kopie moet de hele actieve profielmap bevatten, inclusief `profile-settings.json`. De precieze locatie staat bij **Offline & verhuizen**. Bewaar de export en de wachtzin apart. Kopieer een profielmap alleen als de app volledig is gestopt.
 
-Maak voor een reservekopie bij voorkeur een `.wmprofile`-export. Een handmatige kopie moet de hele actieve profielmap bevatten, inclusief `profile-settings.json`. De precieze locatie staat bij **Offline & verhuizen**.
+**Windows MSI of Android-APK** — Open **Instellingen → Updates**. Automatisch controleren downloadt of installeert niets zonder je keuze. Rond lopende acties af, pauzeer de accounts en wacht op de bevestiging. Android vraagt ook zelf toestemming voor installatie. Apparaatbeleid blijft gelden. Volg [Updates via GitHub](UPDATES.md). Gebruik je een oude Windows-EXE of weigert de updater de overdracht, volg dan de [Windows-handleiding](WINDOWS-INSTALLER.md) voor handmatige installatie.
 
-**Met de Windows-installer sinds 0.5.0 of de Android-app vanaf 0.5.1:** open **Instellingen → Updates**. Nieuwe stabiele versies komen uit de openbare repository [webshadenl/webshade-mail-releases](https://github.com/webshadenl/webshade-mail-releases), zonder GitHub-account. Vanaf 0.6.9 controleert de app bij openen en terugkeren als automatisch controleren aanstaat; tijdens doorlopend gebruik volgt daarnaast ongeveer iedere zes uur een controle. De minimale wachttijd en offline- of serverbeperkingen blijven gelden. Je kiest zelf **Update downloaden** en daarna **Bijwerken en opnieuw starten**. Er wordt nooit automatisch gedownload of geïnstalleerd. Je profiel blijft staan. Pauzeer vóór installatie alle accounts en wacht op de bevestiging. Android vraagt daarnaast zelf bevestiging voor de installatie; apparaatbeleid blijft gelden. Wie de Windows-installer van 0.4.0 gebruikt, installeert eerst eenmalig de nieuwe 0.6.86-installer. Krijg je op een latere Windows-versie de melding dat de updateoverdracht niet van de geïnstalleerde app komt, installeer 0.6.86 eveneens één keer handmatig over de afgesloten bestaande installatie. Zie [de herstelstappen](WINDOWS-INSTALLER.md#een-bestaande-msi-bijwerken).
+**Handmatige installatie met Node.js** — Ga naar **Instellingen → Accounts**. Kies onder de accountlijst **Alle accounts pauzeren** en wacht op de bevestiging. Ga vervolgens naar **Offline & verhuizen → Lokale app afsluiten**. Wacht tot het programma is gestopt. Startte je vanuit Terminal, dan kun je ook **Ctrl+C** gebruiken. Bij het sluiten van alleen de browsertab blijft het lokale programma draaien.
 
-**Bij een handmatige installatie, ook op een Chromebook:** maak eerst een reservekopie, sluit de app, bewaar je profiel en `.env`, vervang de programmabestanden en voer `npm ci --omit=dev` opnieuw uit. Start daarna met `npm start`. Als je een andere programmamap gebruikt, selecteer je het bestaande profiel met `npm start -- --profile "/pad/naar/profiel"` en maak je de startsnelkoppeling opnieuw. De native updater installeert geen updates voor deze handmatige route.
+Bewaar je profiel en `.env`. Pak het gecontroleerde pakket uit in een aparte map. Vervang alleen de programmabestanden, behoud `.webshade-profile.json`, `data` en `profiles` en voer `npm ci --omit=dev` opnieuw uit. Voer `npm run setup` niet opnieuw uit. Start daarna met `npm start`. Als je een andere programmamap gebruikt, selecteer je het bestaande profiel met `npm start -- --profile "/pad/naar/profiel"` en maak je de startsnelkoppeling opnieuw. De native updater installeert geen updates voor deze handmatige route.
 
 ## Aanvullende route: een externe HTTPS-server
 

@@ -1,18 +1,12 @@
 # Webshade Mail installeren en gebruiken op Windows
 
-Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.86. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
+Wil je Webshade Mail op Windows 10 of 11 x64 als zelfstandige app gebruiken? Volg dan de [Windows-handleiding voor de MSI](WINDOWS-INSTALLER.md). De MSI is niet digitaal ondertekend. Laat Defender ingeschakeld, laat geblokkeerde bestanden in quarantaine en gebruik de Windows-installer van 0.6.67 niet.
+
+Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.143. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
 Je hebt geen hostingpakket of domeinnaam nodig. De online demo op `chatgpt.site` blijft een voorbeeldomgeving.
-
-## Agenda’s tonen en verbergen sinds 0.6.14
-
-Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je de lokale agenda en de geselecteerde Google-agenda’s afzonderlijk; **Alles tonen** maakt ze weer zichtbaar. Kleuren en bronlabels staan ook in afspraken en hun detailvenster. Gelijke Google-agendanamen krijgen een agenda-ID en beperkte schrijfrechten staan als **Alleen lezen** vermeld.
-
-De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
-
-Zie de [teststatus](TESTSTATUS-0.6.86.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
 
 ## 1. Installeer Node.js
 
@@ -20,7 +14,13 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [Webshade Mail 0.6.86](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.86/webshade-mail-0.6.86.zip). Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Download [webshade-mail-0.6.143.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/webshade-mail-0.6.143.zip) en [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/SHA256SUMS.txt) van de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143). Gebruik het bronpakket onder **Assets**. Open PowerShell in de downloadmap.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\webshade-mail-0.6.143.zip
+```
+
+Vergelijk **Hash** met de regel voor `webshade-mail-0.6.143.zip` in `SHA256SUMS.txt`. **Stop bij een afwijking.** Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
@@ -80,6 +80,10 @@ Je kunt ook een Google-appwachtwoord gebruiken als jouw account dat toestaat. Hi
 
 Bij **Serverinstellingen zoeken** kan de app de instellingen voor je e-maildomein voorstellen. In een leeg of onaangepast formulier kunnen de gevonden waarden direct worden ingevuld. Afwijkende bestaande of eigen waarden blijven staan totdat je **Gevonden instellingen gebruiken** kiest. Controleer de gegevens; pas met **Verbinden en opslaan** wordt het account verbonden. Het zoeken verstuurt geen wachtwoord en meldt je niet aan; alleen het domein gaat naar configuratiebronnen. Handmatig de instellingen van je provider overnemen blijft mogelijk. Vaak gebruikt IMAP poort 993 met TLS en SMTP poort 465 met TLS of 587 met STARTTLS. Afwijkende SMTP-aanmeldgegevens kunnen apart worden ingevuld. Het toevoegen controleert de verbindingen en verstuurt nog geen testbericht.
 
+## Agenda’s tonen en verbergen
+
+Open **Agenda** vanuit een willekeurige mailbox. Je ziet de lokale agenda’s en de geselecteerde Google-agenda’s van alle accounts samen. Kies **Agenda’s** om ze afzonderlijk te tonen of te verbergen. Met **Alles tonen** maak je ze weer zichtbaar. Verbergen laat de Google-koppeling en synchronisatie intact. Kies bij meerdere accounts voor een nieuwe afspraak of ICS-import eerst het gewenste account. Zie [Agenda en ICS](CALENDAR.md).
+
 ## 5. Een eerste proef
 
 Gebruik voor deze proef een tweede adres dat je zelf beheert.
@@ -98,7 +102,7 @@ Gebruik voor deze proef een tweede adres dat je zelf beheert.
 
 ## 6. Mail voorbereiden voor offline gebruik
 
-De app controleert elk Gmail- en IMAP-account automatisch 15 minuten na de vorige ronde, ook bij een fout of een onvolledige ronde. Na opnieuw opstarten telt de verstreken tijd mee. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
+Standaard controleert de app periodiek op nieuwe mail. Kies bij **Instellingen → Accounts → Nieuwe mail ophalen** desgewenst **Direct via IMAP IDLE + periodiek**. De periodieke controle blijft ook dan actief. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
 
 Ga naar **Instellingen → Accounts** om de status en het tijdstip bij ieder account te zien. Klap **Synchronisatie** open voor de voortgang, de volgende controle en eventuele fouten. Kies **Status vernieuwen** om de stand op te vragen of **Nu synchroniseren** om meteen nieuwe mail op te halen.
 

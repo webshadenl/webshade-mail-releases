@@ -1,12 +1,12 @@
 # Profiel, offline mail en verhuizen
 
-Webshade Mail 0.6.86 bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
+Webshade Mail bewaart je mail op het eigen apparaat en kan het volledige appprofiel meenemen naar een andere installatie. Deze handleiding geldt voor Windows, Android en de handmatige Node/Linux-installatie. De terminalopdrachten en losse mapkopieën horen bij Windows/Linux. De Android-app gebruikt private appopslag; daar gebruik je de ingebouwde export en import. Alleen de online demo in Chrome installeren maakt geen echte lokale mailbox.
 
 Gebruik je de **Windows-installer vanaf versie 0.4.0**, dan staan je gegevens standaard onder `%LOCALAPPDATA%\Webshade Mail`, buiten de programmamap. De standaardprofielmap is daar `profile`; na import kan een andere map actief zijn. De profielkeuze staat in `selected-profile.json` in de gegevensmap. Starten en herstarten gaan via de meegeleverde snelkoppeling en de app. Zie [de Windows-installerhandleiding](WINDOWS-INSTALLER.md) voor deze route; export, import en offline gebruik werken zoals hieronder beschreven.
 
-Vanaf **Windows-versie 0.5.0** en **Android-versie 0.5.1** kun je programmaversies bijwerken via **Instellingen → Updates**. Bijwerken vervangt de programmabestanden en laat je actieve profiel en profielkeuze staan. Bij de Windows-melding dat de updateoverdracht niet van de geïnstalleerde app komt, installeer je 0.6.7 één keer handmatig over de afgesloten bestaande installatie. Je hoeft daarvoor niets opnieuw te importeren of de app te verwijderen. Gedownloade installers/APK's en updatevoorkeuren staan buiten het mailprofiel en maken geen deel uit van een `.wmprofile`-export. Op Windows staan ze in de map `updates` onder de gegevensmap; op Android in de private appopslag. Een updatecontrole verstuurt geen mail of profielgegevens naar GitHub. Zie [Updates installeren](UPDATES.md).
+Met de Windows-MSI en de Android-APK kun je bijwerken via **Instellingen → Updates**. Bijwerken vervangt de programmabestanden en laat je actieve profiel en profielkeuze staan. Bij de Windows-melding dat de updateoverdracht niet van de geïnstalleerde app komt, sluit je de app ook in het systeemvak af. Volg daarna de [instructies voor de actuele MSI](WINDOWS-INSTALLER.md#een-bestaande-msi-bijwerken). Je hoeft daarvoor niets opnieuw te importeren of de app te verwijderen. Gedownloade installers/APK's en updatevoorkeuren staan buiten het mailprofiel en maken geen deel uit van een `.wmprofile`-export. Op Windows staan ze in de map `updates` onder de gegevensmap; op Android in de private appopslag. Een updatecontrole verstuurt geen mail of profielgegevens naar GitHub. Zie [Updates installeren](UPDATES.md).
 
-Windows/Linux gebruiken de browser als bediening. Android heeft een eigen venster met een ingebouwd lokaal programma. Het lokale programma moet draaien om de profielgegevens te lezen, ook zonder internet. Een APK-update behoudt de appgegevens; verwijderen van de Android-app of haar appgegevens kan het profiel wissen. Maak daarom vóór zo'n handeling een export.
+De Windows-MSI gebruikt een eigen venster met WebView2. De handmatige Node.js-installatie gebruikt de browser. Android heeft een eigen venster met een ingebouwd lokaal programma. Het lokale programma moet draaien om de profielgegevens te lezen, ook zonder internet. Een APK-update behoudt de appgegevens; verwijderen van de Android-app of haar appgegevens kan het profiel wissen. Maak daarom vóór zo'n handeling een export.
 
 ## 1. Wat zit er in een profiel?
 
@@ -31,7 +31,7 @@ De [standaardopmaak voor je eigen e-mails](INSTALLATIE.md#standaardopmaak-per-ac
 
 De keuze voor **Leesbare opmaak** of **Originele opmaak** als standaard voor mail staat bij **Instellingen → Leesbaarheid & typen**. Deze voorkeur hoort bij het lokale profiel en gaat mee met een volledige profielexport en -import. Zonder eigen keuze gebruikt de app Leesbare opmaak; bij een geopend bericht wissel je afzonderlijk met het opmaakicoon naast de luidsprekerknop.
 
-De zichtbaarheid via **Agenda → Agenda’s** wordt vanaf 0.6.14 per mailaccount in het profiel bewaard en gaat mee bij profielexport en -import. De vinkjes en **Alles tonen** wijzigen alleen welke lokale en geselecteerde Google-agenda’s je ziet. Google-selectie, koppeling en synchronisatie blijven ongewijzigd. De online demo bewaart deze keuze alleen per voorbeeldaccount in de gebruikte browser.
+De agenda toont de lokale en geselecteerde Google-agenda’s van alle accounts samen. Via **Agenda’s** kun je ze afzonderlijk tonen of verbergen. De vinkjes en **Alles tonen** wijzigen alleen de zichtbaarheid. Google-selectie, koppeling en synchronisatie blijven ongewijzigd.
 
 ## 2. Mail voorbereiden voor offline gebruik
 
@@ -45,7 +45,7 @@ De achtergrondcontrole werkt per account en per map. Webshade gebruikt opgeslage
 4. Laat de eerste ronde afronden en controleer de status en eventuele fouten voordat je zonder verbinding op de kopie rekent.
 5. Zet eventueel **Offline & verhuizen → Alleen lokaal werken** aan om de offline kopie te controleren.
 
-De app controleert elk Gmail- en IMAP-account automatisch 15 minuten na de vorige ronde, ook bij een fout of een onvolledige ronde. Na opnieuw opstarten telt de verstreken tijd mee. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
+Standaard controleert de app periodiek op nieuwe mail. Kies bij **Instellingen → Accounts → Nieuwe mail ophalen** desgewenst **Direct via IMAP IDLE + periodiek**. De periodieke controle blijft ook dan actief. Kies **Nu synchroniseren** of **Vernieuwen** om direct te controleren. Bij het openen van een map vraagt de app de nieuwste berichtkoppen op. De planning van de agenda blijft gelijk.
 
 Je kunt één account pauzeren en hervatten. Onder de lijst staan **Alle accounts pauzeren** en **Alle accounts hervatten**. Wacht bij het pauzeren tot de app bevestigt dat de lopende stappen zijn afgerond. De pauze geldt tot je hervat of het lokale programma opnieuw start.
 
@@ -129,7 +129,7 @@ Deze formaatversie accepteert maximaal 250.000 gewone bestanden en 256 GiB aan p
 
 ## 5. Op een ander apparaat importeren
 
-Installeer eerst het volledige programma op het nieuwe apparaat. Voer de eerste inrichting uit zodat je de lokale app kunt openen. Gebruik daarvoor versie 0.6.86 op het nieuwe apparaat en het bij dat platform passende installatiebestand.
+Installeer op het nieuwe apparaat het [passende pakket van de nieuwste reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Volg de [installatiehandleiding voor je platform](README.md#installatiebestanden) en rond de eerste inrichting af voordat je het profiel importeert.
 
 1. Neem het `.wmprofile`-bestand mee.
 2. Zijn er al accounts ingesteld? Open dan **Instellingen → Accounts**, kies **Alle accounts pauzeren** en wacht op de bevestiging.
@@ -191,7 +191,6 @@ Webshade Mail heeft een eigen profielformaat. Het principe van een verplaatsbare
 | Te weinig opslagruimte | Maak ruimte voor tijdelijke upload, nieuwe map en bestaand profiel. Verwijder je enige werkende kopie niet vooraf. |
 | Verhuizen via de app is uitgeschakeld | Controleer of de installatie bewust een vast `PROFILE_DIR` gebruikt. |
 | Verzenden lukt na verhuizen niet | Controleer internet, providerinstellingen en eventuele opnieuw vereiste Google-toestemming. Lokaal opgeslagen mail kan daarvan onafhankelijk leesbaar blijven. |
-
 
 ## Maildiensten en Google Contacten
 

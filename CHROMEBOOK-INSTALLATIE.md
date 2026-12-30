@@ -1,24 +1,10 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.86**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.143**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Controleer de beschikbaarheid van dit pakket op [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86). Kies bij **Assets** het bestand **Webshade-Mail-ChromeOS-0.6.86.zip**. Het ZIP-bestand bevat de app, de Nederlandse woordenlijst, de startsnelkoppelingmaker en handleidingen. Node.js en de serverafhankelijkheden installeer je eenmalig zelf; daarvoor is internet nodig.
+Download [Webshade-Mail-ChromeOS-0.6.143.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-ChromeOS-0.6.143.zip) uit [release 0.6.143](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.143). Installeer Node.js en de serverafhankelijkheden eenmalig in Linux. Daarvoor is internet nodig. Gebruik je Webshade Mail al? Ga direct naar [Bijwerken met behoud van je profiel](#8-bijwerken-met-behoud-van-je-profiel).
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan **Webshade-Mail-0.6.86-Android.apk** en volg [de APK-handleiding](ANDROID-APK.md). Android-ondersteuning en de toegestane installatieroute blijven voorwaarden voor die keuze. Dit document gaat over het afzonderlijke Linux-pakket.
-
-## Agenda’s tonen en verbergen sinds 0.6.14
-
-Open **Agenda’s** boven het agendaoverzicht. Met de vinkjes toon of verberg je de lokale agenda en de geselecteerde Google-agenda’s afzonderlijk; **Alles tonen** maakt ze weer zichtbaar. Kleuren en bronlabels staan ook in afspraken en hun detailvenster. Gelijke Google-agendanamen krijgen een agenda-ID en beperkte schrijfrechten staan als **Alleen lezen** vermeld.
-
-De zichtbaarheid blijft per mailaccount in je profiel bewaard, ook offline en bij profielexport en -import. Verbergen laat de Google-koppeling, selectie en synchronisatie intact. Zie [Agenda en ICS](CALENDAR.md).
-
-## Datum- en mapverbeteringen sinds 0.6.12
-
-De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
-
-De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
-
-De Linux-route blijft handmatig bijwerken zoals beschreven in hoofdstuk 8. De bestaande interface-, agenda- en weergavefuncties blijven behouden. Zie [de wijzigingsnotities](RELEASE-NOTES-0.6.86.md). Zie de [teststatus](TESTSTATUS-0.6.86.md) en [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86) voor gecontroleerde bouw- en beschikbaarheidsinformatie.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan [Webshade-Mail-0.6.143-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-0.6.143-Android.apk) en volg [de APK-handleiding](ANDROID-APK.md). Daarvoor moet je Chromebook Android ondersteunen en installatie van de APK toestaan.
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -30,14 +16,13 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download **Webshade-Mail-ChromeOS-0.6.86.zip** van de releasepagina.
-2. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
-3. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
-4. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.
+1. Download de [ChromeOS-ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/Webshade-Mail-ChromeOS-0.6.143.zip) en kopieer het ZIP-bestand naar **Linux-bestanden**.
+2. Open Terminal en voer `sha256sum ~/Webshade-Mail-ChromeOS-0.6.143.zip` uit. Vergelijk de uitkomst met de regel voor de ChromeOS-ZIP in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.143/SHA256SUMS.txt). **Stop bij een afwijking.**
+3. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
+4. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
+5. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.
 
 De opdrachten hieronder gaan uit van `webshade-mail` direct onder **Linux-bestanden**. In Terminal heet die locatie `~/webshade-mail`. Laat de map na installatie op dezelfde plek staan.
-
-Heb je Webshade Mail al op deze Chromebook staan? Volg dan eerst [Bijwerken met behoud van je profiel](#8-bijwerken-met-behoud-van-je-profiel), zodat je bestaande gegevens bewaard blijven.
 
 ## 3. Installeer Node.js met npm
 
@@ -112,6 +97,16 @@ Voor Gmail zijn er twee routes:
 
 Met **Serverinstellingen zoeken** kan de app instellingen voor je e-maildomein voorstellen. In een leeg of onaangepast formulier kunnen ze direct worden ingevuld. Afwijkende bestaande of eigen waarden blijven staan totdat je **Gevonden instellingen gebruiken** kiest. Controleer de gegevens; pas met **Verbinden en opslaan** wordt het account verbonden. Alleen het domein gaat naar de configuratiebronnen; het zoeken meldt je niet aan en verstuurt geen wachtwoord of mail. Niet ieder domein wordt herkend. Je kunt de IMAP- en SMTP-instellingen ook zelf van je provider overnemen. Bij toevoegen controleert de app de verbinding; hij verstuurt daarbij geen testmail. Stel daarna per account je handtekeningen in. Meer uitleg staat in [de algemene installatiehandleiding](INSTALLATIE.md#4-echte-accounts-verbinden).
 
+### Agenda’s tonen en verbergen
+
+Open **Agenda** vanuit een willekeurige mailbox. Je ziet de lokale agenda’s en de geselecteerde Google-agenda’s van alle accounts samen. Kies **Agenda’s** om ze afzonderlijk te tonen of te verbergen. Met **Alles tonen** maak je ze weer zichtbaar. Verbergen laat de Google-koppeling en synchronisatie intact. Kies bij meerdere accounts voor een nieuwe afspraak of ICS-import eerst het gewenste account. Zie [Agenda en ICS](CALENDAR.md).
+
+### Datum- en mapverbeteringen sinds 0.6.12
+
+De app sorteert berichten op de volledige datum en tijd, inclusief het jaar, van nieuw naar oud. Bij gelijke tijd zorgt de bericht-UID voor een vaste volgorde; berichten zonder bruikbare datum staan onderaan. Meer laden gebruikt dezelfde volgorde. De bestaande lokale mailcache blijft behouden.
+
+De standaardmappen onder Mappen en de Overige mappen op de server zijn afzonderlijk in en uit te klappen. De stand van beide secties wordt per account in het profiel onthouden.
+
 ### E-mail opmaken
 
 Ga naar **Instellingen → Opstellen** voor de [standaardopmaak per account](INSTALLATIE.md#standaardopmaak-per-account). Kies **Alle accounts** voor de algemene opmaak. Je kunt voor één account bijvoorbeeld alleen **Antwoorden en doorsturen** aanpassen. Controleer het voorbeeld en kies **Opslaan**.
@@ -159,7 +154,7 @@ Het ChromeOS-pakket wordt **handmatig bijgewerkt**. De ingebouwde Windows-update
 
 1. Maak eerst een `.wmprofile`-export en controleer waar je actieve profiel staat. Bewaar je concepten en rond synchronisatie af.
 2. Kies **Lokale app afsluiten** en wacht op de bevestiging. Startte je via Terminal, dan kun je ook **Ctrl+C** gebruiken.
-3. Download het nieuwe **Webshade-Mail-ChromeOS-[versie].zip** van [GitHub Releases](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.86). Pak dit eerst uit in een **andere map**.
+3. Download het ChromeOS-pakket van de [nieuwste reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest). Vergelijk de SHA-256 met die van dezelfde bestandsnaam in het bijbehorende `SHA256SUMS.txt`, zoals in hoofdstuk 2. Gebruik de bestandsnaam van die release. Pak het gecontroleerde pakket eerst uit in een **andere map**.
 4. Kopieer de nieuwe programmabestanden naar je bestaande `~/webshade-mail` en vervang de oude programmabestanden. Voeg de nieuwe mappen samen met de bestaande. **Verwijder de bestaande programmamap niet.** Het releasepakket bevat geen persoonlijke `.env`, `.webshade-profile.json`, `data` of `profiles`: behoud deze bestanden en mappen, en behoud ieder ander actief profielpad.
 5. Voer daarna in Terminal uit:
 
