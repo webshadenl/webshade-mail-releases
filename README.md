@@ -1,8 +1,20 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.145](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.145) · [Wijzigingen](RELEASE-NOTES-0.6.145.md) · [Broncode en controles](BRONCODE-0.6.145.md)
+[Download Webshade Mail 0.6.146](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.146) · [Wijzigingen](RELEASE-NOTES-0.6.146.md) · [Broncode en controles](BRONCODE-0.6.146.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Merkherkenning bij mogelijke phishing
+
+Webshade Mail vergelijkt de afzendernaam met het maildomein van PostNL, DHL, UPS, de Belastingdienst, DigiD en 25 banknamen. Deze controle werkt lokaal, ook bij eerder opgeslagen berichten. Je hoeft hiervoor geen vertrouwde mailserver in te stellen.
+
+- **Oranje · Let op** verschijnt als een afzender zich voordoet als een van deze organisaties en een onbekend domein gebruikt.
+- **Rood · Hoog risico** verschijnt als het onderwerp daarnaast over bijvoorbeeld inklaringskosten, betalen, een bankpas of inloggegevens gaat. Andere waarschuwingen kunnen het risico ook verhogen.
+- Een geslaagde SPF-, DKIM- of DMARC-controle voor een ander domein heft deze waarschuwing niet op. Een herkend domein levert op zichzelf geen groen schildje op.
+
+Tik op het schildje voor uitleg. Een winkel die een pakketdienst alleen in het onderwerp noemt, krijgt hierdoor geen waarschuwing. De lijst met namen en domeinen is niet volledig. Ook een legitieme externe verzender kan een waarschuwing krijgen. Controleer twijfelgevallen rechtstreeks in de officiële app of via een zelf opgezocht contactadres.
+
+De banknamen omvatten ABN AMRO, ING, Rabobank, ASN Bank, SNS, RegioBank, de Volksbank, Triodos, bunq, Knab, Van Lanschot Kempen, NIBC, Nationale-Nederlanden, Brand New Day, Ayvens Bank (ook LeasePlan Bank), Argenta, DHB Bank, GarantiBank, BNG Bank, NWB Bank, De Nederlandsche Bank, Handelsbanken, Santander, Openbank en Revolut.
 
 ## E-mailcontrole per account
 
