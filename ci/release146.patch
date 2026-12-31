@@ -1,0 +1,524 @@
+diff --git a/README.md b/README.md
+index 2496d2a5292965fc742861bad291e717ac0142ac..d5dafc719763e02eb88e4971337d15251cfc857c 100644
+--- a/README.md
++++ b/README.md
+@@ -28,6 +28,10 @@ Bij E-mail opstellen staat **Bewerkbare kopie** standaard aan. Webshade-Notitie.
+ 
+ **Vertrouwde ontvangende mailserver** vind je onder Instellingen → E-mail → E-mailcontrole. Kies **Alle berichten** om groene en grijze schildjes in de lijst te tonen. Kies je IMAP-account en vul uitsluitend de door je beheerder bevestigde authserv-id in. De server moet zelf de controles uitvoeren en vervalste uitslagen met zijn eigen naam verwijderen. Neem geen naam over uit een onbekend bericht. De keuze geldt alleen voor dit account en vervalt bij het wisselen van mailserver of gebruikersnaam. Bij Gmail en door de beheerder ingestelde servers staat de keuze vast. Na een wijziging kun je oudere mail via **DNS controleren** opnieuw beoordelen. Met **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server.
+ 
++**Merkherkenning** vergelijkt lokaal de afzendernaam met bekende maildomeinen van PostNL, DHL, UPS, Belastingdienst, DigiD en banken. Een afwijkend domein geeft een oranje waarschuwing. Een extra aanwijzing, zoals een onderwerp over inklaringskosten, een bankpas of inloggen, geeft rood. Dit werkt ook bij eerder opgeslagen berichten en wanneer SPF, DKIM en DMARC voor een ander domein zijn geslaagd. Alleen een merknaam in het onderwerp is onvoldoende. Een overeenkomst geeft nooit automatisch groen.
++
++De lijst omvat ABN AMRO, ING, Rabobank, ASN Bank, SNS, RegioBank, de Volksbank, Triodos, bunq, Knab, Van Lanschot Kempen, NIBC, Nationale-Nederlanden, Brand New Day, Ayvens Bank (ook LeasePlan Bank), Argenta, DHB Bank, GarantiBank, BNG Bank, NWB Bank, De Nederlandsche Bank, Handelsbanken, Santander, Openbank en Revolut. De lijst is niet uitputtend. Externe dienstverleners kunnen andere domeinen gebruiken. Controleer twijfelgevallen via de officiële app of een onafhankelijk gevonden contactadres.
++
+ **Mogelijke phishing** verschijnt ook als een onbekend cijferadres een Nederlandse instantie of organisatie suggereert, het domein niet bij de naam lijkt te passen en het onderwerp een regeling of betaling noemt. Dit is een aanwijzing. Controleer het verzoek via een onafhankelijk gevonden contactadres.
+ 
+ **DNS controleren** haalt voor één bericht de relevante berichtkoppen opnieuw op via IMAP, ook bij eerder opgeslagen mail. Het bericht moet nog online beschikbaar zijn. Deze actie verandert de leesstatus niet. Bij een gewone synchronisatie of het openen van een bericht vraagt de app geen DNS-records voor deze controle op.
+diff --git a/dist/app.js b/dist/app.js
+index ae392509aae60b232cad8826db65dfc32197cafa..95bca75944a1d1476144808da3be69f00710c8a0 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2390,6 +2390,8 @@
+   }
+   const checkLabels={unknown:'Afzenderdomein niet bevestigd',aligned:'Afzenderdomein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
+   const checkReasons={
++    brandMismatch:'Mogelijke phishing. De afzendernaam en het e-maildomein passen niet bij elkaar.',
++    brandAction:'Het onderwerp gaat ook over geld, toegang of een actie die je zou moeten uitvoeren. Gebruik de officiële app of open zelf de website. Klik niet op links in dit bericht.',
+     identityMismatch:'Mogelijke phishing. De afzender noemt een Nederlandse organisatie of instantie en schrijft over een regeling of betaling. Het onbekende cijferadres heeft geen herkenbare relatie met de naam. Controleer dit via de officiële website.',
+     nameMismatch:'Bekende naam, ander e-mailadres. Controleer het adres voordat je reageert.',
+     newReply:'Een antwoord gaat naar een onbekend adres. Controleer dit bij de afzender.',
+@@ -2436,7 +2438,9 @@
+     return `<button type="button" class="auth-shield auth-${level}" data-action="sender-check" aria-haspopup="dialog" title="${description}" aria-label="${description}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.8 5v6c0 5 3.7 8.8 8.2 11 4.5-2.2 8.2-6 8.2-11V5Z"/><path d="${path}"/></svg>${visible?label:''}</button>`;
+   }
+   function checkReasonsFor(m){
+-    return [...(m.correspondence?.issues||[]),...(m.contentCheck?.issues||[]),...(activeSenderCheck(m)?.issues||[])].filter(key=>Object.hasOwn(checkReasons,key)).map(key=>checkReasons[key]);
++    const brand=m.correspondence?.brand;
++    return [...(m.correspondence?.issues||[]),...(m.contentCheck?.issues||[]),...(activeSenderCheck(m)?.issues||[])].filter(key=>Object.hasOwn(checkReasons,key)).map(key=>
++      key==='brandMismatch'&&brand?'Mogelijke phishing. De afzender noemt zich '+brand+', maar het adres hoort niet bij een bekend maildomein van die organisatie.':checkReasons[key]);
+   }
+   const methodNames=['spf','dkim','dmarc'];
+   const receiverResults={pass:'Geslaagd',fail:'Mislukt',softfail:'Zachte afwijzing',none:'Geen resultaat',neutral:'Neutraal',temperror:'Tijdelijke fout',permerror:'Permanente fout',policy:'Beleidsbeperking'};
+@@ -3419,6 +3423,7 @@
+       </select></label>
+       <p>Kies <strong>Alle berichten</strong> om ook groene en grijze schildjes te zien. Groen bevestigt het afzenderdomein. Waarschuwingen hebben altijd voorrang.</p>
+       ${receiverPanel()}
++      <p>Webshade Mail vergelijkt de afzendernaam van PostNL, DHL, UPS, de Belastingdienst, DigiD en een selectie banken met bekende maildomeinen. Een afwijking geeft een waarschuwing. Gaat het onderwerp ook over bijvoorbeeld betalen of inloggen, dan zie je Hoog risico. Een passend domein bewijst op zichzelf niets.</p>
+       <p>Tik op het schildje bij een bericht om de afzender, het antwoordadres en de uitslagen van SPF, DKIM en DMARC te bekijken. Onbevestigde meldingen tellen niet mee voor het schildje.</p>
+       <p>Met <strong>DNS controleren</strong> lees je de berichtkoppen opnieuw en vraag je de actuele domeininstellingen op. Alleen bij deze actie ontvangt de DNS-server domeinnamen en DKIM-selectors. De inhoud van je e-mail blijft privé.</p>
+       <p>De app vergelijkt de naam en het adres met Contacten en eerdere ontvangers van dit account. Je krijgt een waarschuwing bij een bekende naam met een afwijkend adres of een onbekend antwoordadres van een bekende afzender. De controle gebeurt lokaal bij het ophalen. Zonder vertrouwde uitslag blijft het domein onbekend. Er worden geen berichten automatisch verplaatst of verwijderd.</p>
+@@ -3438,7 +3443,7 @@
+     if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.145')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.146')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3467,7 +3472,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.145.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.146.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3493,7 +3498,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.145.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.146.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index 036c84f3d035b6a8be0ba87863a7f9b84c3c2fc9..d6bcf182acca8c559b402e1899901b6f2f3ea1f1 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.145'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.146'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 73f06dbae2130d60f7c12478017e4b3f6cacbf49..82c3ba9ed2bb4869a6673bc29ec8dc2f739896ec 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.145"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.146"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.145">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.146">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.145">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.146">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+-  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.145">
++  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.146">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.146">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.145">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.146">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.145">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.146">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.145">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.145">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.146">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.146">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.146">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.146">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.146">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.146">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.146">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.146">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -122,50 +122,50 @@
+     <script data-feature="demo" data-src="/demo.js"></script>
+     <script data-feature="dates" data-src="/calendar-core.js"></script>
+     <script data-feature="calendar" data-src="/calendar-layout.js"></script>
+-    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.145"></script>
+-    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.145"></script>
+-    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.145"></script>
++    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.146"></script>
++    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.146"></script>
++    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.146"></script>
+     <script data-feature="notes" data-src="/notes-ui.js"></script>
+     <script data-feature="qr-export" data-src="/vendor/qrcode.js"></script>
+     <script data-feature="qr-import" data-src="/vendor/jsQR.js"></script>
+   </template>
+-  <script src="/startup.js?ui=0.6.145"></script>
++  <script src="/startup.js?ui=0.6.146"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.145"></script>
++  <script src="/appearance.js?ui=0.6.146"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.145"></script>
++  <script src="/android-bridge.js?ui=0.6.146"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/message-order.js"></script>
+-  <script src="/all-inboxes.js?ui=0.6.145"></script>
+-  <script src="/todo.js?ui=0.6.145"></script>
++  <script src="/all-inboxes.js?ui=0.6.146"></script>
++  <script src="/todo.js?ui=0.6.146"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.145"></script>
++  <script src="/profile-ui.js?ui=0.6.146"></script>
+   <script src="/update-ui.js"></script>
+-  <script src="/list-cache.js?ui=0.6.145"></script>
++  <script src="/list-cache.js?ui=0.6.146"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.145"></script>
++  <script src="/reader-html.js?ui=0.6.146"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.145"></script>
++  <script src="/message-menu.js?ui=0.6.146"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.145"></script>
+-  <script src="/rich-format.js?ui=0.6.145"></script>
+-  <script src="/compose-format.js?ui=0.6.145"></script>
+-  <script src="/server-forms.js?ui=0.6.145"></script>
+-  <script src="/mail-services.js?ui=0.6.145"></script>
++  <script src="/local-fonts.js?ui=0.6.146"></script>
++  <script src="/rich-format.js?ui=0.6.146"></script>
++  <script src="/compose-format.js?ui=0.6.146"></script>
++  <script src="/server-forms.js?ui=0.6.146"></script>
++  <script src="/mail-services.js?ui=0.6.146"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.145">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.146">
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.145"></script>
++  <script src="/app.js?ui=0.6.146"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 8dc32e96c910b6451327fd51111ed28fa9b6b64f..9ce5eab19680ed356597bd9a676d259780e8b957 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.145.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.146.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 67bcae40af027c6f09aa1f04c7e2141cb3372390..1febf11324990ab1d09ff886ad5b5296052e0d55 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.145';
++const CACHE = 'webshade-mail-shell-0.6.146';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.145' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.146' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 853a86d62ef28b194e1473742cd2b043249dd0cc..c1be35ddb278dc7e5eabf0f07d60fc3d62894f7e 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.145",
++  "version": "0.6.146",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.145",
++      "version": "0.6.146",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 12b37899fcbaaf509c7b153b625ae5ff7e24c779..8e137477be2d6514875362bda5899fe2d3732722 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.145",
++  "version": "0.6.146",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 5da8d03f095a2cc0182f32b05e00395127456bdb..1b8d26b3805874c0290a41670534ff93c92176ec 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.145 voor Windows 10 en 11 x64
++Webshade Mail 0.6.146 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.145-x64.msi
++Webshade-Mail-Setup-0.6.146-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 96ba9a1ab33f8cc6620b0183e56133512ded4093..2a7aff571ff0c5248911934f62d8286d736eada0 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.145.0")]
++[assembly: AssemblyVersion("0.6.146.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/packaging/windows/WinUI/README.md b/packaging/windows/WinUI/README.md
+index f20be249659aafb88d9f3f4bef727e40bfa4b770..59a2d6ab6b54de2477b515cf37c9688d83cb3796 100644
+--- a/packaging/windows/WinUI/README.md
++++ b/packaging/windows/WinUI/README.md
+@@ -1,4 +1,4 @@
+-# WinUI 3 / WebView2 – Windows-kandidaat 0.6.145
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.146
+ 
+ De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
+ De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
+diff --git a/packaging/windows/WinUI/WebshadeMail.csproj b/packaging/windows/WinUI/WebshadeMail.csproj
+index 142d38238e56f1e67b29c221ea410a04a090c9b6..db068f38158a729b8aa0ea2a423e2a867d033315 100644
+--- a/packaging/windows/WinUI/WebshadeMail.csproj
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -16,7 +16,7 @@
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+     <AssemblyName>WebshadeMail</AssemblyName>
+     <RootNamespace>WebshadeMail</RootNamespace>
+-    <Version>0.6.145</Version>
++    <Version>0.6.146</Version>
+     <Nullable>enable</Nullable>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
+index 1803bf87790cc4d5d6a564cf36f7cfdebd0744ba..8495bf4c8d82649899cea122505aee23d5fb6b67 100644
+--- a/scripts/test-receiver.py
++++ b/scripts/test-receiver.py
+@@ -9,10 +9,14 @@ gmail.update(provider='gmail',receiver=dict(mode='gmail',id='mx.google.com'))
+ api=source['API']
+ path='/api/accounts/werk/messages'
+ msgs=[]
+-for uid,issues in [(2,['identityMismatch']),(1,[])]:
++for uid,issues in [(3,['brandMismatch','brandAction']),(2,['identityMismatch']),(1,[])]:
+     m=dict(uid=uid,folder='INBOX',uidValidity='11',seen=True,subject='Test',date='2026-12-30T12:00:00Z',
+            senderCheck=dict(level='aligned',issues=[],spf='pass',dmarc='pass',dkim='pass'),correspondence=dict(issues=issues))
+     m['from']=[dict(address='info@example.org')]
++    if uid==3:
++        m['correspondence']['brand']='DHL'
++        m['from'][0]['name']='DHL'
++        m['subject']='Inklaringskosten betalen'
+     msgs.append(m)
+     api[path+'/'+str(uid)]=dict(m,html='<p>Test.</p>')
+ api[path]=dict(messages=msgs,hasMore=False)
+@@ -52,6 +56,13 @@ with sync_playwright() as pw:
+         expect(p.locator('#mail-items .auth-aligned')).to_be_visible()
+         p.locator('#mail-items .auth-warning').click()
+         expect(p.locator('#modal')).to_contain_text('Mogelijke phishing')
++        p.locator('#modal [data-action=close-modal]').click()
++        red=p.locator('#mail-items .auth-high')
++        expect(red).to_be_visible()
++        red.click()
++        expect(p.locator('#modal')).to_contain_text('Hoog risico')
++        expect(p.locator('#modal')).to_contain_text('noemt zich DHL')
++        expect(p.locator('#modal')).to_contain_text('Klik niet op links')
+         p.context.close()
+         print(width,'receiver settings, shields and warning OK')
+     browser.close()
+diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
+index 3f2370da56c75ce894ae402cf9f88768e534f9a6..e1f311c5352d81c075bc17f0af138f296f64e0ec 100644
+--- a/scripts/test-windows-migration.py
++++ b/scripts/test-windows-migration.py
+@@ -19,7 +19,7 @@ def configure(page, host=None):
+     page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+     def api(r):
+         path=r.request.url.split('/api/')[1]
+-        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.145'))
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.146'))
+         r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
+     page.route('**/api/**',api)
+     return page
+diff --git a/server/correspondence.mjs b/server/correspondence.mjs
+index 4a283616f10438ff337a965fea4dd0e73c2ef2be..c4504ea4c021e860fe5d489f7fa057e790c0d74b 100644
+--- a/server/correspondence.mjs
++++ b/server/correspondence.mjs
+@@ -6,6 +6,70 @@ function label(value){
+   const key=value.normalize('NFKC').replace(/\p{Cf}/gu,'').trim().replace(/\s+/gu,' ').toLowerCase();
+   return key.length>=5&&/\p{L}/u.test(key)&&!['service','support','administratie','klantenservice','informatie','noreply','no-reply','facturatie','nieuwsbrief'].includes(key)?key:'';
+ }
++// Recognition is a warning signal only. Never infer trust, DMARC, or a
++// successful login from these roots. Keep each domain scoped to its brand.
++const brandRules=[
++  ['PostNL','postnl.nl postnl.be','post nl'],
++  ['DHL','dhl.com dpdhl.com dhl-news.com dhl.nl dhlecommerce.nl dhlparcel.nl dhl.be dhl.de dhl.fr dhl.ae','d h l|dhlparcel|dhlexpress|dhlecommerce'],
++  ['UPS','ups.com upsemail.com','u p s|united parcel service'],
++  ['Belastingdienst','belastingdienst.nl toeslagen.nl mijn.overheid.nl','belasting dienst|mijn belastingdienst|mijnbelastingdienst|de belastingdienst|belastingdienst toeslagen'],
++  ['DigiD','digid.nl','digi d|mijn digid|mijndigid'],
++  ['ABN AMRO','abnamro.nl abnamro.com','abnamro|abn amro bank|abn'],
++  ['ING','ing.nl ing.com','ingbank|ing bank|mijn ing|mijning|i n g'],
++  ['Rabobank','rabobank.nl rabobank.com','rabo|rabo bank|rabo online bankieren|mijn rabobank'],
++  ['ASN Bank','asnbank.nl','asn|asnbank'],
++  ['SNS Bank','snsbank.nl sns.nl asnbank.nl','sns|snsbank'],
++  ['RegioBank','regiobank.nl asnbank.nl','regio bank'],
++  ['de Volksbank','devolksbank.nl asnbank.nl','devolksbank'],
++  ['Triodos Bank','triodos.nl triodos.com','triodos|triodosbank'],
++  ['bunq','bunq.com','bunq bank'],
++  ['Knab','knab.nl','knab bank'],
++  ['Van Lanschot Kempen','vanlanschot.nl vanlanschot.com vanlanschotkempen.com','van lanschot|vanlanschot'],
++  ['NIBC','nibc.nl nibc.com nibcdirect.nl','nibc direct|nibcdirect'],
++  ['Nationale-Nederlanden','nn.nl','nn bank|nationale nederlanden bank'],
++  ['Brand New Day','brandnewday.nl','brandnewday'],
++  ['Ayvens Bank','ayvensbank.nl leaseplanbank.nl','ayvensbank|leaseplan bank|leaseplanbank'],
++  ['Argenta','argenta.nl argentahypotheken.nl argenta.be','argenta bank'],
++  ['DHB Bank','dhbbank.com dhbbank.nl','dhbbank'],
++  ['GarantiBank','garantibank.nl garantibank.eu garantibank.de','garanti bank|garanti bbva international'],
++  ['BNG Bank','bngbank.nl bng.nl','bngbank|bank nederlandse gemeenten'],
++  ['NWB Bank','nwbbank.com','nwbbank|nederlandse waterschapsbank'],
++  ['De Nederlandsche Bank','dnb.nl','dnb'],
++  ['Handelsbanken','handelsbanken.nl handelsbanken.com'],
++  ['Santander','santander.nl santander.com','santander consumer finance'],
++  ['Openbank','openbank.nl openbank.com','open bank'],
++  ['Revolut','revolut.com','revolut bank']
++];
++function brandWords(value){
++  return value.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu,'')
++    .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
++}
++const brands=new Map();
++for(const [brand,roots,aliases=''] of brandRules){
++  const rule={brand,roots:roots.split(' ')};
++  for(const alias of [brand,...aliases.split('|')])if(alias)brands.set(brandWords(alias),rule);
++}
++// Match identity claims, not merchants mentioning a delivery service.
++// Short brand names like ING and UPS must also stand on their own.
++function brandMismatch(display,host){
++  if(typeof display!=='string'||display.length>250)return;
++  const name=brandWords(display).replace(/^(?:(?:officieel|officiële|official|klantenservice|klantendienst|klantcontact|support|service|helpdesk|fraudehelpdesk|beveiliging|security|team|mijn|afdeling|namens|bericht van|servicedesk|customer service|incasso|het team van|pakketservice|bezorgdienst) )+/u,'');
++  if(!name)return;
++  const words=name.split(' ',5);
++  for(let n=Math.min(4,words.length);n>0;n--){
++    const rule=brands.get(words.slice(0,n).join(' '));
++    if(!rule)continue;
++    if(rule.brand==='DHL'&&['parcelshop','servicepunt','servicepoint'].includes(words[n]))continue;
++    if(words[n]&&!/^(?:nl|com|be|de|nederland|belgië|belgie|bank|bankieren|app|mobiel|online|mijn|direct|zakelijk|particulier|bv|nv|n|b|klant.*|service.*|support|helpdesk|team|admin.*|contact.*|center|private|customer|bericht.*|melding.*|kennisgeving|notificatie.*|alert.*|account.*|pas.*|betaal.*|betaling.*|identiteit.*|verificatie.*|validatie.*|incasso.*|invordering.*|toeslagen|belasting.*|terug.*|veilig.*|beveilig.*|fraude.*|security|afdeling|express|parcel|ecommerce|e|pakket.*|bezorg.*|post|zending.*|verzend.*|tracking|track|delivery|douane.*|inklaring.*|customs|import|factu.*|billing|mail|updates?|berichtencentrum|nieuws.*|no|noreply|via|uw|je)$/u.test(words[n]))continue;
++    if(rule.roots.some(root=>host===root||host.endsWith('.'+root)))return;
++    return rule.brand;
++  }
++}
++function sensitiveSubject(value){
++  const text=brandWords(String(value||'').slice(0,512));
++  return /\b(?:inklaring(?:skosten)?|invoer(?:rechten|kosten|heffing)?|douane(?:kosten|heffing|rechten)?|betaal\w*|betaling\w*|bijbetalen|verzendkosten|portokosten|bezorgkosten|openstaand\w*|aanmaning|achterstand|vordering|incasso\w*|boete|naheffing\w*|teruggaaf|teruggave|terugbetaling|terugvordering|belastingaanslag|toeslag\w*|restitutie|terugkrijgen|bankpas\w*|pinpas\w*|pincode|creditcard|identiteit\w*|identific\w*|inlog\w*|log in|verifi\w*|verifieer|vervang\w*|bevestig\w*|activeer|activatie\w*|vernieuw\w*|wachtwoord\w*|toegang|geblokkeerd|blokk\w*|verloopt|vervallen|opschorting|opgeschort|tijdelijk beperkt|gegevens bijwerken|gegevens wijzigen|actie vereist|payment|customs|invoice|duties|fees|verify|verification|sign in|login|password|suspended|blocked|update your account)\b/u.test(text);
++}
++
+ const cache=new WeakMap();
+ function historyIndex(history){
+   if(!history?.entries)return null;
+@@ -58,11 +122,15 @@ export function correspondence(contacts,recent,history,own){
+     const offer=/\b(?:gemeente|regeling|subsidie\w*|tegemoetkoming|teruggave|terugbetaling|vergoeding|uitkering|belasting\w*|aanvraag|aanvragen|energie\w*|toeslag\w*|betaling|boete|incasso|aanmaning)\b/i.test(String(message.subject||'').slice(0,512).normalize('NFKC'));
+     const unrelated=!words.some(word=>host.split('.').slice(0,-1).some(part=>part.includes(word)));
+     const identityMismatch=!source&&publicName&&unrelated&&offer&&/^\d{4,}$/.test(user);
+-    if(!source&&!match&&!identityMismatch)return message;
++    const brand=brandMismatch(from.name,host);
++    if(!source&&!match&&!identityMismatch&&!brand)return message;
+     const issues=[];
+-    if(identityMismatch)issues.push('identityMismatch');
++    if(brand){
++      issues.push('brandMismatch');
++      if(sensitiveSubject(message.subject))issues.push('brandAction');
++    }else if(identityMismatch)issues.push('identityMismatch');
+     if(match)issues.push('nameMismatch');
+     if(changed)issues.push('newReply');
+-    return {...message,correspondence:{source,issues,...(match?{expected:match,basis:group?'contact':'sent'}:{})}};
++    return {...message,correspondence:{source,issues,...(brand?{brand}:{}),...(match?{expected:match,basis:group?'contact':'sent'}:{})}};
+   };
+ }
+diff --git a/test/correspondence.test.mjs b/test/correspondence.test.mjs
+index 58217f7e97a70813219279740071226f987cfa2a..98c071b710d586ae91cfe4e8e52aca62687bc6a6 100644
+--- a/test/correspondence.test.mjs
++++ b/test/correspondence.test.mjs
+@@ -53,3 +53,50 @@ test('numeric sender with an unrelated public-facing name and benefit offer warr
+  for(const msg of [{...m,subject:'Rooster'},{...m,from:[{...from[0],address:'12345@isolatie.example'}]},{...m,from:[{name:'Student',address:'12345@school.example'}]}])assert.equal(compare(msg).correspondence,undefined);
+  assert.deepEqual(correspondence(from,[],null,'user@example.org')(m).correspondence.issues,[]);
+ });
++
++test('brand warnings use the display name and exact domain boundaries, never authenticate a sender',()=>{
++ const pairs=[
++  ['PostNL','edm.postnl.nl'],['DHL Express','del.dhl.com'],['UPS','upsemail.com'],
++  ['Belastingdienst','belastingdienst.nl'],['DigiD','digid.nl'],
++  ['ABN AMRO','nl.abnamro.com'],['ING','mail.ing.nl'],['Rabobank','email.rabobank.nl'],
++  ['ASN Bank','e-mail.asnbank.nl'],['SNS','snsbank.nl'],['RegioBank','regiobank.nl'],
++  ['de Volksbank','devolksbank.nl'],['Triodos Bank','triodos.nl'],['bunq','bunq.com'],
++  ['Knab','knab.nl'],['Van Lanschot Kempen','vanlanschot.nl'],['NIBC','nibc.nl'],
++  ['Nationale-Nederlanden','nn.nl'],['Brand New Day','brandnewday.nl'],['LeasePlan Bank','ayvensbank.nl'],
++  ['Argenta','argenta.nl'],['DHB Bank','dhbbank.com'],['GarantiBank','garantibank.nl'],
++  ['BNG Bank','bngbank.nl'],['NWB Bank','nwbbank.com'],['De Nederlandsche Bank','dnb.nl'],
++  ['Handelsbanken','handelsbanken.nl'],['Santander','email.santander.nl'],['Openbank','openbank.nl'],['Revolut','revolut.com']
++ ];
++ const check=correspondence([],[],null,'me@example.org');
++ for(const [name,host] of pairs){
++   const msg={from:[{name,address:'service@'+host}],subject:'Betaling vereist',senderCheck:{level:'unknown'}};
++   assert.equal(check(msg),msg,name);
++   for(const fake of ['other.example',host+'.invalid','not'+host.split('.').slice(-2).join('.')]){
++     const from=[{name,address:'service@'+fake}];
++     const result=check({...msg,from,replyTo:from,senderCheck:{level:'aligned'}});
++     assert.deepEqual(result.correspondence?.issues,['brandMismatch','brandAction'],name+' '+fake);
++     assert.ok(result.correspondence.brand);
++   }
++ }
++});
++test('distinguish a shipping mention from a sender claim, even with no previous correspondence',()=>{
++ const scan=(name,subject,host='unrelated.example')=>correspondence([],[],null)({from:[{name,address:'servicee@'+host}],subject}).correspondence?.issues||[];
++ for(const name of ['Webwinkel','PostNLpunt Winkel','UPS Battery Shop','Ingrid','Ing. Jansen','DHL Parcelshop Winkel','Mijn banketbakker'])
++   assert.deepEqual(scan(name,'Verzendkosten voor bezorging via DHL, UPS of PostNL'),[],name);
++ for(const [name,subject] of [['PostNL','Douane-inklaring vereist voor verzending 123'],['DHL eCommerce','Betaal uw invoerrechten'],['UPS','Customs fees'],['DigiD','Uw toegang verloopt'],['Mijn Belastingdienst','Uw teruggave'],['ING','Bankpas vervangen'],['Rabo Bank','Identiteit verifiëren'],['ABN-AMRO','Log in'],['Klantenservice bunq','Update your account'],['ＤＨＬ','Bevestig uw gegevens'],['Digi\u200bD','Activatie vereist']]){
++   assert.deepEqual(scan(name,subject),['brandMismatch','brandAction'],name);
++ }
++ assert.deepEqual(scan('Post NL','Nieuwsbrief'),['brandMismatch']);
++ assert.deepEqual(scan('DHL','Pakket onderweg','express.dhl.com'),[]);
++ assert.deepEqual(scan('UPS','Pakket onderweg','ups.com'),[]);
++ assert.deepEqual(scan('PostNL','Pakket onderweg','postnl.be'),[]);
++ assert.deepEqual(scan('ING','Betaling','rabobank.nl'),['brandMismatch','brandAction']);
++});
++test('known contacts cannot silently override brand mismatches',()=>{
++ const from=[{name:'PostNL',address:'servicee@unrelated.example'}];
++ const compare=correspondence(from,[],null);
++ for(const level of ['unknown','aligned']){
++   const message={from,replyTo:from,subject:'Douane-inklaring vereist voor verzending 123',senderCheck:{level}};
++   assert.deepEqual(compare(message).correspondence.issues,['brandMismatch','brandAction']);
++ }
++});
