@@ -1,8 +1,22 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.146](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.146) · [Wijzigingen](RELEASE-NOTES-0.6.146.md) · [Broncode en controles](BRONCODE-0.6.146.md)
+[Download Webshade Mail 0.6.147](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.147) · [Wijzigingen](RELEASE-NOTES-0.6.147.md) · [Broncode en controles](BRONCODE-0.6.147.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Interne mail herkennen
+
+Webshade Mail herkent bij IMAP ook lokale bezorging tussen verschillende klantdomeinen op dezelfde mailserver. Tik op het schildje en kijk bij **Controle bij ontvangst**. Voor een ouder bericht kun je via **DNS controleren** de berichtkoppen opnieuw ophalen.
+
+- **Grijs** betekent bij een interne route dat de server het afzenderadres onvoldoende heeft bevestigd. Een SMTP-login of een bekend adres alleen is onvoldoende.
+- **Groen** met **Interne afzender bevestigd** betekent dat de vertrouwde server het volledige adres van de SMTP-login bevestigt en dat dit overeenkomt met de afzender. De gewone controle via DMARC blijft daarnaast werken.
+- **Oranje** waarschuwt voor een afwijkend inlog- of retouradres. Dit kan bijvoorbeeld een alias zijn. Waarschuwingen voor phishing, verdachte links en bijlagen blijven voorrang houden.
+
+Kies onder **Instellingen → E-mail → E-mailcontrole** het ontvangende IMAP-account. Vul alleen de door de beheerder bevestigde servernaam in. De server moet zelf de uitslag toevoegen en vervalste uitslagen verwijderen. Kies **Alle berichten** om ook groene en grijze schildjes in de lijst te zien.
+
+### Voor de mailbeheerder
+
+De app herkent een lokale LMTP-aflevering direct na een beveiligde SMTP-aanmelding (ESMTPSA) op dezelfde server. Voor interne bevestiging moet deze server ook de ingestelde authserv-id zijn. Een voorbeeld van de vereiste berichtkop voor afzender `naam@klant.example` is `Authentication-Results: mx.example.org; auth=pass smtp.auth=naam@klant.example`. Gebruik uitsluitend de door de server geverifieerde inlogidentiteit. Verwijder binnenkomende claims met de eigen servernaam ook bij lokale inzendingen. Controleer met een testbericht dat de server de juiste waarde doorgeeft. De app bewaart de controle-uitkomst zonder de bezorgroute of een apart inlogadres op te slaan. De controle zegt niets over de bedoeling van de afzender.
 
 ## Merkherkenning bij mogelijke phishing
 
@@ -21,7 +35,7 @@ De banknamen omvatten ABN AMRO, ING, Rabobank, ASN Bank, SNS, RegioBank, de Volk
 - Ga naar **Instellingen → E-mail → E-mailcontrole**. Kies **Alle berichten** om groene en grijze schildjes in de lijst te zien. Je bestaande weergavekeuze blijft behouden.
 - Selecteer je IMAP-account. Vraag de beheerder om de exacte **authserv-id** van de ontvangende server. Sla die alleen op als de beheerder bevestigt dat de server vervalste uitslagen met zijn naam verwijdert en zelf de controles uitvoert. Neem de naam nooit zomaar over uit een bericht. Gmail en centraal beheerde servers blijven automatisch ingesteld.
 - Bij **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server. Gebruik bij oudere mail het schildje en **DNS controleren** om de berichtkoppen opnieuw op te halen. De actuele DNS-records bepalen op zichzelf de kleur niet.
-- Het schildje legt uit waarom een bevestiging ontbreekt. Groen bevestigt alleen het domein. Bij een waarschuwing krijg je ook na geslaagde controles geen groen schildje.
+- Het schildje legt uit waarom een bevestiging ontbreekt. Groen bevestigt het domein of het interne afzenderadres. Bij een waarschuwing krijg je ook na geslaagde controles geen groen schildje.
 - Een onbekend cijferadres met een naam die naar een Nederlandse organisatie of instantie verwijst, een afwijkend domein en een onderwerp over een regeling of betaling kan nu de waarschuwing **Mogelijke phishing** geven. De controle werkt lokaal. Controleer het verzoek via een zelfstandig opgezocht contactadres.
 
 ## Antwoorden met het origineel in beeld
