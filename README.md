@@ -1,8 +1,16 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.144](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.144) · [Wijzigingen](RELEASE-NOTES-0.6.144.md) · [Broncode en controles](BRONCODE-0.6.144.md)
+[Download Webshade Mail 0.6.145](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.145) · [Wijzigingen](RELEASE-NOTES-0.6.145.md) · [Broncode en controles](BRONCODE-0.6.145.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## E-mailcontrole per account
+
+- Ga naar **Instellingen → E-mail → E-mailcontrole**. Kies **Alle berichten** om groene en grijze schildjes in de lijst te zien. Je bestaande weergavekeuze blijft behouden.
+- Selecteer je IMAP-account. Vraag de beheerder om de exacte **authserv-id** van de ontvangende server. Sla die alleen op als de beheerder bevestigt dat de server vervalste uitslagen met zijn naam verwijdert en zelf de controles uitvoert. Neem de naam nooit zomaar over uit een bericht. Gmail en centraal beheerde servers blijven automatisch ingesteld.
+- Bij **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server. Gebruik bij oudere mail het schildje en **DNS controleren** om de berichtkoppen opnieuw op te halen. De actuele DNS-records bepalen op zichzelf de kleur niet.
+- Het schildje legt uit waarom een bevestiging ontbreekt. Groen bevestigt alleen het domein. Bij een waarschuwing krijg je ook na geslaagde controles geen groen schildje.
+- Een onbekend cijferadres met een naam die naar een Nederlandse organisatie of instantie verwijst, een afwijkend domein en een onderwerp over een regeling of betaling kan nu de waarschuwing **Mogelijke phishing** geven. De controle werkt lokaal. Controleer het verzoek via een zelfstandig opgezocht contactadres.
 
 ## Antwoorden met het origineel in beeld
 
