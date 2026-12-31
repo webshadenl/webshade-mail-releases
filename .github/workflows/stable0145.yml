@@ -1,0 +1,231 @@
+name: Webshade Mail 0.6.145 regulier publiceren
+on:
+  push:
+    branches: ['release/webshade-0.6.145']
+    paths: ['publish/ready0145.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-webshade-0145
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.6.145
+      SOURCE_SHA: f39839d65470ccad4ae7a048171602ef917cbe58
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Lees de gecontroleerde builds en SHA-256-waarden
+        id: builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          ready=json.loads(Path('publish/ready0145.json').read_text())
+          proof=json.loads(Path('publish/android0145.json').read_text())
+          assert set(ready)=={'mac26intel','dns','android','winui','apk','msi'}
+          assert ready['apk']==proof['signed']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              for key in ('dns','android','winui','mac26intel'):
+                  run=ready[key]
+                  assert type(run) is int and run>0
+                  print(f'{key}={run}',file=out)
+              for key in ('apk','msi'):
+                  assert re.fullmatch('[a-f0-9]{64}',ready[key])
+                  print(f'{key}={ready[key]}',file=out)
+          PY
+      - name: Controleer de gebruikte revisies en alle bouw- en testresultaten
+        run: |
+          set -euo pipefail
+          test "$(git hash-object ci/release145.patch)" = '4693e8318aec54ad6318ecd8bae11cde8b32eeae'
+          for pair in 'mac26intel:${{ steps.builds.outputs.mac26intel }}' 'dns:${{ steps.builds.outputs.dns }}' 'android:${{ steps.builds.outputs.android }}' 'winui:${{ steps.builds.outputs.winui }}'; do
+            case "$pair" in
+              winui:52939564805) sha=3cc0e028e12114904e3c9c6617bb3b63ad10aded ;;
+              android:52939564870) sha=3cc0e028e12114904e3c9c6617bb3b63ad10aded ;;
+              mac26intel:52939564803) sha=3cc0e028e12114904e3c9c6617bb3b63ad10aded ;;
+              dns:52939564841) sha=3cc0e028e12114904e3c9c6617bb3b63ad10aded ;;
+              *) exit 1 ;;
+            esac
+            run="${pair#*:}"
+            path=".github/workflows/${pair%:*}0145.yml"
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$sha" --arg path "$path" '.head_sha==$sha and .path==$path and .head_branch=="build/webshade-0.6.145" and .conclusion=="success" and .event=="push"'
+            test "$(gh api "repos/$GH_REPO/contents/ci/release145.patch?ref=$sha" --jq .sha)" = '4693e8318aec54ad6318ecd8bae11cde8b32eeae'
+          done
+          test "$(gh api "repos/$GH_REPO/contents/ci/release145.patch?ref=$SOURCE_SHA" --jq .sha)" = '4693e8318aec54ad6318ecd8bae11cde8b32eeae'
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-candidate
+          path: files
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.builds.outputs.winui }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-report
+          path: report
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.builds.outputs.winui }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: android
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.builds.outputs.android }}
+      - name: Controleer handtekening, upgrade, appcode en installatiebestanden
+        run: |
+          set -euo pipefail
+          python3 publish/verify0145.py
+          cd files
+          cat > SHA256SUMS.txt <<'HASHES'
+          ${{ steps.builds.outputs.apk }}  Webshade-Mail-0.6.145-Android.apk
+          ${{ steps.builds.outputs.msi }}  Webshade-Mail-Setup-0.6.145-x64.msi
+          5cde34b05698716fa45107ce3739a052b819de55e2601cd17bd8d74b25416a25  Webshade-Mail-ChromeOS-0.6.145.zip
+          93f515799b2988b9094ec2e79bfc0dec890f784e330b99b10e22a5c460ef45d1  webshade-mail-0.6.145.zip
+          HASHES
+          sha256sum -c SHA256SUMS.txt
+          jq -e '.version=="0.6.145" and .installation and .repair and .uninstallation and .profile and .restart and .scan and .shortcuts and (.sha256|ascii_downcase)=="${{ steps.builds.outputs.msi }}"' ../report/report.json
+          apk=Webshade-Mail-0.6.145-Android.apk
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          "$sdk/zipalign" -P 16 -c 4 "$apk"
+          "$sdk/apksigner" verify --verbose --print-certs "$apk" > ../cert.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: 553d109112d03a12545664f4268d7f1c5d9a4396afe8981efd1fe4a28b912ad4' ../cert.txt
+          "$sdk/aapt" dump badging "$apk" > ../badging.txt
+          grep -F "package: name='nl.webshade.mail' versionCode='6148' versionName='0.6.145'" ../badging.txt
+          python3 - <<'PY'
+          import io,json
+          from zipfile import ZipFile
+          with ZipFile('webshade-mail-0.6.145.zip') as s, ZipFile('Webshade-Mail-ChromeOS-0.6.145.zip') as c, ZipFile('Webshade-Mail-0.6.145-Android.apk') as apk:
+              with ZipFile(io.BytesIO(apk.read('assets/program.zip'))) as a:
+                  assert json.loads(a.read('package.json'))['version']=='0.6.145'
+                  paths=[p.removeprefix('webshade-mail/') for p in s.namelist() if p.startswith(('webshade-mail/dist/','webshade-mail/server/')) and not p.endswith('/')]
+                  assert len(paths)==228
+                  assert b'function mountReceiver(' in a.read('dist/app.js')
+                  assert b'function currentCheck(' in a.read('server/mail-auth.mjs')
+                  assert b'identityMismatch' in a.read('server/correspondence.mjs')
+                  assert b'function checkMailDns(' in a.read('dist/app.js')
+                  assert b'function createMailDns(' in a.read('server/mail-dns.mjs')
+                  assert b'function getCheckHeaders(' in a.read('server/mail.mjs')
+                  assert b'function androidResolveTxt(' in a.read('server/android-mail-dns.mjs')
+                  assert 'webshade-mail/scripts/test-mail-dns.py' in s.namelist()
+                  assert 'webshade-mail/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java' in s.namelist()
+                  assert b'function replyRecipients(' in a.read('dist/app.js')
+                  assert b'const to=replyAddresses(m,seen)||uniqueRecipients' in a.read('dist/app.js')
+                  assert b'const replyTo = replyAddresses(parsed, item.envelope, from);' in a.read('server/mail.mjs')
+                  assert 'webshade-mail/scripts/test-reply-sender.py' in s.namelist()
+                  assert b'accountTints:true' in a.read('dist/appearance.js')
+                  assert b'Accountkleuren tonen' in a.read('dist/appearance.js')
+                  assert b'data-account-tints="true"' in a.read('dist/appearance-theme.css')
+                  assert b'accountTints' in a.read('server/profile-runtime.mjs')
+                  assert b'function updateMailboxHeader(' in a.read('dist/app.js')
+                  assert b'function showMessageImages(' in a.read('dist/app.js')
+                  assert b'webshade-show-images' in a.read('dist/reader-frame-size.js')
+                  assert b'.list-head.has-account' in a.read('dist/appearance-theme.css')
+                  assert b'markBlockedImages' in a.read('server/newsletter-html.mjs')
+                  assert 'webshade-mail/scripts/test-mail-colors.py' in s.namelist()
+                  assert 'webshade-mail/scripts/test-newsletter-images.py' in s.namelist()
+                  assert b'.app-nav-button::before{grid-area:1 / 1}' in a.read('dist/mobile-mail.css')
+                  for f in paths+['package.json']:
+                      assert s.read('webshade-mail/'+f)==c.read('webshade-mail/'+f)==a.read(f),f
+                  for file,feature in [('app','openSectionMenu'),('address-book','backToContacts'),('calendar-ui','appointmentDestinations')]:
+                      assert ('function '+feature+'(').encode() in a.read('dist/'+file+'.js')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-zip
+          path: files
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.builds.outputs.mac26intel }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: files
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.builds.outputs.mac26intel }}
+      - name: Vergelijk macOS voor Intel en Apple Silicon met het bronpakket
+        working-directory: files
+        run: |
+          set -euo pipefail
+          base=Webshade-Mail-0.6.145-macOS-universal-preview.1
+          test -s "$base.zip"
+          test -s "$base.dmg"
+          sha256sum "$base.zip" | cmp - SHA256-macOS-zip.txt
+          sha256sum "$base.dmg" | cmp - SHA256-macOS.txt
+          sha256sum -c SHA256-macOS-zip.txt
+          sha256sum -c SHA256-macOS.txt
+          sha256sum "$base.zip" "$base.dmg" > SHA256SUMS-macOS-0.6.145.txt
+          python3 - <<'PY'
+          import zipfile, plistlib
+          with zipfile.ZipFile("Webshade-Mail-0.6.145-macOS-universal-preview.1.zip") as app, zipfile.ZipFile("webshade-mail-0.6.145.zip") as source:
+              root='Webshade Mail.app/Contents/'
+              plist=plistlib.loads(app.read(root+'Info.plist'))
+              assert plist['CFBundleShortVersionString']=='0.6.145' and plist['CFBundleVersion']=='614501'
+              assert app.testzip() is None
+              assert b'accountTints:true' in source.read('webshade-mail/dist/appearance.js')
+              assert b'Accountkleuren tonen' in source.read('webshade-mail/dist/appearance.js')
+              assert b'accountTints' in source.read('webshade-mail/server/profile-runtime.mjs')
+              files=[name.removeprefix('webshade-mail/') for name in source.namelist() if name.startswith(('webshade-mail/dist/', 'webshade-mail/server/')) and not name.endswith('/')]
+              assert len(files)==228
+              assert b'function checkMailDns(' in source.read('webshade-mail/dist/app.js')
+              assert b'function createMailDns(' in source.read('webshade-mail/server/mail-dns.mjs')
+              assert b'function replyRecipients(' in source.read('webshade-mail/dist/app.js')
+              assert b'const replyTo = replyAddresses(parsed, item.envelope, from);' in source.read('webshade-mail/server/mail.mjs')
+              assert b'function showMessageImages(' in source.read('webshade-mail/dist/app.js')
+              assert b'.list-head.has-account' in source.read('webshade-mail/dist/appearance-theme.css')
+              assert b'webshade-show-images' in source.read('webshade-mail/dist/reader-frame-size.js')
+              assert {'dist/mobile-mail.css','dist/address-book.js','dist/app.js','dist/notes-ui.js','dist/calendar-ui.js','server/sync-manager.mjs'}.issubset(files)
+              for path in files+['package.json']:
+                  assert app.read(root+'Resources/mail/'+path)==source.read('webshade-mail/'+path),path
+              print(f'{len(files)} bestanden vergeleken met het uitgebrachte bronpakket')
+          PY
+          rm SHA256-macOS-zip.txt SHA256-macOS.txt
+      - name: Maak de release klaar en vergelijk alle bestanden met GitHub
+        working-directory: files
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.6.144
+          release_api="repos/$GH_REPO/releases"
+          id=$(gh api "$release_api?per_page=50" | jq -r --arg tag "$TAG" '[.[]|select(.tag_name==$tag)] | if length==0 then empty elif length==1 then .[0].id else error("Meer dan één release met dezelfde tag") end')
+          if [[ -z "$id" ]]; then
+            id=$(gh api -X POST "$release_api" -f tag_name="$TAG" -f name='Webshade Mail 0.6.145' -f target_commitish="$SOURCE_SHA" -F draft=true -F prerelease=false -f body="$(cat ../publish/notes0145.md)" --jq .id)
+            sleep 4
+          fi
+          [[ $id =~ ^[0-9]+$ ]]
+          echo "Concept $id"
+          gh api "repos/$GH_REPO/releases/$id" | jq -e --arg sha "$SOURCE_SHA" '.tag_name=="v0.6.145" and .draft and .prerelease==false and .target_commitish==$sha and .name=="Webshade Mail 0.6.145"'
+          for file in Webshade-Mail-0.6.145-Android.apk Webshade-Mail-Setup-0.6.145-x64.msi Webshade-Mail-ChromeOS-0.6.145.zip webshade-mail-0.6.145.zip SHA256SUMS.txt Webshade-Mail-0.6.145-macOS-universal-preview.1.dmg Webshade-Mail-0.6.145-macOS-universal-preview.1.zip SHA256SUMS-macOS-0.6.145.txt; do
+            want="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            if ! gh api "repos/$GH_REPO/releases/$id" | jq -e --arg name "$file" 'any(.assets[]; .name==$name)' >/dev/null; then
+              gh release upload "$TAG" "$file" || echo "Controleer na de onderbroken verbinding of GitHub $file ontving"
+            fi
+            ok=no
+            for wait in {1..10}; do
+              if gh api "repos/$GH_REPO/releases/$id" | jq -e --arg name "$file" --arg digest "$want" 'any(.assets[]; .name==$name and .digest==$digest and .state=="uploaded")'; then
+                ok=yes
+                break
+              fi
+              sleep 3
+            done
+            test "$ok" = yes
+          done
+          gh api "repos/$GH_REPO/releases/$id" | jq -e '.draft and .prerelease==false and (.assets|length)==8'
+          echo "RELEASE_ID=$id" >> "$GITHUB_ENV"
+      - name: Publiceer als nieuwste reguliere release
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.6.144
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SOURCE_SHA"
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE_SHA"
+          gh api -X PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -f target_commitish="$SOURCE_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat publish/notes0145.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
+          sleep 5
+          gh api "repos/$GH_REPO/releases/latest" --jq '{html_url,tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size,browser_download_url}]}'
+          gh api "repos/$GH_REPO/releases/latest" | jq -e '.tag_name=="v0.6.145" and .draft==false and .prerelease==false and (.assets|length)==8'
