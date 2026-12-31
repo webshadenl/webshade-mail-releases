@@ -1,0 +1,717 @@
+diff --git a/README.md b/README.md
+index d5dafc7..722de51 100644
+--- a/README.md
++++ b/README.md
+@@ -24,10 +24,24 @@ Bij E-mail opstellen staat **Bewerkbare kopie** standaard aan. Webshade-Notitie.
+ 
+ **Lokale phishingcontrole** vergelijkt zichtbaar uitgeschreven linkdomeinen met hun bestemming, controleert op verzoeken om geheime codes, tijdsdruk en risicovolle bijlagetypen. Bij waarschuwingen is een extra bevestiging nodig in het leesvenster voor een weblink, externe afbeeldingen of het downloaden van een bijlage. De controle volgt geen omleidingen en is geen malware- of virusscan.
+ 
+-**Afzendercontrole** toont afwijkende antwoordadressen, spamindicaties en de uitslagen van SPF, DKIM en DMARC bij ontvangst. Open het schildje bij het bericht om de details te bekijken. Een ontbrekende uitslag betekent dat er onvoldoende informatie is. Uitslagen met het label *onbevestigd* komen uit berichtkoppen waarvan de herkomst niet vaststaat. Ze tellen niet mee voor het schildje. Een groen schild bevestigt alleen het afzenderdomein. Onder Instellingen → E-mail → E-mailcontrole kies je wanneer de lijst een schildje toont.
++**Afzendercontrole** toont afwijkende antwoordadressen, spamindicaties en de uitslagen van SPF, DKIM en DMARC bij ontvangst. Open het schildje bij het bericht om de details te bekijken. Een ontbrekende uitslag betekent dat er onvoldoende informatie is. Uitslagen met het label *onbevestigd* komen uit berichtkoppen waarvan de herkomst niet vaststaat. Ze tellen niet mee voor het schildje. Een groen schild bevestigt het afzenderdomein of het interne afzenderadres. Onder Instellingen → E-mail → E-mailcontrole kies je wanneer de lijst een schildje toont.
+ 
+ **Vertrouwde ontvangende mailserver** vind je onder Instellingen → E-mail → E-mailcontrole. Kies **Alle berichten** om groene en grijze schildjes in de lijst te tonen. Kies je IMAP-account en vul uitsluitend de door je beheerder bevestigde authserv-id in. De server moet zelf de controles uitvoeren en vervalste uitslagen met zijn eigen naam verwijderen. Neem geen naam over uit een onbekend bericht. De keuze geldt alleen voor dit account en vervalt bij het wisselen van mailserver of gebruikersnaam. Bij Gmail en door de beheerder ingestelde servers staat de keuze vast. Na een wijziging kun je oudere mail via **DNS controleren** opnieuw beoordelen. Met **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server.
+ 
++**Interne mail herkennen**
++
++Webshade Mail herkent bij IMAP ook lokale bezorging tussen verschillende klantdomeinen op dezelfde mailserver. Tik op het schildje en kijk bij **Controle bij ontvangst**. Voor een ouder bericht kun je via **DNS controleren** de berichtkoppen opnieuw ophalen.
++
++- **Grijs** betekent bij een interne route dat de server het afzenderadres onvoldoende heeft bevestigd. Een SMTP-login of een bekend adres alleen is onvoldoende.
++- **Groen** met **Interne afzender bevestigd** betekent dat de vertrouwde server het volledige adres van de SMTP-login bevestigt en dat dit overeenkomt met de afzender. De gewone controle via DMARC blijft daarnaast werken.
++- **Oranje** waarschuwt voor een afwijkend inlog- of retouradres. Dit kan bijvoorbeeld een alias zijn. Waarschuwingen voor phishing, verdachte links en bijlagen blijven voorrang houden.
++
++Kies onder **Instellingen → E-mail → E-mailcontrole** het ontvangende IMAP-account. Vul alleen de door de beheerder bevestigde servernaam in. De server moet zelf de uitslag toevoegen en vervalste uitslagen verwijderen. Kies **Alle berichten** om ook groene en grijze schildjes in de lijst te zien.
++
++**Voor de mailbeheerder**
++
++De app herkent een lokale LMTP-aflevering direct na een beveiligde SMTP-aanmelding (ESMTPSA) op dezelfde server. Voor interne bevestiging moet deze server ook de ingestelde authserv-id zijn. Een voorbeeld van de vereiste berichtkop voor afzender `naam@klant.example` is `Authentication-Results: mx.example.org; auth=pass smtp.auth=naam@klant.example`. Gebruik uitsluitend de door de server geverifieerde inlogidentiteit. Verwijder binnenkomende claims met de eigen servernaam ook bij lokale inzendingen. Controleer met een testbericht dat de server de juiste waarde doorgeeft. De app bewaart de controle-uitkomst zonder de bezorgroute of een apart inlogadres op te slaan. De controle zegt niets over de bedoeling van de afzender.
++
+ **Merkherkenning** vergelijkt lokaal de afzendernaam met bekende maildomeinen van PostNL, DHL, UPS, Belastingdienst, DigiD en banken. Een afwijkend domein geeft een oranje waarschuwing. Een extra aanwijzing, zoals een onderwerp over inklaringskosten, een bankpas of inloggen, geeft rood. Dit werkt ook bij eerder opgeslagen berichten en wanneer SPF, DKIM en DMARC voor een ander domein zijn geslaagd. Alleen een merknaam in het onderwerp is onvoldoende. Een overeenkomst geeft nooit automatisch groen.
+ 
+ De lijst omvat ABN AMRO, ING, Rabobank, ASN Bank, SNS, RegioBank, de Volksbank, Triodos, bunq, Knab, Van Lanschot Kempen, NIBC, Nationale-Nederlanden, Brand New Day, Ayvens Bank (ook LeasePlan Bank), Argenta, DHB Bank, GarantiBank, BNG Bank, NWB Bank, De Nederlandsche Bank, Handelsbanken, Santander, Openbank en Revolut. De lijst is niet uitputtend. Externe dienstverleners kunnen andere domeinen gebruiken. Controleer twijfelgevallen via de officiële app of een onafhankelijk gevonden contactadres.
+diff --git a/dist/app.js b/dist/app.js
+index 95bca75..46e9626 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2390,6 +2390,7 @@
+   }
+   const checkLabels={unknown:'Afzenderdomein niet bevestigd',aligned:'Afzenderdomein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
+   const checkReasons={
++    internalMismatch:'De SMTP-login of het retouradres bij interne verzending wijkt af van het afzenderadres. Controleer bij twijfel of dit een geldig alias is.',
+     brandMismatch:'Mogelijke phishing. De afzendernaam en het e-maildomein passen niet bij elkaar.',
+     brandAction:'Het onderwerp gaat ook over geld, toegang of een actie die je zou moeten uitvoeren. Gebruik de officiële app of open zelf de website. Klik niet op links in dit bericht.',
+     identityMismatch:'Mogelijke phishing. De afzender noemt een Nederlandse organisatie of instantie en schrijft over een regeling of betaling. Het onbekende cijferadres heeft geen herkenbare relatie met de naam. Controleer dit via de officiële website.',
+@@ -2414,7 +2415,7 @@
+   function activeSenderCheck(m){
+     const c=m?.senderCheck;
+     if(!c?.receiverRevision||c.receiverRevision===account(sourceId(m))?.receiver?.revision)return c;
+-    const issues=c.issues.filter(k=>k!=='dmarc'&&k!=='both');
++    const issues=c.issues.filter(k=>k!=='dmarc'&&k!=='both'&&k!=='internalMismatch');
+     const level=issues.some(k=>k!=='reply')?(c.level==='high'?'high':'warning'):issues.length?'notice':'unknown';
+     return {level,issues,authReason:'changed',replyAddress:c.replyAddress};
+   }
+@@ -2429,8 +2430,14 @@
+        c.spf==='pass'&&c.dkim==='pass'&&c.dmarc==='pass'&&(m.replyTo?.length??1)===1&&c.multipleReplies!==true)return 'aligned';
+     return Object.hasOwn(checkLabels,level)?level:'unknown';
+   }
++  function checkTitle(m,level){
++    const internal=activeSenderCheck(m)?.internal;
++    if(level==='aligned'&&internal==='verified')return 'Interne afzender bevestigd';
++    if(level==='unknown'&&internal)return 'Interne mail · afzender niet bevestigd';
++    return checkLabels[level];
++  }
+   function shield(m,inList=false){
+-    const level=checkLevel(m),label=checkLabels[level];
++    const level=checkLevel(m),label=checkTitle(m,level);
+     const visible=!inList&&['notice','warning','high'].includes(level);
+     const description='E-mailcontrole · '+label+' · Bekijk details';
+     if(inList&&(senderShields==='hidden'||(senderShields==='warnings'&&!['high','warning','notice'].includes(level))))return '';
+@@ -2455,8 +2462,17 @@
+   function receiverSummary(c,m){
+     const owner=account(sourceId(m)),receiver=owner?.receiver;
+     const manual=receiver?.mode==='manual';
+-    const reasonForColor=checkLevel(m)==='aligned'?'DMARC en ten minste één van SPF en DKIM zijn geslaagd bij een vertrouwde server. Dit bevestigt alleen het domein.':
++    const internal={
++      trace:'De berichtkop wijst op een SMTP-aanmelding en lokale aflevering op dezelfde server. De login is niet aan het afzenderadres gekoppeld.',
++      verified:'De vertrouwde mailserver bevestigt dat de SMTP-login overeenkomt met het volledige afzenderadres.',
++      mismatch:'Het bericht is lokaal afgeleverd. De adressen komen niet overeen.',
++      unclear:'De berichtkop wijst op interne mail. De server geeft geen eenduidige bevestiging van het afzenderadres.'
++    }[c.internal];
++    const reasonForColor=checkLevel(m)==='aligned'&&c.internal==='verified'?'':
++      checkLevel(m)==='aligned'?'DMARC en ten minste één van SPF en DKIM zijn geslaagd bij een vertrouwde server. Dit bevestigt alleen het domein.':
+       ['warning','high','notice'].includes(checkLevel(m))?'De aandachtspunten hierboven bepalen de kleur, ook als controles slagen.':
++      internal&&manual&&!receiver.id?'Voor dit account is geen vertrouwde server ingesteld. Kijk bij Instellingen → E-mail → E-mailcontrole.':
++      internal?'Voor groen ontbreekt een bevestigde interne identiteit of een volledige domeincontrole.':
+       c.authReason==='untrusted'&&manual&&!receiver.id?'Voor dit account is geen vertrouwde server ingesteld. Kijk bij Instellingen → E-mail → E-mailcontrole.':
+       c.authReason==='untrusted'&&receiver?.id?'De uitslag kon niet aan de vertrouwde server '+receiver.id+' worden gekoppeld.':
+       c.dmarc!=='pass'?'Voor groen ontbreekt een bevestigde, geslaagde DMARC-controle.':'Voor groen moet ook SPF of DKIM bevestigd zijn.';
+@@ -2470,11 +2486,12 @@
+       return `<dt>${key.toUpperCase()}</dt><dd>${text}</dd>`;
+     }).join('');
+     return `<section class="auth-section"><h4>Controle bij ontvangst</h4>
++      ${internal?'<p><strong>Interne mail</strong></p><p>'+esc(internal)+'</p>':''}
+       ${trusted||reported?`<dl>${rows}</dl>`:''}
+-      ${reason?`<p>${esc(reason)}</p>`:''}
+-      <p>${esc(reasonForColor)}</p>
++      ${reason&&(!internal||trusted||reported||['ambiguous','invalid'].includes(c.authReason))?`<p>${esc(reason)}</p>`:''}
++      ${reasonForColor?`<p>${esc(reasonForColor)}</p>`:''}
+       ${checkLevel(m)==='aligned'&&senderShields!=='all'?'<p>Groen is verborgen in de lijst. Kies bij E-mailcontrole voor Alle berichten.</p>':''}
+-      ${!trusted&&!reported?'<p class="help-subtle">Geen uitslag voor SPF, DKIM en DMARC betekent niet dat de controles zijn mislukt.</p>':''}</section>`;
++      ${!internal&&!trusted&&!reported?'<p class="help-subtle">Geen uitslag voor SPF, DKIM en DMARC betekent niet dat de controles zijn mislukt.</p>':''}</section>`;
+   }
+   function dnsSummary(dns){
+     const statuses={found:'Record gevonden',missing:'Geen record gevonden',invalid:'Ongeldig record',multiple:'Meerdere records',revoked:'Sleutel ingetrokken',error:'Opvragen mislukt',unavailable:'Niet beschikbaar'};
+@@ -2554,7 +2571,7 @@
+     const reply=(m.replyTo||[]).map(x=>x.address).join(', ');
+     const spam=c.issues?.includes('junk')?'Spamvlag in mailbox':c.issues?.includes('spam')?'Spamheader gevonden':'Geen spammarkering bekend';
+     modal('E-mailcontrole',`<div class="modal-body auth-details auth-message">
+-      <h3 class="auth-${checkLevel(m)}">${checkLabels[checkLevel(m)]}</h3>
++      <h3 class="auth-${checkLevel(m)}">${checkTitle(m,checkLevel(m))}</h3>
+       ${reasons.length?'<ul>'+reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':''}
+       ${m.contentCheck?.shown?`<p>Getoond domein <bdi>${esc(m.contentCheck.shown)}</bdi><br>Bestemming <bdi>${esc(m.contentCheck.actual)}</bdi></p>`:''}
+       <p>${m.contentCheck?'Tekst, linkadressen en bijlagekenmerken lokaal beoordeeld. Geen virusscan.':'De inhoud is nog niet beoordeeld. Open het bericht voor de inhoudscontrole.'}</p>
+@@ -3421,8 +3438,9 @@
+       <label class="field">Schildjes in de berichtenlijst<select id="sender-shields">
+         ${[['warnings','Alleen bij aandachtspunten'],['all','Alle berichten'],['hidden','Verbergen']].map(([key,title])=>`<option value="${key}"${senderShields===key?' selected':''}>${title}</option>`).join('')}
+       </select></label>
+-      <p>Kies <strong>Alle berichten</strong> om ook groene en grijze schildjes te zien. Groen bevestigt het afzenderdomein. Waarschuwingen hebben altijd voorrang.</p>
++      <p>Kies <strong>Alle berichten</strong> om ook groene en grijze schildjes te zien. Groen bevestigt het afzenderdomein of het interne afzenderadres. Waarschuwingen hebben altijd voorrang.</p>
+       ${receiverPanel()}
++      <p>Bij interne mail kan de vertrouwde server ook het adres van de SMTP-login bevestigen. Dat adres moet gelijk zijn aan het afzenderadres. Alleen lokale aflevering is onvoldoende voor groen.</p>
+       <p>Webshade Mail vergelijkt de afzendernaam van PostNL, DHL, UPS, de Belastingdienst, DigiD en een selectie banken met bekende maildomeinen. Een afwijking geeft een waarschuwing. Gaat het onderwerp ook over bijvoorbeeld betalen of inloggen, dan zie je Hoog risico. Een passend domein bewijst op zichzelf niets.</p>
+       <p>Tik op het schildje bij een bericht om de afzender, het antwoordadres en de uitslagen van SPF, DKIM en DMARC te bekijken. Onbevestigde meldingen tellen niet mee voor het schildje.</p>
+       <p>Met <strong>DNS controleren</strong> lees je de berichtkoppen opnieuw en vraag je de actuele domeininstellingen op. Alleen bij deze actie ontvangt de DNS-server domeinnamen en DKIM-selectors. De inhoud van je e-mail blijft privé.</p>
+@@ -3443,7 +3461,7 @@
+     if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.146')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.147')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3472,7 +3490,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.146.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.147.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3498,7 +3516,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.146.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.147.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index d6bcf18..fcc9a97 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.146'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.147'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index 82c3ba9..ca9e2df 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.146"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.147"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.146">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.147">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.146">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.147">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+-  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.146">
++  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.147">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.147">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.146">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.147">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.146">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.147">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.146">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.146">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.147">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.147">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.147">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.147">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.147">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.147">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.147">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.147">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -122,50 +122,50 @@
+     <script data-feature="demo" data-src="/demo.js"></script>
+     <script data-feature="dates" data-src="/calendar-core.js"></script>
+     <script data-feature="calendar" data-src="/calendar-layout.js"></script>
+-    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.146"></script>
+-    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.146"></script>
+-    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.146"></script>
++    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.147"></script>
++    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.147"></script>
++    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.147"></script>
+     <script data-feature="notes" data-src="/notes-ui.js"></script>
+     <script data-feature="qr-export" data-src="/vendor/qrcode.js"></script>
+     <script data-feature="qr-import" data-src="/vendor/jsQR.js"></script>
+   </template>
+-  <script src="/startup.js?ui=0.6.146"></script>
++  <script src="/startup.js?ui=0.6.147"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.146"></script>
++  <script src="/appearance.js?ui=0.6.147"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.146"></script>
++  <script src="/android-bridge.js?ui=0.6.147"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/message-order.js"></script>
+-  <script src="/all-inboxes.js?ui=0.6.146"></script>
+-  <script src="/todo.js?ui=0.6.146"></script>
++  <script src="/all-inboxes.js?ui=0.6.147"></script>
++  <script src="/todo.js?ui=0.6.147"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.146"></script>
++  <script src="/profile-ui.js?ui=0.6.147"></script>
+   <script src="/update-ui.js"></script>
+-  <script src="/list-cache.js?ui=0.6.146"></script>
++  <script src="/list-cache.js?ui=0.6.147"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.146"></script>
++  <script src="/reader-html.js?ui=0.6.147"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.146"></script>
++  <script src="/message-menu.js?ui=0.6.147"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.146"></script>
+-  <script src="/rich-format.js?ui=0.6.146"></script>
+-  <script src="/compose-format.js?ui=0.6.146"></script>
+-  <script src="/server-forms.js?ui=0.6.146"></script>
+-  <script src="/mail-services.js?ui=0.6.146"></script>
++  <script src="/local-fonts.js?ui=0.6.147"></script>
++  <script src="/rich-format.js?ui=0.6.147"></script>
++  <script src="/compose-format.js?ui=0.6.147"></script>
++  <script src="/server-forms.js?ui=0.6.147"></script>
++  <script src="/mail-services.js?ui=0.6.147"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.146">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.147">
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.146"></script>
++  <script src="/app.js?ui=0.6.147"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 9ce5eab..95ee9dc 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.146.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.147.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index 1febf11..c4d6bf9 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.146';
++const CACHE = 'webshade-mail-shell-0.6.147';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.146' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.147' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index c1be35d..64a5cb0 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.146",
++  "version": "0.6.147",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.146",
++      "version": "0.6.147",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 8e13747..ad7675a 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.146",
++  "version": "0.6.147",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 1b8d26b..1e93f3c 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.146 voor Windows 10 en 11 x64
++Webshade Mail 0.6.147 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.146-x64.msi
++Webshade-Mail-Setup-0.6.147-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 2a7aff5..bb98e30 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.146.0")]
++[assembly: AssemblyVersion("0.6.147.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/packaging/windows/WinUI/README.md b/packaging/windows/WinUI/README.md
+index 59a2d6a..121fb9c 100644
+--- a/packaging/windows/WinUI/README.md
++++ b/packaging/windows/WinUI/README.md
+@@ -1,4 +1,4 @@
+-# WinUI 3 / WebView2 – Windows-kandidaat 0.6.146
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.147
+ 
+ De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
+ De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
+diff --git a/packaging/windows/WinUI/WebshadeMail.csproj b/packaging/windows/WinUI/WebshadeMail.csproj
+index db068f3..0f51e6c 100644
+--- a/packaging/windows/WinUI/WebshadeMail.csproj
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -16,7 +16,7 @@
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+     <AssemblyName>WebshadeMail</AssemblyName>
+     <RootNamespace>WebshadeMail</RootNamespace>
+-    <Version>0.6.146</Version>
++    <Version>0.6.147</Version>
+     <Nullable>enable</Nullable>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
+index 8495bf4..6df2637 100644
+--- a/scripts/test-receiver.py
++++ b/scripts/test-receiver.py
+@@ -9,10 +9,12 @@ gmail.update(provider='gmail',receiver=dict(mode='gmail',id='mx.google.com'))
+ api=source['API']
+ path='/api/accounts/werk/messages'
+ msgs=[]
+-for uid,issues in [(3,['brandMismatch','brandAction']),(2,['identityMismatch']),(1,[])]:
++for uid,issues in [(5,[]),(4,[]),(3,['brandMismatch','brandAction']),(2,['identityMismatch']),(1,[])]:
+     m=dict(uid=uid,folder='INBOX',uidValidity='11',seen=True,subject='Test',date='2026-12-30T12:00:00Z',
+            senderCheck=dict(level='aligned',issues=[],spf='pass',dmarc='pass',dkim='pass'),correspondence=dict(issues=issues))
+     m['from']=[dict(address='info@example.org')]
++    if uid in (4,5):
++        m['senderCheck']=dict(level='aligned' if uid==4 else 'unknown',issues=[],internal='verified' if uid==4 else 'trace',authReason='incomplete')
+     if uid==3:
+         m['correspondence']['brand']='DHL'
+         m['from'][0]['name']='DHL'
+@@ -53,7 +55,15 @@ with sync_playwright() as pw:
+         expect(p.locator('#receiver-status')).to_contain_text('ingetrokken')
+         assert [x['id'] for x in calls]==['mx.example.org','']
+         p.locator('#modal [data-action=close-modal]').click()
+-        expect(p.locator('#mail-items .auth-aligned')).to_be_visible()
++        expect(p.locator('#mail-items .auth-aligned')).to_have_count(2)
++        p.locator('#mail-items .auth-unknown').click()
++        expect(p.locator('#modal')).to_contain_text('Interne mail · afzender niet bevestigd')
++        expect(p.locator('#modal')).to_contain_text('lokale aflevering')
++        p.locator('#modal [data-action=close-modal]').click()
++        p.locator('#mail-items [title*="Interne afzender bevestigd"]').click()
++        expect(p.locator('#modal')).to_contain_text('De vertrouwde mailserver bevestigt')
++        expect(p.locator('#modal')).not_to_contain_text('Voor groen ontbreekt')
++        p.locator('#modal [data-action=close-modal]').click()
+         p.locator('#mail-items .auth-warning').click()
+         expect(p.locator('#modal')).to_contain_text('Mogelijke phishing')
+         p.locator('#modal [data-action=close-modal]').click()
+diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
+index e1f311c..38fa151 100644
+--- a/scripts/test-windows-migration.py
++++ b/scripts/test-windows-migration.py
+@@ -19,7 +19,7 @@ def configure(page, host=None):
+     page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+     def api(r):
+         path=r.request.url.split('/api/')[1]
+-        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.146'))
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.147'))
+         r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
+     page.route('**/api/**',api)
+     return page
+diff --git a/server/mail-auth.mjs b/server/mail-auth.mjs
+index a08815f..f78ecec 100644
+--- a/server/mail-auth.mjs
++++ b/server/mail-auth.mjs
+@@ -6,12 +6,13 @@ import {getDomain} from 'tldts';
+ 
+ const checkHeaders=['From','Authentication-Results','Received','Received-SPF','X-Spam-Status','X-Spam-Flag','X-Spam-Score'];
+ const googleHosts=new Set(['imap.gmail.com','imap.googlemail.com']);
+-export function senderHeaders(host){
+-  // Only Gmail needs the forwarding trace. Received-SPF is diagnostic only.
++export function senderHeaders(host,trace=false){
++  // Limit bulk trace retrieval to Gmail and configured receivers.
++  if(trace&&!googleHosts.has(domain(host)))return [...checkHeaders,'Return-Path'];
+   const omit=googleHosts.has(domain(host))?'Received-SPF':'Received';
+   return checkHeaders.filter(key=>key!==omit);
+ }
+-const names=new Set(checkHeaders.map(h=>h.toLowerCase()));
++const names=new Set([...checkHeaders,'Return-Path'].map(h=>h.toLowerCase()));
+ function fields(input){
+   if(!input)return [];
+   if(input.length>65536)return null;
+@@ -79,24 +80,28 @@ export function receiverId(value){
+ export function receiverSettings(account){
+   const host=domain(account?.imap?.host);
+   if(googleHosts.has(host)||account?.provider==='gmail')return {mode:'gmail',id:'mx.google.com'};
+-  if(gateways.has(host))return {mode:'managed',id:gateways.get(host)};
++  if(gateways.has(host))return {mode:'managed',id:gateways.get(host),revision:'managed:'+host+'='+gateways.get(host)};
+   const saved=account?.receiverTrust;
+   const id=saved?.host===account?.imap?.host&&saved?.revision?receiverId(saved.id):'';
+   return {mode:'manual',id,...(id?{revision:saved.revision}:{})};
+ }
+ export function accountCheck(account,input){
+   const settings=receiverSettings(account);
+-  if(settings.mode!=='manual'||!settings.id)return checkSender(input);
++  if(settings.mode!=='manual'||!settings.id){
++    const check=checkSender(input);
++    if(settings.mode==='managed'&&check.internal)check.receiverRevision=settings.revision;
++    return check;
++  }
+   const check=checkSender(input,new Map([[domain(account.imap.host),settings.id]]));
+-  if(check.spf||check.dkim||check.dmarc)check.receiverRevision=account.receiverTrust.revision;
++  if(check.internal||check.spf||check.dkim||check.dmarc)check.receiverRevision=account.receiverTrust.revision;
+   return check;
+ }
+ // Invalidate only the receiver's verdicts. Keep independent sender, spam
+ // and reply warnings, even if an old sync finishes after a settings change.
+ export function currentCheck(account,check){
+-  if(!check?.receiverRevision||check.receiverRevision===account?.receiverTrust?.revision&&receiverSettings(account).mode==='manual'&&receiverSettings(account).id)return check;
+-  const {receiverRevision,spf,dkim,dmarc,...rest}=check;
+-  const issues=check.issues.filter(k=>k!=='dmarc'&&k!=='both');
++  if(!check?.receiverRevision||check.receiverRevision===receiverSettings(account).revision)return check;
++  const {receiverRevision,spf,dkim,dmarc,internal,...rest}=check;
++  const issues=check.issues.filter(k=>k!=='dmarc'&&k!=='both'&&k!=='internalMismatch');
+   const risk=issues.some(k=>k!=='reply');
+   const level=risk?(issues.length>1&&issues.some(k=>k==='display'||k==='hidden')?'high':'warning'):issues.length?'notice':'unknown';
+   return {...rest,issues,level,authReason:'changed'};
+@@ -104,7 +109,7 @@ export function currentCheck(account,check){
+ 
+ // Remove comments and mask quoted strings *before* separating methods.
+ // In particular, text in reason="..." cannot supply another verdict.
+-function unquote(value){
++function unquote(value,preserveCase=false){
+   if(!value||value.length>16384)return null;
+   let clean='',depth=0,quote=false,escape=false;
+   for(const c of value){
+@@ -116,7 +121,7 @@ function unquote(value){
+     if(c===')'){if(!depth)return null;depth--;continue;}
+     if(!depth)clean+=c;
+   }
+-  return depth||quote||escape?null:clean.toLowerCase();
++  return depth||quote||escape?null:preserveCase?clean:clean.toLowerCase();
+ }
+ 
+ function gmailDelivery(rows,auth){
+@@ -222,6 +227,53 @@ function receiver(host,rows,policy,sender){
+   if(!trusted)return {reported:checks,authReason:authReason==='invalid'?'invalid':'untrusted'};
+   return authReason?{...checks,authReason}:checks;
+ }
++// Received describes a route, never an identity. Only inspect the newest
++// delivery and its immediate predecessor. Never search old hops for a pass.
++function internalDelivery(rows,peer,issuer,address,checks){
++  if(googleHosts.has(peer)||!address)return;
++  const hops=rows.filter(([name])=>name==='received');
++  if(hops.length<2)return;
++  const delivery=unquote(hops[0][1])?.match(/^from\s+(\S+)\s+by\s+(\S+)\s+with\s+lmtps?a?\b/);
++  const submission=unquote(hops[1][1])?.match(/^from\s+\S+\s+by\s+(\S+)\s+with\s+esmtpsa\b/);
++  if(!delivery||!submission||!receiverId(delivery[1])||
++     delivery[1]!==delivery[2]||submission[1]!==delivery[2])return;
++  if(!issuer||issuer!==delivery[2])return 'trace';
++  if(['invalid','ambiguous'].includes(checks.authReason))return 'unclear';
++
++  // Accept one receiver-authored AUTH verdict only. Keep the local part
++  // literal. Never substitute MAIL FROM, a display name or a DNS match.
++  const methods=[];
++  for(const [key,value] of rows){
++    if(key!=='authentication-results')continue;
++    const parts=unquote(value,true)?.split(';');
++    if(!parts||parts.shift().trim().toLowerCase().replace(/\s+1$/,'')!==issuer)continue;
++    for(const part of parts)if(/^\s*auth\b/i.test(part))methods.push(part.trim());
++  }
++  if(!methods.length)return 'trace';
++  if(methods.length!==1)return 'unclear';
++  const proof=/^auth\s*=\s*pass\s+smtp\.auth\s*=\s*([^\s]+)(?:\s+smtp\.mailfrom\s*=\s*([^\s]+))?$/i.exec(methods[0]);
++  if(!proof)return 'unclear';
++  const canonical=value=>{
++    const m=/^([A-Za-z0-9_+%-]+(?:\.[A-Za-z0-9_+%-]+)*)@([A-Za-z0-9.-]+)$/.exec(value);
++    return m&&m[1].length<=64&&receiverId(m[2])?m[1]+'@'+receiverId(m[2]):'';
++  };
++  const expected=canonical(address),login=canonical(proof[1]);
++  if(!expected||!login)return 'unclear';
++  if(login!==expected||proof[2]&&canonical(proof[2])!==expected)return 'mismatch';
++  const from=rows.find(([key])=>key==='from')?.[1]||'';
++  const visible=/^[^<>,;@]*<([^<>]+)>$/.exec(from)?.[1]||from;
++  if(canonical(visible)!==expected)return 'unclear';
++  for(const [key,value] of rows){
++    if(key==='return-path'&&canonical(/^<([^<>]+)>$/.exec(value)?.[1])!==expected)return 'mismatch';
++  }
++  for(const [,hop] of hops.slice(0,2)){
++    const envelopes=[...hop.matchAll(/\(envelope-from\s+<([^<>]*)>\)/gi)];
++    if(envelopes.some(m=>canonical(m[1])!==expected))return 'mismatch';
++  }
++  if(['spf','dkim','dmarc'].some(key=>['fail','softfail','permerror','temperror','policy'].includes(checks[key])))return 'unclear';
++  return 'verified';
++}
++
+ export function checkSender({host,from=[],reply=[],headers,flags},policy=gateways){
+   const parsed=fields(headers),rows=parsed||[],values=key=>rows.filter(([k])=>k===key).map(([,v])=>v);
+   const a=from[0]||{},sender=mailbox(a.address),issues=[];
+@@ -237,17 +289,22 @@ export function checkSender({host,from=[],reply=[],headers,flags},policy=gateway
+   const peer=domain(host);
+   const checks=!parsed||issues.includes('sender')?{authReason:'invalid'}:
+     values('from').length!==1?{authReason:'missing'}:receiver(peer,rows,policy,sender);
++  const internal=issues.includes('sender')||values('from').length!==1?undefined:
++    internalDelivery(rows,peer,policy.get(peer),a.address,checks);
++  if(internal)checks.internal=internal;
++  if(internal==='mismatch')issues.push('internalMismatch');
++  if(internal==='verified'&&(targets.length||reply.length>1)&&!issues.includes('reply'))issues.push('reply');
+   if(checks.dmarc==='fail')issues.push('dmarc');
+   else if(checks.dmarc!=='pass'&&checks.spf==='fail'&&checks.dkim==='fail')issues.push('both');
+   const flagged=[...(flags||[])].some(x=>/^\$junk$/i.test(x));
+   const spam=flagged||values('x-spam-flag').some(x=>/^yes$/i.test(x))||values('x-spam-status').some(x=>/^yes\b/i.test(x));
+   if(spam)issues.push(flagged?'junk':'spam');
+   const score=values('x-spam-score')[0]||values('x-spam-status')[0]?.match(/\bscore=(-?\d+(?:\.\d+)?)\b/i)?.[1];
+-  const risk=issues.some(x=>['display','hidden','sender','junk','spam','dmarc','both'].includes(x));
++  const risk=issues.some(x=>['display','hidden','sender','internalMismatch','junk','spam','dmarc','both'].includes(x));
+   const aligned=checks.authReason!=='invalid'&&checks.dmarc==='pass'&&(checks.dkim==='pass'||checks.spf==='pass');
+   const confirmed=aligned&&checks.spf==='pass'&&checks.dkim==='pass'&&
+     reply.length===1&&mailbox(different?.address)&&issues.length===1&&issues[0]==='reply';
+   const level=risk?(issues.length>1&&issues.some(x=>['display','hidden','dmarc'].includes(x))?'high':'warning'):
+-    confirmed?'aligned':issues.length?'notice':aligned?'aligned':'unknown';
++    confirmed?'aligned':issues.length?'notice':aligned||internal==='verified'?'aligned':'unknown';
+   return {level,issues,...checks,...(different&&reply.length>1?{multipleReplies:true}:{}),...(sharedDomain?{replyDomain:sharedDomain,...(reply.length===1?{replyAddress:targets[0].address.slice(0,320)}:{})}:{}),...(sender&&different?.address?{replyAddress:different.address.slice(0,320)}:{}),...(/^-?\d{1,4}(?:\.\d{1,3})?$/.test(score||'')?{score:Number(score)}:{})};
+ }
+diff --git a/server/mail.mjs b/server/mail.mjs
+index 34c6e05..4d0f1ee 100644
+--- a/server/mail.mjs
++++ b/server/mail.mjs
+@@ -1,6 +1,6 @@
+ import {fetchMessageParts} from './mail-parts.mjs';
+ import {scanContent} from './mail-risk.mjs';
+-import {senderHeaders,accountCheck} from './mail-auth.mjs';
++import {senderHeaders,accountCheck,receiverSettings} from './mail-auth.mjs';
+ import {responseFlags} from './response-status.mjs';
+ import {NEWSLETTERS} from '../dist/newsletter-rules.js';
+ import {followUpFields, writeFollowUp} from './follow-up.mjs';
+@@ -15,7 +15,7 @@ const MAX_SOURCE = 35 * 1024 * 1024;
+ const MAX_ATTACHMENTS = 20 * 1024 * 1024;
+ const MAX_HTML = 2 * 1024 * 1024;
+ const FETCH_SUMMARY = { uid: true, envelope: true, flags: true, bodyStructure: true, internalDate: true, size: true };
+-const fetchSummary=account=>({...FETCH_SUMMARY,headers:senderHeaders(account?.imap?.host)});
++const fetchSummary=(account,single=false)=>({...FETCH_SUMMARY,headers:senderHeaders(account?.imap?.host,single||!!receiverSettings(account).id)});
+ const SPECIAL_FOLDERS = {
+   inbox: ['\\Inbox'], sent: ['\\Sent'], archive: ['\\Archive', '\\All'],
+   trash: ['\\Trash'], junk: ['\\Junk'], drafts: ['\\Drafts'],
+@@ -247,7 +247,7 @@ function assertMailboxVersion(client, uidValidity) {
+   if (String(client.mailbox.uidValidity) !== String(uidValidity)) throw error('MAIL_MAILBOX_CHANGED', 'De map is op de mailserver gewijzigd. Vernieuw de berichtenlijst.', 409);
+ }
+ 
+-async function withMessage(account, options, operation, query = fetchSummary(account)) {
++async function withMessage(account, options, operation, query = fetchSummary(account,true)) {
+   const uid = validateUid(options.uid);
+   return withImap(account, async client => {
+     const path = await resolveFolder(client, account, options.folder);
+@@ -745,7 +745,7 @@ export async function getMessage(account, options) {
+ // Request-scoped only. Do not cache, log or return the raw headers to the UI.
+ // ImapFlow uses BODY.PEEK[HEADER.FIELDS ...] for an array of header names.
+ export async function getCheckHeaders(account, options) {
+-  const headers = [...new Set([...senderHeaders(account?.imap?.host),
++  const headers = [...new Set([...senderHeaders(account?.imap?.host,true),
+     'From', 'Authentication-Results', 'DKIM-Signature', 'Return-Path', 'Received-SPF'])];
+   return withMessage(account, {...options,readOnly:true}, (client, item, path) => {
+     assertMailboxVersion(client, options.uidValidity);
+diff --git a/test/mail-auth.test.mjs b/test/mail-auth.test.mjs
+index 873f996..ff12882 100644
+--- a/test/mail-auth.test.mjs
++++ b/test/mail-auth.test.mjs
+@@ -203,3 +203,56 @@ test('receiver trust is scoped, revocable and cannot create passes from a legacy
+   assert.equal(accountCheck(owner,{...input,headers:Buffer.from(input.headers.toString().replace(id,id+'.invalid'))}).level,'unknown');
+   for(const name of ['*.example.org','https://mx.example.org','127.0.0.1','mx.example.org;','mx..example',null])assert.equal(receiverId(name),'');
+ });
++
++import {riskLevel} from '../server/mail-risk.mjs';
++const localHost='imap.host.example',mx='mx.host.example';
++const localAccount={imap:{host:localHost},receiverTrust:{id:mx,host:localHost,revision:'local1'}};
++const lmtp='Received: from mx.host.example\r\n by mx.host.example with LMTP id private-id\r\n (envelope-from <info@winkel.example>) for <box@other.example>; Tue, 29 Dec 2026 10:00:00 +0100';
++const smtp='Received: from [192.0.2.3] (helo=client.example)\r\n by mx.host.example with esmtpsa (TLS1.2) tls (Exim 4.96)\r\n (envelope-from <info@winkel.example>) id private-id';
++const login='Authentication-Results: mx.host.example;\r\n auth=pass (plain) smtp.auth=info@winkel.example';
++function local(lines,extra={},account=localAccount){
++  return accountCheck(account,{host:localHost,from:[a],headers:Buffer.from([...lines,'From: Test <info@winkel.example>','',''].join('\r\n')),...extra});
++}
++test('internal IMAP: a local LMTP delivery with encrypted SMTP login alone stays grey',()=>{
++  assert.equal(senderHeaders(localHost,true).includes('Received'),true);
++  const c=local([lmtp,smtp]);
++  assert.equal(c.internal,'trace');
++  assert.equal(c.level,'unknown');
++  assert.equal(local([lmtp,smtp,login],{},{imap:{host:localHost}}).level,'unknown');
++  assert.equal(local([lmtp,smtp,login.replace(mx,'bad.example')]).level,'unknown');
++  assert.equal(local([lmtp,smtp,login.replace('smtp.auth','smtp.mailfrom')]).level,'unknown');
++});
++test('internal IMAP: exact receiver login, domain boundaries and revocation without trace storage',()=>{
++  const path='Return-Path: <info@winkel.example>';
++  const green=local([path,lmtp,path,login,smtp]);
++  assert.equal(green.level,'aligned');
++  assert.equal(green.internal,'verified');
++  assert.equal(green.dmarc,undefined);
++  assert.doesNotMatch(JSON.stringify(green),/@|192\.0|private-id/);
++  const revoked=currentCheck({imap:{host:localHost}},green);
++  assert.equal(revoked.level,'unknown');
++  assert.equal(revoked.internal,undefined);
++  assert.equal(local([lmtp,smtp,login.replace('info@','other@')]).level,'warning');
++  assert.equal(local([lmtp,smtp,login+'.evil']).level,'warning');
++  assert.equal(local([lmtp,smtp.replace('info@','other@'),login]).level,'warning');
++  assert.equal(local([path.replace('info@','other@'),lmtp,smtp,login]).level,'warning');
++});
++test('internal IMAP: spoofed and ambiguous evidence cannot verify a mailbox',()=>{
++  for(const lines of [[smtp,login],[lmtp,login],[smtp,lmtp,login],[lmtp,smtp,login,login],
++    [lmtp,smtp,login+' smtp.auth=other@winkel.example'],[lmtp,smtp,login+'; auth=fail'],
++    [lmtp,smtp,login.replace('auth=pass','auth=fail')],[lmtp,smtp,login.replace('auth=pass','auth=pass reason="test"')],
++    [lmtp,smtp,login,'From: info@winkel.example'],[lmtp,smtp,login+'; dmarc=pass header.from=other.example'],
++    [lmtp,smtp.replace('esmtpsa','esmtps'),smtp,login],[lmtp,smtp.replace(mx,mx+'.evil'),login],
++    [lmtp,smtp.replace('esmtpsa','esmtp (with esmtpsa)'),login],[lmtp,smtp,login.replace(mx,mx+'.evil')],
++    [lmtp,smtp,'Authentication-Results: mx.host.example; iprev=pass (auth=pass smtp.auth=info@winkel.example)']]){
++    assert.notEqual(local(lines).level,'aligned',lines.join(' '));
++  }
++});
++test('internal IMAP: warnings, DMARC failure and brand risks take priority',()=>{
++  const green=local([lmtp,smtp,login]);
++  assert.equal(local([lmtp,smtp,login+'; dmarc=fail header.from=winkel.example']).level,'warning');
++  assert.equal(local([lmtp,smtp,login],{flags:['$Junk']}).level,'warning');
++  assert.equal(local([lmtp,smtp,login],{reply:[{address:'other@winkel.example'}]}).level,'notice');
++  assert.equal(riskLevel({senderCheck:green,correspondence:{issues:['brandMismatch','brandAction']}}),'high');
++  assert.equal(riskLevel({senderCheck:green,contentCheck:{issues:['misleading']}}),'high');
++});
+diff --git a/test/mail-check-headers.test.mjs b/test/mail-check-headers.test.mjs
+index 204bdd4..aa154dd 100644
+--- a/test/mail-check-headers.test.mjs
++++ b/test/mail-check-headers.test.mjs
+@@ -46,7 +46,7 @@ test('a recheck uses a single read-only UID fetch with only selected headers and
+   const result=await getCheckHeaders(account,{...target,readOnly:false,headers:true,source:true});
+   assert.deepEqual(state.locks,[{path:'INBOX',options:{readOnly:true}}]);
+   assert.equal(state.releases,1);
+-  const headers=[...new Set([...senderHeaders(account.imap.host),'From','Authentication-Results','DKIM-Signature','Return-Path','Received-SPF'])];
++  const headers=[...new Set([...senderHeaders(account.imap.host,true),'From','Authentication-Results','DKIM-Signature','Return-Path','Received-SPF'])];
+   assert.deepEqual(state.queries,[{uid:7,query:{uid:true,envelope:true,flags:true,headers},options:{uid:true}}]);
+   assert.deepEqual(Object.keys(result).sort(),['from','headers','messageId','senderCheck']);
+   assert.deepEqual(result.from,state.item.envelope.from);
