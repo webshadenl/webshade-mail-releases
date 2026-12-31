@@ -226,6 +226,9 @@ jobs:
           fi
           test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE_SHA"
           gh api -X PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -f target_commitish="$SOURCE_SHA" -F draft=false -F prerelease=false -f make_latest=true -f body="$(cat publish/notes0145.md)" --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size}]}'
-          sleep 5
-          gh api "repos/$GH_REPO/releases/latest" --jq '{html_url,tag_name,draft,prerelease,assets:[.assets[]|{name,digest,size,browser_download_url}]}'
+          for attempt in {1..12}; do
+            sleep 5
+            if gh api "repos/$GH_REPO/releases/latest" | jq -e --arg tag "$TAG" '.tag_name==$tag and .draft==false and .prerelease==false and (.assets|length)==8' >/dev/null; then break; fi
+          done
+          gh api "repos/$GH_REPO/releases/latest" --jq '{html_url,tag_name,published_at,draft,prerelease,assets:[.assets[]|{name,digest,size,id,url,state,browser_download_url}]}'
           gh api "repos/$GH_REPO/releases/latest" | jq -e '.tag_name=="v0.6.145" and .draft==false and .prerelease==false and (.assets|length)==8'
