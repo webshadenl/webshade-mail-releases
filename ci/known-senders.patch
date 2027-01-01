@@ -44,7 +44,7 @@ index d8b6602..fabaef8 100644
      const c=activeSenderCheck(m),level=c?.level;
      const list=[...(m?.contentCheck?.issues||[]),...(m?.correspondence?.issues||[])];
 diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
-index 4d2020e..8fea694 100644
+index 4d2020e..dcd48c2 100644
 --- a/scripts/test-receiver.py
 +++ b/scripts/test-receiver.py
 @@ -39,7 +39,7 @@ with sync_playwright() as pw:
@@ -56,12 +56,13 @@ index 4d2020e..8fea694 100644
          p.set_default_timeout(6000)
          p.goto(source['ORIGIN'])
          p.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
-@@ -98,6 +98,18 @@ with sync_playwright() as pw:
-         assert 'Vergadertekst' in note.input_value()
-         form.locator('[data-calendar-dialog-action=close]').click()
-         expect(form).not_to_be_visible()
+@@ -85,8 +85,18 @@ with sync_playwright() as pw:
+         expect(p.locator('#modal')).to_contain_text('noemt zich DHL')
+         expect(p.locator('#modal')).to_contain_text('Klik niet op links')
+         p.locator('#modal [data-action=close-modal]').click()
+-        p.locator('#mail-items .mail-item[data-message]').filter(has=p.locator('.auth-known')).first.click()
+-        p.locator('#reader .message-content').wait_for()
 +        # While an internal message is open, Sent finishes syncing.
-+        if width==360:p.locator('#reader [data-action=back]').click()
 +        p.locator('#mail-items [data-message="5"]').click()
 +        expect(p.locator('#reader .auth-unknown')).to_be_visible()
 +        msgs[1]['correspondence']['source']='sent'
@@ -72,9 +73,10 @@ index 4d2020e..8fea694 100644
 +        expect(p.locator('#modal')).to_contain_text('Eerder naar gemaild')
 +        expect(p.locator('#modal')).to_contain_text('lokale aflevering')
 +        del msgs[1]['correspondence']['source']
-         p.context.close()
-         print(width,'receiver settings, shields and warning OK')
-     browser.close()
++        p.locator('#modal [data-action=close-modal]').click()
+         p.locator('#reader [data-action=message-more]').click()
+         p.locator('#modal [data-action=message-calendar]').click()
+         form=p.locator('dialog[open] [data-calendar-event-form]')
 diff --git a/server/correspondence.mjs b/server/correspondence.mjs
 index c4504ea..58197cd 100644
 --- a/server/correspondence.mjs
