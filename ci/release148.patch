@@ -1141,6 +1141,19 @@ index 01d9805..28bcced 100644
 +    assert.equal(h.calls.find(c=>c.method==='POST').path,'/api/accounts/b/calendar/events');
 +  }finally{h.controller.dispose();}
 +});
+diff --git a/test/list-navigation.test.mjs b/test/list-navigation.test.mjs
+index 5adf5c8..b426650 100644
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -514,7 +514,7 @@ test('compact-reader More keeps message actions and the layout icon sits next to
+   await clickReaderAction(h,'message-more');
+   const modal=h.nodes.get('modal');assert.equal(modal.open,true);
+   const actions=Array.from(modal.innerHTML.matchAll(/data-action="([^"]+)"/g),match=>match[1]);
+-  assert.deepEqual(actions,['close-modal','message-images','reply','reply-all','forward','message-archive','message-trash','message-unread','message-follow','message-watch','message-colors','message-star','message-test-rule']);
++  assert.deepEqual(actions,['close-modal','message-images','reply','reply-all','forward','message-calendar','message-archive','message-trash','message-unread','message-follow','message-watch','message-colors','message-star','message-test-rule']);
+   assert.match(modal.innerHTML,/Berichtacties/);assert.match(modal.innerHTML,/Opvolgen/);assert.match(modal.innerHTML,/Nieuwsbrief volgen/);assert.match(modal.innerHTML,/Ster toevoegen/);
+   assert.match(reader.innerHTML,/<div id="message-read-aloud" class="reader-speech-compact"><\/div><button[^>]+data-action="message-layout"[^>]+aria-label="Leesbare opmaak"[^>]+aria-pressed="true"[^>]*><svg/);
+   assert.ok(!reader.innerHTML.includes('message-layout-controls'),'The extra layout row is removed');
 diff --git a/test/mail-dns.test.mjs b/test/mail-dns.test.mjs
 index 27e8f82..047f72a 100644
 --- a/test/mail-dns.test.mjs

@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = x86_64
-          test "$(git hash-object ci/release148.patch)" = '209be29bac4a5f53dace679a5c3217f09a543e03'
+          test "$(git hash-object ci/release148.patch)" = '0435c06036574b7cea5821e6e3298beafaeccde4'
           python3 - <<'PY'
           from pathlib import Path
           for name in ('prepare', 'mac', 'disk', 'check-zip', 'check-dmg'):
