@@ -1,0 +1,1203 @@
+diff --git a/README.md b/README.md
+index 722de51..6c51b75 100644
+--- a/README.md
++++ b/README.md
+@@ -24,9 +24,26 @@ Bij E-mail opstellen staat **Bewerkbare kopie** standaard aan. Webshade-Notitie.
+ 
+ **Lokale phishingcontrole** vergelijkt zichtbaar uitgeschreven linkdomeinen met hun bestemming, controleert op verzoeken om geheime codes, tijdsdruk en risicovolle bijlagetypen. Bij waarschuwingen is een extra bevestiging nodig in het leesvenster voor een weblink, externe afbeeldingen of het downloaden van een bijlage. De controle volgt geen omleidingen en is geen malware- of virusscan.
+ 
++## Van e-mail naar afspraak
++
++Open een bericht en kies **⋯ → Maak afspraak**. Het onderwerp wordt de titel. In Notities staan het afzenderadres en de datum van de mail. De agenda stelt het volgende hele uur voor, met een duur van één uur. Controleer datum en tijd zelf. De app kiest waar mogelijk de zichtbare lokale agenda van het ontvangende account. Je kunt zelf een andere agenda kiezen.
++
++Met **Berichttekst toevoegen** neem je maximaal 2.000 tekens platte tekst over. Deze optie verschijnt alleen bij beschikbare tekst en zonder verhoogd risico. Controleer de notities voordat je opslaat in een gedeelde of Google-agenda. Bijlagen gaan niet mee en de afzender wordt niet automatisch uitgenodigd. Pas met **Opslaan** maak je de afspraak.
++
++## Blauw schildje en serverdiagnose
++
++**Blauw** betekent dat het adres in Contacten staat of dat je er eerder naartoe hebt gemaild. De identiteit is onbevestigd. Waarschuwingen blijven voorrang houden. Kies **Instellingen → E-mail → E-mailcontrole → Alle berichten** om blauwe, grijze en groene schildjes in de berichtenlijst te zien.
++
++- Kies een account en tik op **Serverdiagnose** voor de opgeslagen controles van maximaal 50 recente inboxberichten. Je ziet onder andere voor hoeveel berichten de vertrouwde server uitslagen heeft meegegeven.
++- Tik bij één bericht op het schildje en kies **Serverdiagnose**. De app haalt de berichtkoppen opnieuw op via IMAP, zonder extra DNS-opvraag. Je ziet of de servernaam overeenkomt en of er een SMTP-adres is vermeld. De app neemt geen servernamen uit mail over als vertrouwde instelling.
++
++## DNS opnieuw controleren
++
++Bij een tijdelijke fout probeert de app het per opvraag nog één keer. Op Android 10 en hoger gebruikt die tweede poging een andere aanvraagvorm via dezelfde systeemdienst. **Opnieuw controleren** slaat de appcache over. Een time-out, een weigering en een ontbrekend record krijgen aparte meldingen. De actuele DNS-records bepalen de kleur van het schildje niet.
++
+ **Afzendercontrole** toont afwijkende antwoordadressen, spamindicaties en de uitslagen van SPF, DKIM en DMARC bij ontvangst. Open het schildje bij het bericht om de details te bekijken. Een ontbrekende uitslag betekent dat er onvoldoende informatie is. Uitslagen met het label *onbevestigd* komen uit berichtkoppen waarvan de herkomst niet vaststaat. Ze tellen niet mee voor het schildje. Een groen schild bevestigt het afzenderdomein of het interne afzenderadres. Onder Instellingen → E-mail → E-mailcontrole kies je wanneer de lijst een schildje toont.
+ 
+-**Vertrouwde ontvangende mailserver** vind je onder Instellingen → E-mail → E-mailcontrole. Kies **Alle berichten** om groene en grijze schildjes in de lijst te tonen. Kies je IMAP-account en vul uitsluitend de door je beheerder bevestigde authserv-id in. De server moet zelf de controles uitvoeren en vervalste uitslagen met zijn eigen naam verwijderen. Neem geen naam over uit een onbekend bericht. De keuze geldt alleen voor dit account en vervalt bij het wisselen van mailserver of gebruikersnaam. Bij Gmail en door de beheerder ingestelde servers staat de keuze vast. Na een wijziging kun je oudere mail via **DNS controleren** opnieuw beoordelen. Met **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server.
++**Vertrouwde ontvangende mailserver** vind je onder Instellingen → E-mail → E-mailcontrole. Kies **Alle berichten** om groene, blauwe en grijze schildjes in de lijst te tonen. Kies je IMAP-account en vul uitsluitend de door je beheerder bevestigde authserv-id in. De server moet zelf de controles uitvoeren en vervalste uitslagen met zijn eigen naam verwijderen. Neem geen naam over uit een onbekend bericht. De keuze geldt alleen voor dit account en vervalt bij het wisselen van mailserver of gebruikersnaam. Bij Gmail en door de beheerder ingestelde servers staat de keuze vast. Na een wijziging kun je oudere mail via **DNS controleren** opnieuw beoordelen. Met **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server.
+ 
+ **Interne mail herkennen**
+ 
+diff --git a/dist/app.js b/dist/app.js
+index 46e9626..d8b6602 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2388,7 +2388,7 @@
+     // Keep an open reader until an explicit action or UIDVALIDITY change.
+     if(!S.selected&&S.messages.length&&!quiet&&!fromPull&&!separateReader()&&!view.query&&!view.searchFields&&view.filter==='all'&&!view.starred)openMessage(S.messages[0],false);
+   }
+-  const checkLabels={unknown:'Afzenderdomein niet bevestigd',aligned:'Afzenderdomein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
++  const checkLabels={known:'Bekend adres · afzender niet bevestigd',unknown:'Afzenderdomein niet bevestigd',aligned:'Afzenderdomein bevestigd',notice:'Controleer het antwoordadres',warning:'Let op',high:'Hoog risico'};
+   const checkReasons={
+     internalMismatch:'De SMTP-login of het retouradres bij interne verzending wijkt af van het afzenderadres. Controleer bij twijfel of dit een geldig alias is.',
+     brandMismatch:'Mogelijke phishing. De afzendernaam en het e-maildomein passen niet bij elkaar.',
+@@ -2428,6 +2428,8 @@
+     // Re-evaluate cached checks too, without discarding the Reply-To in details.
+     if(level==='notice'&&c.issues?.length===1&&c.issues[0]==='reply'&&c.replyAddress&&
+        c.spf==='pass'&&c.dkim==='pass'&&c.dmarc==='pass'&&(m.replyTo?.length??1)===1&&c.multipleReplies!==true)return 'aligned';
++    if((!level||level==='unknown')&&['contact','sent'].includes(m?.correspondence?.source)&&
++       !c?.issues?.length&&m.from?.length===1)return 'known';
+     return Object.hasOwn(checkLabels,level)?level:'unknown';
+   }
+   function checkTitle(m,level){
+@@ -2441,7 +2443,7 @@
+     const visible=!inList&&['notice','warning','high'].includes(level);
+     const description='E-mailcontrole · '+label+' · Bekijk details';
+     if(inList&&(senderShields==='hidden'||(senderShields==='warnings'&&!['high','warning','notice'].includes(level))))return '';
+-    const path={aligned:'m8 12 3 3 5-6',unknown:'M10 10a2 2 0 1 1 3 1.7L12 13m0 3v.1'}[level]||'M12 8v5m0 3v.1';
++    const path={known:'M14 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 16a4 4 0 0 1 8 0',aligned:'m8 12 3 3 5-6',unknown:'M10 10a2 2 0 1 1 3 1.7L12 13m0 3v.1'}[level]||'M12 8v5m0 3v.1';
+     return `<button type="button" class="auth-shield auth-${level}" data-action="sender-check" aria-haspopup="dialog" title="${description}" aria-label="${description}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.8 5v6c0 5 3.7 8.8 8.2 11 4.5-2.2 8.2-6 8.2-11V5Z"/><path d="${path}"/></svg>${visible?label:''}</button>`;
+   }
+   function checkReasonsFor(m){
+@@ -2452,7 +2454,7 @@
+   const methodNames=['spf','dkim','dmarc'];
+   const receiverResults={pass:'Geslaagd',fail:'Mislukt',softfail:'Zachte afwijzing',none:'Geen resultaat',neutral:'Neutraal',temperror:'Tijdelijke fout',permerror:'Permanente fout',policy:'Beleidsbeperking'};
+   const authExplanation={
+-    changed:'De vertrouwde server is gewijzigd. Gebruik DNS controleren om de berichtkoppen opnieuw op te halen.',
++    changed:'De vertrouwde server is gewijzigd. Kies Serverdiagnose om de berichtkoppen opnieuw op te halen.',
+     missing:'De mailserver heeft geen bruikbare uitslag meegeleverd.',
+     untrusted:'Deze uitslagen staan in de berichtkop. De herkomst is niet bevestigd. Ze tellen niet mee voor het schildje.',
+     ambiguous:'De berichtkop bevat meerdere of tegenstrijdige uitslagen. Er is geen eenduidige uitslag.',
+@@ -2478,7 +2480,7 @@
+       c.dmarc!=='pass'?'Voor groen ontbreekt een bevestigde, geslaagde DMARC-controle.':'Voor groen moet ook SPF of DKIM bevestigd zijn.';
+     const trusted=methodNames.some(key=>Object.hasOwn(receiverResults,c[key]));
+     const reported=methodNames.some(key=>Object.hasOwn(receiverResults,c.reported?.[key]));
+-    const reason=authExplanation[c.authReason]||(!trusted&&!reported?'Voor dit opgeslagen bericht ontbreken de uitslagen. Vraag de berichtkoppen opnieuw op met DNS controleren.':'');
++    const reason=authExplanation[c.authReason]||(!trusted&&!reported?'Voor dit opgeslagen bericht ontbreken de uitslagen. Vraag de berichtkoppen opnieuw op met Serverdiagnose.':'');
+     const rows=methodNames.map(key=>{
+       const verified=Object.hasOwn(receiverResults,c[key]);
+       const claim=c.reported?.[key];
+@@ -2490,17 +2492,19 @@
+       ${trusted||reported?`<dl>${rows}</dl>`:''}
+       ${reason&&(!internal||trusted||reported||['ambiguous','invalid'].includes(c.authReason))?`<p>${esc(reason)}</p>`:''}
+       ${reasonForColor?`<p>${esc(reasonForColor)}</p>`:''}
++      ${checkLevel(m)==='known'&&senderShields!=='all'?'<p>Voor blauwe schildjes in de lijst kies je Alle berichten bij E-mailcontrole.</p>':''}
+       ${checkLevel(m)==='aligned'&&senderShields!=='all'?'<p>Groen is verborgen in de lijst. Kies bij E-mailcontrole voor Alle berichten.</p>':''}
+       ${!internal&&!trusted&&!reported?'<p class="help-subtle">Geen uitslag voor SPF, DKIM en DMARC betekent niet dat de controles zijn mislukt.</p>':''}</section>`;
+   }
+   function dnsSummary(dns){
++    const failures={network:'Netwerkfout. Controleer je verbinding en probeer opnieuw.',timeout:'Geen antwoord binnen de tijd. Probeer opnieuw.',busy:'Te veel gelijktijdige opvragen. Probeer het zo opnieuw.',refused:'De DNS-server weigert deze opvraag.',server:'De DNS-server gaf geen bruikbaar antwoord.',response:'Het antwoord kon niet worden verwerkt.',resolver:'De DNS-dienst is niet beschikbaar. Open de app opnieuw.'};
+     const statuses={found:'Record gevonden',missing:'Geen record gevonden',invalid:'Ongeldig record',multiple:'Meerdere records',revoked:'Sleutel ingetrokken',error:'Opvragen mislukt',unavailable:'Niet beschikbaar'};
+     function row(name,result,context){
+       const status=result?.status;
+       let label=Object.hasOwn(statuses,status)?statuses[status]:statuses.unavailable;
+       if(name==='DKIM'&&status==='found')label='Publieke sleutel gevonden';
+       if(name==='DMARC'&&status==='found'&&['none','reject','quarantine'].includes(result.policy))label='Beleid · '+result.policy;
+-      const details=[result?.domain,context].filter(Boolean).map(s=>`<bdi>${esc(s)}</bdi>`).join(' · ');
++      const details=[result?.domain,context,Object.hasOwn(failures,result?.reason)?failures[result.reason]:''].filter(Boolean).map(s=>`<bdi>${esc(s)}</bdi>`).join(' · ');
+       return `<dt>${name}</dt><dd>${label}${details?`<small>${details}</small>`:''}</dd>`;
+     }
+     return `<div class="auth-dns-result" tabindex="-1"><h4>Huidige DNS-records</h4><dl>
+@@ -2509,13 +2513,19 @@
+       ${row('DMARC',dns.dmarc)}
+       </dl><p class="help-subtle">Deze records tonen de huidige instellingen van het domein. Ze bewijzen niet dat deze mail echt is.</p></div>`;
+   }
+-  function dnsSection(m,dns){
++  function dnsSection(m,dns,diagnosis){
+     if(DEMO||!m.folder||!m.uid||!m.uidValidity)return '';
+     const offline=offlineRequested();
+     return `<section class="auth-section auth-dns">${dns?dnsSummary(dns):''}
+-      <button class="btn" type="button" data-check-dns aria-describedby="dns-info" ${offline?'disabled':''}>${dns?'Opnieuw controleren':'DNS controleren'}</button>
++      ${diagnosis?`<div class="auth-diagnosis" tabindex="-1"><h4>Serverdiagnose</h4>
++        <dl><dt>Vertrouwd</dt><dd>${esc(account(sourceId(m))?.receiver?.id||'Geen server ingesteld')}</dd>
++        <dt>Serveruitslag</dt><dd>${diagnosis.match?'Servernaam komt overeen':diagnosis.present?'Geen overeenkomst met ingestelde server':'Authentication-Results ontbreekt'}</dd>
++        <dt>SMTP-login</dt><dd>${diagnosis.login?'Adres vermeld bij deze servernaam':'Geen gekoppeld adres vermeld'}</dd></dl>
++        <p>Berichtkoppen opnieuw opgehaald via IMAP. Zie Controle bij ontvangst voor de beoordeling.</p></div>`:''}
++      <button class="btn" type="button" data-diagnose ${offline?'disabled':''}>Serverdiagnose</button>
++      <button class="btn" type="button" data-check-dns data-refresh="${!!dns}" aria-describedby="dns-info" ${offline?'disabled':''}>${dns?'Opnieuw controleren':'DNS controleren'}</button>
+       <span role="status" class="auth-progress"></span>
+-      <p class="help-subtle" id="dns-info">${offline?'Ga online om de berichtkoppen en DNS te controleren.':'Leest de berichtkoppen opnieuw. Je DNS-server ontvangt alleen domeinnamen en DKIM-selectors.'}</p></section>`;
++      <p class="help-subtle" id="dns-info">${offline?'Ga online om de berichtkoppen en DNS te controleren.':'Serverdiagnose leest alleen de berichtkoppen opnieuw. Bij DNS controleren ontvangt je DNS-server ook domeinnamen en DKIM-selectors.'}</p></section>`;
+   }
+   async function checkMailDns(m,button){
+     const dialog=$('#modal'),status=$('.auth-progress',dialog),session=S.session,id=sourceId(m);
+@@ -2523,10 +2533,12 @@
+     const controller=new AbortController(),cancel=()=>controller.abort();
+     const active=()=>session===S.session&&dialog.open&&dialog.contains(button)&&sourceId(m)===id&&account(id);
+     dialog.addEventListener('close',cancel,{once:true});
+-    button.disabled=true;
+-    status.textContent='Berichtkoppen en DNS controleren…';
++    const diagnose=button.hasAttribute('data-diagnose');
++    const buttons=dialog.querySelectorAll('[data-diagnose],[data-check-dns]');
++    buttons.forEach(el=>el.disabled=true);
++    status.textContent=diagnose?'Berichtkoppen controleren…':'Berichtkoppen en DNS controleren…';
+     try{
+-      const result=await api(`${base(id)}/messages/${m.uid}/dns`,'POST',{folder:m.folder,uidValidity:m.uidValidity},{signal:controller.signal});
++      const result=await api(`${base(id)}/messages/${m.uid}/${diagnose?'diagnosis':'dns'}`,'POST',{folder:m.folder,uidValidity:m.uidValidity,...(button.dataset.refresh==='true'?{refresh:true}:{})},{signal:controller.signal});
+       if(!active())return;
+       const current=S.selected,guarded=guardMessage(current);
+       const row=S.messages.find(item=>sameMessage(item,m));
+@@ -2552,16 +2564,16 @@
+           if(badge)badge.outerHTML=shield(current);
+         }
+       }
+-      senderDetails(m,result.dns);
+-      $('.auth-dns-result',dialog)?.focus();
++      senderDetails(m,result.dns,result.diagnosis);
++      $(diagnose?'.auth-diagnosis':'.auth-dns-result',dialog)?.focus();
+     }catch(error){
+       if(active()){
+         status.textContent=error.message||'Controle mislukt. Probeer het opnieuw.';
+-        button.disabled=false;
++        buttons.forEach(el=>el.disabled=offlineRequested());
+       }
+     }finally{dialog.removeEventListener('close',cancel);}
+   }
+-  function senderDetails(m,dns){
++  function senderDetails(m,dns,diagnosis){
+     if(!m)return;
+     const c=activeSenderCheck(m)||{},reasons=checkReasonsFor(m);
+     if(checkLevel(m)==='aligned'&&c.issues?.includes('reply'))
+@@ -2572,18 +2584,21 @@
+     const spam=c.issues?.includes('junk')?'Spamvlag in mailbox':c.issues?.includes('spam')?'Spamheader gevonden':'Geen spammarkering bekend';
+     modal('E-mailcontrole',`<div class="modal-body auth-details auth-message">
+       <h3 class="auth-${checkLevel(m)}">${checkTitle(m,checkLevel(m))}</h3>
++      ${checkLevel(m)==='known'?'<p>Blauw betekent dat je dit adres kent uit Contacten of eerdere uitgaande mail. De afzender kan zijn nagebootst.</p>':''}
+       ${reasons.length?'<ul>'+reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':''}
+       ${m.contentCheck?.shown?`<p>Getoond domein <bdi>${esc(m.contentCheck.shown)}</bdi><br>Bestemming <bdi>${esc(m.contentCheck.actual)}</bdi></p>`:''}
+       <p>${m.contentCheck?'Tekst, linkadressen en bijlagekenmerken lokaal beoordeeld. Geen virusscan.':'De inhoud is nog niet beoordeeld. Open het bericht voor de inhoudscontrole.'}</p>
+       <dl class="auth-addresses">${row('Herkenning',m.correspondence?.source==='contact'?'Adres staat in Contacten':m.correspondence?.source==='sent'?'Eerder naar gemaild':'Adres niet herkend')}${m.correspondence?.expected?row(m.correspondence.basis==='contact'?'In Contacten':'Eerder gebruikt',m.correspondence.expected):''}${row('Van',from||'Onbekend')}${row('Antwoorden',reply||c.replyAddress||(!Object.hasOwn(m,'replyTo')?'Open het bericht voor het antwoordadres':from||'Onbekend'))}${row('Spam',spam)}${Number.isFinite(c.score)?row('Score',c.score+' (uit de berichtkop, onbevestigd)'):''}</dl>
+       ${c.replyDomain&&!c.issues?.includes('reply')?'<p>Afzender en antwoordadres delen het hoofddomein <bdi>'+esc(c.replyDomain)+'</bdi>. Dit komt vaak voor bij nieuwsbrieven en helpdesks.</p>':''}
+       ${receiverSummary(c,m)}
+-      ${dnsSection(m,dns)}
++      ${dnsSection(m,dns,diagnosis)}
+       <p>Een bekend adres bewijst niet wie het bericht stuurde. Een bevestigd domein zegt niets over de bedoeling van de afzender. Controleer betaalverzoeken altijd via een bekend contactkanaal.</p>
+       <details><summary>Wat betekenen de controles?</summary><p>De ontvangende mailserver controleert met SPF of de verzendserver namens het retourdomein mag mailen. DKIM controleert de handtekening van het bericht. DMARC vergelijkt het zichtbare afzenderdomein met een geslaagde SPF- of DKIM-controle.</p><p>De DNS-controle zoekt naar het SPF-record, de DKIM-sleutel en het DMARC-beleid. De instellingen kunnen sinds ontvangst zijn veranderd. Bij doorgestuurde mail kan SPF mislukken terwijl DKIM en DMARC wel slagen.</p></details>
+     </div>`);
+     const button=$('#modal [data-check-dns]');
+     if(button)button.onclick=()=>checkMailDns(m,button);
++    const diagnose=$('#modal [data-diagnose]');
++    if(diagnose)diagnose.onclick=()=>checkMailDns(m,diagnose);
+   }
+   function messageRowHtml(m,today=new Date()){
+     const selected=sameMessage(S.selected,m);
+@@ -3330,12 +3345,43 @@
+     if(DEMO||!S.accounts.length)return '';
+     return `<section id="receiver-settings"><h3>Vertrouwde ontvangende mailserver</h3>
+       <label class="field">Account<select id="receiver-account">${S.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===S.accountId?' selected':''}>${esc(a.email)}</option>`).join('')}</select></label>
+-      <div id="receiver-fields"></div></section>`;
++      <div id="receiver-fields"></div>
++      <button class="btn" type="button" id="receiver-diagnose">Serverdiagnose</button>
++      <div id="receiver-report" role="status" aria-live="polite"></div></section>`;
+   }
+   function mountReceiver(){
+     const select=$('#receiver-account'),fields=$('#receiver-fields');
+     if(!select||!fields)return;
++    const diagnose=$('#receiver-diagnose'),report=$('#receiver-report');
++    let revision=0;
++    diagnose.onclick=async()=>{
++      const a=account(select.value),ticket=++revision;
++      if(!a)return;
++      const active=()=>ticket===revision&&report.isConnected&&a===account(select.value);
++      diagnose.disabled=true;
++      report.textContent='Opgeslagen controles bekijken…';
++      try{
++        const {counts:c}=await api(base(a.id)+'/receiver/diagnosis');
++        if(!active())return;
++        if(!c.total){report.textContent='Nog geen berichten beschikbaar. Synchroniseer eerst de inbox.';return;}
++        const tip=!a.receiver?.id?'Laat je beheerder de servernaam en werkwijze bevestigen voordat je vertrouwen instelt.':
++          c.changed?'De vertrouwde server is gewijzigd. Controleer oudere berichten opnieuw.':
++          c.internal>c.verified?'Bij interne mail kan de bevestiging van het volledige SMTP-adres ontbreken.':
++          c.untrusted?'Controleer of de ingestelde servernaam klopt en welke uitslagen de server toevoegt.':
++          c.missing?'Voor sommige berichten zijn geen bruikbare uitslagen opgeslagen.':'Open een schildje voor de beoordeling per bericht.';
++        report.innerHTML=`<h4>Serverdiagnose</h4><p>Lokale steekproef van ${c.total} berichten uit de inbox. Geen netwerkverzoek naar je mailserver.</p>
++          <dl><dt>Vertrouwde server</dt><dd>${esc(a.receiver?.id||'Niet ingesteld')}</dd>
++          <dt>SPF / DKIM / DMARC</dt><dd>${c.spf} / ${c.dkim} / ${c.dmarc}</dd>
++          <dt>Afzender bevestigd</dt><dd>${c.aligned}</dd><dt>Intern bevestigd</dt><dd>${c.verified} van ${c.internal}</dd>
++          <dt>Herkomst onbekend</dt><dd>${c.untrusted}</dd><dt>Geen uitslag</dt><dd>${c.missing}</dd>
++          <dt>Onduidelijke uitslag</dt><dd>${c.ambiguous}</dd><dt>Server gewijzigd</dt><dd>${c.changed}</dd></dl>
++          <p>SPF, DKIM en DMARC tellen alle uitslagen van de vertrouwde server mee, ook mislukte. ${esc(tip)}</p>
++          <p>Voor een actuele controle open je een bericht en kies je het schildje → Serverdiagnose.</p>`;
++      }catch(error){if(active())report.textContent=error.message||'Diagnose mislukt.';}
++      finally{if(active())diagnose.disabled=false;}
++    };
+     const show=()=>{
++      revision++;report.textContent='';diagnose.disabled=false;
+       const a=account(select.value),r=a?.receiver;
+       if(!r||r.mode!=='manual'){
+         fields.innerHTML=r?`<p>${r.mode==='gmail'?'Gmail controleert automatisch via':'De beheerder gebruikt'} <bdi>${esc(r.id)}</bdi>.</p>`:'<p>Geen serverinstellingen beschikbaar.</p>';
+@@ -3438,7 +3484,7 @@
+       <label class="field">Schildjes in de berichtenlijst<select id="sender-shields">
+         ${[['warnings','Alleen bij aandachtspunten'],['all','Alle berichten'],['hidden','Verbergen']].map(([key,title])=>`<option value="${key}"${senderShields===key?' selected':''}>${title}</option>`).join('')}
+       </select></label>
+-      <p>Kies <strong>Alle berichten</strong> om ook groene en grijze schildjes te zien. Groen bevestigt het afzenderdomein of het interne afzenderadres. Waarschuwingen hebben altijd voorrang.</p>
++      <p>Kies <strong>Alle berichten</strong> om ook groene, blauwe en grijze schildjes te zien. Blauw betekent dat je het adres kent uit Contacten of uit eerdere uitgaande mail. De afzender is dan nog onbevestigd. Groen bevestigt het afzenderdomein of het interne afzenderadres. Waarschuwingen hebben altijd voorrang.</p>
+       ${receiverPanel()}
+       <p>Bij interne mail kan de vertrouwde server ook het adres van de SMTP-login bevestigen. Dat adres moet gelijk zijn aan het afzenderadres. Alleen lokale aflevering is onvoldoende voor groen.</p>
+       <p>Webshade Mail vergelijkt de afzendernaam van PostNL, DHL, UPS, de Belastingdienst, DigiD en een selectie banken met bekende maildomeinen. Een afwijking geeft een waarschuwing. Gaat het onderwerp ook over bijvoorbeeld betalen of inloggen, dan zie je Hoog risico. Een passend domein bewijst op zichzelf niets.</p>
+@@ -3461,7 +3507,7 @@
+     if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.147')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.148')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3490,7 +3536,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.147.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.148.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3516,7 +3562,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.147.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.148.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -4388,9 +4434,23 @@
+       return window.MailServices.open({account:owner,api,base,modal,closeModal,toast,esc,icon,offline:offlineRequested,
+         previewMessage:{from:(m.from||[]).map(sender=>sender.address).filter(Boolean),subject:m.subject||''}});
+     }
++    if(action==='message-calendar'){
++      const m=S.selected,id=sourceId(m);
++      if(!m||m.loading||m.error||m.localPending||!account(id)||!closeModal())return;
++      return loadSection(['dates','calendar'],()=>{
++        if(S.selected!==m||sourceId(m)!==id||!account(id)||S.mode!=='mail')return;
++        if(calendarController?.hasUnsavedChanges?.())return toast('Sluit eerst de openstaande afspraak.',true);
++        const title=String(m.subject||'').replace(/[\r\n\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,500)||'Afspraak uit e-mail';
++        const sender=String(m.from?.[0]?.address||'').replace(/[\r\n\u202a-\u202e\u2066-\u2069]/g,'').slice(0,320);
++        const excerpt=String(m.text||'').trim().slice(0,2000);
++        const date=new Date(m.date);
++        const description=[sender?'Van '+sender:'',Number.isFinite(date.getTime())?'E-mail van '+date.toLocaleDateString('nl-NL'):''].filter(Boolean).join('\n');
++        return openCalendar()?.fromMail({id,title,description,excerpt,warning:guardMessage(m)});
++      });
++    }
+     if(action==='message-more'){
+       const m=S.selected;if(!m||m.loading||m.error)return;
+-      return modal('Berichtacties',`<div class="modal-body message-actions" data-message-actions><p class="help-copy">${esc(m.subject)}</p><div class="form-grid">${blockedImages(m)&&!offlineRequested()?`<button class="btn" data-action="message-images">${icon('image')}Afbeeldingen tonen</button>`:''}<button class="btn" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all">${icon('reply')}Allen beantwoorden</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button><button class="btn" data-action="message-archive">${icon('archive')}Archiveren</button><button class="btn" data-action="message-trash">${icon('trash')}Naar prullenbak</button><button class="btn" data-action="message-unread">${icon('mail')}Als ongelezen markeren</button><button class="btn" data-action="message-follow">${icon('flag')}Opvolgen</button>${m.folder?.toUpperCase()==='INBOX'&&m.from?.[0]?.address?'<button class="btn" data-action="message-watch">'+icon('senderWatch')+(newsletterLabel(m)?'Nieuwsbrief beheren':'Nieuwsbrief volgen')+'</button>':''}<button class="btn" data-action="message-colors">${icon('palette')}Opvolgkleuren…</button><button class="btn" data-action="message-star">${icon('star')}${m.flagged?'Ster verwijderen':'Ster toevoegen'}</button>${window.MailAppearance?.effectiveTheme?.()==='dark'&&!m.localPending?'<button type="button" class="btn" data-action="message-theme-colors">'+icon('palette')+(m.originalColors?'Donkere berichtkleuren tonen':'Originele berichtkleuren tonen')+'</button>':''}${!DEMO?'<button type="button" class="btn" data-action="message-test-rule">Regel testen op dit bericht</button>':''}</div><p class="help-subtle">Afzender: ${esc(recipients(m.from))}<br>Aan: ${esc(recipients(m.to))}${m.cc?.length?'<br>Cc: '+esc(recipients(m.cc)):''}<br>Account: ${esc(account(sourceId(m))?.email)}</p></div>`);
++      return modal('Berichtacties',`<div class="modal-body message-actions" data-message-actions><p class="help-copy">${esc(m.subject)}</p><div class="form-grid">${blockedImages(m)&&!offlineRequested()?`<button class="btn" data-action="message-images">${icon('image')}Afbeeldingen tonen</button>`:''}<button class="btn" data-action="reply">${icon('reply')}Beantwoorden</button><button class="btn" data-action="reply-all">${icon('reply')}Allen beantwoorden</button><button class="btn" data-action="forward">${icon('forward')}Doorsturen</button>${!m.localPending?'<button class="btn" data-action="message-calendar">'+icon('calendar')+'Maak afspraak</button>':''}<button class="btn" data-action="message-archive">${icon('archive')}Archiveren</button><button class="btn" data-action="message-trash">${icon('trash')}Naar prullenbak</button><button class="btn" data-action="message-unread">${icon('mail')}Als ongelezen markeren</button><button class="btn" data-action="message-follow">${icon('flag')}Opvolgen</button>${m.folder?.toUpperCase()==='INBOX'&&m.from?.[0]?.address?'<button class="btn" data-action="message-watch">'+icon('senderWatch')+(newsletterLabel(m)?'Nieuwsbrief beheren':'Nieuwsbrief volgen')+'</button>':''}<button class="btn" data-action="message-colors">${icon('palette')}Opvolgkleuren…</button><button class="btn" data-action="message-star">${icon('star')}${m.flagged?'Ster verwijderen':'Ster toevoegen'}</button>${window.MailAppearance?.effectiveTheme?.()==='dark'&&!m.localPending?'<button type="button" class="btn" data-action="message-theme-colors">'+icon('palette')+(m.originalColors?'Donkere berichtkleuren tonen':'Originele berichtkleuren tonen')+'</button>':''}${!DEMO?'<button type="button" class="btn" data-action="message-test-rule">Regel testen op dit bericht</button>':''}</div><p class="help-subtle">Afzender: ${esc(recipients(m.from))}<br>Aan: ${esc(recipients(m.to))}${m.cc?.length?'<br>Cc: '+esc(recipients(m.cc)):''}<br>Account: ${esc(account(sourceId(m))?.email)}</p></div>`);
+     }
+     if(action==='toggle-cc')return $$('.cc-field').forEach(el=>el.hidden=!el.hidden);
+     if(action==='expand-compose'){
+diff --git a/dist/calendar-ui.js b/dist/calendar-ui.js
+index 4ac6de7..5f813cf 100644
+--- a/dist/calendar-ui.js
++++ b/dist/calendar-ui.js
+@@ -966,27 +966,43 @@
+       // available without changing the saved visibility preferences.
+       return visible.length?visible:usable;
+     }
+-    function eventForm(event=null,day,minute,loaded=false) {
++    function eventForm(event=null,day,minute,loaded=false,mail=null) {
+       if(!event&&!loaded&&!calendarsLoaded&&state.loading&&loadPromise){
+         openDialog('Nieuwe afspraak','<p role="status">Agenda’s laden…</p>','loading-calendars');
+         const pending=dialogState;
+-        return loadPromise.then(()=>{if(alive()&&dialogState===pending)eventForm(null,day,minute,true);});
++        return loadPromise.then(()=>{if(alive()&&dialogState===pending)eventForm(null,day,minute,true,mail);});
+       }
+       teamsConnected=false;
+       const choices=appointmentDestinations(event);
+       const destinations=new Map(choices.map(choice=>[choice.value,choice]));
+-      const initial=multiple?(choices.length===1?choices[0]:null):
++      const initial=mail?choices.find(c=>c.item.id===mail.id&&c.target==='local'&&!c.hidden):
++        multiple?(choices.length===1?choices[0]:null):
+         choices.find(choice=>!choice.hidden&&(choice.target==='local'||!isOffline()))||choices[0];
+       if(initial)selectOwner(initial.item);
+       const help=initial?targetHelp(initial.target,event):'Kies in welke agenda je de afspraak wilt opslaan.';
+       const calendarOptions=(initial?'':'<option value="" selected disabled>Kies een agenda</option>')+
+         choices.map(choice=>`<option value="${escape(choice.value)}" ${initial===choice?'selected':''}>${escape(choice.label)}${choice.hidden?' (verborgen)':''}</option>`).join('');
+       const existing=!!event,values=event?.repeat?{...event,start:event.seriesStart,end:event.seriesEnd}:event||{...defaultDates(day,minute),title:'',description:'',location:'',allDay:false};
++      if(mail){
++        const next=new Date();
++        next.setHours(next.getHours()+1,0,0,0);
++        Object.assign(values,{title:mail.title,description:mail.description,start:next.toISOString(),end:new Date(next.getTime()+3600000).toISOString()});
++      }
+       const allDay=values.allDay===true;
+       const endDay=allDay&&dateOnly(values.end)?dateKey(moveDays(dateOnly(values.end),-1)):'';
+-      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':'Nieuwe afspraak',`<form data-calendar-event-form><label class="field">Agenda<select name="calendarId" ${existing?'disabled':'required'}>${calendarOptions}</select></label><p class="calendar-help" data-calendar-target-help>${escape(help)}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required${!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches?' autofocus':''} autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label><div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,destinations,requestId:crypto.randomUUID()});
++      openDialog(event?.repeat?'Hele reeks bewerken':existing?'Afspraak bewerken':mail?'Afspraak uit e-mail':'Nieuwe afspraak',`<form data-calendar-event-form>${mail?'<p class="calendar-help">Controleer de agenda en het voorgestelde tijdstip. De afzender wordt niet automatisch uitgenodigd.</p>'+(mail.warning?'<p class="calendar-error">Let op, dit bericht heeft een beveiligingswaarschuwing.</p>':''):''}<label class="field">Agenda<select name="calendarId" ${existing?'disabled':'required'}>${calendarOptions}</select></label><p class="calendar-help" data-calendar-target-help>${escape(help)}</p><label class="field">Titel<input name="title" value="${escape(values.title)}" maxlength="500" required${!window.matchMedia?.('(max-width:680px), (pointer:coarse)')?.matches?' autofocus':''} autocomplete="off" lang="nl" spellcheck="true"></label><label class="calendar-check"><input type="checkbox" name="allDay" ${allDay?'checked':''}><span>Hele dag</span></label><div class="calendar-form-grid"><label class="field"><span data-calendar-start-label>${allDay?'Begindatum':'Begint'}</span><input name="start" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?values.start:localInput(values.start))}" required></label><label class="field"><span data-calendar-end-label>${allDay?'Laatste dag':'Eindigt'}</span><input name="end" type="${allDay?'date':'datetime-local'}" value="${escape(allDay?endDay:localInput(values.end))}" required></label></div><p class="calendar-help" data-calendar-date-help>${allDay?'De afspraak loopt tot en met de gekozen laatste dag.':`Tijden op dit apparaat: ${escape(timeZone)}.`}</p>${reminderField(event,allDay)}${moreFields(event)}<label class="field">Locatie<input name="location" value="${escape(values.location)}" maxlength="2000" autocomplete="off"></label><label class="field">Notities<textarea name="description" rows="5" maxlength="20000" lang="nl" spellcheck="true">${escape(values.description)}</textarea></label>${mail?.excerpt&&!mail.warning?'<button type="button" class="btn" data-insert-mail>Berichttekst toevoegen (max. 2000 tekens)</button>':''}<div class="calendar-dialog-actions"><button type="button" class="btn" data-calendar-dialog-action="close">Annuleren</button><button type="submit" class="btn primary"><span class="calendar-save-long">${existing?'Wijzigingen opslaan':'Afspraak opslaan'}</span><span class="calendar-save-short">Opslaan</span></button></div></form>`, 'editor',{event,destinations,requestId:crypto.randomUUID()});
+       const form=d$('[data-calendar-event-form]'),current=dialogState;
+       showEditorOptions(form);
++      if(mail?.excerpt&&!mail.warning){
++        const add=d$('[data-insert-mail]');
++        if(add)add.onclick=()=>{
++          if(current!==dialogState)return;
++          const note=form.elements.description;
++          const value=[note.value,mail.excerpt].filter(Boolean).join('\n\n');
++          if(value.length>20000)return dialogError(new Error('Maak ruimte in de notities voor de berichttekst.'));
++          note.value=value;current.otherEdits=true;add.remove();note.focus();
++        };
++      }
+       if(form?.elements?.reminder)form.addEventListener('input',e=>{if(e.target.name!=='reminder')current.otherEdits=true;});
+       if(!options.demo&&form?.elements?.provider){
+         api('/api/jitsi').then(({urls})=>{
+@@ -1520,7 +1536,9 @@
+       const item=owners.find(o=>o.id===id);
+       if(item)selectOwner(item);
+       await refreshGoogleDialog();
+-    },importText:(...args)=>chooseOwner('Importeren',()=>importText(...args)),openNew:()=>eventForm(),hasUnsavedChanges:()=>!disposed&&(state.busy||!!googleSync||!!dialogState&&(dialogState.busy||['editor','import','file','google-wait'].includes(dialogState.kind)))};mounted.set(root,publicController);render();refresh();return publicController;
++    },importText:(...args)=>chooseOwner('Importeren',()=>importText(...args)),openNew:()=>eventForm(),fromMail:mail=>{
++      if(!disposed&&owners.some(item=>item.id===mail?.id))return eventForm(null,undefined,undefined,false,mail);
++    },hasUnsavedChanges:()=>!disposed&&(state.busy||!!googleSync||!!dialogState&&(dialogState.busy||['editor','import','file','google-wait'].includes(dialogState.kind)))};mounted.set(root,publicController);render();refresh();return publicController;
+   }
+   window.MailCalendar=Object.freeze({mount,dates:Object.freeze({dateKey,dateOnly,moveDays,isoWeek,calendarRange,occursOn,eventRangeLabel,timedInput}),safeGoogleUrl});
+ })();
+diff --git a/dist/demo.js b/dist/demo.js
+index fcc9a97..ecf8037 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.147'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.148'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index ca9e2df..aa28eb1 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.147"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.148"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.147">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.148">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.147">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.148">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+-  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.147">
++  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.148">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.148">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.147">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.148">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.147">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.148">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.147">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.147">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.148">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.148">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.148">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.148">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.148">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.148">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.148">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.148">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -122,50 +122,50 @@
+     <script data-feature="demo" data-src="/demo.js"></script>
+     <script data-feature="dates" data-src="/calendar-core.js"></script>
+     <script data-feature="calendar" data-src="/calendar-layout.js"></script>
+-    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.147"></script>
+-    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.147"></script>
+-    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.147"></script>
++    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.148"></script>
++    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.148"></script>
++    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.148"></script>
+     <script data-feature="notes" data-src="/notes-ui.js"></script>
+     <script data-feature="qr-export" data-src="/vendor/qrcode.js"></script>
+     <script data-feature="qr-import" data-src="/vendor/jsQR.js"></script>
+   </template>
+-  <script src="/startup.js?ui=0.6.147"></script>
++  <script src="/startup.js?ui=0.6.148"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.147"></script>
++  <script src="/appearance.js?ui=0.6.148"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.147"></script>
++  <script src="/android-bridge.js?ui=0.6.148"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/message-order.js"></script>
+-  <script src="/all-inboxes.js?ui=0.6.147"></script>
+-  <script src="/todo.js?ui=0.6.147"></script>
++  <script src="/all-inboxes.js?ui=0.6.148"></script>
++  <script src="/todo.js?ui=0.6.148"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.147"></script>
++  <script src="/profile-ui.js?ui=0.6.148"></script>
+   <script src="/update-ui.js"></script>
+-  <script src="/list-cache.js?ui=0.6.147"></script>
++  <script src="/list-cache.js?ui=0.6.148"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.147"></script>
++  <script src="/reader-html.js?ui=0.6.148"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.147"></script>
++  <script src="/message-menu.js?ui=0.6.148"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.147"></script>
+-  <script src="/rich-format.js?ui=0.6.147"></script>
+-  <script src="/compose-format.js?ui=0.6.147"></script>
+-  <script src="/server-forms.js?ui=0.6.147"></script>
+-  <script src="/mail-services.js?ui=0.6.147"></script>
++  <script src="/local-fonts.js?ui=0.6.148"></script>
++  <script src="/rich-format.js?ui=0.6.148"></script>
++  <script src="/compose-format.js?ui=0.6.148"></script>
++  <script src="/server-forms.js?ui=0.6.148"></script>
++  <script src="/mail-services.js?ui=0.6.148"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.147">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.148">
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.147"></script>
++  <script src="/app.js?ui=0.6.148"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 95ee9dc..6877318 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.147.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.148.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/reader-tools.css b/dist/reader-tools.css
+index ca1e729..1043a4f 100644
+--- a/dist/reader-tools.css
++++ b/dist/reader-tools.css
+@@ -137,6 +137,10 @@ html :is(.reader-speech-compact,.compose-read-aloud).read-aloud {
+ .auth-shield svg{flex:none}
+ .follow-heading .auth-shield{min-width:44px;min-height:44px}
+ .mail-sender .auth-shield{width:26px;height:26px;min-height:26px;padding:2px;margin-right:3px}
++.auth-known{color:#145db8}
++[data-ui-theme=dark] .auth-known{color:#89c4ff}
++.auth-dns .btn{margin:4px 6px 4px 0;min-height:44px;white-space:normal}
++#receiver-report dl,.auth-diagnosis dl{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ .auth-aligned{color:#08724b}
+ .auth-notice,.auth-warning{color:#904600}
+ .auth-high{color:#b12b37}
+diff --git a/dist/sw.js b/dist/sw.js
+index c4d6bf9..c5f4f85 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.147';
++const CACHE = 'webshade-mail-shell-0.6.148';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.147' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.148' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 64a5cb0..5ce4130 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.147",
++  "version": "0.6.148",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.147",
++      "version": "0.6.148",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index ad7675a..9fe7541 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.147",
++  "version": "0.6.148",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java b/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java
+index 88d84b6..5651b2c 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java
+@@ -24,6 +24,20 @@ final class MailDnsPipe {
+ 
+     // Called only on the child's output reader thread. No WebView command,
+     // custom DNS server or socket is exposed. Node validates public domains.
++    // Retry through the same Android resolver using an absolute wire-format
++    // TXT question. Avoid name conversion and a stale platform cache.
++    private static byte[] question(String name) {
++        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(12 + name.length() + 2 + 4);
++        b.putShort((short)java.util.concurrent.ThreadLocalRandom.current().nextInt(65536));
++        b.putShort((short)0x0100).putShort((short)1);
++        b.position(12);
++        for (String label : name.split("\\.")) {
++            b.put((byte)label.length()).put(label.getBytes(StandardCharsets.US_ASCII));
++        }
++        b.put((byte)0).putShort((short)TYPE_TXT).putShort((short)DnsResolver.CLASS_IN);
++        return b.array();
++    }
++
+     void accept(String command) {
+         String[] parts = command.split(" ", -1);
+         if (parts.length != 3 || !token.equals(parts[0]) || !parts[1].matches("[1-9][0-9]{0,8}")) return;
+@@ -33,6 +47,9 @@ final class MailDnsPipe {
+             if (signal != null) signal.cancel();
+             return;
+         }
++        boolean retry = parts[2].startsWith("!");
++        boolean fresh = retry || parts[2].startsWith("~");
++        if (fresh) parts[2] = parts[2].substring(1);
+         String name;
+         try { name = new String(Base64.getUrlDecoder().decode(parts[2]), StandardCharsets.US_ASCII); }
+         catch (IllegalArgumentException invalid) { return; }
+@@ -44,20 +61,23 @@ final class MailDnsPipe {
+         if (active.putIfAbsent(id, signal) != null) return;
+         try {
+             // null network honors Android's current default network and Private DNS.
+-            DnsResolver.getInstance().rawQuery(null, name + ".", DnsResolver.CLASS_IN, TYPE_TXT,
+-                DnsResolver.FLAG_EMPTY, ForkJoinPool.commonPool(), signal, new DnsResolver.Callback<byte[]>() {
+-                    @Override public void onAnswer(byte[] packet, int rcode) {
+-                        reply(id, signal, rcode == 0 || rcode == 3 ? packet : null);
+-                    }
+-                    @Override public void onError(DnsResolver.DnsException error) { reply(id, signal, null); }
+-                });
+-        } catch (RuntimeException unavailable) { reply(id, signal, null); }
++            DnsResolver.Callback<byte[]> callback = new DnsResolver.Callback<byte[]>() {
++                @Override public void onAnswer(byte[] packet, int rcode) {
++                    reply(id, signal, rcode == 0 || rcode == 3 ? packet : null, rcode == 5 ? "!refused" : "-");
++                }
++                @Override public void onError(DnsResolver.DnsException error) { reply(id, signal, null, "!network"); }
++            };
++            int flags = fresh ? DnsResolver.FLAG_NO_CACHE_LOOKUP : DnsResolver.FLAG_EMPTY;
++            if (retry) DnsResolver.getInstance().rawQuery(null, question(name), flags, ForkJoinPool.commonPool(), signal, callback);
++            else DnsResolver.getInstance().rawQuery(null, name + ".", DnsResolver.CLASS_IN, TYPE_TXT,
++                flags, ForkJoinPool.commonPool(), signal, callback);
++        } catch (RuntimeException unavailable) { reply(id, signal, null, "!network"); }
+     }
+ 
+-    private void reply(String id, CancellationSignal signal, byte[] packet) {
++    private void reply(String id, CancellationSignal signal, byte[] packet, String error) {
+         if (!active.remove(id, signal)) return;
+         String result = packet != null && packet.length >= 12 && packet.length <= 65535
+-            ? Base64.getEncoder().encodeToString(packet) : "-";
++            ? Base64.getEncoder().encodeToString(packet) : error;
+         try {
+             synchronized (replies) {
+                 replies.write((id + " " + result + "\n").getBytes(StandardCharsets.US_ASCII));
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index 1e93f3c..dc61f50 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.147 voor Windows 10 en 11 x64
++Webshade Mail 0.6.148 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.147-x64.msi
++Webshade-Mail-Setup-0.6.148-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index bb98e30..bcada90 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.147.0")]
++[assembly: AssemblyVersion("0.6.148.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/packaging/windows/WinUI/README.md b/packaging/windows/WinUI/README.md
+index 121fb9c..9bf2cd3 100644
+--- a/packaging/windows/WinUI/README.md
++++ b/packaging/windows/WinUI/README.md
+@@ -1,4 +1,4 @@
+-# WinUI 3 / WebView2 – Windows-kandidaat 0.6.147
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.148
+ 
+ De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
+ De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
+diff --git a/packaging/windows/WinUI/WebshadeMail.csproj b/packaging/windows/WinUI/WebshadeMail.csproj
+index 0f51e6c..5034bc8 100644
+--- a/packaging/windows/WinUI/WebshadeMail.csproj
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -16,7 +16,7 @@
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+     <AssemblyName>WebshadeMail</AssemblyName>
+     <RootNamespace>WebshadeMail</RootNamespace>
+-    <Version>0.6.147</Version>
++    <Version>0.6.148</Version>
+     <Nullable>enable</Nullable>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/scripts/test-mail-dns.py b/scripts/test-mail-dns.py
+index 04e5a5e..d05c9aa 100644
+--- a/scripts/test-mail-dns.py
++++ b/scripts/test-mail-dns.py
+@@ -65,6 +65,12 @@ def run(browser, width, theme):
+         expect(button).to_be_enabled()
+     dialog.locator('[data-action=close-modal]').click()
+     expect(shield).to_contain_text('Controleer het antwoordadres')
++    assert all(call[1]['refresh'] for call in calls[2:])
++    page.route(origin+path+'/17/diagnosis',lambda r:r.fulfill(json=dict(senderCheck=reported,diagnosis=dict(present=True,match=False,login=False))))
++    shield.click()
++    dialog.locator('[data-diagnose]').click()
++    expect(dialog.locator('.auth-diagnosis')).to_contain_text('Geen overeenkomst')
++    dialog.locator('[data-action=close-modal]').click()
+     page.context.set_offline(True)
+     page.wait_for_function('!navigator.onLine')
+     shield.click()
+diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
+index 6df2637..4d2020e 100644
+--- a/scripts/test-receiver.py
++++ b/scripts/test-receiver.py
+@@ -9,19 +9,24 @@ gmail.update(provider='gmail',receiver=dict(mode='gmail',id='mx.google.com'))
+ api=source['API']
+ path='/api/accounts/werk/messages'
+ msgs=[]
+-for uid,issues in [(5,[]),(4,[]),(3,['brandMismatch','brandAction']),(2,['identityMismatch']),(1,[])]:
++for uid,issues in [(6,[]),(5,[]),(4,[]),(3,['brandMismatch','brandAction']),(2,['identityMismatch']),(1,[])]:
+     m=dict(uid=uid,folder='INBOX',uidValidity='11',seen=True,subject='Test',date='2026-12-30T12:00:00Z',
+            senderCheck=dict(level='aligned',issues=[],spf='pass',dmarc='pass',dkim='pass'),correspondence=dict(issues=issues))
+     m['from']=[dict(address='info@example.org')]
+     if uid in (4,5):
+         m['senderCheck']=dict(level='aligned' if uid==4 else 'unknown',issues=[],internal='verified' if uid==4 else 'trace',authReason='incomplete')
++    if uid==6:
++        m['senderCheck']=dict(level='unknown',issues=[],authReason='missing')
++        m['correspondence']['source']='sent'
+     if uid==3:
++        m['correspondence']['source']='contact'
+         m['correspondence']['brand']='DHL'
+         m['from'][0]['name']='DHL'
+         m['subject']='Inklaringskosten betalen'
+     msgs.append(m)
+-    api[path+'/'+str(uid)]=dict(m,html='<p>Test.</p>')
++    api[path+'/'+str(uid)]=dict(m,html='<p>Test.</p>',text='Vergadertekst')
+ api[path]=dict(messages=msgs,hasMore=False)
++api['/api/accounts/werk/receiver/diagnosis']=dict(counts=dict(total=6,spf=3,dkim=3,dmarc=3,aligned=4,internal=2,verified=1,missing=2,changed=0,ambiguous=0,untrusted=0))
+ with sync_playwright() as pw:
+     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+     for width in [360,1280]:
+@@ -46,6 +51,8 @@ with sync_playwright() as pw:
+         expect(p.locator('#receiver-fields')).to_contain_text('mx.google.com')
+         expect(p.locator('#receiver-save')).to_have_count(0)
+         p.locator('#receiver-account').select_option('werk')
++        p.locator('#receiver-diagnose').click()
++        expect(p.locator('#receiver-report')).to_contain_text('1 van 2')
+         p.locator('#receiver-id').fill('mx.example.org')
+         expect(p.locator('#receiver-save')).to_be_disabled()
+         p.locator('#receiver-confirm').check()
+@@ -56,6 +63,10 @@ with sync_playwright() as pw:
+         assert [x['id'] for x in calls]==['mx.example.org','']
+         p.locator('#modal [data-action=close-modal]').click()
+         expect(p.locator('#mail-items .auth-aligned')).to_have_count(2)
++        p.locator('#mail-items .auth-known').click()
++        expect(p.locator('#modal')).to_contain_text('Bekend adres')
++        expect(p.locator('#modal')).to_contain_text('nagebootst')
++        p.locator('#modal [data-action=close-modal]').click()
+         p.locator('#mail-items .auth-unknown').click()
+         expect(p.locator('#modal')).to_contain_text('Interne mail · afzender niet bevestigd')
+         expect(p.locator('#modal')).to_contain_text('lokale aflevering')
+@@ -73,6 +84,20 @@ with sync_playwright() as pw:
+         expect(p.locator('#modal')).to_contain_text('Hoog risico')
+         expect(p.locator('#modal')).to_contain_text('noemt zich DHL')
+         expect(p.locator('#modal')).to_contain_text('Klik niet op links')
++        p.locator('#modal [data-action=close-modal]').click()
++        p.locator('#mail-items .mail-item[data-message]').filter(has=p.locator('.auth-known')).first.click()
++        p.locator('#reader .message-content').wait_for()
++        p.locator('#reader [data-action=message-more]').click()
++        p.locator('#modal [data-action=message-calendar]').click()
++        form=p.locator('dialog[open] [data-calendar-event-form]')
++        expect(form.locator('[name=title]')).to_have_value('Test')
++        expect(form.locator('[name=calendarId]')).to_have_value('werk:local')
++        note=form.locator('[name=description]')
++        assert 'info@example.org' in note.input_value() and 'Vergadertekst' not in note.input_value()
++        form.locator('[data-insert-mail]').click()
++        assert 'Vergadertekst' in note.input_value()
++        form.locator('[data-calendar-dialog-action=close]').click()
++        expect(form).not_to_be_visible()
+         p.context.close()
+         print(width,'receiver settings, shields and warning OK')
+     browser.close()
+diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
+index 38fa151..6c1499c 100644
+--- a/scripts/test-windows-migration.py
++++ b/scripts/test-windows-migration.py
+@@ -19,7 +19,7 @@ def configure(page, host=None):
+     page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+     def api(r):
+         path=r.request.url.split('/api/')[1]
+-        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.147'))
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.148'))
+         r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
+     page.route('**/api/**',api)
+     return page
+diff --git a/server/android-mail-dns.mjs b/server/android-mail-dns.mjs
+index f6da7de..413ef3d 100644
+--- a/server/android-mail-dns.mjs
++++ b/server/android-mail-dns.mjs
+@@ -48,6 +48,7 @@ function decodeTxt(bytes, name) {
+   if ((flags & 0xfa00) !== 0x8000 || questions !== 1 || count > 128 ||
+       owner() !== name || word() !== 16 || word() !== 1) throw failure();
+   if ((flags&15) === 3) throw failure('ENOTFOUND');
++  if ((flags&15) === 5) throw failure('EREFUSED');
+   if (flags&15) throw failure();
+   const aliases=new Map(), answers=new Map();
+   for (let i=0;i<count;i++) {
+@@ -101,6 +102,8 @@ export function createAndroidTxt(input, output, token) {
+       const request=pending.get(id);
+       if (!request) continue;
+       try {
++        if (result==='!network') throw failure('ENETWORK');
++        if (result==='!refused') throw failure('EREFUSED');
+         if (!result || result==='-') throw failure();
+         const bytes=Buffer.from(result,'base64');
+         if (bytes.length>65535 || bytes.toString('base64')!==result) throw failure();
+@@ -111,7 +114,7 @@ export function createAndroidTxt(input, output, token) {
+   });
+   input.unref?.();
+   output.on('error',close);
+-  return (name,signal)=>new Promise((resolve,reject)=>{
++  return (name,signal,retry=false,refresh=false)=>new Promise((resolve,reject)=>{
+     if (closed || !allowed(name) || pending.size>=8) return reject(failure('EUNAVAILABLE'));
+     if (signal?.aborted) return reject(failure('ECANCELLED'));
+     sequence=sequence%999999999+1;
+@@ -127,15 +130,15 @@ export function createAndroidTxt(input, output, token) {
+       if (error) reject(error); else resolve(rows);
+     }
+     function cancel() { finish(failure('ECANCELLED')); send('-'); }
+-    const timer=setTimeout(cancel,4000);
++    const timer=setTimeout(()=>{ finish(failure('ETIMEOUT')); send('-'); },retry?3000:2500);
+     pending.set(id,{name,finish});
+     signal?.addEventListener('abort',cancel,{once:true});
+-    send(Buffer.from(name).toString('base64url'));
++    send((retry?'!':refresh?'~':'')+Buffer.from(name).toString('base64url'));
+   });
+ }
+ 
+ let resolver;
+-export async function androidResolveTxt(name,signal) {
++export async function androidResolveTxt(name,signal,retry,refresh) {
+   if (!resolver) {
+     const token=process.env.WEBSHADE_ANDROID_DNS_TOKEN;
+     if (process.env.WEBSHADE_ANDROID_RUNTIME!=='1' || process.env.WEBSHADE_ANDROID_HEADER_SYNC==='1' ||
+@@ -143,5 +146,5 @@ export async function androidResolveTxt(name,signal) {
+     delete process.env.WEBSHADE_ANDROID_DNS_TOKEN;
+     resolver=createAndroidTxt(process.stdin,process.stdout,token);
+   }
+-  return resolver(name,signal);
++  return resolver(name,signal,retry,refresh);
+ }
+diff --git a/server/index.mjs b/server/index.mjs
+index 84c5637..2f1073c 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -38,7 +38,7 @@ import { registerCalendarRoutes,calendarRecords,deliveredCalendarNotice } from '
+ import { createMailServices } from './mail-services.mjs';
+ import { createGoogleCalendar,registerGoogleCalendarCallback,registerGoogleCalendarRoutes } from './google-calendar.mjs';
+ import { previewCalendarInvitation } from './calendar-invitations.mjs';
+-import {receiverId,receiverSettings,currentCheck} from './mail-auth.mjs';
++import {receiverId,receiverSettings,currentCheck,receiverEvidence} from './mail-auth.mjs';
+ import { fail, safeEqual, hashPassword, verifyPassword, cleanText, emailAddress, cleanHtml, validateRecipients, validateAttachments, publicAccount, normalizeSignatures, enforceDraftBudget, MAX_DRAFTS } from './security.mjs';
+ 
+ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+@@ -627,7 +627,29 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+   // trigger DNS. Neither query names nor headers are accepted from the client.
+   const dnsLimiter=rateLimit({windowMs:60000,limit:12,standardHeaders:'draft-8',legacyHeaders:false,
+     message:{error:'Wacht even voordat je opnieuw DNS controleert.'}});
+-  app.post('/api/accounts/:id/messages/:uid/dns',dnsLimiter,async(req,res)=>{
++  // A local, bounded sample. Never return addresses, subjects or raw headers.
++  app.get('/api/accounts/:id/receiver/diagnosis',async(req,res)=>{
++    const a=accountFor(req.params.id);
++    const page=await offline.listMessages(a,{folder:'inbox',limit:50,offlineOnly:true});
++    if(accountFor(a.id)!==a||!sessions.read(req.sessionToken))throw fail('Open de diagnose opnieuw.',409);
++    const counts={total:0,spf:0,dkim:0,dmarc:0,aligned:0,internal:0,verified:0,untrusted:0,missing:0,ambiguous:0,changed:0};
++    for(const message of page.messages.slice(0,50)){
++      const c=currentCheck(a,message.senderCheck)||{};
++      counts.total++;
++      for(const method of ['spf','dkim','dmarc'])if(c[method])counts[method]++;
++      if(c.level==='aligned')counts.aligned++;
++      if(c.internal)counts.internal++;
++      if(c.internal==='verified')counts.verified++;
++      if(c.authReason==='untrusted')counts.untrusted++;
++      else if(c.authReason==='changed')counts.changed++;
++      else if(['ambiguous','invalid'].includes(c.authReason))counts.ambiguous++;
++      else if(!c.spf&&!c.dkim&&!c.dmarc&&c.internal!=='verified')counts.missing++;
++    }
++    res.set('Cache-Control','no-store').json({counts});
++  });
++  app.post('/api/accounts/:id/messages/:uid/dns',dnsLimiter,(req,res)=>refreshCheck(req,res,true));
++  app.post('/api/accounts/:id/messages/:uid/diagnosis',dnsLimiter,(req,res)=>refreshCheck(req,res,false));
++  async function refreshCheck(req,res,withDns){
+     const account=accountFor(req.params.id),id=account.id,target=messageTarget(req);
+     const controller=new AbortController();
+     const abort=()=>controller.abort();
+@@ -636,7 +658,7 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+       if(controller.signal.aborted||accountFor(id)!==account||!sessions.read(req.sessionToken))
+         throw fail('Het account of de sessie is gewijzigd. Open het bericht opnieuw.',409,'ACCOUNT_CHANGED');
+       if(offlineOnly(req)||profileState.pendingProfileDir||profileState.installing)
+-        throw fail('Voor de DNS-controle is een online verbinding nodig.',409,'OFFLINE_ONLY');
++        throw fail('Voor het ophalen van berichtkoppen is een online verbinding nodig.',409,'OFFLINE_ONLY');
+     }
+     profileState.activeMailActions++;
+     try{
+@@ -651,18 +673,18 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+       if((original.messageId||'')!==(messageId||'')||
+         original.from?.length!==from.length||from.some((entry,i)=>entry.address.toLowerCase()!==original.from[i]?.address?.toLowerCase()))
+         throw fail('De berichtgegevens zijn gewijzigd. Vernieuw de berichtenlijst.',409,'MAIL_MAILBOX_CHANGED');
+-      const dns=await mailDns({from,headers,signal:controller.signal});
++      const dns=withDns?await mailDns({from,headers,signal:controller.signal,refresh:req.body?.refresh===true}):undefined;
+       checkAccess();
+       await offline.saveSenderCheck(id,target,original,senderCheck);
+       const history=await offline.history(id);
+       checkAccess();
+       const {correspondence}=compareSender(id,history)({...original,from:local?.from??original.from,replyTo:local?.replyTo,senderCheck});
+-      res.json({senderCheck,correspondence,dns});
++      res.json({senderCheck,correspondence,...(withDns?{dns}:{diagnosis:receiverEvidence(account,headers)})});
+     }finally{
+       res.off('close',abort);
+       profileState.activeMailActions--;
+     }
+-  });
++  }
+   app.post('/api/accounts/:id/messages/:uid/colors',async(req,res)=>{
+     const original=accountFor(req.params.id),colors=markerColors(req.body?.colors,true);
+     profileState.activeMailActions++;
+diff --git a/server/mail-auth.mjs b/server/mail-auth.mjs
+index f78ecec..13bbb44 100644
+--- a/server/mail-auth.mjs
++++ b/server/mail-auth.mjs
+@@ -85,6 +85,20 @@ export function receiverSettings(account){
+   const id=saved?.host===account?.imap?.host&&saved?.revision?receiverId(saved.id):'';
+   return {mode:'manual',id,...(id?{revision:saved.revision}:{})};
+ }
++// Only fixed indicators leave the header parser. Never suggest an issuer
++// taken from an unverified message as a server to trust.
++export function receiverEvidence(account,headers){
++  const settings=receiverSettings(account);
++  const claims=(fields(headers)||[]).filter(([key])=>key==='authentication-results');
++  let match=false,login=false;
++  for(const [,value] of claims){
++    const parts=unquote(value)?.split(';');
++    if(!parts||!settings.id||parts.shift().trim().replace(/\s+1$/,'')!==settings.id)continue;
++    match=true;
++    if(parts.some(part=>/^\s*auth\s*=\s*pass\s+smtp\.auth\s*=\s*[^\s@]+@[^\s@]+(?:\s|$)/.test(part)))login=true;
++  }
++  return {present:claims.length>0,match,login};
++}
+ export function accountCheck(account,input){
+   const settings=receiverSettings(account);
+   if(settings.mode!=='manual'||!settings.id){
+diff --git a/server/mail-dns.mjs b/server/mail-dns.mjs
+index 92f0ccc..39b92e7 100644
+--- a/server/mail-dns.mjs
++++ b/server/mail-dns.mjs
+@@ -125,7 +125,7 @@ async function dmarcPolicy(author,query){
+     if(result.status==='found'){
+       found={domain,status:'found',policy:domain===author?result.p:result.sp??result.p};
+       if(domain===author||result.stop)break;
+-    }else if(result.status!=='missing')return {domain,status:result.status};
++    }else if(result.status!=='missing')return {domain,...result};
+     if(domain===root)break;
+     domain=domain.split('.').slice(1).slice(-7).join('.');
+   }
+@@ -135,11 +135,11 @@ async function dmarcPolicy(author,query){
+ export function createMailDns({resolveTxt=systemTxt,now=Date.now}={}){
+   const cache=new Map();
+   let active=0;
+-  async function lookup(name,kind,signal){
++  async function lookup(name,kind,signal,refresh){
+     if(!name||name.length>253||signal.aborted)return {status:'unavailable'};
+     const cached=cache.get(name);
+-    if(cached&&cached.until>now())return cached.result;
+-    if(active>=8)return {status:'error'};
++    if(!refresh&&cached&&cached.until>now())return cached.result;
++    if(active>=8)return {status:'error',reason:'busy'};
+     active++;
+     let cancel;
+     try{
+@@ -148,12 +148,26 @@ export function createMailDns({resolveTxt=systemTxt,now=Date.now}={}){
+         signal.addEventListener('abort',cancel,{once:true});
+       });
+       let result;
+-      try{
+-        const rows=await Promise.race([resolveTxt(name,signal),aborted]);
+-        result=publication(kind,rows);
+-      }catch(error){
+-        if(error?.code==='EUNAVAILABLE')return {status:'unavailable'};
+-        result={status:['ENODATA','ENOTFOUND'].includes(error?.code)?'missing':'error'};
++      // One retry within the same request budget. Neither a negative answer
++      // nor a policy refusal is a reason to try a different resolver.
++      for(let attempt=0;attempt<2;attempt++){
++        if(signal.aborted)return {status:'error',reason:'timeout'};
++        try{
++          const rows=await Promise.race([resolveTxt(name,signal,attempt===1,refresh),aborted]);
++          if(signal.aborted)return {status:'error',reason:'timeout'};
++          result=publication(kind,rows);
++          if(result.status==='error')result.reason='response';
++          break;
++        }catch(error){
++          const code=error?.code;
++          if(code==='EUNAVAILABLE')return {status:'unavailable',reason:'resolver'};
++          if(['ENODATA','ENOTFOUND'].includes(code)){result={status:'missing'};break;}
++          if(!attempt&&!signal.aborted&&['ESERVFAIL','ETIMEOUT','ETIMEDOUT','ENETWORK','ECONNRESET','EAI_AGAIN'].includes(code))continue;
++          const reason=code==='EREFUSED'?'refused':code==='ENETWORK'?'network':
++            ['ETIMEOUT','ETIMEDOUT','ECANCELLED'].includes(code)?'timeout':
++            code==='ESERVFAIL'?'server':'response';
++          return {status:'error',reason};
++        }
+       }
+       if(!signal.aborted&&result.status!=='error'){
+         // Retain only publication states, never raw DNS records or headers.
+@@ -166,19 +180,19 @@ export function createMailDns({resolveTxt=systemTxt,now=Date.now}={}){
+       signal.removeEventListener('abort',cancel);
+     }
+   }
+-  return async function check({from,headers='',signal}={}){
++  return async function check({from,headers='',signal,refresh=false}={}){
+     const input=targets(from,headers);
+     if(!input||signal?.aborted)return {spf:{domain:'',source:'from',status:'unavailable'},dmarc:{domain:'',status:'unavailable'},dkim:[]};
+-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
++    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+     const stop=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
+-    const query=(name,kind)=>lookup(name,kind,stop);
++    const query=(name,kind)=>lookup(name,kind,stop,refresh);
+     try{
+       const {author,returnPath,keys}=input,domain=returnPath||author;
+       const [spf,dmarc,dkim]=await Promise.all([
+         query(domain,'spf'),dmarcPolicy(author,query),
+-        Promise.all([...keys].map(async([name,target])=>({...target,status:(await query(name,'dkim')).status})))
++        Promise.all([...keys].map(async([name,target])=>({...target,...await query(name,'dkim')})))
+       ]);
+-      return {spf:{domain,source:returnPath?'returnPath':'from',status:spf.status},dmarc,dkim};
++      return {spf:{domain,source:returnPath?'returnPath':'from',...spf},dmarc,dkim};
+     }finally{clearTimeout(timer);}
+   };
+ }
+diff --git a/test/android-mail-dns.test.mjs b/test/android-mail-dns.test.mjs
+index 7c541d4..a12b837 100644
+--- a/test/android-mail-dns.test.mjs
++++ b/test/android-mail-dns.test.mjs
+@@ -108,13 +108,19 @@ test('Android DNS connects the native classifier to the default resolver only in
+       import android.os.CancellationSignal;
+       import java.util.concurrent.Executor;
+       public class DnsResolver {
+-        public static final int CLASS_IN=1, FLAG_EMPTY=0;
++        public static final int CLASS_IN=1, FLAG_EMPTY=0, FLAG_NO_CACHE_LOOKUP=4;
+         public static int calls;
+         public static CancellationSignal current;
+         public static Callback<byte[]> callback;
+         public static class DnsException extends Exception {}
+         public interface Callback<T> { void onAnswer(T packet,int code); void onError(DnsException e); }
+         public static DnsResolver getInstance(){return new DnsResolver();}
++        public void rawQuery(Object network,byte[] q,int flags,Executor worker,CancellationSignal signal,Callback<byte[]> cb){
++          byte[] bytes=java.util.Base64.getDecoder().decode("AAABAAABAAAAAAAABl9kbWFyYwdleGFtcGxlA29yZwAAEAAB");
++          bytes[0]=q[0];bytes[1]=q[1];
++          if(network!=null||flags!=4||!java.util.Arrays.equals(bytes,q))throw new AssertionError();
++          calls++; current=signal; callback=cb;
++        }
+         public void rawQuery(Object network,String name,int cls,int type,int flags,Executor worker,CancellationSignal signal,Callback<byte[]> cb){
+           if (network!=null||!name.equals("_dmarc.example.org.")||cls!=1||type!=16||flags!=0) throw new AssertionError();
+           calls++; current=signal; callback=cb;
+@@ -149,7 +155,11 @@ test('Android DNS connects the native classifier to the default resolver only in
+           DnsResolver.callback.onAnswer(new byte[12],3);
+           pipe.accept("token 3 "+name);
+           DnsResolver.callback.onError(new DnsResolver.DnsException());
+-          assert out.toString("US-ASCII").equals("2 AAAAAAAAAAAAAAAA\n3 -\n");
++          assert out.toString("US-ASCII").equals("2 AAAAAAAAAAAAAAAA\n3 !network\n");
++          pipe.accept("token 5 !"+name);
++          assert DnsResolver.calls==4;
++          DnsResolver.callback.onAnswer(new byte[12],5);
++          assert out.toString("US-ASCII").endsWith("5 !refused\n");
+           pipe.accept("token 4 "+name);
+           pipe.close();
+           assert DnsResolver.current.cancelled;
+@@ -168,3 +178,20 @@ test('Android DNS connects the native classifier to the default resolver only in
+     assert.equal(result.status,0,result.stderr);
+   }
+ });
++
++test('Android retries transient native failures with a fresh query and preserves refusal and negative answers',async()=>{
++  const input=new PassThrough(), output=new PassThrough(), frames=[];
++  const resolveTxt=createAndroidTxt(input,output,'private');
++  output.on('data',data=>{
++    const [,,id,field]=data.toString().trim().split(' ');
++    const name=Buffer.from(field.replace(/^[!~]/,''),'base64url').toString();
++    frames.push([name,field[0]]);
++    const response=name.startsWith('_')?'!refused':field.startsWith('!')?
++      packet(name,[rr(['v=spf1 -all'])]).toString('base64'):'!network';
++    input.write(id+' '+response+'\n');
++  });
++  const result=await createMailDns({resolveTxt})({from:[{address:'mail@example.org'}],refresh:true});
++  assert.equal(result.spf.status,'found');
++  assert.equal(result.dmarc.reason,'refused');
++  assert.deepEqual(frames,[['example.org','~'],['_dmarc.example.org','~'],['example.org','!']]);
++});
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index 34e1791..f4cb62c 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -108,6 +108,19 @@ test('only an explicit authenticated check may refresh persisted sender results
+   assert.equal(after.data.html,before.data.html);
+   assert.equal(after.data.dns,undefined);
+   assert.equal(fetched,1);
++  const diagnosis=await f.request(path+'/diagnosis',{method:'POST',body:{folder:'INBOX',uidValidity:'1'}});
++  assert.equal(diagnosis.status,200);
++  assert.deepEqual(diagnosis.data.diagnosis,{present:false,match:false,login:false});
++  assert.equal(diagnosis.data.dns,undefined);
++  assert.equal(requests.length,1);
++  assert.equal(fetched,2);
++  assert.doesNotMatch(JSON.stringify(diagnosis.data),/secret-header/);
++  const report=await f.request('/api/accounts/'+a.id+'/receiver/diagnosis');
++  assert.equal(report.status,200);
++  assert.equal(report.data.counts.untrusted,1);
++  assert.doesNotMatch(JSON.stringify(report.data),/@|secret-header|MAIL_SECRET/);
++  assert.equal(fetched,2);
++  assert.equal(requests.length,1);
+   f.mail.getCheckHeaders=async()=>({from:[{address:a.email}],senderCheck,headers,messageId:'<changed>'});
+   assert.equal((await check()).status,409);
+   assert.equal(requests.length,1);
+diff --git a/test/calendar-ui.test.mjs b/test/calendar-ui.test.mjs
+index 01d9805..28bcced 100644
+--- a/test/calendar-ui.test.mjs
++++ b/test/calendar-ui.test.mjs
+@@ -967,3 +967,19 @@ test('opening during initial loading waits for configured calendars and respects
+     }finally{h.controller.dispose();}
+   }
+ });
++
++test('mail opens an escaped, editable appointment for the originating account without sending anything',async()=>{
++  const h=appointmentHarness({hidden:{a:[],b:[]},viewport:phone()});
++  try{
++    await h.controller.fromMail({id:'b',title:'Test <img> & overleg',description:'Van info@example.org',excerpt:'private excerpt'});
++    await flush();
++    assert.equal(withAttribute(h.dialog.innerHTML,'name','title')[0].attribs.value,'Test <img> & overleg');
++    assert.match(h.dialog.innerHTML,/Van info@example.org/);
++    assert.doesNotMatch(h.dialog.innerHTML,/private excerpt|<img>/);
++    assert.ok(h.choices().some(c=>c.attribs.value==='b:local'&&Object.hasOwn(c.attribs,'selected')));
++    assert.equal(h.calls.some(c=>c.method==='POST'),false);
++    assert.match(h.dialog.innerHTML,/data-insert-mail/);
++    await h.submit('b:local');
++    assert.equal(h.calls.find(c=>c.method==='POST').path,'/api/accounts/b/calendar/events');
++  }finally{h.controller.dispose();}
++});
+diff --git a/test/list-navigation.test.mjs b/test/list-navigation.test.mjs
+index 5adf5c8..b426650 100644
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -514,7 +514,7 @@ test('compact-reader More keeps message actions and the layout icon sits next to
+   await clickReaderAction(h,'message-more');
+   const modal=h.nodes.get('modal');assert.equal(modal.open,true);
+   const actions=Array.from(modal.innerHTML.matchAll(/data-action="([^"]+)"/g),match=>match[1]);
+-  assert.deepEqual(actions,['close-modal','message-images','reply','reply-all','forward','message-archive','message-trash','message-unread','message-follow','message-watch','message-colors','message-star','message-test-rule']);
++  assert.deepEqual(actions,['close-modal','message-images','reply','reply-all','forward','message-calendar','message-archive','message-trash','message-unread','message-follow','message-watch','message-colors','message-star','message-test-rule']);
+   assert.match(modal.innerHTML,/Berichtacties/);assert.match(modal.innerHTML,/Opvolgen/);assert.match(modal.innerHTML,/Nieuwsbrief volgen/);assert.match(modal.innerHTML,/Ster toevoegen/);
+   assert.match(reader.innerHTML,/<div id="message-read-aloud" class="reader-speech-compact"><\/div><button[^>]+data-action="message-layout"[^>]+aria-label="Leesbare opmaak"[^>]+aria-pressed="true"[^>]*><svg/);
+   assert.ok(!reader.innerHTML.includes('message-layout-controls'),'The extra layout row is removed');
+diff --git a/test/mail-dns.test.mjs b/test/mail-dns.test.mjs
+index 27e8f82..047f72a 100644
+--- a/test/mail-dns.test.mjs
++++ b/test/mail-dns.test.mjs
+@@ -121,14 +121,15 @@ test('temporary failures are redacted and retried, negative and positive caches
+   assert.equal(item.dmarc.status,'error');
+   assert.doesNotMatch(JSON.stringify(item),/private/);
+   await check(input);
+-  assert.equal(calls.length,4);
++  assert.equal(calls.length,6);
++  assert.equal(calls.filter(n=>n==='_dmarc.post.winkel.nl').length,4);
+   assert.ok(!calls.includes('_dmarc.winkel.nl'));
+   time+=60001;
+   await check(input);
+-  assert.equal(calls.length,6);
++  assert.equal(calls.length,9);
+   time+=240000;
+   await check(input);
+-  assert.equal(calls.length,9);
++  assert.equal(calls.length,13);
+ });
+ 
+ test('a platform without a DNS resolver reports unavailable and retries after a change',async()=>{
+@@ -152,3 +153,23 @@ test('cancellation and bounded concurrency work even if a resolver never settles
+   assert.equal((await check(input)).spf.status,'unavailable');
+   assert.equal(calls,8);
+ });
++
++test('retry transient failures once, bypass caches on explicit refresh and do not retry a refusal',async()=>{
++  const calls=[];
++  const check=createMailDns({resolveTxt:async(name,signal,retry,refresh)=>{
++    calls.push({name,retry,refresh});
++    if(name.startsWith('_'))throw Object.assign(Error('private'),{code:'EREFUSED'});
++    if(!retry)throw Object.assign(Error('private'),{code:'ENETWORK'});
++    return [['v=spf1 -all']];
++  }});
++  const first=await check(message());
++  assert.equal(first.spf.status,'found');
++  assert.equal(first.dmarc.reason,'refused');
++  assert.equal(calls.length,3);
++  assert.equal(calls.at(-1).retry,true);
++  await check(message());
++  assert.equal(calls.length,4);
++  await check({...message(),refresh:true});
++  assert.equal(calls.length,7);
++  assert.ok(calls.slice(-3).every(c=>c.refresh));
++});

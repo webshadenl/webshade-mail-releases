@@ -1,18 +1,35 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.147](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.147) · [Wijzigingen](RELEASE-NOTES-0.6.147.md) · [Broncode en controles](BRONCODE-0.6.147.md)
+[Download Webshade Mail 0.6.148](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.148) · [Wijzigingen](RELEASE-NOTES-0.6.148.md) · [Broncode en controles](BRONCODE-0.6.148.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Van e-mail naar afspraak
+
+Open een bericht en kies **⋯ → Maak afspraak**. Het onderwerp wordt de titel. In Notities staan het afzenderadres en de datum van de mail. De agenda stelt het volgende hele uur voor, met een duur van één uur. Controleer datum en tijd zelf. De app kiest waar mogelijk de zichtbare lokale agenda van het ontvangende account. Je kunt zelf een andere agenda kiezen.
+
+Met **Berichttekst toevoegen** neem je maximaal 2.000 tekens platte tekst over. Deze optie verschijnt alleen bij beschikbare tekst en zonder verhoogd risico. Controleer de notities voordat je opslaat in een gedeelde of Google-agenda. Bijlagen gaan niet mee en de afzender wordt niet automatisch uitgenodigd. Pas met **Opslaan** maak je de afspraak.
+
+## Blauw schildje en serverdiagnose
+
+**Blauw** betekent dat het adres in Contacten staat of dat je er eerder naartoe hebt gemaild. De identiteit is onbevestigd. Waarschuwingen blijven voorrang houden. Kies **Instellingen → E-mail → E-mailcontrole → Alle berichten** om blauwe, grijze en groene schildjes in de berichtenlijst te zien.
+
+- Kies een account en tik op **Serverdiagnose** voor de opgeslagen controles van maximaal 50 recente inboxberichten. Je ziet onder andere voor hoeveel berichten de vertrouwde server uitslagen heeft meegegeven.
+- Tik bij één bericht op het schildje en kies **Serverdiagnose**. De app haalt de berichtkoppen opnieuw op via IMAP, zonder extra DNS-opvraag. Je ziet of de servernaam overeenkomt en of er een SMTP-adres is vermeld. De app neemt geen servernamen uit mail over als vertrouwde instelling.
+
+## DNS opnieuw controleren
+
+Bij een tijdelijke fout probeert de app het per opvraag nog één keer. Op Android 10 en hoger gebruikt die tweede poging een andere aanvraagvorm via dezelfde systeemdienst. **Opnieuw controleren** slaat de appcache over. Een time-out, een weigering en een ontbrekend record krijgen aparte meldingen. De actuele DNS-records bepalen de kleur van het schildje niet.
 
 ## Interne mail herkennen
 
 Webshade Mail herkent bij IMAP ook lokale bezorging tussen verschillende klantdomeinen op dezelfde mailserver. Tik op het schildje en kijk bij **Controle bij ontvangst**. Voor een ouder bericht kun je via **DNS controleren** de berichtkoppen opnieuw ophalen.
 
-- **Grijs** betekent bij een interne route dat de server het afzenderadres onvoldoende heeft bevestigd. Een SMTP-login of een bekend adres alleen is onvoldoende.
+- **Grijs** betekent bij een onbekend adres op een interne route dat de server het afzenderadres onvoldoende heeft bevestigd. Een SMTP-login of een bekend adres alleen is onvoldoende.
 - **Groen** met **Interne afzender bevestigd** betekent dat de vertrouwde server het volledige adres van de SMTP-login bevestigt en dat dit overeenkomt met de afzender. De gewone controle via DMARC blijft daarnaast werken.
 - **Oranje** waarschuwt voor een afwijkend inlog- of retouradres. Dit kan bijvoorbeeld een alias zijn. Waarschuwingen voor phishing, verdachte links en bijlagen blijven voorrang houden.
 
-Kies onder **Instellingen → E-mail → E-mailcontrole** het ontvangende IMAP-account. Vul alleen de door de beheerder bevestigde servernaam in. De server moet zelf de uitslag toevoegen en vervalste uitslagen verwijderen. Kies **Alle berichten** om ook groene en grijze schildjes in de lijst te zien.
+Kies onder **Instellingen → E-mail → E-mailcontrole** het ontvangende IMAP-account. Vul alleen de door de beheerder bevestigde servernaam in. De server moet zelf de uitslag toevoegen en vervalste uitslagen verwijderen. Kies **Alle berichten** om ook groene, blauwe en grijze schildjes in de lijst te zien.
 
 ### Voor de mailbeheerder
 
@@ -32,7 +49,7 @@ De banknamen omvatten ABN AMRO, ING, Rabobank, ASN Bank, SNS, RegioBank, de Volk
 
 ## E-mailcontrole per account
 
-- Ga naar **Instellingen → E-mail → E-mailcontrole**. Kies **Alle berichten** om groene en grijze schildjes in de lijst te zien. Je bestaande weergavekeuze blijft behouden.
+- Ga naar **Instellingen → E-mail → E-mailcontrole**. Kies **Alle berichten** om groene, blauwe en grijze schildjes in de lijst te zien. Je bestaande weergavekeuze blijft behouden.
 - Selecteer je IMAP-account. Vraag de beheerder om de exacte **authserv-id** van de ontvangende server. Sla die alleen op als de beheerder bevestigt dat de server vervalste uitslagen met zijn naam verwijdert en zelf de controles uitvoert. Neem de naam nooit zomaar over uit een bericht. Gmail en centraal beheerde servers blijven automatisch ingesteld.
 - Bij **Vertrouwen intrekken** vervallen de eerdere bevestigingen van die server. Gebruik bij oudere mail het schildje en **DNS controleren** om de berichtkoppen opnieuw op te halen. De actuele DNS-records bepalen op zichzelf de kleur niet.
 - Het schildje legt uit waarom een bevestiging ontbreekt. Groen bevestigt het domein of het interne afzenderadres. Bij een waarschuwing krijg je ook na geslaagde controles geen groen schildje.
