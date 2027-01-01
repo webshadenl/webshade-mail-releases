@@ -1,10 +1,10 @@
 # Webshade Mail op een Chromebook installeren
 
-Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.149**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
+Deze handleiding hoort bij het **ChromeOS-pakket van Webshade Mail 0.6.150**. Het lokale mailprogramma draait in de **Linux-omgeving van je Chromebook**. Je bedient het in de gewone Chrome-browser. Accounts, handtekeningen, concepten en opgeslagen mail blijven op je Chromebook staan.
 
-Download [Webshade-Mail-ChromeOS-0.6.149.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-ChromeOS-0.6.149.zip) uit [release 0.6.149](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149). Installeer Node.js en de serverafhankelijkheden eenmalig in Linux. Daarvoor is internet nodig. Gebruik je Webshade Mail al? Ga direct naar [Bijwerken met behoud van je profiel](#8-bijwerken-met-behoud-van-je-profiel).
+Download [Webshade-Mail-ChromeOS-0.6.150.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-ChromeOS-0.6.150.zip) uit [release 0.6.150](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.150). Installeer Node.js en de serverafhankelijkheden eenmalig in Linux. Daarvoor is internet nodig. Gebruik je Webshade Mail al? Ga direct naar [Bijwerken met behoud van je profiel](#8-bijwerken-met-behoud-van-je-profiel).
 
-Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan [Webshade-Mail-0.6.149-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-0.6.149-Android.apk) en volg [de APK-handleiding](ANDROID-APK.md). Daarvoor moet je Chromebook Android ondersteunen en installatie van de APK toestaan.
+Zoek je de zelfstandige app die tijdens gebruik geen Linux nodig heeft? Kies dan [Webshade-Mail-0.6.150-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-0.6.150-Android.apk) en volg [de APK-handleiding](ANDROID-APK.md). Daarvoor moet je Chromebook Android ondersteunen en installatie van de APK toestaan.
 
 ## 1. Controleer of je Chromebook Linux kan gebruiken
 
@@ -16,8 +16,8 @@ Dit is een installatie voor de Linux-omgeving, geen Android-app, Chrome-extensie
 
 ## 2. Pak het programma uit bij Linux-bestanden
 
-1. Download de [ChromeOS-ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-ChromeOS-0.6.149.zip) en kopieer het ZIP-bestand naar **Linux-bestanden**.
-2. Open Terminal en voer `sha256sum ~/Webshade-Mail-ChromeOS-0.6.149.zip` uit. Vergelijk de uitkomst met de regel voor de ChromeOS-ZIP in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/SHA256SUMS.txt). **Stop bij een afwijking.**
+1. Download de [ChromeOS-ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-ChromeOS-0.6.150.zip) en kopieer het ZIP-bestand naar **Linux-bestanden**.
+2. Open Terminal en voer `sha256sum ~/Webshade-Mail-ChromeOS-0.6.150.zip` uit. Vergelijk de uitkomst met de regel voor de ChromeOS-ZIP in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/SHA256SUMS.txt). **Stop bij een afwijking.**
 3. Open het ZIP-bestand in **Bestanden**. Lees eventueel eerst **LEES-MIJ.txt**.
 4. Kopieer de volledige map **webshade-mail** uit het ZIP-bestand naar **Linux-bestanden**. Werk vanuit die gekopieerde map; laat het programma niet in het geopende ZIP-bestand staan.
 5. Controleer dat de map onder andere **package.json**, **server**, **dist**, **scripts** en **docs** bevat.

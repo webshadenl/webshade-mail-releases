@@ -1,19 +1,19 @@
-# Webshade Mail 0.6.149 voor Windows x64
+# Webshade Mail 0.6.150 voor Windows x64
 
 Gebruik de MSI op **Windows 10 of 11 x64**. De app opent in een eigen venster en vereist [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). Ontbreekt die runtime, installeer dan de Evergreen Runtime van Microsoft. Een losse Node.js-installatie is voor de MSI niet nodig.
 
 > [!WARNING]
-> **Windows 0.6.149 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.150 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 ## Het installatiebestand controleren
 
-Download [Webshade-Mail-Setup-0.6.149-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-Setup-0.6.149-x64.msi) en [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/SHA256SUMS.txt) van de [officiële release 0.6.149](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149). Open PowerShell in de downloadmap.
+Download [Webshade-Mail-Setup-0.6.150-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-Setup-0.6.150-x64.msi) en [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/SHA256SUMS.txt) van de [officiële release 0.6.150](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.150). Open PowerShell in de downloadmap.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.149-x64.msi
+Get-FileHash -Algorithm SHA256 .\Webshade-Mail-Setup-0.6.150-x64.msi
 ```
 
-Vergelijk **Hash** met de regel voor de MSI in `SHA256SUMS.txt`. Voor 0.6.149 is de verwachte waarde `bffcfe7103d2ed43a82b08a8495b7b25d89677adde688883a889036a2a20262d`. Hoofdletters en kleine letters maken geen verschil. **Stop bij een afwijking.** De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
+Vergelijk **Hash** met de regel voor de MSI in `SHA256SUMS.txt`. Voor 0.6.150 is de verwachte waarde `cac3dba02c2229fd14f32c0e237535eff1a57d24aef247a72daa6e4b305635be`. Hoofdletters en kleine letters maken geen verschil. **Stop bij een afwijking.** De controle vergelijkt de bestandsinhoud. Je kunt er de identiteit van de uitgever niet mee controleren.
 
 ## Eerste installatie
 

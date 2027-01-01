@@ -2,23 +2,23 @@
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
-**[Nieuwste reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest)** · [Versie 0.6.149 van 1 januari 2027](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149) · [Bijwerken](UPDATES.md)
+**[Nieuwste reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest)** · [Versie 0.6.150 van 1 januari 2027](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.150) · [Bijwerken](UPDATES.md)
 
 ## Installatiebestanden
 
-Kies hieronder het pakket voor **0.6.149**. Staat er inmiddels een nieuwere versie op GitHub? Gebruik dan de bestanden én de controlesommen onder **Assets** van die release.
+Kies hieronder het pakket voor **0.6.150**. Staat er inmiddels een nieuwere versie op GitHub? Gebruik dan de bestanden én de controlesommen onder **Assets** van die release.
 
 | Apparaat | Download | Handleiding |
 | --- | --- | --- |
-| Windows 10 of 11 x64 met Microsoft Edge WebView2 Runtime | [Webshade-Mail-Setup-0.6.149-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-Setup-0.6.149-x64.msi) | [Windows installeren](WINDOWS-INSTALLER.md) |
-| Android of Chromebook met Android | [Webshade-Mail-0.6.149-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-0.6.149-Android.apk) | [APK installeren](ANDROID-APK.md) |
-| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.149.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-ChromeOS-0.6.149.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
-| Linux, eigen server of handmatige installatie met Node.js 24+ | [webshade-mail-0.6.149.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/webshade-mail-0.6.149.zip) | [Linux en server](INSTALLATIE.md) · [Windows met Node.js](WINDOWS-TESTEN.md) |
+| Windows 10 of 11 x64 met Microsoft Edge WebView2 Runtime | [Webshade-Mail-Setup-0.6.150-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-Setup-0.6.150-x64.msi) | [Windows installeren](WINDOWS-INSTALLER.md) |
+| Android of Chromebook met Android | [Webshade-Mail-0.6.150-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-0.6.150-Android.apk) | [APK installeren](ANDROID-APK.md) |
+| Chromebook met Linux | [Webshade-Mail-ChromeOS-0.6.150.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-ChromeOS-0.6.150.zip) | [Linux op ChromeOS](CHROMEBOOK-INSTALLATIE.md) |
+| Linux, eigen server of handmatige installatie met Node.js 24+ | [webshade-mail-0.6.150.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/webshade-mail-0.6.150.zip) | [Linux en server](INSTALLATIE.md) · [Windows met Node.js](WINDOWS-TESTEN.md) |
 
-Vergelijk de SHA-256 van je download met de regel voor dezelfde bestandsnaam in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/SHA256SUMS.txt). **Stop bij een afwijking.** Voor de handmatige installatie heb je het bronpakket uit de tabel nodig. De automatisch gegenereerde GitHub-archieven **Source code** bevatten de bestanden van de releaserepository.
+Vergelijk de SHA-256 van je download met de regel voor dezelfde bestandsnaam in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/SHA256SUMS.txt). **Stop bij een afwijking.** Voor de handmatige installatie heb je het bronpakket uit de tabel nodig. De automatisch gegenereerde GitHub-archieven **Source code** bevatten de bestanden van de releaserepository.
 
 > [!WARNING]
-> **Windows 0.6.149 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.6.150 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
 De MSI bevat het installatiehulpprogramma uit 0.6.67 niet. Volg bij de eerste overstap [Van EXE naar MSI](WINDOWS-INSTALLER.md#van-exe-naar-msi).
 
@@ -27,17 +27,29 @@ De MSI bevat het installatiehulpprogramma uit 0.6.67 niet. Volg bij de eerste ov
 Maak waar mogelijk eerst een versleutelde export via **Instellingen → Offline & verhuizen**. Houd de export en wachtzin privé en bewaar ze apart.
 
 - **Windows** — Sluit de app volledig af, ook via **Afsluiten** in het systeemvak. Installeer de MSI onder hetzelfde Windows-account. De profielmap blijft behouden.
-- **Android** — Installeer de APK over de bestaande app. Versie 0.6.149 gebruikt hetzelfde ondertekeningscertificaat als 0.6.148. Verwijder de app niet en wis de opslag niet.
+- **Android** — Installeer de APK over de bestaande app. Versie 0.6.150 gebruikt hetzelfde ondertekeningscertificaat als 0.6.149. Verwijder de app niet en wis de opslag niet.
 - **ChromeOS met Linux en handmatige installaties** — Bewaar je profiel en `.env`. Volg de [instructies voor handmatig bijwerken](INSTALLATIE.md#6-stoppen-bijwerken-en-een-reservekopie).
 
 ## Mac met Intel of Apple Silicon
 
-Voor macOS 14 of hoger is er een universele preview van 0.6.149 als [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-0.6.149-macOS-universal-preview.1.dmg) en [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/Webshade-Mail-0.6.149-macOS-universal-preview.1.zip). Controleer die bestanden met [SHA256SUMS-macOS-0.6.149.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/SHA256SUMS-macOS-0.6.149.txt). Werk de testversie handmatig bij door de DMG te openen of de ZIP uit te pakken en Webshade Mail naar Programma’s te slepen.
+Voor macOS 14 of hoger is er een universele preview van 0.6.150 als [DMG](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-0.6.150-macOS-universal-preview.1.dmg) en [ZIP](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/Webshade-Mail-0.6.150-macOS-universal-preview.1.zip). Controleer die bestanden met [SHA256SUMS-macOS-0.6.150.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/SHA256SUMS-macOS-0.6.150.txt). Werk de testversie handmatig bij door de DMG te openen of de ZIP uit te pakken en Webshade Mail naar Programma’s te slepen.
 
 > [!WARNING]
 > Gebruik een IMAP-proefaccount. De Mac-testversie heeft alleen een ad-hocondertekening en is niet door Apple genotariseerd. Laat Gatekeeper ingeschakeld. Wacht bij een blokkade op een ondertekende en genotariseerde versie.
 
-## Nieuw in 0.6.149
+## Nieuw in 0.6.150
+
+### Alternatieve DNS-service
+
+Onder **Instellingen → E-mail → E-mailcontrole → Alternatieve DNS-service** kun je Cloudflare of Google kiezen. Standaard staat deze optie **uit**. Je hoeft de privé-DNS op je telefoon niet te wijzigen.
+
+Tik bij een bericht op het schildje en kies **DNS controleren**. De app gebruikt eerst de DNS-service van je systeem. Alleen bij een technische storing probeert de app de mislukte opvraag via de gekozen dienst met DNS-over-HTTPS. Bij een ontbrekend record of een expliciete DNS-weigering blijft het oorspronkelijke antwoord staan. Bij elk resultaat zie je welke dienst is gebruikt.
+
+De gekozen dienst kan je IP-adres en de opgevraagde domeinnaam zien, inclusief een eventuele DKIM-selector. De app stuurt geen e-mailadressen, berichtinhoud of bijlagen mee. De DNS-controle verandert de kleur van het schildje niet.
+
+Android toont nu specifiekere foutmeldingen. Bij twee identieke retouradressen gebruikt de app het retourdomein voor de SPF-opvraag.
+
+## Meer functies
 
 ### Bekende afzenders herkennen
 
@@ -64,9 +76,15 @@ Met **Berichttekst toevoegen** neem je maximaal 2.000 tekens platte tekst over. 
 
 ### DNS opnieuw controleren
 
-Bij een tijdelijke fout probeert de app het per opvraag nog één keer. Op Android 10 en hoger gebruikt die tweede poging een andere aanvraagvorm via dezelfde systeemdienst. **Opnieuw controleren** slaat de appcache over. Een time-out, een weigering en een ontbrekend record krijgen aparte meldingen. De actuele DNS-records bepalen de kleur van het schildje niet.
+Bij een tijdelijke fout probeert de app het per opvraag nog één keer. Met de alternatieve dienst uitgeschakeld gebruikt Android 10 of hoger voor die tweede poging een andere aanvraagvorm via dezelfde systeemdienst. **Opnieuw controleren** slaat de appcache over. Een time-out, een weigering en een ontbrekend record krijgen aparte meldingen. De actuele DNS-records bepalen de kleur van het schildje niet.
 
 ## Afzenders controleren
+
+### Adres en domein
+
+**Adres niet herkend** gaat over het volledige e-mailadres in Contacten of eerdere uitgaande mail. Als je al eens naar een medewerker hebt gemaild, herkent de app daardoor nog geen andere adressen van dezelfde organisatie.
+
+**Afzenderdomein niet bevestigd** gaat over het bewijs voor dit bericht. Bij **Authentication-Results ontbreekt** ziet de app in de opgehaalde berichtkoppen geen uitslag van de ontvangende mailserver. Dat kan bijvoorbeeld voorkomen bij automatisch verzonden websiteberichten. Een actuele DNS-opvraag kan de ontbrekende uitslag bij ontvangst niet herstellen.
 
 ### Interne mail herkennen
 
@@ -94,7 +112,7 @@ Onder **Instellingen → E-mail → E-mailcontrole** kun je per IMAP-account een
 
 Het schildje legt uit welke controles meetellen. Groen bevestigt het domein of het interne afzenderadres. Een onbekend cijferadres met een organisatienaam die niet bij het domein past en een onderwerp over een regeling of betaling kan nu een waarschuwing voor mogelijke phishing geven.
 
-[Alle wijzigingen](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149) · [Afzenderherkenning en weergavetests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53197706455) · [Android en tests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53197706440) · [Windows-upgrade, Defender en browsercontroles](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53197706445)
+[Alle wijzigingen](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.150) · [DNS en weergavetests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53202409052) · [Android en tests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53202408965) · [Windows-upgrade, Defender en browsercontroles](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53202409379)
 
 ## Handleidingen
 
