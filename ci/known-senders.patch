@@ -1,0 +1,293 @@
+diff --git a/dist/app.js b/dist/app.js
+index d8b6602..fabaef8 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2218,6 +2218,7 @@
+         const selected=S.messages.find(m=>sameMessage(m,S.selected));
+         if(selected){
+           for(const k of ['seen','flagged','followUp','followUpLocal','flagColor','starColor'])S.selected[k]=selected[k];
++          refreshReaderRecognition(selected);
+           paintMarkers();
+         }else if(S.messages.some(m=>sourceId(m)===sourceId(S.selected)&&m.uidValidity!==S.selected.uidValidity)){
+           S.readToken++;S.selected=null;renderReader();
+@@ -2326,7 +2327,7 @@
+         if(!S.hasMore&&remote?.nextBefore&&remote.uidValidity===String(value.uidValidity)&&!value.cache?.summaryComplete&&value.messages.at(-1)?.sortCursor){S.hasMore=true;S.nextBefore=value.messages.at(-1).sortCursor;}
+         S.windowBefore=value.windowBefore??null;S.windowSize=value.windowSize||Math.max(LIST_PAGE_SIZE,value.messages.length);
+         const selected=S.selected&&S.messages.find(row=>sameMessage(row,S.selected));
+-        if(selected){S.selected.answered=selected.answered;S.selected.forwarded=selected.forwarded;S.selected.responseTimes=selected.responseTimes;S.selected.responseCount=selected.responseCount;paintResponses();S.selected.seen=selected.seen;S.selected.flagged=selected.flagged;S.selected.followUp=selected.followUp;S.selected.followUpLocal=selected.followUpLocal;S.selected.flagColor=selected.flagColor;S.selected.starColor=selected.starColor;paintMarkers();
++        if(selected){refreshReaderRecognition(selected);S.selected.answered=selected.answered;S.selected.forwarded=selected.forwarded;S.selected.responseTimes=selected.responseTimes;S.selected.responseCount=selected.responseCount;paintResponses();S.selected.seen=selected.seen;S.selected.flagged=selected.flagged;S.selected.followUp=selected.followUp;S.selected.followUpLocal=selected.followUpLocal;S.selected.flagColor=selected.flagColor;S.selected.starColor=selected.starColor;paintMarkers();
+           const follow=$('#reader [data-action="message-follow"]');if(follow&&follow.title!==markerFollowLabel(selected))follow.outerHTML=followButton(selected,true);
+         }
+         renderMessages();
+@@ -2419,6 +2420,23 @@
+     const level=issues.some(k=>k!=='reply')?(c.level==='high'?'high':'warning'):issues.length?'notice':'unknown';
+     return {level,issues,authReason:'changed',replyAddress:c.replyAddress};
+   }
++  function refreshReaderRecognition(row){
++    const m=S.selected;
++    if(!m||m.loading||m.error||m.localPending||!sameMessage(m,row)||m.from?.length!==1||row.from?.length!==1||
++       !m.from[0].address||m.from[0].address.toLowerCase()!==row.from[0].address?.toLowerCase())return;
++    // The full body may contain more warning signals than the summary.
++    // Reconcile just address recognition, never remove a reader finding.
++    const source=row.correspondence?.source;
++    if(source===m.correspondence?.source)return;
++    const before=checkLevel(m);
++    if(source)m.correspondence={...(m.correspondence||{issues:[]}),source};
++    else if(m.correspondence?.issues?.length)m.correspondence={...m.correspondence,source:''};
++    else delete m.correspondence;
++    if(before!==checkLevel(m)){
++      const badge=$('#reader [data-action="sender-check"]');
++      if(badge)badge.outerHTML=shield(m);
++    }
++  }
+   function checkLevel(m){
+     const c=activeSenderCheck(m),level=c?.level;
+     const list=[...(m?.contentCheck?.issues||[]),...(m?.correspondence?.issues||[])];
+diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
+index 4d2020e..8fea694 100644
+--- a/scripts/test-receiver.py
++++ b/scripts/test-receiver.py
+@@ -39,7 +39,7 @@ with sync_playwright() as pw:
+             calls.append(data)
+             route.fulfill(json=dict(account=dict(owner,receiver=dict(mode='manual',id=data['id']))))
+         p.route('**/api/accounts/werk/receiver',update)
+-        p.route('**/app.js?*',lambda r:r.fulfill(content_type='application/javascript',body=(source['DIST']/'app.js').read_text().replace('  start();\n})();','  window.openSettings=settings; start();\n})();')))
++        p.route('**/app.js?*',lambda r:r.fulfill(content_type='application/javascript',body=(source['DIST']/'app.js').read_text().replace('  start();\n})();','  window.openSettings=settings; window.refreshShields=()=>loadMessages(false,true); start();\n})();')))
+         p.set_default_timeout(6000)
+         p.goto(source['ORIGIN'])
+         p.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
+@@ -98,6 +98,18 @@ with sync_playwright() as pw:
+         assert 'Vergadertekst' in note.input_value()
+         form.locator('[data-calendar-dialog-action=close]').click()
+         expect(form).not_to_be_visible()
++        # While an internal message is open, Sent finishes syncing.
++        if width==360:p.locator('#reader [data-action=back]').click()
++        p.locator('#mail-items [data-message="5"]').click()
++        expect(p.locator('#reader .auth-unknown')).to_be_visible()
++        msgs[1]['correspondence']['source']='sent'
++        p.evaluate('refreshShields()')
++        expect(p.locator('#mail-items [data-message="5"] .auth-known')).to_have_count(1)
++        expect(p.locator('#reader .auth-known')).to_be_visible()
++        p.locator('#reader .auth-known').click()
++        expect(p.locator('#modal')).to_contain_text('Eerder naar gemaild')
++        expect(p.locator('#modal')).to_contain_text('lokale aflevering')
++        del msgs[1]['correspondence']['source']
+         p.context.close()
+         print(width,'receiver settings, shields and warning OK')
+     browser.close()
+diff --git a/server/correspondence.mjs b/server/correspondence.mjs
+index c4504ea..58197cd 100644
+--- a/server/correspondence.mjs
++++ b/server/correspondence.mjs
+@@ -86,7 +86,14 @@ function historyIndex(history){
+     if(group.key!==key)group.key='';
+     group.count++;
+   }
+-  const result={sent,names};
++  // Recognition alone never suppresses a warning or extends trust to a
++  // different Reply-To. Only exact addresses count, never display names.
++  const recipients=new Set();
++  for(const [,targets] of history.recipientRows||[])for(const target of targets){
++    const key=address(target);
++    if(key)recipients.add(key);
++  }
++  const result={sent,names,recipients};
+   cache.set(history,result);
+   return result;
+ }
+@@ -105,7 +112,9 @@ export function correspondence(contacts,recent,history,own){
+   return message=>{
+     const from=message.from?.[0],key=address(from?.address);
+     if(!key||message.from.length!==1||key===address(own))return message;
+-    const source=known(key),name=label(from.name),group=names.get(name),prior=index?.names.get(name);
++    const established=known(key);
++    const source=established||(index?.recipients.has(key)&&history.recipientOwner===address(own)?'sent':'');
++    const name=label(from.name),group=names.get(name),prior=index?.names.get(name);
+     // Never choose between namesakes or expose unrelated addresses.
+     const expected=group?(group.size===1?[...group][0]:''):prior?.count>=2?prior.key:'';
+     const sameNameDomain=expected&&expected!==key&&commonReplyDomain(key,expected);
+@@ -121,7 +130,7 @@ export function correspondence(contacts,recent,history,own){
+     const publicName=/\b(?:nederland|gemeente|rijksoverheid|overheid|belastingdienst|mijnoverheid|digid|overheidsloket|nationaal|ministerie|uwv|rdw|cjib)\b/i.test(name);
+     const offer=/\b(?:gemeente|regeling|subsidie\w*|tegemoetkoming|teruggave|terugbetaling|vergoeding|uitkering|belasting\w*|aanvraag|aanvragen|energie\w*|toeslag\w*|betaling|boete|incasso|aanmaning)\b/i.test(String(message.subject||'').slice(0,512).normalize('NFKC'));
+     const unrelated=!words.some(word=>host.split('.').slice(0,-1).some(part=>part.includes(word)));
+-    const identityMismatch=!source&&publicName&&unrelated&&offer&&/^\d{4,}$/.test(user);
++    const identityMismatch=!established&&publicName&&unrelated&&offer&&/^\d{4,}$/.test(user);
+     const brand=brandMismatch(from.name,host);
+     if(!source&&!match&&!identityMismatch&&!brand)return message;
+     const issues=[];
+diff --git a/server/mail.mjs b/server/mail.mjs
+index 4d0f1ee..3c43a41 100644
+--- a/server/mail.mjs
++++ b/server/mail.mjs
+@@ -1166,7 +1166,7 @@ export async function sentEnvelopes(account,{folder,uidValidity,uids,session}){
+       return items.filter(item=>expected.has(item.uid)&&!item.flags?.has('\\Deleted')).map(item=>{
+         const e=item.envelope||{};
+         return {uid:item.uid,messageId:e.messageId||'',inReplyTo:e.inReplyTo||'',
+-          date:safeDate(e.date)??safeDate(item.internalDate),to:addresses(e.to),cc:addresses(e.cc)};
++          date:safeDate(e.date)??safeDate(item.internalDate),from:addresses(e.from),to:addresses(e.to),cc:addresses(e.cc)};
+       });
+     }finally{lock.release();}
+   });
+diff --git a/server/offline.mjs b/server/offline.mjs
+index b57aa08..b8368bb 100644
+--- a/server/offline.mjs
++++ b/server/offline.mjs
+@@ -1148,10 +1148,32 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     const same=previous?.folder===path&&previous.uidValidity===validity;
+     const entries=same?previous.entries.filter(r=>present.has(r.uid)):[];
+     const pending=[...present].filter(uid=>!same||uid>previous.through).sort((a,b)=>a-b);
+-    if(same&&!pending.length&&entries.length===previous.entries.length)return;
++    // Reply links exclude standalone sent mail. Keep exact To addresses
++    // separately, scoped to this account and the current Sent generation.
++    const owner=lower(job.account?.email).trim();
++    const reuse=same&&previous.recipientOwner===owner&&Array.isArray(previous.recipientRows);
++    const recipients=new Map(reuse?previous.recipientRows.filter(([uid])=>present.has(uid)):[]);
++    if(reuse&&!pending.length&&entries.length===previous.entries.length&&recipients.size===previous.recipientRows.length)return;
+     let through=same?previous.through:0;
++    const recent=new Set([...present].sort((a,b)=>b-a).slice(0,5000));
++    for(const uid of recipients.keys())if(!recent.has(uid))recipients.delete(uid);
++    function remember(row){
++      if(!owner||!row||!recent.has(row.uid)||row.from?.length!==1||lower(row.from[0].address)!==owner)return;
++      const to=(row.to||[]).slice(0,25).map(r=>lower(r.address)).filter(a=>a&&a!==owner&&a.length<=320);
++      if(to.length)recipients.set(row.uid,to);
++    }
++    // Upgrade old profiles once from already cached summaries, without
++    // refetching old envelopes or opening bodies on the user's device.
++    if(same&&!reuse&&owner){
++      const ids=[...recent].filter(uid=>uid<=through);
++      for(let i=0;i<ids.length;i+=16){
++        await job.waitForPriority?.();checkJob(job);
++        const saved=await Promise.all(ids.slice(i,i+16).map(uid=>readRecord(summaryPath(id,path,validity,uid))));
++        for(const record of saved)remember(record?.data);
++      }
++    }
+     async function save(){
+-      const data={folder:path,uidValidity:validity,through,entries:entries.slice()};
++      const data={folder:path,uidValidity:validity,through,entries:entries.slice(),recipientOwner:owner,recipientRows:[...recipients]};
+       await locked(id,async()=>{
+         checkJob(job);
+         assertVersion((await readRecord(folderMetaPath(id,path)))?.data,validity);
+@@ -1164,6 +1186,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+       const rows=await syncCall(job,'sentEnvelopes',{folder:path,uidValidity:validity,uids});
+       const known=knownSent(id);
+       for(const row of rows){
++        remember(row);
+         const link=sentLink(row,known);
+         if(link)entries.push({...link,uid:row.uid,messageId:row.messageId,date:row.date,to:row.to,cc:row.cc});
+       }
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index f4cb62c..fbb54ae 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -1156,3 +1156,27 @@ test('explicit receiver changes require confirmation, CSRF, matching host and cu
+   const moved=await f.request('/api/accounts/'+a.id,{method:'PATCH',body:{imap:{...a.imap,host:'other.example.org'}}});
+   assert.equal(moved.data.account.receiver.id,'');
+ });
++
++test('ordinary Sent mail recognises an exact recipient in the correct account without creating a reply',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add(),b=await f.add('other@example.com');
++  let present=true;
++  const customer='customer@example.org';
++  const row=(acc,folder)=>({folder,uid:1,uidValidity:'1',subject:'Vraag',date:'2026-12-10T12:00:00Z',seen:true,
++    from:[{address:folder==='INBOX'?customer:acc.email}],to:[{address:folder==='INBOX'?acc.email:customer.toUpperCase()}],
++    messageId:'<'+folder+'@example.com>',senderCheck:{level:'unknown',issues:[]}});
++  f.mail.listFolders=async()=>[{path:'INBOX',name:'Inbox'},{path:'Sent',name:'Verzonden',specialUse:'\\Sent'}];
++  f.mail.listMessages=async(acc,{folder})=>({messages:folder==='INBOX'||acc.id===a.id&&present?[row(acc,folder)]:[],folder,uidValidity:'1',hasMore:false});
++  f.mail.sentEnvelopes=async(acc,{folder,uids})=>uids.map(()=>row(acc,folder));
++  f.mail.getMessage=async(acc,{folder})=>({...row(acc,folder),text:'Vraag',html:'Vraag',attachments:[]});
++  const read=async acc=>(await f.request('/api/accounts/'+acc.id+'/messages?folder=INBOX')).data.messages[0];
++  await f.synchronize(a);await f.synchronize(b);
++  const known=await read(a);
++  assert.equal(known.correspondence?.source,'sent');
++  assert.equal(known.responseCount,undefined);
++  assert.equal(known.senderCheck.level,'unknown');
++  assert.equal((await read(b)).correspondence,undefined);
++  const body=(await f.request('/api/accounts/'+a.id+'/messages/1?folder=INBOX&uidValidity=1')).data;
++  assert.equal(body.correspondence?.source,'sent');
++  present=false;await f.synchronize(a);
++  assert.equal((await read(a)).correspondence,undefined);
++});
+diff --git a/test/correspondence.test.mjs b/test/correspondence.test.mjs
+index 98c071b..4e6823e 100644
+--- a/test/correspondence.test.mjs
++++ b/test/correspondence.test.mjs
+@@ -100,3 +100,16 @@ test('known contacts cannot silently override brand mismatches',()=>{
+    assert.deepEqual(compare(message).correspondence.issues,['brandMismatch','brandAction']);
+  }
+ });
++
++test('recognition from ordinary Sent mail does not override brand, offer or reply risks',()=>{
++  const customer='first@customer.example',outside='help@unrelated.example',school='12345@school.example';
++  const h={entries:[],recipientOwner:'me@example.org',recipientRows:[[1,[customer,outside,school]]]};
++  const compare=correspondence([],[],h,h.recipientOwner);
++  const m={from:[{address:customer}],senderCheck:{level:'unknown',issues:[]}};
++  assert.equal(compare(m).correspondence.source,'sent');
++  assert.equal(compare({...m,from:[{address:'other@customer.example'}]}).correspondence,undefined);
++  assert.deepEqual(compare({...m,from:[{address:customer,name:'PostNL'}],subject:'Douane-inklaring vereist voor verzending'}).correspondence.issues,['brandMismatch','brandAction']);
++  assert.deepEqual(compare({...m,from:[{name:'Isolatie Check Nederland',address:school}],subject:'Check de regeling in uw gemeente'}).correspondence.issues,['identityMismatch']);
++  assert.deepEqual(compare({...m,replyTo:[{address:outside}]}).correspondence.issues,['newReply']);
++  assert.equal(correspondence([],[],h,'other@example.org')(m).correspondence,undefined);
++});
+diff --git a/test/list-navigation.test.mjs b/test/list-navigation.test.mjs
+index b426650..8302a04 100644
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -1550,3 +1550,26 @@ test('combined inbox idle polling skips unchanged pages, while a changed second
+   h.context.document.hidden=true;h.advance(31000);
+   const total=h.calls.length;await h.app.pollInboxes();assert.equal(h.calls.length,total);
+ });
++
++for(const combined of [false,true])test('recognition refresh updates the open shield without rereading mail, combined='+combined,async()=>{
++  let recognized=false;
++  const base=message(1,'Klant',{senderCheck:{level:'unknown',issues:[],internal:'trace'}});
++  const h=harness({responses:{
++    '/api/accounts/a/messages':({respond})=>respond(localList(recognized?'r2':'r1',{...base,...(recognized?{correspondence:{source:'sent',issues:[]}}:{})})),
++    '/api/accounts/b/messages':localList('r1',message(1,'Ander account')),
++    '/api/accounts/a/messages/1':{...base,html:'<p>Test</p>',text:'Test',contentCheck:{issues:[]}}
++  }});
++  Object.assign(h.app.S,{accountId:'a',folder:combined?'all-inboxes':'inbox',serverFolder:false,mode:'mail'});
++  await h.app.loadMessages();await h.app.openMessage(h.app.S.messages.find(m=>m.subject==='Klant'));
++  assert.match(h.nodes.get('reader').innerHTML,/auth-unknown/);
++  const badge=h.context.document.createElement('button');
++  h.selectors.set('#reader [data-action="sender-check"]',[badge]);
++  recognized=true;await h.app.loadMessages(false,true);
++  const row=h.app.S.messages.find(m=>m.subject==='Klant');
++  assert.equal(row.correspondence?.source,'sent');
++  assert.equal(h.app.S.selected.correspondence?.source,'sent');
++  assert.match(badge.outerHTML,/auth-known/);
++  assert.equal(h.calls.filter(c=>c.path.endsWith('/messages/1')).length,1);
++  recognized=false;await h.app.loadMessages(false,true);
++  assert.match(badge.outerHTML,/auth-unknown/);
++});
+diff --git a/test/offline.test.mjs b/test/offline.test.mjs
+index a7e92d7..28044e8 100644
+--- a/test/offline.test.mjs
++++ b/test/offline.test.mjs
+@@ -609,3 +609,27 @@ test('Android retention removes encrypted copies after sync and protects pending
+   for(const path of paths)await assert.rejects(stat(path),{code:'ENOENT'});
+   assert.equal(f.data(account.id).INBOX.messages.length,3);
+ });
++
++test('older Sent cache upgrades once from local headers, keeps only owner recipients and survives restart',async t=>{
++  const f=await fixture(t),owner={...account,email:'owner@example.com'};
++  const sent=f.data(owner.id).Sent,old=sent.messages[0],scans=[];
++  old.from=[{address:owner.email}];
++  old.to=[{address:'case@example.org'},{address:'two@example.net'}];
++  sent.messages.push({...old,uid:6,from:[{address:'other@example.net'}],to:[{address:'ignore@example.net'}]});
++  f.mail.sentEnvelopes=async(a,{uids})=>{scans.push(uids);return sent.messages.filter(r=>uids.includes(r.uid));};
++  const offline=f.factory(f.profileDir,f.key,true);
++  // A pre-upgrade cache has a complete response cursor but no usable owner index.
++  await fullSync({offline},account);
++  assert.deepEqual(scans,[[6,7]]);
++  f.calls.length=0;
++  await fullSync({offline},owner);
++  const reopened=f.factory(f.profileDir,f.key,true);
++  const h=await reopened.history(account.id);
++  assert.deepEqual(h.entries,[]);
++  assert.deepEqual(h.recipientRows,[[7,['case@example.org','two@example.net']]]);
++  assert.equal(f.calls.some(c=>c.method==='getMessage'),false);
++  assert.deepEqual(scans,[[6,7]]);
++  sent.validity='303';sent.messages=[{...old,uidValidity:'303',to:[{address:'changed@example.org'}]}];
++  await fullSync({offline},owner);
++  assert.deepEqual((await offline.history(owner.id)).recipientRows,[[7,['changed@example.org']]]);
++});
