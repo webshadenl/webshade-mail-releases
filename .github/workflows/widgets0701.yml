@@ -38,19 +38,30 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-35;default;x86_64' >sdk.log
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force -n Widgets -k 'system-images;android-35;default;x86_64' -d pixel_6
+          avdmanager list avd
+          avd_config=$(find "$HOME" "$RUNNER_TEMP" -iname 'Widgets.ini' -print -quit | head -1)
+          if [ -f "$avd_config" ]; then export ANDROID_AVD_HOME="$(dirname "$avd_config")"; fi
+          emulator -list-avds | grep -i widgets
+          adb start-server
           emulator -avd Widgets -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >emulator.log 2>&1 &
+          emulator_pid=$!
           src=webshade-mail/packaging/android/app/src/debug
           mkdir -p "$src/java/nl/webshade/mail"
           cp ci/WidgetProbe.java "$src/java/nl/webshade/mail/"
           echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name=".WidgetProbe" android:exported="true"/></application></manifest>' >"$src/AndroidManifest.xml"
           sed -i "s@mavenCentral()@maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }; mavenCentral()@g" webshade-mail/packaging/android/settings.gradle
           ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.7.1 :app:assembleDebug
-          timeout 160 adb wait-for-device || { tail -18 emulator.log; exit 1; }
+          kill -0 "$emulator_pid" || { tail -35 emulator.log; exit 1; }
+          timeout 100 adb wait-for-device || { tail -18 emulator.log; exit 1; }
           for i in {1..70}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
           done
+          adb shell getprop sys.boot_completed | grep -q 1 || { tail -40 emulator.log; exit 1; }
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb install webshade-mail/packaging/android/app/build/outputs/apk/debug/app-debug.apk
