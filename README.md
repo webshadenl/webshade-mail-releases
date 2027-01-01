@@ -1,8 +1,18 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.149](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149) · [Wijzigingen](RELEASE-NOTES-0.6.149.md) · [Broncode en controles](BRONCODE-0.6.149.md)
+[Download Webshade Mail 0.6.150](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.150) · [Wijzigingen](RELEASE-NOTES-0.6.150.md) · [Broncode en controles](BRONCODE-0.6.150.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Alternatieve DNS-service
+
+Onder **Instellingen → E-mail → E-mailcontrole → Alternatieve DNS-service** kun je Cloudflare of Google kiezen. Standaard staat deze optie **uit**. Je hoeft de privé-DNS op je telefoon niet te wijzigen.
+
+Tik bij een bericht op het schildje en kies **DNS controleren**. De app gebruikt eerst de DNS-service van je systeem. Alleen bij een technische storing probeert de app de mislukte opvraag via de gekozen dienst met DNS-over-HTTPS. Bij een ontbrekend record of een expliciete DNS-weigering blijft het oorspronkelijke antwoord staan. Bij elk resultaat zie je welke dienst is gebruikt.
+
+De gekozen dienst kan je IP-adres en de opgevraagde domeinnaam zien, inclusief een eventuele DKIM-selector. De app stuurt geen e-mailadressen, berichtinhoud of bijlagen mee. De DNS-controle verandert de kleur van het schildje niet.
+
+Android toont nu specifiekere foutmeldingen. Bij twee identieke retouradressen gebruikt de app het retourdomein voor de SPF-opvraag.
 
 ## Bekende afzenders herkennen
 
@@ -27,7 +37,7 @@ Met **Berichttekst toevoegen** neem je maximaal 2.000 tekens platte tekst over. 
 
 ## DNS opnieuw controleren
 
-Bij een tijdelijke fout probeert de app het per opvraag nog één keer. Op Android 10 en hoger gebruikt die tweede poging een andere aanvraagvorm via dezelfde systeemdienst. **Opnieuw controleren** slaat de appcache over. Een time-out, een weigering en een ontbrekend record krijgen aparte meldingen. De actuele DNS-records bepalen de kleur van het schildje niet.
+Bij een tijdelijke fout probeert de app het per opvraag nog één keer. Met de alternatieve dienst uitgeschakeld gebruikt Android 10 of hoger voor die tweede poging een andere aanvraagvorm via dezelfde systeemdienst. **Opnieuw controleren** slaat de appcache over. Een time-out, een weigering en een ontbrekend record krijgen aparte meldingen. De actuele DNS-records bepalen de kleur van het schildje niet.
 
 ## Interne mail herkennen
 

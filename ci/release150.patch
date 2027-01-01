@@ -1,0 +1,1127 @@
+diff --git a/README.md b/README.md
+index 7d89512..701b9de 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,14 @@
+-# Webshade Mail 0.6.149
++# Webshade Mail 0.6.150
++
++## Alternatieve DNS-service
++
++Onder **Instellingen → E-mail → E-mailcontrole → Alternatieve DNS-service** kun je Cloudflare of Google kiezen. Standaard staat deze optie **uit**. Je hoeft de privé-DNS op je telefoon niet te wijzigen.
++
++Tik bij een bericht op het schildje en kies **DNS controleren**. De app gebruikt eerst de DNS-service van je systeem. Alleen bij een technische storing probeert de app de mislukte opvraag via de gekozen dienst met DNS-over-HTTPS. Bij een ontbrekend record of een expliciete DNS-weigering blijft het oorspronkelijke antwoord staan. Bij elk resultaat zie je welke dienst is gebruikt.
++
++De gekozen dienst kan je IP-adres en de opgevraagde domeinnaam zien, inclusief een eventuele DKIM-selector. De app stuurt geen e-mailadressen, berichtinhoud of bijlagen mee. De DNS-controle verandert de kleur van het schildje niet.
++
++Android toont nu specifiekere foutmeldingen. Bij twee identieke retouradressen gebruikt de app het retourdomein voor de SPF-opvraag.
+ 
+ ## Bekende afzenders herkennen
+ 
+diff --git a/dist/app.js b/dist/app.js
+index fd04ab9..49bb80b 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -126,7 +126,8 @@
+   const offlineRequested=()=>navigator.onLine===false || window.MailProfile?.offlineOnly()===true;
+   const mailViews=window.MailListCache.create(),messageBodies=window.MailListCache.createBodies(),mailSelection=window.MailSelection.create();
+   const mailStates=new Map(),syncStartPending=new Set();let mailStateRequest=null;
+-  let senderShields='warnings';
++  let senderShields='warnings',dnsFallback='off';
++  const dnsProvider=value=>value==='cloudflare'?'Cloudflare':value==='google'?'Google':'';
+   let bulkOperation=null,mailBoundary=0,allowExternalImages=false,messageLayout='readable',calendarViews={},calendarWeekNumbers=false,calendarWorkHours={start:480,end:1080},calendarVisibility={},folderSections={};
+   const validCalendarView=view=>['day','three','week','workweek','month','list'].includes(view);
+   function normalizedCalendarVisibility(value){
+@@ -1007,7 +1008,7 @@
+       }catch(error){if(session===S.session)status.textContent=error.message||'De agenda-uren konden nog niet worden opgeslagen. Probeer opnieuw.';}
+     });
+   }
+-  function preferenceSnapshot(){return {composeFormat:composeFormat&&window.MailComposeFormat?.normalize(composeFormat,S.accounts),appearance:window.MailAppearance?.preferences()||{},writing:window.MailWriting?.preferences()||{},personalWords:window.MailWriting?.personalWords()||[],speech:window.MailReadAloud?.preferences()||{},activeAccountId:S.accountId||'',allowExternalImages,messageLayout,senderShields,mailSwipe,hiddenMenuActions,markerColors:{...markerColors},offlineOnly:window.MailProfile?.offlineOnly()===true,calendarWeekNumbers,calendarWorkHours:{...calendarWorkHours},calendarViews:Object.fromEntries(Object.entries(calendarViews).filter(([id,view])=>S.accounts.some(a=>a.id===id)&&validCalendarView(view))),calendarVisibility:Object.fromEntries(Object.entries(calendarVisibility).filter(([id])=>S.accounts.some(a=>a.id===id)).map(([id,value])=>[id,normalizedCalendarVisibility(value)])),folderSections:Object.fromEntries(Object.entries(folderSections).filter(([id])=>S.accounts.some(a=>a.id===id)))};}
++  function preferenceSnapshot(){return {composeFormat:composeFormat&&window.MailComposeFormat?.normalize(composeFormat,S.accounts),appearance:window.MailAppearance?.preferences()||{},writing:window.MailWriting?.preferences()||{},personalWords:window.MailWriting?.personalWords()||[],speech:window.MailReadAloud?.preferences()||{},activeAccountId:S.accountId||'',allowExternalImages,messageLayout,senderShields,dnsFallback,mailSwipe,hiddenMenuActions,markerColors:{...markerColors},offlineOnly:window.MailProfile?.offlineOnly()===true,calendarWeekNumbers,calendarWorkHours:{...calendarWorkHours},calendarViews:Object.fromEntries(Object.entries(calendarViews).filter(([id,view])=>S.accounts.some(a=>a.id===id)&&validCalendarView(view))),calendarVisibility:Object.fromEntries(Object.entries(calendarVisibility).filter(([id])=>S.accounts.some(a=>a.id===id)).map(([id,value])=>[id,normalizedCalendarVisibility(value)])),folderSections:Object.fromEntries(Object.entries(folderSections).filter(([id])=>S.accounts.some(a=>a.id===id)))};}
+   function schedulePreferences(){if(DEMO||prefsHydrating||!prefsReady||!S.session?.authenticated)return;prefDirty=true;clearTimeout(prefTimer);prefTimer=setTimeout(()=>flushPreferences().catch(()=>toast('Je voorkeuren konden nog niet in het lokale profiel worden bewaard.',true)),700);}
+   async function flushPreferences(){
+     clearTimeout(prefTimer);const session=S.session,generation=prefGeneration;
+@@ -1030,6 +1031,7 @@
+       const {preferences:p}=await api('/api/preferences');
+       if(session!==S.session||generation!==prefGeneration||!S.session?.authenticated)return;
+       composeFormat=p?.composeFormat;
++      dnsFallback=dnsProvider(p?.dnsFallback)?p.dnsFallback:'off';
+       senderShields=['all','hidden'].includes(p?.senderShields)?p.senderShields:'warnings';
+       messageLayout=p?.messageLayout==='original'?'original':'readable';
+       applySwipe(p?.mailSwipe);hiddenMenuActions=actions?.hidden(p?.hiddenMenuActions)||[];applyMarkerDefaults(p?.markerColors);
+@@ -1553,7 +1555,7 @@
+   }
+   function showAuth(){
+     if(!DEMO)window.MailNotifications?.stop();
+-    senderShields='warnings';composeFormat=undefined;calendarViews={};calendarWeekNumbers=false;calendarWorkHours={start:480,end:1080};calendarVisibility={};folderSections={};if(!DEMO){applySwipe();hiddenMenuActions=[];applyMarkerDefaults();}prefGeneration++;clearTimeout(prefTimer);prefDirty=false;prefSaving=null;
++    senderShields='warnings';dnsFallback='off';composeFormat=undefined;calendarViews={};calendarWeekNumbers=false;calendarWorkHours={start:480,end:1080};calendarVisibility={};folderSections={};if(!DEMO){applySwipe();hiddenMenuActions=[];applyMarkerDefaults();}prefGeneration++;clearTimeout(prefTimer);prefDirty=false;prefSaving=null;
+     clearMailMemory();stopUpdates();prefsReady=false;prefsHydrating=false;
+     window.MailWriting?.stop();disposeReaderSpeech?.();disposeReaderSpeech=null;
+     const setup=S.session?.needsSetup;
+@@ -2515,21 +2517,29 @@
+       ${!internal&&!trusted&&!reported?'<p class="help-subtle">Geen uitslag voor SPF, DKIM en DMARC betekent niet dat de controles zijn mislukt.</p>':''}</section>`;
+   }
+   function dnsSummary(dns){
+-    const failures={network:'Netwerkfout. Controleer je verbinding en probeer opnieuw.',timeout:'Geen antwoord binnen de tijd. Probeer opnieuw.',busy:'Te veel gelijktijdige opvragen. Probeer het zo opnieuw.',refused:'De DNS-server weigert deze opvraag.',server:'De DNS-server gaf geen bruikbaar antwoord.',response:'Het antwoord kon niet worden verwerkt.',resolver:'De DNS-dienst is niet beschikbaar. Open de app opnieuw.'};
++    const failures={
++      https:'De beveiligde DNS-verbinding is mislukt.',
++      denied:'Android heeft de DNS-opvraag geblokkeerd.',
++      android:'De DNS-dienst van Android gaf een systeemfout. Probeer het via een ander netwerk.',
++      network:'Het systeem kon de DNS-dienst niet bereiken. Probeer het via een ander netwerk.',
++      connection:'De verbinding met de DNS-dienst werd geweigerd.',
++      timeout:'Geen antwoord binnen de tijd. Probeer opnieuw.',busy:'De DNS-dienst is bezig. Probeer het zo opnieuw.',refused:'De DNS-server weigert deze opvraag.',server:'De DNS-server gaf geen bruikbaar antwoord.',response:'Het antwoord kon niet worden verwerkt.',resolver:'De DNS-dienst is niet beschikbaar. Open de app opnieuw.'};
+     const statuses={found:'Record gevonden',missing:'Geen record gevonden',invalid:'Ongeldig record',multiple:'Meerdere records',revoked:'Sleutel ingetrokken',error:'Opvragen mislukt',unavailable:'Niet beschikbaar'};
+     function row(name,result,context){
+       const status=result?.status;
+       let label=Object.hasOwn(statuses,status)?statuses[status]:statuses.unavailable;
+       if(name==='DKIM'&&status==='found')label='Publieke sleutel gevonden';
+       if(name==='DMARC'&&status==='found'&&['none','reject','quarantine'].includes(result.policy))label='Beleid · '+result.policy;
+-      const details=[result?.domain,context,Object.hasOwn(failures,result?.reason)?failures[result.reason]:''].filter(Boolean).map(s=>`<bdi>${esc(s)}</bdi>`).join(' · ');
++      const provider=dnsProvider(result?.provider);
++      const route=status&&status!=='unavailable'?(provider?'Systeem-DNS → '+provider+' (HTTPS)':'Systeem-DNS'):'';
++      const details=[result?.domain,context,route,Object.hasOwn(failures,result?.reason)?failures[result.reason]:''].filter(Boolean).map(s=>`<bdi>${esc(s)}</bdi>`).join(' · ');
+       return `<dt>${name}</dt><dd>${label}${details?`<small>${details}</small>`:''}</dd>`;
+     }
+     return `<div class="auth-dns-result" tabindex="-1"><h4>Huidige DNS-records</h4><dl>
+-      ${row('SPF',dns.spf,dns.spf?.domain?(dns.spf.source==='returnPath'?'Retouradres':'Van-domein, geen retouradres'):'')}
++      ${row('SPF',dns.spf,dns.spf?.domain?(dns.spf.source==='returnPath'?'Retouradres':'Van-domein, geen eenduidig retouradres'):'')}
+       ${dns.dkim?.length?dns.dkim.map(key=>row('DKIM',key,'Selector '+key.selector)).join(''):'<dt>DKIM</dt><dd>Geen bruikbare handtekening in de berichtkop</dd>'}
+       ${row('DMARC',dns.dmarc)}
+-      </dl><p class="help-subtle">Deze records tonen de huidige instellingen van het domein. Ze bewijzen niet dat deze mail echt is.</p></div>`;
++      </dl>${dns.spf?.status==='error'&&dns.dmarc?.status==='error'?'<p>De app kon SPF en DMARC niet opvragen. Of deze records bestaan is onbekend. Dit verandert de kleur van het schildje niet.</p>':''}<p class="help-subtle">Deze records tonen de huidige instellingen van het domein. Ze bewijzen niet dat deze mail echt is.</p></div>`;
+   }
+   function dnsSection(m,dns,diagnosis){
+     if(DEMO||!m.folder||!m.uid||!m.uidValidity)return '';
+@@ -2543,7 +2553,7 @@
+       <button class="btn" type="button" data-diagnose ${offline?'disabled':''}>Serverdiagnose</button>
+       <button class="btn" type="button" data-check-dns data-refresh="${!!dns}" aria-describedby="dns-info" ${offline?'disabled':''}>${dns?'Opnieuw controleren':'DNS controleren'}</button>
+       <span role="status" class="auth-progress"></span>
+-      <p class="help-subtle" id="dns-info">${offline?'Ga online om de berichtkoppen en DNS te controleren.':'Serverdiagnose leest alleen de berichtkoppen opnieuw. Bij DNS controleren ontvangt je DNS-server ook domeinnamen en DKIM-selectors.'}</p></section>`;
++      <p class="help-subtle" id="dns-info">${offline?'Ga online om de berichtkoppen en DNS te controleren.':'Serverdiagnose leest alleen de berichtkoppen opnieuw. Bij DNS controleren ontvangt je DNS-server ook domeinnamen en DKIM-selectors.'+(dnsProvider(dnsFallback)?' Bij een storing kan '+dnsProvider(dnsFallback)+' deze opvraag via HTTPS ontvangen.':'')}</p></section>`;
+   }
+   async function checkMailDns(m,button){
+     const dialog=$('#modal'),status=$('.auth-progress',dialog),session=S.session,id=sourceId(m);
+@@ -2556,7 +2566,9 @@
+     buttons.forEach(el=>el.disabled=true);
+     status.textContent=diagnose?'Berichtkoppen controleren…':'Berichtkoppen en DNS controleren…';
+     try{
+-      const result=await api(`${base(id)}/messages/${m.uid}/${diagnose?'diagnosis':'dns'}`,'POST',{folder:m.folder,uidValidity:m.uidValidity,...(button.dataset.refresh==='true'?{refresh:true}:{})},{signal:controller.signal});
++      if(!diagnose&&dnsProvider(dnsFallback))await flushPreferences();
++      if(!active()||controller.signal.aborted)return;
++      const result=await api(`${base(id)}/messages/${m.uid}/${diagnose?'diagnosis':'dns'}`,'POST',{folder:m.folder,uidValidity:m.uidValidity,...(!diagnose&&dnsProvider(dnsFallback)?{dnsFallback}:{}),...(button.dataset.refresh==='true'?{refresh:true}:{})},{signal:controller.signal});
+       if(!active())return;
+       const current=S.selected,guarded=guardMessage(current);
+       const row=S.messages.find(item=>sameMessage(item,m));
+@@ -3455,7 +3467,7 @@
+         ...DEMO?[]:[['rules','Regels en afwezigheid','regel testen filters afwezigheidsmelding automatisch antwoord vakantie sieve']],
+         ['compose','Opstellen','lettertype schrijven opmaak punten oorspronkelijk bericht origineel inline boven onder naast antwoorden doorsturen'],
+         ['signatures','Handtekeningen','ondertekening'],
+-        ['sender-check','E-mailcontrole','beveiliging spam phishing afzender schildje dns dkim spf dmarc vertrouwde mailserver authserv-id'],
++        ['sender-check','E-mailcontrole','beveiliging spam phishing afzender schildje alternatieve dns cloudflare google https dkim spf dmarc vertrouwde mailserver authserv-id'],
+         ['images','Afbeeldingen','extern privacy laden']]],
+       ['Weergave & bediening',[['appearance','Weergave','thema kleuren accountkleuren tonen bovenbalk mappenmenu achtergrond feestdagen deelvensters oorspronkelijk bericht antwoord veegacties rechtermuisknopmenu vlag sterren dichtheid to do'],['calendar','Agenda','agenda zichtbare uren begin eind werktijd tijdrooster']]],
+       ['Meldingen',DEMO?[]:[['notifications','Meldingen','geluid herinneringen achtergrond agenda notificaties lentegloed zijde parel feestdagen thema logo']]],
+@@ -3503,6 +3515,10 @@
+         ${[['warnings','Alleen bij aandachtspunten'],['all','Alle berichten'],['hidden','Verbergen']].map(([key,title])=>`<option value="${key}"${senderShields===key?' selected':''}>${title}</option>`).join('')}
+       </select></label>
+       <p>Kies <strong>Alle berichten</strong> om ook groene, blauwe en grijze schildjes te zien. Blauw betekent dat je het adres kent uit Contacten of uit eerdere uitgaande mail. De afzender is dan nog onbevestigd. Groen bevestigt het afzenderdomein of het interne afzenderadres. Waarschuwingen hebben altijd voorrang.</p>
++      <label class="field">Alternatieve DNS-service<select id="dns-fallback" aria-describedby="dns-fallback-info">
++        ${[['off','Uit · alleen systeem-DNS'],['cloudflare','Cloudflare'],['google','Google']].map(([key,title])=>`<option value="${key}"${dnsFallback===key?' selected':''}>${title}</option>`).join('')}
++      </select></label>
++      <p class="help-subtle" id="dns-fallback-info">Alleen bij <strong>DNS controleren</strong> en een technische storing probeert de app de opvraag opnieuw via DNS-over-HTTPS. De gekozen dienst ziet dan je IP-adres en de domeinnaam, inclusief een eventuele DKIM-selector. De app stuurt geen e-mailadressen of berichtinhoud mee. Een ontbrekend record of een expliciete weigering leidt niet tot een tweede dienst.</p>
+       ${receiverPanel()}
+       <p>Bij interne mail kan de vertrouwde server ook het adres van de SMTP-login bevestigen. Dat adres moet gelijk zijn aan het afzenderadres. Alleen lokale aflevering is onvoldoende voor groen.</p>
+       <p>Webshade Mail vergelijkt de afzendernaam van PostNL, DHL, UPS, de Belastingdienst, DigiD en een selectie banken met bekende maildomeinen. Een afwijking geeft een waarschuwing. Gaat het onderwerp ook over bijvoorbeeld betalen of inloggen, dan zie je Hoog risico. Een passend domein bewijst op zichzelf niets.</p>
+@@ -3525,7 +3541,7 @@
+     if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.149')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.150')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3554,7 +3570,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.149.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.150.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3580,7 +3596,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.149.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.150.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+@@ -4556,6 +4572,12 @@
+       return;
+     }
+     if(event.target.matches('[data-message-layout-default]')){if(event.target.checked)setMessageLayout(event.target.value);return;}
++    if(event.target.id==='dns-fallback'){
++      dnsFallback=dnsProvider(event.target.value)?event.target.value:'off';
++      schedulePreferences();
++      flushPreferences().catch(()=>toast('De DNS-keuze kon niet worden opgeslagen.',true));
++      return;
++    }
+     if(event.target.id==='sender-shields'){
+       senderShields=event.target.value;schedulePreferences();
+       if(!appDrafts())renderMessages();
+diff --git a/dist/demo.js b/dist/demo.js
+index 162ad05..7b2a065 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.149'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.150'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index f233d4b..586d2f2 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.149"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.150"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.149">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.150">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.149">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.150">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+-  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.149">
++  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.150">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.150">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.149">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.150">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.149">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.150">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.149">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.149">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.150">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.150">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.150">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.150">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.150">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.150">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.150">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.150">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -122,50 +122,50 @@
+     <script data-feature="demo" data-src="/demo.js"></script>
+     <script data-feature="dates" data-src="/calendar-core.js"></script>
+     <script data-feature="calendar" data-src="/calendar-layout.js"></script>
+-    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.149"></script>
+-    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.149"></script>
+-    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.149"></script>
++    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.150"></script>
++    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.150"></script>
++    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.150"></script>
+     <script data-feature="notes" data-src="/notes-ui.js"></script>
+     <script data-feature="qr-export" data-src="/vendor/qrcode.js"></script>
+     <script data-feature="qr-import" data-src="/vendor/jsQR.js"></script>
+   </template>
+-  <script src="/startup.js?ui=0.6.149"></script>
++  <script src="/startup.js?ui=0.6.150"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.149"></script>
++  <script src="/appearance.js?ui=0.6.150"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.149"></script>
++  <script src="/android-bridge.js?ui=0.6.150"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/message-order.js"></script>
+-  <script src="/all-inboxes.js?ui=0.6.149"></script>
+-  <script src="/todo.js?ui=0.6.149"></script>
++  <script src="/all-inboxes.js?ui=0.6.150"></script>
++  <script src="/todo.js?ui=0.6.150"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.149"></script>
++  <script src="/profile-ui.js?ui=0.6.150"></script>
+   <script src="/update-ui.js"></script>
+-  <script src="/list-cache.js?ui=0.6.149"></script>
++  <script src="/list-cache.js?ui=0.6.150"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.149"></script>
++  <script src="/reader-html.js?ui=0.6.150"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.149"></script>
++  <script src="/message-menu.js?ui=0.6.150"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.149"></script>
+-  <script src="/rich-format.js?ui=0.6.149"></script>
+-  <script src="/compose-format.js?ui=0.6.149"></script>
+-  <script src="/server-forms.js?ui=0.6.149"></script>
+-  <script src="/mail-services.js?ui=0.6.149"></script>
++  <script src="/local-fonts.js?ui=0.6.150"></script>
++  <script src="/rich-format.js?ui=0.6.150"></script>
++  <script src="/compose-format.js?ui=0.6.150"></script>
++  <script src="/server-forms.js?ui=0.6.150"></script>
++  <script src="/mail-services.js?ui=0.6.150"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.149">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.150">
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.149"></script>
++  <script src="/app.js?ui=0.6.150"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 93b9e62..4bc139d 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.149.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.150.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index bdb3989..e561afd 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.149';
++const CACHE = 'webshade-mail-shell-0.6.150';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.149' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.150' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index fb183eb..3691900 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.149",
++  "version": "0.6.150",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.149",
++      "version": "0.6.150",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 844172d..6afd66b 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.149",
++  "version": "0.6.150",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java b/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java
+index 5651b2c..39abaf0 100644
+--- a/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java
++++ b/packaging/android/app/src/main/java/nl/webshade/mail/MailDnsPipe.java
+@@ -2,6 +2,8 @@ package nl.webshade.mail;
+ 
+ import android.net.DnsResolver;
+ import android.os.CancellationSignal;
++import android.system.ErrnoException;
++import android.system.OsConstants;
+ import java.io.IOException;
+ import java.io.OutputStream;
+ import java.nio.charset.StandardCharsets;
+@@ -38,6 +40,24 @@ final class MailDnsPipe {
+         return b.array();
+     }
+ 
++    // Only fixed codes leave this process, never platform messages or network details.
++    private static String failure(Throwable error) {
++        if (error instanceof DnsResolver.DnsException &&
++            ((DnsResolver.DnsException) error).code == DnsResolver.ERROR_PARSE) return "!parse";
++        for (int i = 0; i < 4 && error != null; i++, error = error.getCause()) {
++            if (error instanceof SecurityException) return "!denied";
++            if (!(error instanceof ErrnoException)) continue;
++            int n = ((ErrnoException) error).errno;
++            if (n == OsConstants.EACCES || n == OsConstants.EPERM) return "!denied";
++            if (n == OsConstants.ETIMEDOUT) return "!timeout";
++            if (n == OsConstants.ENONET || n == OsConstants.ENETDOWN ||
++                n == OsConstants.ENETUNREACH || n == OsConstants.EHOSTUNREACH) return "!network";
++            if (n == OsConstants.ECONNREFUSED) return "!connection";
++            if (n == OsConstants.EAGAIN) return "!busy";
++        }
++        return "!system";
++    }
++
+     void accept(String command) {
+         String[] parts = command.split(" ", -1);
+         if (parts.length != 3 || !token.equals(parts[0]) || !parts[1].matches("[1-9][0-9]{0,8}")) return;
+@@ -65,13 +85,13 @@ final class MailDnsPipe {
+                 @Override public void onAnswer(byte[] packet, int rcode) {
+                     reply(id, signal, rcode == 0 || rcode == 3 ? packet : null, rcode == 5 ? "!refused" : "-");
+                 }
+-                @Override public void onError(DnsResolver.DnsException error) { reply(id, signal, null, "!network"); }
++                @Override public void onError(DnsResolver.DnsException error) { reply(id, signal, null, failure(error)); }
+             };
+             int flags = fresh ? DnsResolver.FLAG_NO_CACHE_LOOKUP : DnsResolver.FLAG_EMPTY;
+             if (retry) DnsResolver.getInstance().rawQuery(null, question(name), flags, ForkJoinPool.commonPool(), signal, callback);
+             else DnsResolver.getInstance().rawQuery(null, name + ".", DnsResolver.CLASS_IN, TYPE_TXT,
+                 flags, ForkJoinPool.commonPool(), signal, callback);
+-        } catch (RuntimeException unavailable) { reply(id, signal, null, "!network"); }
++        } catch (RuntimeException unavailable) { reply(id, signal, null, failure(unavailable)); }
+     }
+ 
+     private void reply(String id, CancellationSignal signal, byte[] packet, String error) {
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index a141b90..5ec7ff2 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.149 voor Windows 10 en 11 x64
++Webshade Mail 0.6.150 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.149-x64.msi
++Webshade-Mail-Setup-0.6.150-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index 1b659c7..bcec85a 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.149.0")]
++[assembly: AssemblyVersion("0.6.150.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/packaging/windows/WinUI/README.md b/packaging/windows/WinUI/README.md
+index 17498fe..bc8aee3 100644
+--- a/packaging/windows/WinUI/README.md
++++ b/packaging/windows/WinUI/README.md
+@@ -1,4 +1,4 @@
+-# WinUI 3 / WebView2 – Windows-kandidaat 0.6.149
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.150
+ 
+ De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
+ De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
+diff --git a/packaging/windows/WinUI/WebshadeMail.csproj b/packaging/windows/WinUI/WebshadeMail.csproj
+index 0ec6458..c305bdb 100644
+--- a/packaging/windows/WinUI/WebshadeMail.csproj
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -16,7 +16,7 @@
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+     <AssemblyName>WebshadeMail</AssemblyName>
+     <RootNamespace>WebshadeMail</RootNamespace>
+-    <Version>0.6.149</Version>
++    <Version>0.6.150</Version>
+     <Nullable>enable</Nullable>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/scripts/test-mail-dns.py b/scripts/test-mail-dns.py
+index d05c9aa..1853824 100644
+--- a/scripts/test-mail-dns.py
++++ b/scripts/test-mail-dns.py
+@@ -15,7 +15,7 @@ message['from'] = [dict(address='redactie@nieuws.example.com')]
+ data[path] = dict(messages=[message], hasMore=False)
+ data[path+'/17'] = dict(message, html='<p>Mijn nieuwsbrief</p>')
+ reported = dict(message['senderCheck'], authReason='untrusted', reported=dict(spf='pass', dkim='pass', dmarc='pass'))
+-dns = dict(spf=dict(status='found', domain='mail.example.com', source='returnPath'),
++dns = dict(spf=dict(status='found', provider='cloudflare', domain='mail.example.com', source='returnPath'),
+            dkim=[dict(status='found', domain='example.com', selector='nieuwsbrief')],
+            dmarc=dict(status='found', domain='example.com', policy='reject'))
+ 
+@@ -53,7 +53,7 @@ def run(browser, width, theme):
+     expect(button).to_be_enabled()
+     button.click()
+     expect(dialog.locator('.auth-dns-result')).to_contain_text('Publieke sleutel gevonden')
+-    for text in ['mail.example.com', 'Selector nieuwsbrief', 'Beleid · reject', 'Controleer het antwoordadres']:
++    for text in ['Systeem-DNS → Cloudflare (HTTPS)', 'mail.example.com', 'Selector nieuwsbrief', 'Beleid · reject', 'Controleer het antwoordadres']:
+         expect(dialog).to_contain_text(text)
+     assert dialog.inner_text().count('Geslaagd · onbevestigd') == 3
+     assert calls == [('POST', {'folder':'INBOX', 'uidValidity':'11'})] * 2
+diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
+index dcd48c2..463192d 100644
+--- a/scripts/test-receiver.py
++++ b/scripts/test-receiver.py
+@@ -46,6 +46,10 @@ with sync_playwright() as pw:
+         expect(p.locator('#mail-items .auth-warning')).to_be_visible()
+         expect(p.locator('#mail-items .auth-aligned')).to_have_count(0)
+         p.evaluate("openSettings('sender-check')")
++        expect(p.locator('#dns-fallback')).to_have_value('off')
++        with p.expect_request(lambda r:r.url.endswith('/api/preferences') and r.method=='PUT' and r.post_data_json.get('dnsFallback')=='google'):
++            p.locator('#dns-fallback').select_option('google')
++        expect(p.locator('#dns-fallback-info')).to_contain_text('DNS-over-HTTPS')
+         p.locator('#sender-shields').select_option('all')
+         p.locator('#receiver-account').select_option('prive')
+         expect(p.locator('#receiver-fields')).to_contain_text('mx.google.com')
+diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
+index 4676bd0..19b6877 100644
+--- a/scripts/test-windows-migration.py
++++ b/scripts/test-windows-migration.py
+@@ -19,7 +19,7 @@ def configure(page, host=None):
+     page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+     def api(r):
+         path=r.request.url.split('/api/')[1]
+-        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.149'))
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.150'))
+         r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
+     page.route('**/api/**',api)
+     return page
+diff --git a/server/android-mail-dns.mjs b/server/android-mail-dns.mjs
+index 413ef3d..b9aa183 100644
+--- a/server/android-mail-dns.mjs
++++ b/server/android-mail-dns.mjs
+@@ -1,7 +1,14 @@
++import {decodeTxt} from './dns-wire.mjs';
+ import {publicDomain} from './mail-dns.mjs';
+ 
+ const failure = (code='ESERVFAIL') => Object.assign(new Error('Android DNS'), {code});
+ 
++const androidErrors=new Map([
++  ['!network','ENETWORK'],['!refused','EREFUSED'],['!timeout','ETIMEOUT'],
++  ['!denied','EDNSDENIED'],['!parse','EDNSPARSE'],['!system','EDNSSYSTEM'],
++  ['!connection','ECONNREFUSED'],['!busy','EAI_AGAIN']
++]);
++
+ function allowed(name) {
+   if (typeof name !== 'string' || name.length > 253) return false;
+   const parts = name.split('._domainkey.');
+@@ -12,73 +19,6 @@ function allowed(name) {
+   return !!name && publicDomain(name) === name;
+ }
+ 
+-// Android DnsResolver returns the original DNS packet. Decode only the TXT
+-// answers for this question or its CNAME chain, never authority/additional RRs.
+-function decodeTxt(bytes, name) {
+-  let pos = 2;
+-  function take(n) {
+-    if (pos+n > bytes.length) throw failure();
+-    pos += n;
+-    return pos-n;
+-  }
+-  const word = () => bytes.readUInt16BE(take(2));
+-  function owner() {
+-    let resume, size=1, hops=0;
+-    const labels=[];
+-    for (;;) {
+-      const length=bytes[take(1)];
+-      if (!length) break;
+-      if (length >= 192) {
+-        const pointer=((length&63)<<8) | bytes[take(1)];
+-        if (pointer < 12 || pointer >= pos-2 || ++hops > 32) throw failure();
+-        resume ??= pos;
+-        pos=pointer;
+-        continue;
+-      }
+-      if (length > 63 || (size+=length+1) > 255) throw failure();
+-      const label=bytes.toString('latin1',take(length),pos);
+-      if (!/^[a-z0-9_-]+$/i.test(label)) throw failure();
+-      labels.push(label.toLowerCase());
+-    }
+-    if (resume !== undefined) pos=resume;
+-    return labels.join('.');
+-  }
+-  const flags=word(), questions=word(), count=word();
+-  take(4);
+-  if ((flags & 0xfa00) !== 0x8000 || questions !== 1 || count > 128 ||
+-      owner() !== name || word() !== 16 || word() !== 1) throw failure();
+-  if ((flags&15) === 3) throw failure('ENOTFOUND');
+-  if ((flags&15) === 5) throw failure('EREFUSED');
+-  if (flags&15) throw failure();
+-  const aliases=new Map(), answers=new Map();
+-  for (let i=0;i<count;i++) {
+-    const domain=owner(), type=word(), klass=word();
+-    take(4);
+-    const length=word(), end=pos+length;
+-    if (klass === 1 && type === 5) {
+-      if (aliases.has(domain) || answers.has(domain)) throw failure();
+-      aliases.set(domain,owner());
+-    } else if (klass === 1 && type === 16) {
+-      if (!length || aliases.has(domain)) throw failure();
+-      const row=[];
+-      while (pos<end) {
+-        if (row.length >= 256) throw failure();
+-        const n=bytes[take(1)];
+-        row.push(bytes.toString('utf8',take(n),pos));
+-      }
+-      if (!answers.has(domain)) answers.set(domain,[]);
+-      answers.get(domain).push(row);
+-    } else take(length);
+-    if (pos !== end) throw failure();
+-  }
+-  for (let hops=0;aliases.has(name);hops++) {
+-    if (hops >= 16) throw failure();
+-    name=aliases.get(name);
+-  }
+-  if (!answers.has(name)) throw failure('ENODATA');
+-  return answers.get(name);
+-}
+-
+ // The Android app launches Node as an executable. Only its foreground parent
+ // provides the private pipe capability. Never fall back to a public resolver.
+ export function createAndroidTxt(input, output, token) {
+@@ -102,8 +42,7 @@ export function createAndroidTxt(input, output, token) {
+       const request=pending.get(id);
+       if (!request) continue;
+       try {
+-        if (result==='!network') throw failure('ENETWORK');
+-        if (result==='!refused') throw failure('EREFUSED');
++        if (androidErrors.has(result)) throw failure(androidErrors.get(result));
+         if (!result || result==='-') throw failure();
+         const bytes=Buffer.from(result,'base64');
+         if (bytes.length>65535 || bytes.toString('base64')!==result) throw failure();
+diff --git a/server/dns-wire.mjs b/server/dns-wire.mjs
+new file mode 100644
+index 0000000..6c76826
+--- /dev/null
++++ b/server/dns-wire.mjs
+@@ -0,0 +1,113 @@
++// Both Android and DNS over HTTPS supply wire-format DNS responses.
++const failure = (code='ESERVFAIL') => Object.assign(new Error('DNS'), {code});
++
++// Decode only the TXT
++// answers for this question or its CNAME chain, never authority/additional RRs.
++export function decodeTxt(bytes, name) {
++  let pos = 2;
++  function take(n) {
++    if (pos+n > bytes.length) throw failure();
++    pos += n;
++    return pos-n;
++  }
++  const word = () => bytes.readUInt16BE(take(2));
++  function owner() {
++    let resume, size=1, hops=0;
++    const labels=[];
++    for (;;) {
++      const length=bytes[take(1)];
++      if (!length) break;
++      if (length >= 192) {
++        const pointer=((length&63)<<8) | bytes[take(1)];
++        if (pointer < 12 || pointer >= pos-2 || ++hops > 32) throw failure();
++        resume ??= pos;
++        pos=pointer;
++        continue;
++      }
++      if (length > 63 || (size+=length+1) > 255) throw failure();
++      const label=bytes.toString('latin1',take(length),pos);
++      if (!/^[a-z0-9_-]+$/i.test(label)) throw failure();
++      labels.push(label.toLowerCase());
++    }
++    if (resume !== undefined) pos=resume;
++    return labels.join('.');
++  }
++  const flags=word(), questions=word(), count=word();
++  take(4);
++  if ((flags & 0xfa00) !== 0x8000 || questions !== 1 || count > 128 ||
++      owner() !== name || word() !== 16 || word() !== 1) throw failure();
++  if ((flags&15) === 3) throw failure('ENOTFOUND');
++  if ((flags&15) === 5) throw failure('EREFUSED');
++  if (flags&15) throw failure();
++  const aliases=new Map(), answers=new Map();
++  for (let i=0;i<count;i++) {
++    const domain=owner(), type=word(), klass=word();
++    take(4);
++    const length=word(), end=pos+length;
++    if (klass === 1 && type === 5) {
++      if (aliases.has(domain) || answers.has(domain)) throw failure();
++      aliases.set(domain,owner());
++    } else if (klass === 1 && type === 16) {
++      if (!length || aliases.has(domain)) throw failure();
++      const row=[];
++      while (pos<end) {
++        if (row.length >= 256) throw failure();
++        const n=bytes[take(1)];
++        row.push(bytes.toString('utf8',take(n),pos));
++      }
++      if (!answers.has(domain)) answers.set(domain,[]);
++      answers.get(domain).push(row);
++    } else take(length);
++    if (pos !== end) throw failure();
++  }
++  for (let hops=0;aliases.has(name);hops++) {
++    if (hops >= 16) throw failure();
++    name=aliases.get(name);
++  }
++  if (!answers.has(name)) throw failure('ENODATA');
++  return answers.get(name);
++}
++
++const endpoints=new Map([
++  ['cloudflare','https://cloudflare-dns.com/dns-query'],
++  ['google','https://dns.google/dns-query']
++]);
++
++export function validFallback(value){
++  return endpoints.has(value)?value:'off';
++}
++
++// The caller supplies only validated public names derived from the IMAP headers.
++// No user-supplied URLs, cookies, redirect targets or message data.
++export async function httpsTxt(provider,name,signal,send=fetch){
++  const url=endpoints.get(provider);
++  if(!url||!name||name.length>253||!name.includes('.')||
++      !name.split('.').every(part=>/^[a-z0-9_-]{1,63}$/.test(part)))throw failure('EUNAVAILABLE');
++  const body=Buffer.alloc(12+name.length+2+4);
++  body.writeUInt16BE(0x0100,2); // recursion desired, zero transaction ID
++  body.writeUInt16BE(1,4);
++  let i=12;
++  for(const label of name.split('.')){
++    body[i++]=label.length;
++    i+=body.write(label,i,'ascii');
++  }
++  body.writeUInt16BE(16,i+1);
++  body.writeUInt16BE(1,i+3);
++  const mime='application/dns-message';
++  const response=await send(url,{method:'POST',signal,body,redirect:'error',credentials:'omit',
++    headers:{accept:mime,'content-type':mime,'cache-control':'no-store'}});
++  if(response.status!==200||response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==mime||
++      Number(response.headers.get('content-length'))>65535||!response.body){
++    await response.body?.cancel();
++    throw failure([403,429].includes(response.status)?'EREFUSED':'EDNSPARSE');
++  }
++  const chunks=[];
++  let size=0;
++  for await(const chunk of response.body){
++    if((size+=chunk.length)>65535)throw failure('EDNSPARSE');
++    chunks.push(chunk);
++  }
++  const bytes=Buffer.concat(chunks,size);
++  if(size<12||bytes.readUInt16BE(0)!==0)throw failure('EDNSPARSE');
++  return decodeTxt(bytes,name);
++}
+diff --git a/server/index.mjs b/server/index.mjs
+index 2f1073c..84f8eff 100644
+--- a/server/index.mjs
++++ b/server/index.mjs
+@@ -673,7 +673,12 @@ export function createApp({ config = readConfig(), store = new EncryptedStore(co
+       if((original.messageId||'')!==(messageId||'')||
+         original.from?.length!==from.length||from.some((entry,i)=>entry.address.toLowerCase()!==original.from[i]?.address?.toLowerCase()))
+         throw fail('De berichtgegevens zijn gewijzigd. Vernieuw de berichtenlijst.',409,'MAIL_MAILBOX_CHANGED');
+-      const dns=withDns?await mailDns({from,headers,signal:controller.signal,refresh:req.body?.refresh===true}):undefined;
++      // Both the saved preference and this explicit action must agree.
++      const fallback=req.body?.dnsFallback;
++      const permitted=()=>fallback===store.data.preferences?.dnsFallback&&!offlineOnly(req)&&
++        !profileState.installing&&!profileState.pendingProfileDir&&!!sessions.read(req.sessionToken);
++      const dns=withDns?await mailDns({from,headers,signal:controller.signal,refresh:req.body?.refresh===true,
++        fallback:permitted()?fallback:'off',permitted}):undefined;
+       checkAccess();
+       await offline.saveSenderCheck(id,target,original,senderCheck);
+       const history=await offline.history(id);
+diff --git a/server/mail-dns.mjs b/server/mail-dns.mjs
+index 39b92e7..8e9a4e1 100644
+--- a/server/mail-dns.mjs
++++ b/server/mail-dns.mjs
+@@ -1,5 +1,6 @@
+ // On-demand publication checks only. DNS today cannot prove what passed when
+ // the mail was received. Nothing here changes the message's trust or risk level.
++import {httpsTxt,validFallback} from './dns-wire.mjs';
+ import {Resolver} from 'node:dns/promises';
+ import {createPublicKey} from 'node:crypto';
+ import {domainToASCII} from 'node:url';
+@@ -51,7 +52,7 @@ function targets(from,headers){
+     if(/^from:/i.test(line)&&++authors>1)return null;
+     if(/^return-path:/i.test(line)){
+       const path=line.slice('return-path:'.length).trim();
+-      paths.push(mailbox(path.startsWith('<')&&path.endsWith('>')?path.slice(1,-1):path));
++      paths.push(path.startsWith('<')&&path.endsWith('>')?path.slice(1,-1):path);
+     }
+     if(!/^dkim-signature:/i.test(line)||line.length>16384||keys.size>=2)continue;
+     const fields=tags(line.slice('dkim-signature:'.length));
+@@ -60,7 +61,10 @@ function targets(from,headers){
+     const name=selector+'._domainkey.'+domain;
+     if(name.length<=253)keys.set(name,{domain,selector});
+   }
+-  return {author,returnPath:paths.length===1?paths[0]:'',keys};
++  // A local delivery can repeat the same Return-Path. Collapse exact
++  // duplicates only, and never treat the header as proof of identity.
++  const returnPath=paths.length&&paths.every(value=>value===paths[0])?mailbox(paths[0]):'';
++  return {author,returnPath,keys};
+ }
+ 
+ function keyStatus(record){
+@@ -132,12 +136,13 @@ async function dmarcPolicy(author,query){
+   return found||{domain:author,status:'missing'};
+ }
+ 
+-export function createMailDns({resolveTxt=systemTxt,now=Date.now}={}){
++export function createMailDns({resolveTxt=systemTxt,resolveHttps=httpsTxt,now=Date.now}={}){
+   const cache=new Map();
+   let active=0;
+-  async function lookup(name,kind,signal,refresh){
++  async function lookup(name,kind,signal,refresh,fallback,permitted){
+     if(!name||name.length>253||signal.aborted)return {status:'unavailable'};
+-    const cached=cache.get(name);
++    const cacheKey=fallback+':'+name;
++    const cached=cache.get(cacheKey);
+     if(!refresh&&cached&&cached.until>now())return cached.result;
+     if(active>=8)return {status:'error',reason:'busy'};
+     active++;
+@@ -147,32 +152,42 @@ export function createMailDns({resolveTxt=systemTxt,now=Date.now}={}){
+         cancel=()=>resolve(null);
+         signal.addEventListener('abort',cancel,{once:true});
+       });
+-      let result;
++      let result,provider;
+       // One retry within the same request budget. Neither a negative answer
+       // nor a policy refusal is a reason to try a different resolver.
+       for(let attempt=0;attempt<2;attempt++){
+-        if(signal.aborted)return {status:'error',reason:'timeout'};
++        if(signal.aborted)return {status:'error',reason:'timeout',...(provider?{provider}:{})};
+         try{
+-          const rows=await Promise.race([resolveTxt(name,signal,attempt===1,refresh),aborted]);
+-          if(signal.aborted)return {status:'error',reason:'timeout'};
++          const request=provider?resolveHttps(provider,name,signal):resolveTxt(name,signal,attempt===1,refresh);
++          const rows=await Promise.race([request,aborted]);
++          if(signal.aborted)return {status:'error',reason:'timeout',...(provider?{provider}:{})};
+           result=publication(kind,rows);
+           if(result.status==='error')result.reason='response';
+           break;
+         }catch(error){
+-          const code=error?.code;
++          const code=signal.aborted?'ETIMEOUT':error?.code;
++          if(!attempt&&!signal.aborted&&fallback!=='off'&&
++            ['ETIMEOUT','ETIMEDOUT','ENETWORK','ECONNRESET','EAI_AGAIN','EDNSSYSTEM',
++             'ENETUNREACH','EHOSTUNREACH','ESERVFAIL','ECONNREFUSED'].includes(code)&&permitted()){
++            provider=fallback;
++            continue;
++          }
+           if(code==='EUNAVAILABLE')return {status:'unavailable',reason:'resolver'};
+           if(['ENODATA','ENOTFOUND'].includes(code)){result={status:'missing'};break;}
+-          if(!attempt&&!signal.aborted&&['ESERVFAIL','ETIMEOUT','ETIMEDOUT','ENETWORK','ECONNRESET','EAI_AGAIN'].includes(code))continue;
+-          const reason=code==='EREFUSED'?'refused':code==='ENETWORK'?'network':
++          if(!attempt&&!signal.aborted&&['ESERVFAIL','ETIMEOUT','ETIMEDOUT','ENETWORK','ECONNRESET','EAI_AGAIN','EDNSSYSTEM','EDNSPARSE'].includes(code))continue;
++          const reason=code==='EDNSDENIED'?'denied':code==='EDNSSYSTEM'?'android':
++            code==='EDNSPARSE'?'response':code==='ECONNREFUSED'?'connection':code==='EAI_AGAIN'?'busy':
++            code==='EREFUSED'?'refused':code==='ENETWORK'?'network':
+             ['ETIMEOUT','ETIMEDOUT','ECANCELLED'].includes(code)?'timeout':
+             code==='ESERVFAIL'?'server':'response';
+-          return {status:'error',reason};
++          return {status:'error',reason:provider&&!code?'https':reason,...(provider?{provider}:{})};
+         }
+       }
++      if(provider)result={...result,provider};
+       if(!signal.aborted&&result.status!=='error'){
+         // Retain only publication states, never raw DNS records or headers.
+         if(cache.size>=256)cache.delete(cache.keys().next().value);
+-        cache.set(name,{result,until:now()+(result.status==='found'?300000:60000)});
++        cache.set(cacheKey,{result,until:now()+(result.status==='found'?300000:60000)});
+       }
+       return result;
+     }finally{
+@@ -180,18 +195,25 @@ export function createMailDns({resolveTxt=systemTxt,now=Date.now}={}){
+       signal.removeEventListener('abort',cancel);
+     }
+   }
+-  return async function check({from,headers='',signal,refresh=false}={}){
++  return async function check({from,headers='',signal,refresh=false,fallback='off',permitted=()=>true}={}){
++    fallback=validFallback(fallback);
+     const input=targets(from,headers);
+     if(!input||signal?.aborted)return {spf:{domain:'',source:'from',status:'unavailable'},dmarc:{domain:'',status:'unavailable'},dkim:[]};
+     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+     const stop=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
+-    const query=(name,kind)=>lookup(name,kind,stop,refresh);
++    const services=new Set();
++    async function query(name,kind){
++      const result=await lookup(name,kind,stop,refresh,fallback,permitted);
++      if(kind==='dmarc')services.add(result.provider||'system');
++      return result;
++    }
+     try{
+       const {author,returnPath,keys}=input,domain=returnPath||author;
+       const [spf,dmarc,dkim]=await Promise.all([
+         query(domain,'spf'),dmarcPolicy(author,query),
+         Promise.all([...keys].map(async([name,target])=>({...target,...await query(name,'dkim')})))
+       ]);
++      if(services.has(fallback))dmarc.provider=fallback;
+       return {spf:{domain,source:returnPath?'returnPath':'from',...spf},dmarc,dkim};
+     }finally{clearTimeout(timer);}
+   };
+diff --git a/server/profile-runtime.mjs b/server/profile-runtime.mjs
+index e850d19..d2b6fd6 100644
+--- a/server/profile-runtime.mjs
++++ b/server/profile-runtime.mjs
+@@ -57,6 +57,7 @@ export function portablePreferences(input) {
+   if(typeof input.allowExternalImages==='boolean')result.allowExternalImages=input.allowExternalImages;
+   if(input.appearance!==undefined)result.appearance=portableAppearance(input.appearance);
+   if(input.composeFormat!==undefined)result.composeFormat=portableComposeFormat(input.composeFormat);
++  if(['off','cloudflare','google'].includes(input.dnsFallback))result.dnsFallback=input.dnsFallback;
+   if(['warnings','all','hidden'].includes(input.senderShields))result.senderShields=input.senderShields;
+   if(input.messageLayout!==undefined){
+     if(!['readable','original'].includes(input.messageLayout))throw fail('Kies leesbare of originele opmaak voor berichten.');
+diff --git a/test/android-mail-dns.test.mjs b/test/android-mail-dns.test.mjs
+index a12b837..2d371a1 100644
+--- a/test/android-mail-dns.test.mjs
++++ b/test/android-mail-dns.test.mjs
+@@ -104,6 +104,8 @@ test('Android DNS connects the native classifier to the default resolver only in
+     Build:'package android.os; public class Build { public static String[] SUPPORTED_ABIS={}; public static class VERSION { public static int SDK_INT=29; } }',
+     BuildConfig:'package nl.webshade.mail; public class BuildConfig { public static String VERSION_NAME="1.0.0"; public static int VERSION_CODE=1; }',
+     CancellationSignal:'package android.os; public class CancellationSignal { public boolean cancelled; public void cancel(){cancelled=true;} }',
++    ErrnoException:'package android.system; public class ErrnoException extends Exception { public final int errno; public ErrnoException(String msg,int n){super(msg);errno=n;} }',
++    OsConstants:'package android.system; public class OsConstants { public static final int EACCES=13,EPERM=1,ETIMEDOUT=110,ENONET=64,ENETDOWN=100,ENETUNREACH=101,EHOSTUNREACH=113,ECONNREFUSED=111,EAGAIN=11; }',
+     DnsResolver:`package android.net;
+       import android.os.CancellationSignal;
+       import java.util.concurrent.Executor;
+@@ -112,7 +114,11 @@ test('Android DNS connects the native classifier to the default resolver only in
+         public static int calls;
+         public static CancellationSignal current;
+         public static Callback<byte[]> callback;
+-        public static class DnsException extends Exception {}
++        public static final int ERROR_PARSE=0, ERROR_SYSTEM=1;
++        public static class DnsException extends Exception {
++          public final int code;
++          public DnsException(int c,Throwable cause){super(cause);code=c;}
++        }
+         public interface Callback<T> { void onAnswer(T packet,int code); void onError(DnsException e); }
+         public static DnsResolver getInstance(){return new DnsResolver();}
+         public void rawQuery(Object network,byte[] q,int flags,Executor worker,CancellationSignal signal,Callback<byte[]> cb){
+@@ -154,12 +160,21 @@ test('Android DNS connects the native classifier to the default resolver only in
+           pipe.accept("token 2 "+name);
+           DnsResolver.callback.onAnswer(new byte[12],3);
+           pipe.accept("token 3 "+name);
+-          DnsResolver.callback.onError(new DnsResolver.DnsException());
++          DnsResolver.callback.onError(new DnsResolver.DnsException(1,new android.system.ErrnoException("private",101)));
+           assert out.toString("US-ASCII").equals("2 AAAAAAAAAAAAAAAA\n3 !network\n");
+           pipe.accept("token 5 !"+name);
+           assert DnsResolver.calls==4;
+           DnsResolver.callback.onAnswer(new byte[12],5);
+           assert out.toString("US-ASCII").endsWith("5 !refused\n");
++          String[] failures={"!denied","!timeout","!system","!connection","!busy","!parse"};
++          int[] codes={13,110,999,111,11,101};
++          for(int i=0;i<codes.length;i++){
++            int id=10+i;
++            pipe.accept("token "+id+" "+name);
++            DnsResolver.callback.onError(new DnsResolver.DnsException(i==5?0:1,new android.system.ErrnoException("private",codes[i])));
++            assert out.toString("US-ASCII").endsWith(id+" "+failures[i]+"\n");
++          }
++          assert !out.toString("US-ASCII").contains("private");
+           pipe.accept("token 4 "+name);
+           pipe.close();
+           assert DnsResolver.current.cancelled;
+@@ -195,3 +210,49 @@ test('Android retries transient native failures with a fresh query and preserves
+   assert.equal(result.dmarc.reason,'refused');
+   assert.deepEqual(frames,[['example.org','~'],['_dmarc.example.org','~'],['example.org','!']]);
+ });
++
++test('Android DNS system errors, blocked queries and transport failures remain distinct',async()=>{
++  for(const [frame,reason,attempts] of [['!denied','denied',1],['!parse','response',2],['!system','android',2],['!connection','connection',1],['!network','network',2],['!timeout','timeout',2],['!busy','busy',2]]){
++    const input=new PassThrough(),output=new PassThrough();
++    const resolveTxt=createAndroidTxt(input,output,'private');
++    let calls=0;
++    output.on('data',data=>{
++      const [,,id]=data.toString().trim().split(' ');
++      calls++;
++      input.write(id+' '+frame+'\n');
++    });
++    const data=await createMailDns({resolveTxt})({from:[{address:'mail@example.org'}]});
++    for(const result of [data.spf,data.dmarc]){
++      assert.equal(result.status,'error');assert.equal(result.reason,reason);
++    }
++    assert.equal(calls,attempts*2);
++  }
++});
++
++test('DNS-over-HTTPS uses fixed endpoints, only a TXT question and bounded matching replies',async()=>{
++  const {httpsTxt}=await import('../server/dns-wire.mjs');
++  const name='_dmarc.example.org',mime='application/dns-message';
++  const make=(body,status=200,type=mime)=>new Response(body,{status,headers:{'content-type':type}});
++  const good=packet(name,[rr(['v=DMARC1; ','p=reject'])]);
++  good.writeUInt16BE(0);
++  for(const [provider,host] of [['cloudflare','cloudflare-dns.com'],['google','dns.google']]){
++    const result=await httpsTxt(provider,name,new AbortController().signal,async(url,o)=>{
++      assert.equal(url,'https://'+host+'/dns-query');
++      assert.equal(o.method,'POST');
++      assert.equal(o.redirect,'error');
++      assert.equal(o.credentials,'omit');
++      assert.equal(o.headers['content-type'],mime);
++      const query=packet(name,[],256);
++      query.writeUInt16BE(0);
++      assert.deepEqual(o.body,query);
++      return make(good);
++    });
++    assert.deepEqual(result,[['v=DMARC1; ','p=reject']]);
++  }
++  for(const res of [make(good,302),make(good,200,'text/html'),make(Buffer.alloc(65536)),make(good.subarray(0,8)),make(good,403)])
++    await assert.rejects(httpsTxt('google',name,undefined,async()=>res));
++  await assert.rejects(httpsTxt('cloudflare','other.org',undefined,async()=>make(good)));
++  let called=false;
++  await assert.rejects(httpsTxt('custom',name,undefined,async()=>{called=true;}));
++  assert.equal(called,false);
++});
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index fbb54ae..39bc124 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -67,9 +67,9 @@ async function fixture(t,androidLauncher=false,mailDns) {
+ 
+ test('only an explicit authenticated check may refresh persisted sender results and consult DNS',async t=>{
+   const requests=[],dns={spf:{domain:'example.com',source:'from',status:'found'},dkim:[],dmarc:{status:'missing',domain:'example.com'}};
+-  const f=await fixture(t,false,async({headers,from,signal})=>{
++  const f=await fixture(t,false,async({headers,from,signal,fallback})=>{
+     assert.equal(signal.aborted,false);
+-    requests.push({from,headers});
++    requests.push({from,headers,fallback});
+     return dns;
+   });
+   await f.setup();
+@@ -89,7 +89,7 @@ test('only an explicit authenticated check may refresh persisted sender results
+   const cached=()=>f.request(path+'?folder=INBOX&uidValidity=1');
+   const before=await cached();
+   assert.equal(before.status,200);
+-  const check=(options={})=>f.request(path+'/dns',{method:'POST',body:{folder:'INBOX',uidValidity:'1',domain:'ignored.example',headers:'ignored'},...options});
++  const check=(options={})=>f.request(path+'/dns',{method:'POST',body:{folder:'INBOX',uidValidity:'1',domain:'ignored.example',headers:'ignored',dnsFallback:'google'},...options});
+   assert.equal((await check({authenticated:false})).status,401);
+   assert.equal((await check({csrfToken:''})).status,403);
+   assert.equal((await check({headers:{'x-mail-offline':'1'}})).status,409);
+@@ -101,7 +101,7 @@ test('only an explicit authenticated check may refresh persisted sender results
+   assert.deepEqual(reply.data.senderCheck,senderCheck);
+   assert.deepEqual(reply.data.dns,dns);
+   assert.doesNotMatch(JSON.stringify(reply.data),/secret-header|ignored|MAIL_SECRET/);
+-  assert.deepEqual(requests,[{from:[{address:a.email}],headers}]);
++  assert.deepEqual(requests,[{from:[{address:a.email}],headers,fallback:'off'}]);
+   const after=await cached();
+   assert.deepEqual(after.data.senderCheck,senderCheck);
+   assert.equal(after.data.seen,before.data.seen);
+@@ -125,6 +125,10 @@ test('only an explicit authenticated check may refresh persisted sender results
+   assert.equal((await check()).status,409);
+   assert.equal(requests.length,1);
+   assert.deepEqual((await cached()).data.senderCheck,senderCheck);
++  for(const value of ['cloudflare','google','off']){
++    assert.equal((await f.request('/api/preferences',{method:'PUT',body:{dnsFallback:value}})).status,200);
++    assert.equal((await f.request('/api/preferences')).data.preferences.dnsFallback,value);
++  }
+ });
+ 
+ test('native startup health and session identities match the installed package version',async t=>{
+diff --git a/test/mail-dns.test.mjs b/test/mail-dns.test.mjs
+index 047f72a..25c5163 100644
+--- a/test/mail-dns.test.mjs
++++ b/test/mail-dns.test.mjs
+@@ -173,3 +173,65 @@ test('retry transient failures once, bypass caches on explicit refresh and do no
+   assert.equal(calls.length,7);
+   assert.ok(calls.slice(-3).every(c=>c.refresh));
+ });
++
++test('identical local Return-Path copies select one SPF domain without exposing addresses',async()=>{
++  for(const [second,expected] of [['one@bounce.nl','returnPath'],['two@bounce.nl','from'],['','from'],['one@else.nl','from']]){
++    const {check,calls}=fixture();
++    const result=await check(message('Return-Path: <one@bounce.nl>\r\nReturn-path: <'+second+'>'));
++    assert.equal(result.spf.source,expected);
++    assert.deepEqual(calls.sort(),['_dmarc.winkel.nl',expected==='returnPath'?'bounce.nl':'winkel.nl']);
++    assert.ok(!JSON.stringify(result).includes('@'));
++  }
++});
++
++test('fallback is opt-in, per failed question, never on a policy refusal, negative answer or cancellation',async()=>{
++  const calls=[];
++  let code='ENETWORK';
++  const check=createMailDns({resolveTxt:async name=>{
++    if(name.startsWith('_dmarc.'))return [['v=DMARC1; p=reject']];
++    throw Object.assign(Error('private'),{code});
++  },resolveHttps:async(provider,name,signal)=>{
++    assert.equal(signal.aborted,false);
++    calls.push([provider,name]);
++    return [['v=spf1 -all']];
++  }});
++  for(const fallback of [undefined,'off','https://outside.invalid','__proto__',{}])
++    await check({...message(),fallback});
++  const input={...message(),fallback:'google'};
++  await check({...input,permitted:()=>false});
++  await check({...input,signal:AbortSignal.abort()});
++  await check({...message('','x.local'),fallback:'cloudflare'});
++  for(code of ['EREFUSED','EDNSDENIED','ENODATA','ENOTFOUND','ECANCELLED','EUNAVAILABLE'])
++    await check({...input,refresh:true});
++  assert.deepEqual(calls,[]);
++  code='ETIMEOUT';
++  const result=await check({...input,refresh:true});
++  assert.equal(result.spf.provider,'google');
++  assert.equal(result.spf.status,'found');
++  assert.equal(result.dmarc.provider,undefined);
++  assert.equal(result.dmarc.policy,'reject');
++  await check(input);
++  assert.equal((await check(message())).spf.status,'error');
++  await check({...input,fallback:'cloudflare'});
++  await check({...input,refresh:true});
++  assert.deepEqual(calls,[['google','winkel.nl'],['cloudflare','winkel.nl'],['google','winkel.nl']]);
++});
++
++test('DoH failures are bounded and DMARC parent lookups report the fallback',async()=>{
++  const calls=[];
++  const check=createMailDns({resolveTxt:async name=>{
++    if(name==='_dmarc.winkel.nl')return [['v=DMARC1; p=reject']];
++    throw Object.assign(Error('private'),{code:'EDNSSYSTEM'});
++  },resolveHttps:async(provider,name)=>{
++    calls.push(name);
++    if(name.startsWith('_dmarc'))throw Object.assign(Error('private'),{code:'ENODATA'});
++    throw Error('private');
++  }});
++  const result=await check({...message('DKIM-Signature: d=winkel.nl; s=test','shop.winkel.nl'),fallback:'cloudflare'});
++  assert.equal(result.dmarc.provider,'cloudflare');
++  assert.equal(result.dmarc.policy,'reject');
++  assert.equal(result.dkim[0].reason,'https');
++  assert.equal(result.spf.status,'error');
++  assert.doesNotMatch(JSON.stringify(result),/private|@/);
++  assert.deepEqual(calls.sort(),['_dmarc.shop.winkel.nl','shop.winkel.nl','test._domainkey.winkel.nl']);
++});
