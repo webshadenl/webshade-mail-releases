@@ -1,4 +1,4 @@
-# Agenda en ICS — Webshade Mail 0.6.86
+# Agenda en ICS — Webshade Mail
 
 ## Zachte meldingsgeluiden
 
@@ -102,6 +102,14 @@ De bestemming is de **Lokale agenda van het gekozen account**. De import uploadt
 Herkenning van bestaande afspraken gebruikt de identificatie uit het ICS-bestand. Hetzelfde bestand opnieuw importeren levert daardoor geen dubbele afspraken op. Een export met nieuwe identificaties kan wel als nieuwe afspraken worden gezien, ook als titel en tijd op elkaar lijken.
 
 ## Een afspraak rechtstreeks vanuit mail toevoegen
+
+### Van e-mail naar afspraak
+
+Open een bericht en kies **⋯ → Maak afspraak**. Het onderwerp wordt de titel. In Notities staan het afzenderadres en de datum van de mail. De agenda stelt het volgende hele uur voor, met een duur van één uur. Controleer datum en tijd zelf. De app kiest waar mogelijk de zichtbare lokale agenda van het ontvangende account. Je kunt zelf een andere agenda kiezen.
+
+Met **Berichttekst toevoegen** neem je maximaal 2.000 tekens platte tekst over. Deze optie verschijnt alleen bij beschikbare tekst en zonder verhoogd risico. Controleer de notities voordat je opslaat in een gedeelde of Google-agenda. Bijlagen gaan niet mee en de afzender wordt niet automatisch uitgenodigd. Pas met **Opslaan** maak je de afspraak.
+
+### Een afspraak uit een ICS-bijlage toevoegen
 
 Bij een ondersteunde ICS-bijlage kun je de afspraak in de mail bekijken en **Toevoegen aan agenda** kiezen. Je krijgt hetzelfde controleoverzicht als bij een bestandimport en bevestigt zelf welke afspraken moeten worden toegevoegd. Het actieve mailaccount bepaalt de lokale agenda waarin de afspraak terechtkomt.
 
