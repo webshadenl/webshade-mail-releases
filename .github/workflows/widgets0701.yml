@@ -1,0 +1,69 @@
+name: Webshade Mail 0.7.1 Android widgetweergaven
+on:
+  push:
+    branches: ['qa/widgets-0.7.1']
+    paths: ['.github/workflows/widgets0701.yml', 'ci/WidgetProbe.java']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Pas wijzigingen toe en test de app en Android-koppeling
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/webshade-mail-0.7.0.zip -o source.zip
+          echo '3d748e57884db70ea2c63bf39f75c711e080f6d0889fee702cb91a1d6f4fb1ca  source.zip' | sha256sum -c -
+          test "$(git hash-object ci/widget071.patch)" = '7efcea580bb3454b7a318fb41e811736caba75cc'
+          unzip -q source.zip
+          git apply --whitespace=error --directory=webshade-mail ci/widget071.patch
+          curl -fsSL --retry 5 --retry-all-errors https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          digest=$(curl -fsSL --retry 5 --retry-all-errors https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "$digest  gradle.zip" | sha256sum -c -
+          unzip -q gradle.zip
+
+          test -e /dev/kvm
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-35;default;x86_64' >sdk.log
+          echo no | avdmanager create avd --force -n Widgets -k 'system-images;android-35;default;x86_64' -d pixel_6
+          emulator -avd Widgets -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >emulator.log 2>&1 &
+          src=webshade-mail/packaging/android/app/src/debug
+          mkdir -p "$src/java/nl/webshade/mail"
+          cp ci/WidgetProbe.java "$src/java/nl/webshade/mail/"
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name=".WidgetProbe" android:exported="true"/></application></manifest>' >"$src/AndroidManifest.xml"
+          sed -i "s@mavenCentral()@maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }; mavenCentral()@g" webshade-mail/packaging/android/settings.gradle
+          ./gradle-8.13/bin/gradle --no-daemon -p webshade-mail/packaging/android -PwebshadeVersionName=0.7.1 :app:assembleDebug
+          timeout 160 adb wait-for-device || { tail -18 emulator.log; exit 1; }
+          for i in {1..70}; do
+            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb install webshade-mail/packaging/android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n nl.webshade.mail/.WidgetProbe
+          sleep 3
+          adb logcat -d -s WidgetProbe:I AndroidRuntime:E | tee probe.txt
+          grep -F 'PASS 24 layouts' probe.txt
+          adb exec-out screencap -p > widget.png
+          adb shell uiautomator dump /sdcard/views.xml
+          adb pull /sdcard/views.xml .
+          grep -q 'Planning volgende week' views.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-preview
+          path: widget.png
+          retention-days: 3
