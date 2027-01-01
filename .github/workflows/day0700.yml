@@ -1,0 +1,43 @@
+name: Webshade Mail 0.7.0 – Sjablonen, annuleren en verzendplanning
+on:
+  push:
+    branches: ['qa/webshade-0.7.0']
+    paths: ['.github/workflows/day0700.yml', 'ci/day0700.py']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - name: Pas wijzigingen toe en controleer de berichtweergave
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.150/webshade-mail-0.6.150.zip -o source.zip
+          echo 'cc056e888a4aa701355d77ef703d0875cafbd1f0d554d32f7d2d338cdbefe11b  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          git apply --whitespace=error --directory=webshade-mail ci/release0700.patch
+          cd webshade-mail
+          npm ci --ignore-scripts --no-audit --no-fund
+          sha256sum dist/reader-html.js > ../reader.sha256
+          node scripts/build-reader-html.mjs
+          sha256sum -c ../reader.sha256
+      - name: Test opstellen en controle op mobiel en desktop
+        working-directory: webshade-mail
+        run: |
+          set -euo pipefail
+          python3 -m venv ../venv
+          source ../venv/bin/activate
+          python -m pip install --quiet playwright==1.66.1
+          export CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          python -m playwright --version
+          "$CHROMIUM" --version
+          python ../ci/day0700.py
