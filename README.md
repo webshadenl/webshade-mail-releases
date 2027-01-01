@@ -1,8 +1,34 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.150](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.150) · [Wijzigingen](RELEASE-NOTES-0.6.150.md) · [Broncode en controles](BRONCODE-0.6.150.md)
+[Download Webshade Mail 0.7.0](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.0) · [Wijzigingen](RELEASE-NOTES-0.7.0.md) · [Broncode en controles](BRONCODE-0.7.0.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Vandaag en taken
+
+Open **Vandaag** in het mappenmenu voor de lokale afspraken van vandaag, taken, geplande berichten, ongelezen mail en de synchronisatiestatus per account. Google-afspraken blijven in Agenda. Stel bij een afspraak een vertrekherinnering met reistijd in. Via **Vandaag → Taken** maak je ook terugkerende taken.
+
+Bij een geopend bericht kies je **⋯ → Taak, sluimeren en meer**. Maak een taak, stel een antwoordherinnering in of sluimer de mail. Gesluimerde berichten blijven op de server staan. Via **Afzender en gesprek** zie je lokale berichten met hetzelfde onderwerp en dezelfde deelnemer. De vertaalfunctie gebruikt waar beschikbaar een lokaal taalpakket. Anders kun je de tekst zelf kopiëren of op Android delen.
+
+Voeg op Android de widget **Webshade Mail · Vandaag** toe. De drie tellers openen de postvakken, het dagoverzicht of de taken. De widget wordt bijgewerkt in de geopende app. Herinneringen voor deze taken verschijnen ook in de geopende app.
+
+## Verzenden en werkbalk
+
+Onder **Instellingen → E-mail → Verzenden en werkbalk** kun je de verzending 5 tot 30 seconden uitstellen. Standaard is dit uit. Tijdens het aftellen kun je annuleren. De bijlageherinnering staat standaard aan. Je kunt ook Archiveren en Verwijderen op de werkbalk verbergen.
+
+Gebruik **⋯** bij het opstellen om een tekstsjabloon te bewaren of later te verzenden. Voor geplande mail moet de app op de voorgrond, aangemeld en online zijn. Hervat de planning na een herstart via **Vandaag → Taken**. Na 24 uur vertraging vervalt de planning. Controleer bij twijfel eerst de map Verzonden. Een onzekere verzending wordt niet automatisch herhaald.
+
+## Phishing en facturen
+
+De app waarschuwt voor misleidende merklinks en nagemaakte domeinen. Onder **Links en betalingen** kun je linkbestemmingen bekijken, QR-afbeeldingen lokaal scannen en na onafhankelijke controle een IBAN per afzender en account bevestigen. Bij een ander herkend IBAN in de berichttekst krijg je een waarschuwing. Bijlagen worden hiervoor niet uitgelezen. **Phishing melden** verplaatst de mail na bevestiging naar je spammap. Er gaat geen externe melding uit.
+
+Een vertrouwde mailserver kan een bericht afleveren zonder controle-uitslag. Ook een bekend adres of een actueel DNS-record bewijst op zichzelf niet dat deze afzender het bericht heeft verzonden.
+
+## Postvakken beheren
+
+**Vandaag → Postvakken → Opslag en opruimen** toont lokale opslag, grote berichten, mogelijke duplicaten en nieuwsbrieven. Controleer de voorbeelden voordat je iets verplaatst. De afmeldknop verschijnt alleen bij een herkende HTTPS-afmeldlink op het bevestigde afzenderdomein zonder waarschuwingen.
+
+Het actieve account krijgt voorrang bij synchronisatie. De app zoekt sneller in lokale berichtkoppen en ververst het actieve postvak na een netwerkwisseling. Onder Postvakken zie je waar beschikbaar de synchronisatieduur en het dataverkeer van de laatste gemeten IMAP-sessie voor berichtkoppen.
 
 ## Alternatieve DNS-service
 
