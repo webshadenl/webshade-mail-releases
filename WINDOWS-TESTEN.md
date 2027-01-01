@@ -2,7 +2,7 @@
 
 Wil je Webshade Mail op Windows 10 of 11 x64 als zelfstandige app gebruiken? Volg dan de [Windows-handleiding voor de MSI](WINDOWS-INSTALLER.md). De MSI is niet digitaal ondertekend. Laat Defender ingeschakeld, laat geblokkeerde bestanden in quarantaine en gebruik de Windows-installer van 0.6.67 niet.
 
-Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.148. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
+Deze handleiding beschrijft de handmatige Windows-installatie vanuit het universele ZIP-pakket van 0.6.149. Hiervoor heb je Node.js nodig. De handmatige versie heeft een eigen profiel en geen ingebouwde installatie van updates. Bewaar eerst een versleutelde export van je bestaande profiel als dit veilig kan. Sluit de oude installatie volledig af. Start een eerder door Defender geblokkeerde versie niet opnieuw.
 
 Met de handmatige stappen draait Webshade Mail op je eigen Windows-pc. Chrome opent de bediening op **http://localhost:3000**. Accounts, handtekeningen, concepten en gesynchroniseerde mail staan in een lokale profielmap. Voor deze handmatige installatie, nieuwe mail ophalen en verzenden is internet nodig; eerder volledig opgeslagen mail kun je daarna offline gebruiken.
 
@@ -14,13 +14,13 @@ Open de [officiële Node.js-downloadpagina](https://nodejs.org/en/download), kie
 
 ## 2. Pak het programma helemaal uit
 
-Download [webshade-mail-0.6.148.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.148/webshade-mail-0.6.148.zip) en [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.148/SHA256SUMS.txt) van de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.148). Gebruik het bronpakket onder **Assets**. Open PowerShell in de downloadmap.
+Download [webshade-mail-0.6.149.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/webshade-mail-0.6.149.zip) en [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.6.149/SHA256SUMS.txt) van de [releasepagina](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149). Gebruik het bronpakket onder **Assets**. Open PowerShell in de downloadmap.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\webshade-mail-0.6.148.zip
+Get-FileHash -Algorithm SHA256 .\webshade-mail-0.6.149.zip
 ```
 
-Vergelijk **Hash** met de regel voor `webshade-mail-0.6.148.zip` in `SHA256SUMS.txt`. **Stop bij een afwijking.** Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
+Vergelijk **Hash** met de regel voor `webshade-mail-0.6.149.zip` in `SHA256SUMS.txt`. **Stop bij een afwijking.** Kies in Verkenner met de rechtermuisknop **Alles uitpakken** en bewaar de programmamap op een vaste plek binnen je eigen gebruikersmap.
 
 Open de map waarin `package.json` staat. Daar staan ook `server`, `dist`, `scripts`, `docs` en `Start-Webshade.cmd`. Werk niet in het zipbestand of alleen in `dist`.
 
