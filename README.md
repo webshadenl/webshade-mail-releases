@@ -1,8 +1,16 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.6.148](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.148) · [Wijzigingen](RELEASE-NOTES-0.6.148.md) · [Broncode en controles](BRONCODE-0.6.148.md)
+[Download Webshade Mail 0.6.149](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.6.149) · [Wijzigingen](RELEASE-NOTES-0.6.149.md) · [Broncode en controles](BRONCODE-0.6.149.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
+
+## Bekende afzenders herkennen
+
+Bij de synchronisatie van **Verzonden** gebruikt Webshade Mail nu ook gewone uitgaande berichten om bekende adressen te herkennen. De app kijkt per account naar maximaal 5.000 recente berichten en de eerste 25 adressen in **Aan** per bericht. Bij bestaande profielen gebruikt de app hiervoor de lokaal opgeslagen berichtkoppen. Je hoeft je account niet opnieuw in te stellen.
+
+Het schildje in een geopend bericht verandert mee zodra het adres wordt herkend, ook in **Alle inboxen**. Blauw betekent dat je het adres kent. Groen vereist een afzonderlijke bevestiging door de vertrouwde mailserver. Waarschuwingen blijven voorrang houden.
+
+Kies **Instellingen → E-mail → E-mailcontrole → Alle berichten** om ook blauwe, groene en grijze schildjes in de lijst te tonen.
 
 ## Van e-mail naar afspraak
 
