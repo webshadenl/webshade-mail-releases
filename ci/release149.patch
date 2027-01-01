@@ -1,0 +1,608 @@
+diff --git a/README.md b/README.md
+index 6c51b75..7d89512 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,13 @@
+-# Webshade Mail 0.6.136
++# Webshade Mail 0.6.149
++
++## Bekende afzenders herkennen
++
++Bij de synchronisatie van **Verzonden** gebruikt Webshade Mail nu ook gewone uitgaande berichten om bekende adressen te herkennen. De app kijkt per account naar maximaal 5.000 recente berichten en de eerste 25 adressen in **Aan** per bericht. Bij bestaande profielen gebruikt de app hiervoor de lokaal opgeslagen berichtkoppen. Je hoeft je account niet opnieuw in te stellen.
++
++Het schildje in een geopend bericht verandert mee zodra het adres wordt herkend, ook in **Alle inboxen**. Blauw betekent dat je het adres kent. Groen vereist een afzonderlijke bevestiging door de vertrouwde mailserver. Waarschuwingen blijven voorrang houden.
++
++Kies **Instellingen → E-mail → E-mailcontrole → Alle berichten** om ook blauwe, groene en grijze schildjes in de lijst te tonen.
++
+ 
+ ## Verbeteringen
+ - De kleurmodus wordt vóór de eerste webweergave ingesteld. Android houdt het splashscreen zichtbaar totdat het mailscherm de juiste kleur heeft toegepast en daadwerkelijk kan tekenen.
+diff --git a/dist/app.js b/dist/app.js
+index d8b6602..fd04ab9 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -2218,6 +2218,7 @@
+         const selected=S.messages.find(m=>sameMessage(m,S.selected));
+         if(selected){
+           for(const k of ['seen','flagged','followUp','followUpLocal','flagColor','starColor'])S.selected[k]=selected[k];
++          refreshReaderRecognition(selected);
+           paintMarkers();
+         }else if(S.messages.some(m=>sourceId(m)===sourceId(S.selected)&&m.uidValidity!==S.selected.uidValidity)){
+           S.readToken++;S.selected=null;renderReader();
+@@ -2326,7 +2327,7 @@
+         if(!S.hasMore&&remote?.nextBefore&&remote.uidValidity===String(value.uidValidity)&&!value.cache?.summaryComplete&&value.messages.at(-1)?.sortCursor){S.hasMore=true;S.nextBefore=value.messages.at(-1).sortCursor;}
+         S.windowBefore=value.windowBefore??null;S.windowSize=value.windowSize||Math.max(LIST_PAGE_SIZE,value.messages.length);
+         const selected=S.selected&&S.messages.find(row=>sameMessage(row,S.selected));
+-        if(selected){S.selected.answered=selected.answered;S.selected.forwarded=selected.forwarded;S.selected.responseTimes=selected.responseTimes;S.selected.responseCount=selected.responseCount;paintResponses();S.selected.seen=selected.seen;S.selected.flagged=selected.flagged;S.selected.followUp=selected.followUp;S.selected.followUpLocal=selected.followUpLocal;S.selected.flagColor=selected.flagColor;S.selected.starColor=selected.starColor;paintMarkers();
++        if(selected){refreshReaderRecognition(selected);S.selected.answered=selected.answered;S.selected.forwarded=selected.forwarded;S.selected.responseTimes=selected.responseTimes;S.selected.responseCount=selected.responseCount;paintResponses();S.selected.seen=selected.seen;S.selected.flagged=selected.flagged;S.selected.followUp=selected.followUp;S.selected.followUpLocal=selected.followUpLocal;S.selected.flagColor=selected.flagColor;S.selected.starColor=selected.starColor;paintMarkers();
+           const follow=$('#reader [data-action="message-follow"]');if(follow&&follow.title!==markerFollowLabel(selected))follow.outerHTML=followButton(selected,true);
+         }
+         renderMessages();
+@@ -2419,6 +2420,23 @@
+     const level=issues.some(k=>k!=='reply')?(c.level==='high'?'high':'warning'):issues.length?'notice':'unknown';
+     return {level,issues,authReason:'changed',replyAddress:c.replyAddress};
+   }
++  function refreshReaderRecognition(row){
++    const m=S.selected;
++    if(!m||m.loading||m.error||m.localPending||!sameMessage(m,row)||m.from?.length!==1||row.from?.length!==1||
++       !m.from[0].address||m.from[0].address.toLowerCase()!==row.from[0].address?.toLowerCase())return;
++    // The full body may contain more warning signals than the summary.
++    // Reconcile just address recognition, never remove a reader finding.
++    const source=row.correspondence?.source;
++    if(source===m.correspondence?.source)return;
++    const before=checkLevel(m);
++    if(source)m.correspondence={...(m.correspondence||{issues:[]}),source};
++    else if(m.correspondence?.issues?.length)m.correspondence={...m.correspondence,source:''};
++    else delete m.correspondence;
++    if(before!==checkLevel(m)){
++      const badge=$('#reader [data-action="sender-check"]');
++      if(badge)badge.outerHTML=shield(m);
++    }
++  }
+   function checkLevel(m){
+     const c=activeSenderCheck(m),level=c?.level;
+     const list=[...(m?.contentCheck?.issues||[]),...(m?.correspondence?.issues||[])];
+@@ -3507,7 +3525,7 @@
+     if(tab==='browser-preferences'&&windowsMigrationAvailable())body=`<div class="modal-body help-copy"><h3>Browserinstellingen overnemen</h3><p>Heb je Webshade Mail eerder in Chrome of Edge gebruikt? Neem je apparaatvoorkeuren over, zoals To Do, feestthema’s en meldingsgeluiden. Je accounts, mail en andere profielgegevens blijven intact.</p><p>De app opent de bestaande overdracht in je browser en in dit venster. Gebruik het oude browserprofiel waarin je Webshade Mail gebruikte. Je kiest zelf welke overdracht je start; cookies en wachtwoorden worden niet geëxporteerd.</p><button type="button" class="btn primary" data-action="start-windows-migration">Browserinstellingen overnemen</button></div>`;
+     if(tab==='updates')body='<div class="modal-body" id="update-settings"></div>';
+     if(tab==='app')body=`<div class="modal-body help-copy settings-about">
+-      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.148')}</span></div></div>
++      <div class="brand webshade-wordmark"><picture class="brand-art"><img src="/icons/webshade-logo.png" alt="Webshade"></picture><div><strong>mail</strong><span>Versie ${esc(S.session?.version||'0.6.149')}</span></div></div>
+       ${DEMO?'<div class="note amber">Deze demo gebruikt fictieve accounts en simuleert verzending. Vul geen echte wachtwoorden of privéberichten in.</div>':''}
+       <details class="settings-guide"><summary>Mail en synchronisatie</summary>
+         <p>Je opent elk Gmail- of IMAP-account afzonderlijk. De app toont de lokaal bewaarde berichtenlijst en werkt deze op de achtergrond bij. De inhoud wordt bewaard zodra je een bericht opent. Bijlagen download je op aanvraag.</p>
+@@ -3536,7 +3554,7 @@
+         <button class="btn soft" data-action="updates">Updates bekijken</button>
+       </details>
+       <details class="settings-guide"><summary>Sneltoetsen</summary><table class="kbd-table"><tr><td>Zoeken in het huidige account</td><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td></tr><tr><td>Een nieuw bericht schrijven</td><td><kbd>N</kbd></td></tr><tr><td>Geopend bericht beantwoorden</td><td><kbd>R</kbd></td></tr><tr><td>Spelling controleren tijdens schrijven</td><td><kbd>F7</kbd></td></tr><tr><td>Laatste tekstcorrectie ongedaan maken</td><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td></tr><tr><td>Dialoogvenster sluiten</td><td><kbd>Esc</kbd></td></tr></table></details>
+-      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.148.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
++      <div class="settings-about-actions">${DEMO?'<a class="btn primary" href="/downloads/webshade-mail-0.6.149.zip" download>Installatiepakket downloaden</a><button class="btn" data-action="reset-demo">Voorbeeldgegevens herstellen</button>':'<button class="btn" data-action="logout">'+icon('logout')+'Uitloggen</button>'}</div>
+     </div>`;
+     if(tab==='compose'){
+       modal('Instellingen',tabs+'<div class="modal-body" id="compose-format-settings"></div>',
+@@ -3562,7 +3580,7 @@
+     if(!DEMO&&tab==='notifications')window.MailNotifications?.mount($('#notifications-settings'),mountBackgroundSync);
+     if(tab==='appearance'){window.MailAppearance?.syncControls();bindActionSettings();}
+     if(tab==='calendar')bindCalendarHoursSettings();
+-    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.148.zip'});
++    if(tab==='storage')disposeProfile=window.MailProfile?.mount($('#profile-settings'),{demo:DEMO,api,onRetentionChange:days=>{if(S.mailRetention){S.mailRetention.days=days;if(S.mode==='mail'&&!appDrafts())renderMessages();}},getSession:()=>S.session,beforeExport:async()=>{if(bulkOperation)throw Error('Wacht tot de acties voor geselecteerde berichten zijn afgerond voordat je een profielbestand maakt.');await flushPreferences();},downloadHref:'/downloads/webshade-mail-0.6.149.zip'});
+     if(tab==='accounts'){
+       disposeProfile=window.MailProfile?.mountAccounts?.($('#account-settings'),{demo:DEMO,api,accounts:S.accounts});
+       mountBackgroundSync();
+diff --git a/dist/demo.js b/dist/demo.js
+index ecf8037..162ad05 100644
+--- a/dist/demo.js
++++ b/dist/demo.js
+@@ -156,7 +156,7 @@ window.MailDemo = (() => {
+     await new Promise(resolve=>setTimeout(resolve,80));
+     const url=new URL(path,location.origin),parts=url.pathname.split('/').filter(Boolean),query=url.searchParams;
+     let result;
+-    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.148'};
++    if(parts[1]==='session')return {authenticated:true,needsSetup:false,csrfToken:'demo',gmailOAuthAvailable:false,user:{name:'Raymond'},version:'0.6.149'};
+     if(parts[1]!=='accounts')return {ok:true};
+     if(parts[2]==='order'&&method==='PUT'){
+       const ids=body?.accountIds;if(!Array.isArray(ids)||ids.length!==state.accounts.length||new Set(ids).size!==ids.length||ids.some(id=>!state.accounts.some(account=>account.id===id)))throw Error('De accountlijst is gewijzigd. Open de volgorde opnieuw.');
+diff --git a/dist/index.html b/dist/index.html
+index aa28eb1..f233d4b 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -9,39 +9,39 @@
+   <link rel="manifest" href="/manifest.webmanifest">
+   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+-  <script src="/appearance-bootstrap.js?ui=0.6.148"></script>
++  <script src="/appearance-bootstrap.js?ui=0.6.149"></script>
+   <script src="/holiday.js"></script>
+   <link rel="stylesheet" href="/styles.css">
+-  <link rel="stylesheet" href="/accessibility.css?ui=0.6.148">
++  <link rel="stylesheet" href="/accessibility.css?ui=0.6.149">
+   <link rel="stylesheet" href="/read-aloud.css">
+-  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.148">
++  <link rel="stylesheet" href="/profile-ui.css?ui=0.6.149">
+   <link rel="stylesheet" href="/update-ui.css">
+   <link rel="stylesheet" href="/mail-selection.css">
+   <link rel="stylesheet" href="/message-menu.css">
+   <link rel="stylesheet" href="/newsletters.css">
+-  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/calendar.css?ui=0.6.148">
++  <link rel="stylesheet" href="/reader-tools.css?ui=0.6.149">
++  <link rel="stylesheet" href="/calendar.css?ui=0.6.149">
+   <link rel="stylesheet" href="/calendar-invitations.css">
+   <link rel="stylesheet" href="/account-order.css">
+   <link rel="stylesheet" href="/app-navigation.css">
+   <link rel="stylesheet" href="/notes.css">
+-  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.148">
++  <link rel="stylesheet" href="/appearance-layout.css?ui=0.6.149">
+   <link rel="stylesheet" href="/folder-ui.css">
+   <link rel="stylesheet" href="/appearance-controls.css">
+-  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.148">
++  <link rel="stylesheet" href="/appearance-theme.css?ui=0.6.149">
+   <link rel="stylesheet" href="/settings-help.css">
+   <link rel="stylesheet" href="/mobile-mail.css">
+   <link rel="stylesheet" href="/soft-background.css">
+   <link rel="stylesheet" href="/swipe-forward.css">
+   <title>Webshade Mail</title>
+-  <link rel="stylesheet" href="/rich-format.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/address-book.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/server-forms.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/mail-services.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/compose-format.css?ui=0.6.148">
+-  <link rel="stylesheet" href="/todo.css?ui=0.6.148">
++  <link rel="stylesheet" href="/rich-format.css?ui=0.6.149">
++  <link rel="stylesheet" href="/local-fonts.css?ui=0.6.149">
++  <link rel="stylesheet" href="/google-contacts.css?ui=0.6.149">
++  <link rel="stylesheet" href="/address-book.css?ui=0.6.149">
++  <link rel="stylesheet" href="/server-forms.css?ui=0.6.149">
++  <link rel="stylesheet" href="/mail-services.css?ui=0.6.149">
++  <link rel="stylesheet" href="/compose-format.css?ui=0.6.149">
++  <link rel="stylesheet" href="/todo.css?ui=0.6.149">
+ </head>
+ <body>
+   <main id="startup" class="startup" aria-labelledby="startup-title">
+@@ -122,50 +122,50 @@
+     <script data-feature="demo" data-src="/demo.js"></script>
+     <script data-feature="dates" data-src="/calendar-core.js"></script>
+     <script data-feature="calendar" data-src="/calendar-layout.js"></script>
+-    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.148"></script>
+-    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.148"></script>
+-    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.148"></script>
++    <script data-feature="calendar" data-src="/calendar-ui.js?ui=0.6.149"></script>
++    <script data-feature="contacts" data-src="/address-book.js?ui=0.6.149"></script>
++    <script data-feature="contacts" data-src="/google-contacts.js?ui=0.6.149"></script>
+     <script data-feature="notes" data-src="/notes-ui.js"></script>
+     <script data-feature="qr-export" data-src="/vendor/qrcode.js"></script>
+     <script data-feature="qr-import" data-src="/vendor/jsQR.js"></script>
+   </template>
+-  <script src="/startup.js?ui=0.6.148"></script>
++  <script src="/startup.js?ui=0.6.149"></script>
+   <script src="/button-labels.js"></script>
+-  <script src="/appearance.js?ui=0.6.148"></script>
++  <script src="/appearance.js?ui=0.6.149"></script>
+   <script src="/config.js"></script>
+-  <script src="/android-bridge.js?ui=0.6.148"></script>
++  <script src="/android-bridge.js?ui=0.6.149"></script>
+   <script src="/desktop-setup.js"></script>
+   <script src="/message-order.js"></script>
+-  <script src="/all-inboxes.js?ui=0.6.148"></script>
+-  <script src="/todo.js?ui=0.6.148"></script>
++  <script src="/all-inboxes.js?ui=0.6.149"></script>
++  <script src="/todo.js?ui=0.6.149"></script>
+   <script src="/writing-engine.js"></script>
+   <script src="/editor-text.js"></script>
+   <script src="/read-aloud.js"></script>
+   <script src="/writing-ui.js"></script>
+-  <script src="/profile-ui.js?ui=0.6.148"></script>
++  <script src="/profile-ui.js?ui=0.6.149"></script>
+   <script src="/update-ui.js"></script>
+-  <script src="/list-cache.js?ui=0.6.148"></script>
++  <script src="/list-cache.js?ui=0.6.149"></script>
+   <script src="/mail-selection.js"></script>
+-  <script src="/reader-html.js?ui=0.6.148"></script>
++  <script src="/reader-html.js?ui=0.6.149"></script>
+   <script src="/calendar-invitations.js"></script>
+   <script src="/account-order.js"></script>
+   <script src="/compose-editing.js"></script>
+   <script src="/mail-swipe.js"></script>
+   <script src="/swipe-forward.js"></script>
+-  <script src="/message-menu.js?ui=0.6.148"></script>
++  <script src="/message-menu.js?ui=0.6.149"></script>
+   <script src="/folder-ui.js"></script>
+   <script src="/settings-help.js"></script>
+   <script src="/connections.js"></script>
+   <script src="/notifications.js"></script>
+   <script src="/newsletters.js"></script>
+-  <script src="/local-fonts.js?ui=0.6.148"></script>
+-  <script src="/rich-format.js?ui=0.6.148"></script>
+-  <script src="/compose-format.js?ui=0.6.148"></script>
+-  <script src="/server-forms.js?ui=0.6.148"></script>
+-  <script src="/mail-services.js?ui=0.6.148"></script>
++  <script src="/local-fonts.js?ui=0.6.149"></script>
++  <script src="/rich-format.js?ui=0.6.149"></script>
++  <script src="/compose-format.js?ui=0.6.149"></script>
++  <script src="/server-forms.js?ui=0.6.149"></script>
++  <script src="/mail-services.js?ui=0.6.149"></script>
+   <link rel="stylesheet" href="/account-transfer.css">
+-  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.148">
++  <link rel="stylesheet" href="/mobile-controls.css?ui=0.6.149">
+   <script src="/account-transfer.js"></script>
+-  <script src="/app.js?ui=0.6.148"></script>
++  <script src="/app.js?ui=0.6.149"></script>
+ </body>
+ </html>
+diff --git a/dist/profile-ui.js b/dist/profile-ui.js
+index 6877318..93b9e62 100644
+--- a/dist/profile-ui.js
++++ b/dist/profile-ui.js
+@@ -306,7 +306,7 @@
+     if(!root)return ()=>{};
+     mounted.get(root)?.();
+     const id=++panelNumber, demo=options.demo===true;
+-    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.148.zip';
++    const downloadHref=typeof options.downloadHref==='string'&&/^\/downloads\/[a-zA-Z0-9._-]+\.zip$/.test(options.downloadHref)?options.downloadHref:'/downloads/webshade-mail-0.6.149.zip';
+     const androidRetention=!demo&&window.MAIL_CONFIG?.platform==='android';
+     let disposed=false,profile=null,profileError='';
+     const $=selector=>root.querySelector(selector);
+diff --git a/dist/sw.js b/dist/sw.js
+index c5f4f85..bdb3989 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'webshade-mail-shell-0.6.148';
++const CACHE = 'webshade-mail-shell-0.6.149';
+ const SHELL = [
+   '/windows-preferences.html','/windows-preferences.js',
+   '/mobile-controls.css','/account-transfer.css','/account-transfer.js','/vendor/qrcode.js','/vendor/jsQR.js',
+@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
+   const url = new URL(event.request.url);
+   // Deliberately never cache API responses, accounts, credentials, messages,
+   // attachments, navigation documents or runtime mode configuration.
+-  const versioned = url.search === '?ui=0.6.148' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
++  const versioned = url.search === '?ui=0.6.149' && ['/reader-tools.css','/address-book.js','/address-book.css','/startup.js','/all-inboxes.js','/list-cache.js','/android-bridge.js','/mobile-controls.css','/google-contacts.js','/google-contacts.css','/server-forms.js','/server-forms.css','/mail-services.js','/mail-services.css','/compose-format.js','/compose-format.css','/reader-html.js','/local-fonts.css','/local-fonts.js','/rich-format.css','/rich-format.js','/appearance-layout.css','/appearance-theme.css','/accessibility.css','/todo.css','/todo.js','/appearance.js','/app.js','/message-menu.js','/profile-ui.js','/profile-ui.css','/calendar-ui.js','/calendar.css'].includes(url.pathname);
+   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
+   event.respondWith(fetch(event.request).then(response => {
+     if (response.status === 200 && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(versioned ? url.pathname : event.request, copy)); }
+diff --git a/package-lock.json b/package-lock.json
+index 5ce4130..fb183eb 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.148",
++  "version": "0.6.149",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "webshade-mail",
+-      "version": "0.6.148",
++      "version": "0.6.149",
+       "dependencies": {
+         "express": "^5.1.0",
+         "express-rate-limit": "^8.1.0",
+diff --git a/package.json b/package.json
+index 9fe7541..844172d 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "webshade-mail",
+-  "version": "0.6.148",
++  "version": "0.6.149",
+   "private": true,
+   "type": "module",
+   "description": "Een installeerbare e-mailclient met afzonderlijke Gmail- en IMAP-accounts.",
+diff --git a/packaging/windows/LEES-MIJ.txt b/packaging/windows/LEES-MIJ.txt
+index dc61f50..a141b90 100644
+--- a/packaging/windows/LEES-MIJ.txt
++++ b/packaging/windows/LEES-MIJ.txt
+@@ -1,6 +1,6 @@
+-Webshade Mail 0.6.148 voor Windows 10 en 11 x64
++Webshade Mail 0.6.149 voor Windows 10 en 11 x64
+ 
+-Webshade-Mail-Setup-0.6.148-x64.msi
++Webshade-Mail-Setup-0.6.149-x64.msi
+ 
+ Deze MSI heeft geen digitale handtekening van Webshade. Windows kan
+ ‘Onbekende uitgever’ melden. Vergelijk de SHA-256 met SHA256SUMS.txt
+diff --git a/packaging/windows/WebshadeMail.cs b/packaging/windows/WebshadeMail.cs
+index bcada90..1b659c7 100644
+--- a/packaging/windows/WebshadeMail.cs
++++ b/packaging/windows/WebshadeMail.cs
+@@ -9,7 +9,7 @@ using System.Windows.Forms;
+ [assembly: AssemblyTitle("Webshade Mail")]
+ [assembly: AssemblyProduct("Webshade Mail")]
+ [assembly: AssemblyCompany("Webshade")]
+-[assembly: AssemblyVersion("0.6.148.0")]
++[assembly: AssemblyVersion("0.6.149.0")]
+ 
+ internal sealed class MailTray : ApplicationContext
+ {
+diff --git a/packaging/windows/WinUI/README.md b/packaging/windows/WinUI/README.md
+index 9bf2cd3..17498fe 100644
+--- a/packaging/windows/WinUI/README.md
++++ b/packaging/windows/WinUI/README.md
+@@ -1,4 +1,4 @@
+-# WinUI 3 / WebView2 – Windows-kandidaat 0.6.148
++# WinUI 3 / WebView2 – Windows-kandidaat 0.6.149
+ 
+ De zelfstandige x64-app gebruikt WinUI 3 op Windows 10 2004 of hoger en Windows 11.
+ De lokale Node.js-server, origin, poort, profielkeuze, versleuteling, MSI-upgradefamilie,
+diff --git a/packaging/windows/WinUI/WebshadeMail.csproj b/packaging/windows/WinUI/WebshadeMail.csproj
+index 5034bc8..0ec6458 100644
+--- a/packaging/windows/WinUI/WebshadeMail.csproj
++++ b/packaging/windows/WinUI/WebshadeMail.csproj
+@@ -16,7 +16,7 @@
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+     <AssemblyName>WebshadeMail</AssemblyName>
+     <RootNamespace>WebshadeMail</RootNamespace>
+-    <Version>0.6.148</Version>
++    <Version>0.6.149</Version>
+     <Nullable>enable</Nullable>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/scripts/test-receiver.py b/scripts/test-receiver.py
+index 4d2020e..dcd48c2 100644
+--- a/scripts/test-receiver.py
++++ b/scripts/test-receiver.py
+@@ -39,7 +39,7 @@ with sync_playwright() as pw:
+             calls.append(data)
+             route.fulfill(json=dict(account=dict(owner,receiver=dict(mode='manual',id=data['id']))))
+         p.route('**/api/accounts/werk/receiver',update)
+-        p.route('**/app.js?*',lambda r:r.fulfill(content_type='application/javascript',body=(source['DIST']/'app.js').read_text().replace('  start();\n})();','  window.openSettings=settings; start();\n})();')))
++        p.route('**/app.js?*',lambda r:r.fulfill(content_type='application/javascript',body=(source['DIST']/'app.js').read_text().replace('  start();\n})();','  window.openSettings=settings; window.refreshShields=()=>loadMessages(false,true); start();\n})();')))
+         p.set_default_timeout(6000)
+         p.goto(source['ORIGIN'])
+         p.locator('html[data-mail-ready=true]').wait_for(timeout=20000)
+@@ -85,8 +85,18 @@ with sync_playwright() as pw:
+         expect(p.locator('#modal')).to_contain_text('noemt zich DHL')
+         expect(p.locator('#modal')).to_contain_text('Klik niet op links')
+         p.locator('#modal [data-action=close-modal]').click()
+-        p.locator('#mail-items .mail-item[data-message]').filter(has=p.locator('.auth-known')).first.click()
+-        p.locator('#reader .message-content').wait_for()
++        # While an internal message is open, Sent finishes syncing.
++        p.locator('#mail-items [data-message="5"]').click()
++        expect(p.locator('#reader .auth-unknown')).to_be_visible()
++        msgs[1]['correspondence']['source']='sent'
++        p.evaluate('refreshShields()')
++        expect(p.locator('#mail-items [data-message="5"] .auth-known')).to_have_count(1)
++        expect(p.locator('#reader .auth-known')).to_be_visible()
++        p.locator('#reader .auth-known').click()
++        expect(p.locator('#modal')).to_contain_text('Eerder naar gemaild')
++        expect(p.locator('#modal')).to_contain_text('lokale aflevering')
++        del msgs[1]['correspondence']['source']
++        p.locator('#modal [data-action=close-modal]').click()
+         p.locator('#reader [data-action=message-more]').click()
+         p.locator('#modal [data-action=message-calendar]').click()
+         form=p.locator('dialog[open] [data-calendar-event-form]')
+diff --git a/scripts/test-windows-migration.py b/scripts/test-windows-migration.py
+index 6c1499c..4676bd0 100644
+--- a/scripts/test-windows-migration.py
++++ b/scripts/test-windows-migration.py
+@@ -19,7 +19,7 @@ def configure(page, host=None):
+     page.route('**/config.js',lambda r:r.fulfill(content_type='application/javascript',body='window.MAIL_CONFIG={demo:false}'))
+     def api(r):
+         path=r.request.url.split('/api/')[1]
+-        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.148'))
++        if path=='session':return r.fulfill(json=dict(authenticated=True,user=dict(name='Tester'),csrfToken='example',gmailOAuthAvailable=True,version='0.6.149'))
+         r.fulfill(json=dict(accounts=[],preferences={},notifications=[],events=[],notes=[]))
+     page.route('**/api/**',api)
+     return page
+diff --git a/server/correspondence.mjs b/server/correspondence.mjs
+index c4504ea..58197cd 100644
+--- a/server/correspondence.mjs
++++ b/server/correspondence.mjs
+@@ -86,7 +86,14 @@ function historyIndex(history){
+     if(group.key!==key)group.key='';
+     group.count++;
+   }
+-  const result={sent,names};
++  // Recognition alone never suppresses a warning or extends trust to a
++  // different Reply-To. Only exact addresses count, never display names.
++  const recipients=new Set();
++  for(const [,targets] of history.recipientRows||[])for(const target of targets){
++    const key=address(target);
++    if(key)recipients.add(key);
++  }
++  const result={sent,names,recipients};
+   cache.set(history,result);
+   return result;
+ }
+@@ -105,7 +112,9 @@ export function correspondence(contacts,recent,history,own){
+   return message=>{
+     const from=message.from?.[0],key=address(from?.address);
+     if(!key||message.from.length!==1||key===address(own))return message;
+-    const source=known(key),name=label(from.name),group=names.get(name),prior=index?.names.get(name);
++    const established=known(key);
++    const source=established||(index?.recipients.has(key)&&history.recipientOwner===address(own)?'sent':'');
++    const name=label(from.name),group=names.get(name),prior=index?.names.get(name);
+     // Never choose between namesakes or expose unrelated addresses.
+     const expected=group?(group.size===1?[...group][0]:''):prior?.count>=2?prior.key:'';
+     const sameNameDomain=expected&&expected!==key&&commonReplyDomain(key,expected);
+@@ -121,7 +130,7 @@ export function correspondence(contacts,recent,history,own){
+     const publicName=/\b(?:nederland|gemeente|rijksoverheid|overheid|belastingdienst|mijnoverheid|digid|overheidsloket|nationaal|ministerie|uwv|rdw|cjib)\b/i.test(name);
+     const offer=/\b(?:gemeente|regeling|subsidie\w*|tegemoetkoming|teruggave|terugbetaling|vergoeding|uitkering|belasting\w*|aanvraag|aanvragen|energie\w*|toeslag\w*|betaling|boete|incasso|aanmaning)\b/i.test(String(message.subject||'').slice(0,512).normalize('NFKC'));
+     const unrelated=!words.some(word=>host.split('.').slice(0,-1).some(part=>part.includes(word)));
+-    const identityMismatch=!source&&publicName&&unrelated&&offer&&/^\d{4,}$/.test(user);
++    const identityMismatch=!established&&publicName&&unrelated&&offer&&/^\d{4,}$/.test(user);
+     const brand=brandMismatch(from.name,host);
+     if(!source&&!match&&!identityMismatch&&!brand)return message;
+     const issues=[];
+diff --git a/server/mail.mjs b/server/mail.mjs
+index 4d0f1ee..3c43a41 100644
+--- a/server/mail.mjs
++++ b/server/mail.mjs
+@@ -1166,7 +1166,7 @@ export async function sentEnvelopes(account,{folder,uidValidity,uids,session}){
+       return items.filter(item=>expected.has(item.uid)&&!item.flags?.has('\\Deleted')).map(item=>{
+         const e=item.envelope||{};
+         return {uid:item.uid,messageId:e.messageId||'',inReplyTo:e.inReplyTo||'',
+-          date:safeDate(e.date)??safeDate(item.internalDate),to:addresses(e.to),cc:addresses(e.cc)};
++          date:safeDate(e.date)??safeDate(item.internalDate),from:addresses(e.from),to:addresses(e.to),cc:addresses(e.cc)};
+       });
+     }finally{lock.release();}
+   });
+diff --git a/server/offline.mjs b/server/offline.mjs
+index b57aa08..b8368bb 100644
+--- a/server/offline.mjs
++++ b/server/offline.mjs
+@@ -1148,10 +1148,32 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+     const same=previous?.folder===path&&previous.uidValidity===validity;
+     const entries=same?previous.entries.filter(r=>present.has(r.uid)):[];
+     const pending=[...present].filter(uid=>!same||uid>previous.through).sort((a,b)=>a-b);
+-    if(same&&!pending.length&&entries.length===previous.entries.length)return;
++    // Reply links exclude standalone sent mail. Keep exact To addresses
++    // separately, scoped to this account and the current Sent generation.
++    const owner=lower(job.account?.email).trim();
++    const reuse=same&&previous.recipientOwner===owner&&Array.isArray(previous.recipientRows);
++    const recipients=new Map(reuse?previous.recipientRows.filter(([uid])=>present.has(uid)):[]);
++    if(reuse&&!pending.length&&entries.length===previous.entries.length&&recipients.size===previous.recipientRows.length)return;
+     let through=same?previous.through:0;
++    const recent=new Set([...present].sort((a,b)=>b-a).slice(0,5000));
++    for(const uid of recipients.keys())if(!recent.has(uid))recipients.delete(uid);
++    function remember(row){
++      if(!owner||!row||!recent.has(row.uid)||row.from?.length!==1||lower(row.from[0].address)!==owner)return;
++      const to=(row.to||[]).slice(0,25).map(r=>lower(r.address)).filter(a=>a&&a!==owner&&a.length<=320);
++      if(to.length)recipients.set(row.uid,to);
++    }
++    // Upgrade old profiles once from already cached summaries, without
++    // refetching old envelopes or opening bodies on the user's device.
++    if(same&&!reuse&&owner){
++      const ids=[...recent].filter(uid=>uid<=through);
++      for(let i=0;i<ids.length;i+=16){
++        await job.waitForPriority?.();checkJob(job);
++        const saved=await Promise.all(ids.slice(i,i+16).map(uid=>readRecord(summaryPath(id,path,validity,uid))));
++        for(const record of saved)remember(record?.data);
++      }
++    }
+     async function save(){
+-      const data={folder:path,uidValidity:validity,through,entries:entries.slice()};
++      const data={folder:path,uidValidity:validity,through,entries:entries.slice(),recipientOwner:owner,recipientRows:[...recipients]};
+       await locked(id,async()=>{
+         checkJob(job);
+         assertVersion((await readRecord(folderMetaPath(id,path)))?.data,validity);
+@@ -1164,6 +1186,7 @@ export function createOfflineMail({mail,profileDir,key,resolveAccount,canSync,he
+       const rows=await syncCall(job,'sentEnvelopes',{folder:path,uidValidity:validity,uids});
+       const known=knownSent(id);
+       for(const row of rows){
++        remember(row);
+         const link=sentLink(row,known);
+         if(link)entries.push({...link,uid:row.uid,messageId:row.messageId,date:row.date,to:row.to,cc:row.cc});
+       }
+diff --git a/test/api.test.mjs b/test/api.test.mjs
+index f4cb62c..fbb54ae 100644
+--- a/test/api.test.mjs
++++ b/test/api.test.mjs
+@@ -1156,3 +1156,27 @@ test('explicit receiver changes require confirmation, CSRF, matching host and cu
+   const moved=await f.request('/api/accounts/'+a.id,{method:'PATCH',body:{imap:{...a.imap,host:'other.example.org'}}});
+   assert.equal(moved.data.account.receiver.id,'');
+ });
++
++test('ordinary Sent mail recognises an exact recipient in the correct account without creating a reply',async t=>{
++  const f=await fixture(t);await f.setup();const a=await f.add(),b=await f.add('other@example.com');
++  let present=true;
++  const customer='customer@example.org';
++  const row=(acc,folder)=>({folder,uid:1,uidValidity:'1',subject:'Vraag',date:'2026-12-10T12:00:00Z',seen:true,
++    from:[{address:folder==='INBOX'?customer:acc.email}],to:[{address:folder==='INBOX'?acc.email:customer.toUpperCase()}],
++    messageId:'<'+folder+'@example.com>',senderCheck:{level:'unknown',issues:[]}});
++  f.mail.listFolders=async()=>[{path:'INBOX',name:'Inbox'},{path:'Sent',name:'Verzonden',specialUse:'\\Sent'}];
++  f.mail.listMessages=async(acc,{folder})=>({messages:folder==='INBOX'||acc.id===a.id&&present?[row(acc,folder)]:[],folder,uidValidity:'1',hasMore:false});
++  f.mail.sentEnvelopes=async(acc,{folder,uids})=>uids.map(()=>row(acc,folder));
++  f.mail.getMessage=async(acc,{folder})=>({...row(acc,folder),text:'Vraag',html:'Vraag',attachments:[]});
++  const read=async acc=>(await f.request('/api/accounts/'+acc.id+'/messages?folder=INBOX')).data.messages[0];
++  await f.synchronize(a);await f.synchronize(b);
++  const known=await read(a);
++  assert.equal(known.correspondence?.source,'sent');
++  assert.equal(known.responseCount,undefined);
++  assert.equal(known.senderCheck.level,'unknown');
++  assert.equal((await read(b)).correspondence,undefined);
++  const body=(await f.request('/api/accounts/'+a.id+'/messages/1?folder=INBOX&uidValidity=1')).data;
++  assert.equal(body.correspondence?.source,'sent');
++  present=false;await f.synchronize(a);
++  assert.equal((await read(a)).correspondence,undefined);
++});
+diff --git a/test/correspondence.test.mjs b/test/correspondence.test.mjs
+index 98c071b..4e6823e 100644
+--- a/test/correspondence.test.mjs
++++ b/test/correspondence.test.mjs
+@@ -100,3 +100,16 @@ test('known contacts cannot silently override brand mismatches',()=>{
+    assert.deepEqual(compare(message).correspondence.issues,['brandMismatch','brandAction']);
+  }
+ });
++
++test('recognition from ordinary Sent mail does not override brand, offer or reply risks',()=>{
++  const customer='first@customer.example',outside='help@unrelated.example',school='12345@school.example';
++  const h={entries:[],recipientOwner:'me@example.org',recipientRows:[[1,[customer,outside,school]]]};
++  const compare=correspondence([],[],h,h.recipientOwner);
++  const m={from:[{address:customer}],senderCheck:{level:'unknown',issues:[]}};
++  assert.equal(compare(m).correspondence.source,'sent');
++  assert.equal(compare({...m,from:[{address:'other@customer.example'}]}).correspondence,undefined);
++  assert.deepEqual(compare({...m,from:[{address:customer,name:'PostNL'}],subject:'Douane-inklaring vereist voor verzending'}).correspondence.issues,['brandMismatch','brandAction']);
++  assert.deepEqual(compare({...m,from:[{name:'Isolatie Check Nederland',address:school}],subject:'Check de regeling in uw gemeente'}).correspondence.issues,['identityMismatch']);
++  assert.deepEqual(compare({...m,replyTo:[{address:outside}]}).correspondence.issues,['newReply']);
++  assert.equal(correspondence([],[],h,'other@example.org')(m).correspondence,undefined);
++});
+diff --git a/test/list-navigation.test.mjs b/test/list-navigation.test.mjs
+index b426650..8302a04 100644
+--- a/test/list-navigation.test.mjs
++++ b/test/list-navigation.test.mjs
+@@ -1550,3 +1550,26 @@ test('combined inbox idle polling skips unchanged pages, while a changed second
+   h.context.document.hidden=true;h.advance(31000);
+   const total=h.calls.length;await h.app.pollInboxes();assert.equal(h.calls.length,total);
+ });
++
++for(const combined of [false,true])test('recognition refresh updates the open shield without rereading mail, combined='+combined,async()=>{
++  let recognized=false;
++  const base=message(1,'Klant',{senderCheck:{level:'unknown',issues:[],internal:'trace'}});
++  const h=harness({responses:{
++    '/api/accounts/a/messages':({respond})=>respond(localList(recognized?'r2':'r1',{...base,...(recognized?{correspondence:{source:'sent',issues:[]}}:{})})),
++    '/api/accounts/b/messages':localList('r1',message(1,'Ander account')),
++    '/api/accounts/a/messages/1':{...base,html:'<p>Test</p>',text:'Test',contentCheck:{issues:[]}}
++  }});
++  Object.assign(h.app.S,{accountId:'a',folder:combined?'all-inboxes':'inbox',serverFolder:false,mode:'mail'});
++  await h.app.loadMessages();await h.app.openMessage(h.app.S.messages.find(m=>m.subject==='Klant'));
++  assert.match(h.nodes.get('reader').innerHTML,/auth-unknown/);
++  const badge=h.context.document.createElement('button');
++  h.selectors.set('#reader [data-action="sender-check"]',[badge]);
++  recognized=true;await h.app.loadMessages(false,true);
++  const row=h.app.S.messages.find(m=>m.subject==='Klant');
++  assert.equal(row.correspondence?.source,'sent');
++  assert.equal(h.app.S.selected.correspondence?.source,'sent');
++  assert.match(badge.outerHTML,/auth-known/);
++  assert.equal(h.calls.filter(c=>c.path.endsWith('/messages/1')).length,1);
++  recognized=false;await h.app.loadMessages(false,true);
++  assert.match(badge.outerHTML,/auth-unknown/);
++});
+diff --git a/test/offline.test.mjs b/test/offline.test.mjs
+index a7e92d7..28044e8 100644
+--- a/test/offline.test.mjs
++++ b/test/offline.test.mjs
+@@ -609,3 +609,27 @@ test('Android retention removes encrypted copies after sync and protects pending
+   for(const path of paths)await assert.rejects(stat(path),{code:'ENOENT'});
+   assert.equal(f.data(account.id).INBOX.messages.length,3);
+ });
++
++test('older Sent cache upgrades once from local headers, keeps only owner recipients and survives restart',async t=>{
++  const f=await fixture(t),owner={...account,email:'owner@example.com'};
++  const sent=f.data(owner.id).Sent,old=sent.messages[0],scans=[];
++  old.from=[{address:owner.email}];
++  old.to=[{address:'case@example.org'},{address:'two@example.net'}];
++  sent.messages.push({...old,uid:6,from:[{address:'other@example.net'}],to:[{address:'ignore@example.net'}]});
++  f.mail.sentEnvelopes=async(a,{uids})=>{scans.push(uids);return sent.messages.filter(r=>uids.includes(r.uid));};
++  const offline=f.factory(f.profileDir,f.key,true);
++  // A pre-upgrade cache has a complete response cursor but no usable owner index.
++  await fullSync({offline},account);
++  assert.deepEqual(scans,[[6,7]]);
++  f.calls.length=0;
++  await fullSync({offline},owner);
++  const reopened=f.factory(f.profileDir,f.key,true);
++  const h=await reopened.history(account.id);
++  assert.deepEqual(h.entries,[]);
++  assert.deepEqual(h.recipientRows,[[7,['case@example.org','two@example.net']]]);
++  assert.equal(f.calls.some(c=>c.method==='getMessage'),false);
++  assert.deepEqual(scans,[[6,7]]);
++  sent.validity='303';sent.messages=[{...old,uidValidity:'303',to:[{address:'changed@example.org'}]}];
++  await fullSync({offline},owner);
++  assert.deepEqual((await offline.history(owner.id)).recipientRows,[[7,['changed@example.org']]]);
++});
