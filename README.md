@@ -1,6 +1,6 @@
 # Webshade Mail
 
-[Download Webshade Mail 0.7.0](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.0) · [Wijzigingen](RELEASE-NOTES-0.7.0.md) · [Broncode en controles](BRONCODE-0.7.0.md)
+[Download Webshade Mail 0.7.1](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.1) · [Wijzigingen](RELEASE-NOTES-0.7.1.md) · [Broncode en controles](BRONCODE-0.7.1.md)
 
 Webshade Mail brengt aparte Gmail- en IMAP-accounts, een gecombineerde inbox, agenda’s, contacten en notities samen. De app bewaart het profiel en de lokale mail op je eigen apparaat.
 
@@ -10,7 +10,20 @@ Open **Vandaag** in het mappenmenu voor de lokale afspraken van vandaag, taken, 
 
 Bij een geopend bericht kies je **⋯ → Taak, sluimeren en meer**. Maak een taak, stel een antwoordherinnering in of sluimer de mail. Gesluimerde berichten blijven op de server staan. Via **Afzender en gesprek** zie je lokale berichten met hetzelfde onderwerp en dezelfde deelnemer. De vertaalfunctie gebruikt waar beschikbaar een lokaal taalpakket. Anders kun je de tekst zelf kopiëren of op Android delen.
 
-Voeg op Android de widget **Webshade Mail · Vandaag** toe. De drie tellers openen de postvakken, het dagoverzicht of de taken. De widget wordt bijgewerkt in de geopende app. Herinneringen voor deze taken verschijnen ook in de geopende app.
+## Android-widgets
+
+Houd op het startscherm een lege plek ingedrukt en kies **Widgets → Webshade Mail**. Kies **Vandaag** voor het gecombineerde overzicht of gebruik **E-mail**, **Agenda** en **Taken** als losse widgets. Open de app en meld je aan voor de eerste verversing.
+
+Tik op het tandwiel van een widget om een van de zes achtergrondkleuren te kiezen, de transparantie in te stellen of details te tonen. Standaard zie je alleen tellers. Iedereen met zicht op het startscherm kan de ingeschakelde details lezen. Bij uitloggen of een profielwissel worden de details uitgeschakeld. Vergroot een widget om meer regels te zien.
+
+Als je details inschakelt, zie je het volgende.
+
+- **Vandaag** toont de eerstvolgende afspraak, maximaal drie ongelezen berichten en de eerstvolgende deadlines.
+- **E-mail** toont de drie nieuwste lokaal beschikbare ongelezen berichten uit alle inboxen. Tik op een regel om de mail te openen.
+- **Agenda** toont het aantal afspraken van vandaag en de komende drie afspraken binnen 30 dagen uit zichtbare lokale en lokaal opgeslagen Google-agenda’s. Tik op een regel voor de betreffende dag.
+- **Taken** toont de eerste drie deadlines, inclusief verlopen taken en herinneringen. Tik om ze te beheren. Taakmeldingen zelf verschijnen in de geopende app.
+
+De widget ververst lokaal op de achtergrond. Android bepaalt het exacte tijdstip. Activeer **Instellingen → Mailaccounts → Inbox bijwerken als de app gesloten is** als je ook nieuwe berichten wilt laten ophalen. Het tijdstip onderaan geeft aan wanneer de widget de lokale gegevens voor het laatst heeft gelezen. Een streepje staat voor een nog onbekend aantal.
 
 ## Verzenden en werkbalk
 
