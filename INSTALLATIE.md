@@ -1,8 +1,8 @@
 # Webshade Mail lokaal installeren
 
-Kies hieronder je pakket voor [Webshade Mail 0.7.0](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.0). Voor lokaal gebruik heb je geen eigen domeinnaam of hostingpakket nodig. Het mailprogramma en je profiel staan op je eigen apparaat. De online demo is een aparte voorbeeldomgeving.
+Kies hieronder je pakket voor [Webshade Mail 0.7.1](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.1). Voor lokaal gebruik heb je geen eigen domeinnaam of hostingpakket nodig. Het mailprogramma en je profiel staan op je eigen apparaat. De online demo is een aparte voorbeeldomgeving.
 
-Vergelijk vóór installatie de SHA-256 van het bestand met de regel voor die bestandsnaam in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/SHA256SUMS.txt). Stop bij een afwijking. Gebruik bij een [nieuwere reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) het pakket en de controlesommen van die versie.
+Vergelijk vóór installatie de SHA-256 van het bestand met de regel voor die bestandsnaam in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/SHA256SUMS.txt). Stop bij een afwijking. Gebruik bij een [nieuwere reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) het pakket en de controlesommen van die versie.
 
 Gebruik één draaiende appinstantie per profiel. Start geen twee processen die dezelfde profielmap beschrijven.
 
@@ -11,30 +11,30 @@ Gebruik één draaiende appinstantie per profiel. Start geen twee processen die 
 ### Windows
 
 > [!WARNING]
-> **Windows 0.7.0 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
+> **Windows 0.7.1 heeft geen digitale uitgevershandtekening van Webshade.** Windows kan ‘Onbekende uitgever’ melden. Controleer het bestand via de SHA-256 op de releasepagina. Laat Microsoft Defender en alle beveiligingswaarschuwingen actief. Bij een virusmelding stop je de installatie en laat je het bestand in quarantaine. Gebruik de Windows-installer van 0.6.67 niet.
 
-Voor Windows 10 en 11 x64 gebruik je [Webshade-Mail-Setup-0.7.0-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/Webshade-Mail-Setup-0.7.0-x64.msi). Microsoft Edge WebView2 Runtime is vereist. Volg [Windows installeren](WINDOWS-INSTALLER.md). Klik vóór een update met rechts op het pictogram in het systeemvak en kies **Afsluiten**. Installeer de MSI onder hetzelfde Windows-account. Laat eerder door Defender geblokkeerde bestanden in quarantaine.
+Voor Windows 10 en 11 x64 gebruik je [Webshade-Mail-Setup-0.7.1-x64.msi](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/Webshade-Mail-Setup-0.7.1-x64.msi). Microsoft Edge WebView2 Runtime is vereist. Volg [Windows installeren](WINDOWS-INSTALLER.md). Klik vóór een update met rechts op het pictogram in het systeemvak en kies **Afsluiten**. Installeer de MSI onder hetzelfde Windows-account. Laat eerder door Defender geblokkeerde bestanden in quarantaine.
 
 ### Android-app op Android of Chromebook
 
-Download [Webshade-Mail-0.7.0-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/Webshade-Mail-0.7.0-Android.apk) en volg de [APK-handleiding](ANDROID-APK.md). De APK bevat het lokale mailprogramma, de interface en de woordenlijst. De app gebruikt privéopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node.js-installatie nodig. Voorlezen vereist een lokale Nederlandse Android-stem. Installeer bij een update over de bestaande app. Verwijder de app niet en wis de opslag niet.
+Download [Webshade-Mail-0.7.1-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/Webshade-Mail-0.7.1-Android.apk) en volg de [APK-handleiding](ANDROID-APK.md). De APK bevat het lokale mailprogramma, de interface en de woordenlijst. De app gebruikt privéopslag en heeft tijdens gebruik geen Linux-omgeving of losse Node.js-installatie nodig. Voorlezen vereist een lokale Nederlandse Android-stem. Installeer bij een update over de bestaande app. Verwijder de app niet en wis de opslag niet.
 
 Op een Chromebook moet Android-ondersteuning beschikbaar zijn. Deze APK staat niet in de Play Store. De [ADB-route via Linux](ANDROID-APK.md#installeren-op-een-chromebook-via-linux-en-adb) werkt alleen als het apparaat en de beheerder die toestaan. Omzeil het beheerbeleid niet.
 
 ### Chromebook met Linux-ondersteuning
 
-Download [Webshade-Mail-ChromeOS-0.7.0.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/Webshade-Mail-ChromeOS-0.7.0.zip) en volg de [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md) voor de Linux-omgeving, Node.js en npm. Voor een bestaande installatie volg je direct de [stappen voor bijwerken](CHROMEBOOK-INSTALLATIE.md#8-bijwerken-met-behoud-van-je-profiel).
+Download [Webshade-Mail-ChromeOS-0.7.1.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/Webshade-Mail-ChromeOS-0.7.1.zip) en volg de [Chromebook-handleiding](CHROMEBOOK-INSTALLATIE.md) voor de Linux-omgeving, Node.js en npm. Voor een bestaande installatie volg je direct de [stappen voor bijwerken](CHROMEBOOK-INSTALLATIE.md#8-bijwerken-met-behoud-van-je-profiel).
 
 ### Linux, eigen server of handmatige Windows-installatie
 
-Download het bronpakket [webshade-mail-0.7.0.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/webshade-mail-0.7.0.zip) onder **Assets**. De automatisch gegenereerde GitHub-archieven **Source code** horen bij de releaserepository. Gebruik voor Windows de [PowerShell-instructies](WINDOWS-TESTEN.md). Lees voor een eigen server ook de [HTTPS-instructies](#aanvullende-route-een-externe-https-server).
+Download het bronpakket [webshade-mail-0.7.1.zip](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/webshade-mail-0.7.1.zip) onder **Assets**. De automatisch gegenereerde GitHub-archieven **Source code** horen bij de releaserepository. Gebruik voor Windows de [PowerShell-instructies](WINDOWS-TESTEN.md). Lees voor een eigen server ook de [HTTPS-instructies](#aanvullende-route-een-externe-https-server).
 
 **De terminalstappen hieronder gelden voor handmatige installaties met Node.js.** Gebruik je de MSI of APK, volg dan de handleiding voor je platform. Heb je al een installatie, ga dan naar [Bijwerken](#6-stoppen-bijwerken-en-een-reservekopie).
 
 Controleer in Linux de download vanuit de map met het ZIP-bestand. Vergelijk de uitvoer met de SHA-256 voor precies dat bestand.
 
 ```bash
-sha256sum webshade-mail-0.7.0.zip
+sha256sum webshade-mail-0.7.1.zip
 ```
 
 Pak het volledige pakket uit in je thuismap. De voorbeelden gaan uit van `~/webshade-mail` met daarin `package.json`, `server/`, `dist/`, `scripts/` en `docs/`. Bewaar ook je actieve profiel in de Linux-omgeving.

@@ -2,13 +2,13 @@
 
 De Androidvariant bevat het lokale mailprogramma, Node.js, de serveronderdelen en de Nederlandse woordenlijst in één APK. Je hoeft voor het **draaien van deze app** geen Linux-omgeving, Termux, Node of npm te installeren. De app start haar lokale mailprogramma zelf en toont de bediening in een eigen venster.
 
-Download de ondertekende APK [Webshade-Mail-0.7.0-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/Webshade-Mail-0.7.0-Android.apk) van de [releasepagina voor 0.7.0](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.0). Vergelijk de SHA-256 met de regel voor de APK in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/SHA256SUMS.txt). Stop bij een afwijking. Gebruik bij een [nieuwere reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) de bestandsnaam en controlesom van die versie. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
+Download de ondertekende APK [Webshade-Mail-0.7.1-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/Webshade-Mail-0.7.1-Android.apk) van de [releasepagina voor 0.7.1](https://github.com/webshadenl/webshade-mail-releases/releases/tag/v0.7.1). Vergelijk de SHA-256 met de regel voor de APK in [SHA256SUMS.txt](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/SHA256SUMS.txt). Stop bij een afwijking. Gebruik bij een [nieuwere reguliere release](https://github.com/webshadenl/webshade-mail-releases/releases/latest) de bestandsnaam en controlesom van die versie. Een bestand met `-debug` in de naam is voor ontwikkeling en tests.
 
 - [Installeren op een Android-telefoon of -tablet](#installeren-op-een-android-apparaat-dat-apk-installatie-toestaat)
 - [Installeren op een Chromebook via Linux en ADB](#installeren-op-een-chromebook-via-linux-en-adb)
-- [Een bestaande app bijwerken](#app-updates) · [Android-build en tests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53207286684)
+- [Een bestaande app bijwerken](#app-updates) · [Android-build en tests](https://github.com/webshadenl/webshade-mail-releases/actions/runs/53212034272)
 
-**Bijwerken vanaf 0.6.150** — De APK van 0.7.0 gebruikt hetzelfde ondertekeningscertificaat. Installeer over de bestaande app. Verwijder de app niet en wis de opslag niet, want daarmee kun je het lokale profiel verliezen. Maak waar mogelijk eerst een versleutelde export buiten de app.
+**Bijwerken vanaf 0.7.0** — De APK van 0.7.1 gebruikt hetzelfde ondertekeningscertificaat. Installeer over de bestaande app. Verwijder de app niet en wis de opslag niet, want daarmee kun je het lokale profiel verliezen. Maak waar mogelijk eerst een versleutelde export buiten de app.
 
 ## Vereisten per apparaat
 
@@ -28,7 +28,7 @@ Google beschrijft Android-ondersteuning in [Android-apps installeren en gebruike
 
 Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de opties **Linux** en **ADB-foutopsporing** beschikbaar zijn. Linux dient hier als installatiehulpmiddel; Webshade Mail gebruikt tijdens het draaien haar eigen meegeleverde runtime. Voor deze route hoef je ChromeOS niet in ontwikkelaarsmodus te zetten.
 
-1. Download [Webshade-Mail-0.7.0-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/Webshade-Mail-0.7.0-Android.apk) van de officiële releasepagina.
+1. Download [Webshade-Mail-0.7.1-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/Webshade-Mail-0.7.1-Android.apk) van de officiële releasepagina.
 2. Open ChromeOS **Instellingen** en zoek op **Linux**. Kies **Instellen** bij **Linux-ontwikkelomgeving** als die nog niet aanstaat. Volg de installatie. Google beschrijft dit in [Linux instellen op je Chromebook](https://support.google.com/chromebook/answer/9145439?hl=nl).
 3. Open daarna de instellingen van de Linux-ontwikkelomgeving. Kies **Android-apps ontwikkelen** (*Develop Android apps*) en schakel **ADB-foutopsporing** (*Enable ADB debugging*) in. Laat de Chromebook opnieuw opstarten en lees de melding over apps buiten de appwinkel.
 4. Open de ChromeOS-app **Bestanden**. Kopieer de APK vanuit **Downloads** naar **Linux-bestanden**, rechtstreeks in die map. Laat de bestandsnaam ongewijzigd. Google beschrijft dit kopiëren bij [bestanden delen met Linux](https://developers.google.com/chromeos/app-development/develop/setup).
@@ -50,14 +50,14 @@ Gebruik deze route alleen als je Chromebook Android-apps ondersteunt en de optie
 
    ```bash
    cd ~
-   ls Webshade-Mail-0.7.0-Android.apk
-   sha256sum Webshade-Mail-0.7.0-Android.apk
+   ls Webshade-Mail-0.7.1-Android.apk
+   sha256sum Webshade-Mail-0.7.1-Android.apk
    ```
 
-   De verwachte SHA-256 voor deze APK van 0.7.0 is `2b16328efba545697cfd540d96c31355f1e2a1546db26fb93aa338b9fe6455a4`. Voer de volgende opdracht alleen uit als de waarde overeenkomt.
+   De verwachte SHA-256 voor deze APK van 0.7.1 is `e3735ed183dbc0f57943796203539649c05dcd10b68510c814134c7796bb312c`. Voer de volgende opdracht alleen uit als de waarde overeenkomt.
 
    ```bash
-   adb install -r Webshade-Mail-0.7.0-Android.apk
+   adb install -r Webshade-Mail-0.7.1-Android.apk
    ```
 
    Gebruik bij een andere release de werkelijke bestandsnaam. De optie `-r` vervangt een bestaande installatie met behoud van appgegevens; pakket en ondertekening moeten daarbij passen. Zie [Google: ADB-installatieopties](https://developer.android.com/tools/adb#pm). Verwijder een bestaande Webshade Mail-installatie niet vooraf.
@@ -74,7 +74,7 @@ De precieze opties hangen af van je ChromeOS-apparaat en beheerbeleid. Deze stap
 
 ## Installeren op een Android-apparaat dat APK-installatie toestaat
 
-1. Download [Webshade-Mail-0.7.0-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.0/Webshade-Mail-0.7.0-Android.apk) en controleer het bestand zoals bovenaan beschreven.
+1. Download [Webshade-Mail-0.7.1-Android.apk](https://github.com/webshadenl/webshade-mail-releases/releases/download/v0.7.1/Webshade-Mail-0.7.1-Android.apk) en controleer het bestand zoals bovenaan beschreven.
 2. Open het bestand via de bestandsapp of de downloadmelding.
 3. Als Android daarom vraagt, sta installatie vanuit die gekozen bron toe. Android toont vervolgens het installatievenster voor **Webshade Mail**.
 4. Kies **Installeren** of bij een bestaande installatie **Bijwerken**. Trek een tijdelijk verleende installatietoestemming voor de bron daarna weer in. Open de app vanuit de appstarter.
@@ -250,8 +250,17 @@ De gewone build installeert productieafhankelijkheden met `npm ci --omit=dev --i
 
 De uitvoerbare Node-code staat uitsluitend in Androids eigen `nativeLibraryDir`; programma- en mailbestanden staan in gescheiden privémappen. De WebView heeft geen algemene JavaScriptinterface die aan e-mailframes beschikbaar wordt gesteld. Native bestandsacties en voorlezen gebruiken een berichtpoort die uitsluitend aan de hoofdpagina van de exacte lokale origin wordt overgedragen. Externe links worden na een keuze in een externe app geopend. Berichten blijven in de bestaande beperkte iframeweergave; externe afbeeldingen worden alleen na de expliciete keuze in de mailinterface toegestaan.
 
-## Widget op het startscherm
+## Widgets op het startscherm
 
-Houd een lege plek op het Android-startscherm ingedrukt. Kies **Widgets → Webshade Mail → Vandaag** en plaats de widget. Open de app en meld je aan om de gegevens bij te werken. Tik op een van de drie tellers om het bijbehorende overzicht te openen.
+Houd op het startscherm een lege plek ingedrukt en kies **Widgets → Webshade Mail**. Kies **Vandaag** voor het gecombineerde overzicht of gebruik **E-mail**, **Agenda** en **Taken** als losse widgets. Open de app en meld je aan voor de eerste verversing.
 
-De widget toont alleen aantallen. De teller **Vandaag** telt afspraken in de lokale agenda’s. De widget gebruikt de laatst ontvangen gegevens en ververst zolang de app op de voorgrond draait. Een streepje betekent dat de teller nog geen waarde heeft. Open de app voor de actuele stand.
+Tik op het tandwiel van een widget om een van de zes achtergrondkleuren te kiezen, de transparantie in te stellen of details te tonen. Standaard zie je alleen tellers. Iedereen met zicht op het startscherm kan de ingeschakelde details lezen. Bij uitloggen of een profielwissel worden de details uitgeschakeld. Vergroot een widget om meer regels te zien.
+
+Als je details inschakelt, zie je het volgende.
+
+- **Vandaag** toont de eerstvolgende afspraak, maximaal drie ongelezen berichten en de eerstvolgende deadlines.
+- **E-mail** toont de drie nieuwste lokaal beschikbare ongelezen berichten uit alle inboxen. Tik op een regel om de mail te openen.
+- **Agenda** toont het aantal afspraken van vandaag en de komende drie afspraken binnen 30 dagen uit zichtbare lokale en lokaal opgeslagen Google-agenda’s. Tik op een regel voor de betreffende dag.
+- **Taken** toont de eerste drie deadlines, inclusief verlopen taken en herinneringen. Tik om ze te beheren. Taakmeldingen zelf verschijnen in de geopende app.
+
+De widget ververst lokaal op de achtergrond. Android bepaalt het exacte tijdstip. Activeer **Instellingen → Mailaccounts → Inbox bijwerken als de app gesloten is** als je ook nieuwe berichten wilt laten ophalen. Het tijdstip onderaan geeft aan wanneer de widget de lokale gegevens voor het laatst heeft gelezen. Een streepje staat voor een nog onbekend aantal.
